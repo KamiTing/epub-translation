@@ -1,0 +1,177 @@
+"""Bounded EPUB container handling. Never extracts files to user-controlled paths."""
+import hashlib,html,io,posixpath,re,uuid,zipfile,copy
+from urllib.parse import unquote
+from lxml import etree as ET
+from segmentation import group_units,split_parts
+
+class EpubError(ValueError): pass
+MAX_TOTAL=256*1024*1024
+def digest(data):return hashlib.sha256(data).hexdigest()
+def xml(data):
+    # EPUB XHTML commonly has this inert HTML5 declaration. Never permit a DTD subset.
+    data=re.sub(br'^(\s*(?:<\?xml[^?]*\?>\s*)?)<!DOCTYPE\s+html\s*>',br'\1',data,count=1,flags=re.I)
+    if re.search(br'<!\s*(DOCTYPE|ENTITY)',data,re.I):raise EpubError('不支援 DTD／外部實體')
+    node=ET.fromstring(data,ET.XMLParser(resolve_entities=False,no_network=True,recover=False,huge_tree=False))
+    if node.getroottree().docinfo.doctype:raise EpubError('不支援 DTD／外部實體')
+    return node
+def local(node):return ET.QName(node).localname if isinstance(node.tag,str) else ''
+def resolve(base,href):
+    href=unquote(href.split('#')[0])
+    if re.match(r'^[a-zA-Z]+:',href) or '\\' in href or href.startswith('/'):raise EpubError('無效的 EPUB 資源路徑')
+    path=posixpath.normpath(posixpath.join(posixpath.dirname(base),href))
+    if path.startswith('../'):raise EpubError('EPUB 路徑越界')
+    return path
+class ValidatedResources:
+    def __init__(self,data,names):self.archive=zipfile.ZipFile(io.BytesIO(data));self.names=set(names)
+    def __contains__(self,key):return key in self.names
+    def __getitem__(self,key):
+        if key not in self.names:raise KeyError(key)
+        return self.archive.read(key)
+    def close(self):self.archive.close()
+
+def container(data,lazy=False):
+    if len(data)>128*1024*1024:raise EpubError('Demo 原檔上限 128 MiB')
+    result={};seen=set();total=0
+    with zipfile.ZipFile(io.BytesIO(data)) as z:
+        if len(z.infolist())>10000:raise EpubError('ZIP 項目過多')
+        for item in z.infolist():
+            name=item.filename;norm=posixpath.normpath(name)
+            if '\\' in name or ':' in name or name.startswith('/') or norm.startswith('../') or any(p in ('..','') for p in name.rstrip('/').split('/')):raise EpubError('ZIP 包含不安全路徑')
+            if norm.casefold() in seen:raise EpubError('ZIP 包含重複資源名稱')
+            seen.add(norm.casefold())
+            if item.flag_bits&1 or ((item.external_attr>>16)&0o170000)==0o120000:raise EpubError('不支援加密或連結資源')
+            if item.is_dir():continue
+            if item.file_size>32*1024*1024 or item.file_size>max(1,item.compress_size)*300:raise EpubError('ZIP 資源超出配額')
+            with z.open(item) as f:raw=f.read(min(32*1024*1024+1,MAX_TOTAL-total+1))
+            total+=len(raw)
+            if len(raw)!=item.file_size or total>MAX_TOTAL:raise EpubError('ZIP 解壓大小超出配額')
+            result[name]=raw if not lazy or name=='mimetype' else None
+    if result.get('mimetype')!=b'application/epub+zip':raise EpubError('不是支援的 EPUB')
+    if 'META-INF/encryption.xml' in result:raise EpubError('Demo 尚不支援加密／字型混淆 EPUB')
+    return ValidatedResources(data,result) if lazy else result
+def inner(node):
+    return (html.escape(node.text or '',quote=False)+''.join(ET.tostring(c,encoding='unicode',with_tail=True) for c in node))
+def tokenize(node,uid):
+    raw=inner(node);mapping={};prefix='[['+uid[:8]+':'
+    if prefix in raw:raise EpubError('來源與格式標記碰撞')
+    def protect(match):
+        key=prefix+str(len(mapping))+']]';mapping[key]=match.group(0);return key
+    # Ruby readings and images are trusted immutable objects, not translatable prose.
+    raw=re.sub(r'<(?:\w+:)?rt\b[^>]*>.*?</(?:\w+:)?rt\s*>',protect,raw,flags=re.S)
+    raw=re.sub(r'<[^>]+>',protect,raw)
+    return html.unescape(raw),mapping
+def validate_text(unit,text):
+    if not isinstance(text,str) or not text.strip() or len(text)>200000:raise EpubError('譯文為空或過長')
+    pattern=r'\[\[[a-f0-9]{8}:\d+\]\]'
+    expected=re.findall(pattern,unit['source_text']);actual=re.findall(pattern,text)
+    if actual!=expected:raise EpubError('段落或格式結構不一致，回覆未套用；請重新編輯或產生候選。')
+    if unit.get('parts'):
+        for part,value in zip(unit['parts'],split_parts(unit,text)):validate_text(part,value)
+    return text
+def parse(data,grouping='source',on_chapter=None,progress=None,cancel=None):
+    if grouping not in ('source','context'):raise EpubError('未知的翻譯分段方式')
+    resources=container(data,lazy=on_chapter is not None)
+    root=xml(resources['META-INF/container.xml'])
+    roots=root.xpath('//*[local-name()="rootfile"]')
+    if not roots:raise EpubError('找不到 OPF')
+    opf=roots[0].get('full-path');package=xml(resources[opf]);manifest={}
+    for item in package.xpath('//*[local-name()="manifest"]/*'):
+        manifest[item.get('id')]=(resolve(opf,item.get('href','')),item.get('media-type',''))
+    paths=[]
+    for item in package.xpath('//*[local-name()="spine"]/*'):
+        if item.get('idref') in manifest:paths.append(manifest[item.get('idref')][0])
+    for path,media in manifest.values():
+        if media in ('application/xhtml+xml','application/x-dtbncx+xml') and path not in paths:paths.append(path)
+    title=package.xpath('//*[local-name()="metadata"]/*[local-name()="title"]/text()')
+    units=[];chapters=[];result=[];raw_count=0;group_count=0
+    tags={'p','h1','h2','h3','h4','h5','h6','li','dt','dd','td','th','figcaption','div','text'}
+    for chapter,path in enumerate(paths):
+        if cancel and cancel():raise EpubError('匯入已取消')
+        units=[]
+        if progress:progress({'stage':'parsing','done':chapter,'total':len(paths),'raw_units':raw_count})
+        if path not in resources:raise EpubError('EPUB 缺少章節資源')
+        tree=xml(resources[path])
+        for n in tree.iter():
+            if local(n) in ('script','iframe','object','embed'):raise EpubError('Demo 拒絕含主動內容的 EPUB')
+            if any(k.lower().startswith('on') for k in n.attrib):raise EpubError('EPUB 包含事件腳本')
+        heads=[''.join(n.itertext()).strip() for n in tree.xpath('//*[local-name()="h1" or local-name()="h2"]')]
+        heads=[h for h in heads if h] or tree.xpath('//*[local-name()="head"]/*[local-name()="title"]/text()')
+        chapters.append({'id':chapter,'path':path,'title':heads[0] if heads else posixpath.basename(path)})
+        previous=None
+        for n in tree.iter():
+            if local(n) not in tags or any(local(c) in tags for c in n.iterdescendants()):continue
+            if any(local(p) in ('head','style','script') for p in n.iterancestors()):continue
+            if not ''.join(n.itertext()).strip():continue
+            uid=uuid.uuid4().hex;text,mapping=tokenize(n,uid)
+            if not re.sub(r'\[\[.*?\]\]','',text).strip():continue
+            parent=n.getparent();gap=False;hard=False
+            if previous is not None and previous.getparent() is parent:
+                between=list(parent)[parent.index(previous)+1:parent.index(n)]
+                for sibling in between:
+                    empty=local(sibling) in ('p','div') and not ''.join(sibling.itertext()).strip() and all(local(c)=='br' for c in sibling.iterdescendants())
+                    if empty:gap=True
+                    else:hard=True
+            units.append({'id':uid,'chapter':chapter,'resource':path,'xpath':tree.getroottree().getpath(n),'tag':local(n),'source_text':text,'source_sha256':digest(text.encode()),'mapping':mapping,'ordinal':raw_count,'parent_xpath':tree.getroottree().getpath(parent),'gap_before':gap,'hard_break_before':hard})
+            previous=n;raw_count+=1
+            if raw_count>250000:raise EpubError('原文區塊超過 250,000 上限')
+            if raw_count%500==0 and cancel and cancel():raise EpubError('匯入已取消')
+        grouped=group_units(units) if grouping=='context' else units
+        for u in grouped:u['ordinal']=group_count;group_count+=1
+        if on_chapter:on_chapter(grouped)
+        else:result.extend(grouped)
+    if not raw_count:raise EpubError('找不到可翻譯文字；Demo 支援 XHTML 文字型 EPUB')
+    return {'title':title[0] if title else '未命名書籍','opf':opf,'chapters':chapters,'units':result,'resources':resources,'raw_count':raw_count,'group_count':group_count}
+def replace_inner(node,unit,text):
+    validate_text(unit,text);rendered=html.escape(text,quote=False)
+    for token,markup in unit['mapping'].items():
+        if re.match(r'<(?:\w+:)?rt\b',markup):markup='' # no Japanese ruby on Chinese translation
+        rendered=rendered.replace(token,markup)
+    wrapper=xml(('<wrapper xmlns="http://www.w3.org/1999/xhtml">'+rendered+'</wrapper>').encode())
+    for c in list(node):node.remove(c)
+    node.text=wrapper.text
+    for c in list(wrapper):node.append(c)
+def export(data,units,selected,opf,bilingual=False,draft=False):
+    resources=container(data);docs={};missing=[]
+    # Expand translation context blocks back to the original XHTML nodes before writing.
+    expanded=[];selections={}
+    for unit in units:
+        value=selected.get(unit['id'])
+        if unit.get('parts'):
+            expanded.extend(unit['parts'])
+            if value is not None:
+                validate_text(unit,value)
+                selections.update({p['id']:v for p,v in zip(unit['parts'],split_parts(unit,value))})
+        else:
+            expanded.append(unit)
+            if value is not None:selections[unit['id']]=value
+    units=expanded;selected=selections
+    for unit in reversed(units):
+        text=selected.get(unit['id'])
+        if text is None:
+            missing.append(unit['id']);continue
+        path=unit['resource']
+        if path not in docs:docs[path]=xml(resources[path])
+        tree=docs[path];nodes=tree.getroottree().xpath(unit['xpath'],namespaces={k:v for k,v in tree.nsmap.items() if k})
+        if len(nodes)!=1:raise EpubError('來源定位改變，無法安全寫回')
+        node=nodes[0]
+        if bilingual:
+            translation=copy.deepcopy(node)
+            for c in translation.iter():
+                c.attrib.pop('id',None)
+            replace_inner(translation,unit,text)
+            for c in translation.iter():c.attrib.pop('id',None)
+            translation.set('lang','zh-TW');translation.set('{http://www.w3.org/XML/1998/namespace}lang','zh-TW')
+            node.addnext(translation)
+        else:
+            replace_inner(node,unit,text);node.set('lang','zh-TW')
+    if missing and not draft:raise EpubError(f'還有 {len(missing)} 段未選稿；請完成或使用草稿匯出')
+    for path,tree in docs.items():resources[path]=ET.tostring(tree,encoding='utf-8',xml_declaration=True)
+    package=xml(resources[opf])
+    for lang in package.xpath('//*[local-name()="metadata"]/*[local-name()="language"]'):lang.text='zh-TW'
+    resources[opf]=ET.tostring(package,encoding='utf-8',xml_declaration=True)
+    output=io.BytesIO()
+    with zipfile.ZipFile(output,'w') as z:
+        z.writestr('mimetype',b'application/epub+zip',compress_type=zipfile.ZIP_STORED)
+        for path,raw in resources.items():
+            if path!='mimetype':z.writestr(path,raw,compress_type=zipfile.ZIP_DEFLATED)
+    return output.getvalue(),missing
