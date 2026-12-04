@@ -1,0 +1,12 @@
+data/
+.runtime/
+node_modules/
+tests/artifacts/*
+!tests/artifacts/.gitkeep
+__pycache__/
+*.pyc
+*.sqlite*
+.env
+.env.*
+*.log
+releases/

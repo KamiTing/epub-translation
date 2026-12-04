@@ -1,0 +1,173 @@
+"""Immutable reading editions. Rendering never queries live project revisions."""
+import hashlib,json,os,time
+import epub,reader
+from store import uid,dumps,Conflict
+
+def setup(db):
+    db.executescript('''
+    CREATE TABLE IF NOT EXISTS editions(id TEXT PRIMARY KEY,project TEXT,request_key TEXT NOT NULL,options TEXT NOT NULL,title TEXT NOT NULL,created REAL NOT NULL,state TEXT NOT NULL,sha256 TEXT,manifest TEXT NOT NULL,error TEXT,UNIQUE(project,request_key));
+    CREATE TABLE IF NOT EXISTS edition_payloads(edition TEXT PRIMARY KEY REFERENCES editions(id),data BLOB NOT NULL);
+    CREATE TABLE IF NOT EXISTS edition_units(edition TEXT REFERENCES editions(id),id TEXT,chapter INTEGER,ordinal INTEGER,data TEXT NOT NULL,PRIMARY KEY(edition,id));
+    CREATE INDEX IF NOT EXISTS edition_chapters ON edition_units(edition,chapter,ordinal);
+    CREATE TABLE IF NOT EXISTS edition_reading(edition TEXT PRIMARY KEY REFERENCES editions(id),data TEXT NOT NULL,version INTEGER NOT NULL DEFAULT 1);
+    ''')
+
+def path(store,id):
+    # IDs come exclusively from the database, not client paths.
+    if len(id)!=32 or any(c not in '0123456789abcdef' for c in id):raise ValueError('成品識別碼無效')
+    return store.path/'editions'/(id+'.epub')
+
+def row(store,id):
+    r=store.db.execute('SELECT * FROM editions WHERE id=?',(id,)).fetchone()
+    if not r:raise ValueError('閱讀成品不存在')
+    return dict(r)
+
+def finish(store,id):
+    with store.lock:
+        r=row(store,id)
+        if r['state']=='ready':return
+        payload=store.db.execute('SELECT data FROM edition_payloads WHERE edition=?',(id,)).fetchone()
+        if not payload:raise ValueError('成品快照不存在，請建立新版本')
+        data=bytes(payload['data'])
+        if hashlib.sha256(data).hexdigest()!=r['sha256']:raise ValueError('成品快照校驗失敗')
+        try:
+            parsed=epub.parse(data,'source');manifest=json.loads(r['manifest']);manifest['chapters']=parsed['chapters']
+            resources=epub.container(data,lazy=True);chapter_units={c['id']:[] for c in parsed['chapters']}
+            for unit in parsed['units']:chapter_units[unit['chapter']].append(unit)
+            manifest['illustrations']={str(c['id']):reader.standalone_images(data,c['path'],chapter_units[c['id']],resources) for c in parsed['chapters']}
+            target=path(store,id);target.parent.mkdir(exist_ok=True);temporary=target.with_suffix('.pending')
+            with temporary.open('wb') as f:f.write(data);f.flush();os.fsync(f.fileno())
+            if target.exists() and hashlib.sha256(target.read_bytes()).hexdigest()!=r['sha256']:raise Conflict('成品檔案已存在且內容不同，未覆寫')
+            os.replace(temporary,target)
+            with store.db:
+                store.db.execute('DELETE FROM edition_units WHERE edition=?',(id,))
+                for u in parsed['units']:
+                    item={'id':u['id'],'chapter':u['chapter'],'ordinal':u['ordinal'],'tag':u.get('tag','p'),'source':reader.fragment(u,u['source_text']),'translation':None,'selected':None,'source_hash':u['source_sha256'],'version':0}
+                    store.db.execute('INSERT INTO edition_units VALUES(?,?,?,?,?)',(id,u['id'],u['chapter'],u['ordinal'],dumps(item)))
+                store.db.execute("UPDATE editions SET state='ready',manifest=?,error=NULL WHERE id=?",(dumps(manifest),id))
+                store.db.execute('DELETE FROM edition_payloads WHERE edition=?',(id,))
+        except Exception as e:
+            with store.db:store.db.execute("UPDATE editions SET state='failed',error=? WHERE id=?",(str(e)[:600],id))
+            raise
+
+def preview(store,bid):
+    import review_state
+    with store.lock:
+        overview=review_state.overview(store,bid)
+        draft_rows=store.rows('SELECT d.unit,d.version,u.chapter FROM workspace_drafts d JOIN units u ON u.id=d.unit WHERE u.book=? ORDER BY d.unit',(bid,))
+        running=store.rows("SELECT id,state FROM book_pipelines WHERE book=? AND state IN ('running','pausing') ORDER BY id",(bid,))
+        jobs=store.rows("SELECT id,state FROM jobs WHERE book=? AND state IN ('queued','running') ORDER BY id",(bid,))
+        fingerprint=hashlib.sha256(dumps([overview['status_revision'],draft_rows,running,jobs]).encode()).hexdigest()
+        return {'revision':fingerprint,'missing':overview['missing'],'pending':overview['pending'],'drafts':draft_rows,'running':running+jobs,'chapters':[{'id':c['id'],'title':c['title'],'missing':c['missing'],'pending':c['pending']} for c in overview['chapters']]}
+
+
+def create(store,bid,body):
+    key=body.get('request_key')
+    if not isinstance(key,str) or not 8<=len(key)<=100:raise ValueError('匯出請求識別碼無效')
+    options={'bilingual':body.get('bilingual',False),'draft':body.get('draft',False)}
+    if any(type(v) is not bool for v in options.values()):raise ValueError('匯出選項無效')
+    title=body.get('title','').strip()
+    if len(title)>300:raise ValueError('版本名稱過長')
+    intent=dumps(dict(options,title=title))
+    with store.lock:
+        previous=store.db.execute('SELECT id,options FROM editions WHERE project=? AND request_key=?',(bid,key)).fetchone()
+        if previous:
+            if previous['options']!=intent:raise Conflict('相同匯出請求的設定不同，請重新確認')
+            id=previous['id']
+        else:
+            book=store.db.execute('SELECT * FROM books WHERE id=?',(bid,)).fetchone()
+            if not book:raise ValueError('工作專案不存在')
+            if body.get('preview_revision') is not None:
+                current=preview(store,bid)
+                if current['revision']!=body['preview_revision']:raise Conflict('稿件或品質狀態已變更，請重新檢查匯出摘要')
+                if (current['pending'] or current['drafts'] or current['running']) and body.get('acknowledge_saved') is not True:raise ValueError('請確認以目前已保存版本匯出；草稿與待驗證項目會保留')
+            # Freeze bytes and metadata under the same project lock. Retry uses these bytes.
+            data,missing=store.export(bid,options['bilingual'],options['draft'])
+            manifest={'source_sha256':hashlib.sha256((store.path/(bid+'.epub')).read_bytes()).hexdigest(),'terms':store.terms(bid),'source_title':book['title'],'language':book['language'],'missing':len(missing),'revisions':store.rows('SELECT id,selected,version FROM units WHERE book=? AND id NOT IN (SELECT member FROM unit_groups)',(bid,))}
+            import review_state
+            overview=review_state.overview(store,bid)
+            manifest['quality']={'pending':overview['pending'],'chapters':[{'id':c['id'],'missing':c['missing'],'workflow_complete':c['workflow_complete'],'human_verified':c['human_verified']} for c in overview['chapters']]}
+            number=store.db.execute('SELECT COUNT(*) FROM editions WHERE project=?',(bid,)).fetchone()[0]+1
+            manifest['edition_number']=number
+            id=uid();title=title or book['title']+' · '+('試閱草稿' if options['draft'] else '閱讀版')+' '+str(number)
+            with store.db:
+                store.db.execute('INSERT INTO editions VALUES(?,?,?,?,?,?,?,?,?,NULL)',(id,bid,key,intent,title,time.time(),'creating',hashlib.sha256(data).hexdigest(),dumps(manifest)))
+                store.db.execute('INSERT INTO edition_payloads VALUES(?,?)',(id,data))
+        finish(store,id)
+        return get(store,id)
+
+def get(store,id):
+    with store.lock:
+        r=row(store,id);manifest=json.loads(r.pop('manifest'));r['options']=json.loads(r['options'])
+        r.update(chapters=manifest.get('chapters',[]),terms=manifest['terms'],missing=manifest['missing'],source_title=manifest['source_title'])
+        r.update(quality=manifest.get('quality'),edition_number=manifest.get('edition_number'),source_exists=bool(store.db.execute('SELECT 1 FROM books WHERE id=?',(r['project'],)).fetchone()))
+        return r
+
+def list_editions(store):
+    with store.lock:return store.rows('SELECT id,project,title,created,state,error,sha256 FROM editions ORDER BY created DESC')
+
+def read(store,id,chapter=0,offset=0,anchor=None):
+    if offset<0:raise ValueError('閱讀位置無效')
+    with store.lock:
+        r=row(store,id)
+        if r['state']!='ready':raise ValueError('閱讀成品尚未建立完成')
+        verify_file(store,id,r['sha256'])
+        chapters=json.loads(r['manifest'])['chapters']
+        if anchor:
+            u=store.db.execute('SELECT chapter,ordinal FROM edition_units WHERE edition=? AND id=?',(id,anchor)).fetchone()
+            if not u:raise ValueError('閱讀位置不屬於這份成品')
+            chapter=u['chapter'];offset=store.db.execute('SELECT COUNT(*) FROM edition_units WHERE edition=? AND chapter=? AND ordinal<?',(id,chapter,u['ordinal'])).fetchone()[0]//40*40
+        if chapter not in [c['id'] for c in chapters]:raise ValueError('章節不存在')
+        total=store.db.execute('SELECT COUNT(*) FROM edition_units WHERE edition=? AND chapter=?',(id,chapter)).fetchone()[0]
+        offset=min(offset,max(0,(total-1)//40*40))
+        items=[json.loads(x['data']) for x in store.rows('SELECT data FROM edition_units WHERE edition=? AND chapter=? ORDER BY ordinal LIMIT 40 OFFSET ?',(id,chapter,offset))]
+        manifest=json.loads(r['manifest'])
+        if 'illustrations' in manifest:
+            illustrations=manifest['illustrations'].get(str(chapter),[])
+        else:
+            # Older editions keep their bytes and stable reading IDs. Rebuild only
+            # a bounded in-memory image index, mapping parsed units by ordinal.
+            cache=getattr(store,'_legacy_edition_images',{});key=(id,r['sha256'])
+            if key not in cache:
+                data=file_bytes(store,id);parsed=epub.parse(data,'source');resources=epub.container(data,lazy=True)
+                ids={u['ordinal']:u['id'] for u in store.rows('SELECT ordinal,id FROM edition_units WHERE edition=?',(id,))}
+                grouped={c['id']:[] for c in parsed['chapters']}
+                for unit in parsed['units']:
+                    if unit['ordinal'] in ids:unit['id']=ids[unit['ordinal']];grouped[unit['chapter']].append(unit)
+                cache[key]={c['id']:reader.standalone_images(data,c['path'],grouped[c['id']],resources) for c in parsed['chapters']}
+                if len(cache)>8:cache.pop(next(iter(cache)))
+                store._legacy_edition_images=cache
+            illustrations=cache[key].get(chapter,[])
+        return {'chapter':chapter,'offset':offset,'total':total,'items':items,'illustrations':reader.image_window(illustrations,items,offset),'anchor':anchor}
+
+def file_bytes(store,id):
+    with store.lock:
+        r=row(store,id)
+        if r['state']!='ready':raise ValueError('閱讀成品尚未完成')
+        try:data=path(store,id).read_bytes()
+        except OSError:raise ValueError('成品檔案無法讀取；不會改讀工作稿') from None
+        if hashlib.sha256(data).hexdigest()!=r['sha256']:raise ValueError('閱讀成品檔案已被修改，請重新確認')
+        return data
+
+def verify_file(store,id,expected):
+    try:stat=path(store,id).stat()
+    except OSError:raise ValueError('成品檔案遺失；不會改讀工作稿') from None
+    signature=(stat.st_mtime_ns,stat.st_size,expected)
+    cache=getattr(store,'_verified_editions',{})
+    if cache.get(id)!=signature:
+        file_bytes(store,id);cache[id]=signature;store._verified_editions=cache
+
+def reading_state(store,id,body=None):
+    from project_state import validate
+    with store.lock,store.db:
+        row(store,id)
+        r=store.db.execute('SELECT data,version FROM edition_reading WHERE edition=?',(id,)).fetchone()
+        old={'data':json.loads(r['data']),'version':r['version']} if r else {'data':{},'version':0}
+        if old['data'] and not set(old['data'])-{'view','people','terms','size','vertical','bookmarks'}:old['data']={'prefs':old['data']}
+        if body is None:return old
+        if body.get('version')!=old['version']:raise Conflict('閱讀位置已更新')
+        value=body.get('data')
+        if isinstance(value,dict) and value and not set(value)-{'view','people','terms','size','vertical','bookmarks'}:value={'prefs':value}
+        data=validate(value,'reader')
+        store.db.execute('INSERT INTO edition_reading VALUES(?,?,?) ON CONFLICT(edition) DO UPDATE SET data=excluded.data,version=excluded.version',(id,data,old['version']+1))
+        return {'data':json.loads(data),'version':old['version']+1}

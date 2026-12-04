@@ -1,0 +1,10 @@
+const {_electron}=require('playwright-core'),fs=require('fs'),path=require('path'),assert=require('assert/strict'),{spawnSync}=require('child_process');
+const root=path.resolve(__dirname,'..'),data=fs.mkdtempSync(path.join(__dirname,'artifacts/edition-recovery-'));
+const seed=spawnSync(path.join(root,'.runtime/python/Scripts/python.exe'),[path.join(__dirname,'seed_edition_recovery.py'),data],{windowsHide:true});assert.equal(seed.status,0,seed.stderr.toString());const info=JSON.parse(seed.stdout);
+(async()=>{let app;try{
+ app=await _electron.launch({executablePath:path.join(root,'.runtime/electron/electron.exe'),args:[root],cwd:root,env:{...process.env,EPUB_DATA_DIR:data}});const p=await app.firstWindow();p.setDefaultTimeout(12000);await p.getByRole('button',{name:'開啟書庫',exact:true}).click();await p.getByRole('tab',{name:'閱讀成品',exact:true}).click();
+ await p.locator('.book-card').filter({hasText:'來源已不存在的成品'}).click();await p.getByLabel('沉浸閱讀區',{exact:true}).waitFor();assert.equal(await p.getByRole('button',{name:'開啟來源專案',exact:true}).count(),0);await p.locator('.reader-unit').first().waitFor();await p.getByRole('button',{name:'返回',exact:true}).click();await p.getByRole('heading',{name:'書庫',exact:true}).waitFor();
+ await p.locator('.book-card').filter({hasText:'等待重試的成品'}).click();await p.getByText('合成寫檔失敗',{exact:true}).waitFor();await p.getByRole('button',{name:'重試建立此版本（不重新翻譯）',exact:true}).click();await p.locator('.reader-unit').first().waitFor();
+ const file=await p.evaluate(id=>window.epub.api('GET',`/editions/${id}/file`),info.failed);assert.equal(file.sha256,info.sha256);assert.equal(require('crypto').createHash('sha256').update(Buffer.from(file.data,'base64')).digest('hex'),info.sha256);assert.ok(!(await p.locator('.reader-body').innerText()).includes('來源後來已修改'));
+ assert.equal((await p.evaluate(()=>window.epub.api('GET','/jobs'))).length,0);console.log('Orphan edition reads independently; failed write retries frozen bytes without model calls');
+}finally{if(app)await app.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

@@ -1,0 +1,89 @@
+{
+  "version": "0.9.0",
+  "python_tests": 176,
+  "desktop_suites": [
+    {
+      "name": "ui_pages",
+      "passed": true,
+      "elapsed_ms": 2691
+    },
+    {
+      "name": "ui_workspace",
+      "passed": true,
+      "elapsed_ms": 3625
+    },
+    {
+      "name": "ui_library",
+      "passed": true,
+      "elapsed_ms": 1767
+    },
+    {
+      "name": "ui_import_navigation",
+      "passed": true,
+      "elapsed_ms": 2510
+    },
+    {
+      "name": "ui_connection_errors",
+      "passed": true,
+      "elapsed_ms": 1848
+    },
+    {
+      "name": "ui_large_navigation",
+      "passed": true,
+      "elapsed_ms": 4108
+    },
+    {
+      "name": "ui_close_save",
+      "passed": true,
+      "elapsed_ms": 4789
+    },
+    {
+      "name": "ui_legacy_state",
+      "passed": true,
+      "elapsed_ms": 2014
+    },
+    {
+      "name": "ui_images",
+      "passed": true,
+      "elapsed_ms": 2048
+    },
+    {
+      "name": "ui_reader_hierarchy",
+      "passed": true,
+      "elapsed_ms": 2625
+    },
+    {
+      "name": "ui_edition_recovery",
+      "passed": true,
+      "elapsed_ms": 1735
+    },
+    {
+      "name": "ui_issues",
+      "passed": true,
+      "elapsed_ms": 2798
+    },
+    {
+      "name": "ui_offline_flow",
+      "passed": true,
+      "elapsed_ms": 3321
+    },
+    {
+      "name": "ui_editing",
+      "passed": true,
+      "elapsed_ms": 3088
+    },
+    {
+      "name": "ui_pipeline",
+      "passed": true,
+      "elapsed_ms": 5078
+    }
+  ],
+  "desktop_passed": true,
+  "scope": "Synthetic EPUBs and controlled local model stubs; no external model calls",
+  "migration": "Read-only snapshot of installed 0.8.0 library passed upgrade and rollback checks; original library untouched",
+  "limitations": [
+    "Not an independent semantic quality or billing evaluation",
+    "Not a portable runtime; dependencies are excluded",
+    "GitHub push and installed update are separate delivery steps"
+  ]
+}
