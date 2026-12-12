@@ -78,9 +78,8 @@ def initial_budget_config(config):
     if mode in ('sakura','galtransl'):
         return local_config(config,4096 if mode=='sakura' else 8192,2048 if mode=='sakura' else 4096)
     if mode=='structured':
-        import urllib.parse
-        url=urllib.parse.urlparse(config.get('base_url',''))
-        if url.scheme=='http' and url.hostname in ('localhost','127.0.0.1','::1') and url.port==11434 and url.path.rstrip('/')=='/v1':
+        from model_routes import ollama_schema
+        if ollama_schema(config):
             return local_config(config,8192,1024)
     return config
 

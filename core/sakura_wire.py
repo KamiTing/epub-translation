@@ -50,7 +50,8 @@ def translate(config,assignment,system,lines,call,token_pattern):
         from person_context import translation_rules
         if translation_rules(assignment,source):consumed.append('person_context.name_forms')
         parsed=urllib.parse.urlparse(config.get('base_url',''))
-        llama_server=parsed.port!=11434
+        from model_routes import protocol
+        llama_server=protocol(config)=='llama_completion'
         adapter_name='sakura.v3.llama' if llama_server else 'sakura.v3'
         emit(config,'provider_input',input_record(adapter_name,body['prompt'],assignment,consumed,body['options']['num_ctx'],body['options']['num_predict']))
         root_url=config['base_url'].rstrip('/')[:-3]

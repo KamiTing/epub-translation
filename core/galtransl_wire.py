@@ -62,7 +62,8 @@ def translate(config,assignment,system,lines,call,token_pattern):
     lines=plan['lines']
     from usage import OllamaUsage
     output=[];usage=config.get('_inline_usage') or OllamaUsage()
-    use_llama=urllib.parse.urlparse(config['base_url']).port!=11434
+    from model_routes import protocol
+    use_llama=protocol(config)=='llama_completion'
     adapter='galtransl.v3.llama' if use_llama else 'galtransl.v3'
     def make_body(lines):
         return local_payload(config,prompt(system,context_for(assignment,lines),lines),8192,4096)

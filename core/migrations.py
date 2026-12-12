@@ -1,6 +1,6 @@
 """Back up the library before introducing a new set of write guarantees."""
 import sqlite3,time
-SCHEMA=4
+SCHEMA=5
 
 def prepare(db,root):
     exists=db.execute("SELECT 1 FROM sqlite_master WHERE name='library_migrations'").fetchone()
@@ -10,7 +10,7 @@ def prepare(db,root):
     backup=None
     if db.execute("SELECT 1 FROM sqlite_master WHERE name='books'").fetchone():
         folder=root/'backups';folder.mkdir(exist_ok=True)
-        prefix={0:'before-hierarchy-',1:'before-series-',2:'before-volumes-',3:'before-reliability-'}.get(current,'before-update-')
+        prefix={0:'before-hierarchy-',1:'before-series-',2:'before-volumes-',3:'before-reliability-',4:'before-model-roles-'}.get(current,'before-update-')
         backup=folder/(prefix+str(time.time_ns())+'.sqlite')
         dest=sqlite3.connect(backup)
         try:db.backup(dest)

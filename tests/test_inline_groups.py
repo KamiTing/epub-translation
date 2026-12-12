@@ -252,7 +252,8 @@ class InlineDrafts(unittest.TestCase):
         self.assertEqual(self.run_local(scene,{}),scene['source_text'])
         self.assertFalse(self.calls)
 
-    def test_pause_before_second_window_then_resume_without_repeating_the_first(self):
+    @patch('local_services.probe',return_value=('ready',[]))
+    def test_pause_before_second_window_then_resume_without_repeating_the_first(self,probe):
         import book_pipeline
         import server
         book_pipeline.recover(self.store)
@@ -346,7 +347,8 @@ class InlineDrafts(unittest.TestCase):
             self.run_local(u,{'初めにが見えた。':'最先看見的。'})
         self.assertNotIn('aligned_output',dict(self.traces))
 
-    def test_worker_resumes_only_unfinished_repair(self):
+    @patch('local_services.probe',return_value=('ready',[]))
+    def test_worker_resumes_only_unfinished_repair(self,probe):
         import book_pipeline
         import server
         book_pipeline.recover(self.store)

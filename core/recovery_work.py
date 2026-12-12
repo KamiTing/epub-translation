@@ -212,17 +212,17 @@ def continue_missing(store,work,translate,submit,control,root):
     row,unit,snap,config,scope=work
     rid=row['id']
     try:
-        import basalt_draft
-        if basalt_draft.selected(config):
-            basalt_draft.ensure(root)
-        llama_draft.ensure(root,config)
+        import local_services,model_reports,model_routes
+        model_routes.validate_job(config)
         def commit(request,text,**kwargs):
             with store.atomic_write():
                 receipt=_commit(store,submit,request,text,**kwargs)
                 _finish(store,row)
                 return receipt
-        http_work.execute(store,rid,unit,snap,config,scope,translate,commit,mode='continue',
-                          cancel=control['cancel'],pause=control['pause'])
+        with model_reports.observe(config,store=store,rid=rid) as metrics, \
+                local_services.pool.hold(root,config,control['cancel'],metrics):
+            http_work.execute(store,rid,unit,snap,config,scope,translate,commit,mode='continue',
+                              cancel=control['cancel'],pause=control['pause'])
     except Exception as error:
         with store.atomic_write():
             if isinstance(error,input_integrity.InputBlocked):
@@ -241,7 +241,7 @@ def history(store,book):
         pending=state.list_pending(store,book)
         # Include previous decisions even after cancellation or when a job
         # no longer appears in the last 30 jobs on the home screen.
-        recent=store.rows("""SELECT d.state,d.created,a.outcome,a.number,dec.reason AS decision,
+        recent=store.rows("""SELECT r.id AS report_id,d.state,d.created,a.outcome,a.number,dec.reason AS decision,
                    dec.actor,dec.created AS decided,u.chapter,u.ordinal,
                    json_extract(j.config,'$.model') AS model,json_extract(j.config,'$.backend') AS backend,
                    coalesce(json_extract(j.config,'$._pipeline_stage'),json_extract(j.config,'$.task'),'translate') AS stage,
@@ -251,4 +251,7 @@ def history(store,book):
                 LEFT JOIN dispatch_decisions dec ON dec.request=r.id
                 WHERE j.book=? AND (d.state IN ('abandoned','rejected','truncated') OR r.receipt IS NOT NULL)
                 ORDER BY coalesce(dec.created,d.updated) DESC,d.rowid DESC LIMIT 20""",(book,))
+        import model_reports
+        for item in recent:item['inference']=model_reports.read(store,item.pop('report_id'))
+        for item in pending:item['inference']=model_reports.read(store,item['request'])
         return dict(pending=pending,history=recent)

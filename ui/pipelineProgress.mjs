@@ -12,6 +12,7 @@ export function outcomeText(chapter){
 }
 export function pipelineProgress(chapter){
  if(!chapter)return '依保存進度接續';
+ if(chapter.result?.local_language)return (chapter.result.local_language==='zh-Hant'?'繁中整理':'本機轉繁')+(chapter.state==='completed'?'完成':'仍有待處理項目')+' · 未呼叫模型';
  const name=names[chapter.stage]||chapter.stage;
  if(chapter.stage==='apply'&&chapter.progress?.review_mode==='human'&&chapter.progress?.adoption==='manual')return `整理人工確認項目 · ${outcomeText(chapter)}`;
  if(chapter.stage==='apply')return chapter.progress?`等待套用校對稿 ${chapter.progress.waiting_apply} 段 · ${outcomeText(chapter)}`:name;

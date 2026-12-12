@@ -247,7 +247,8 @@ class Recovery(unittest.TestCase):
         self.assertTrue(self.pending())
         self.assertEqual(len(self.sent),2)
 
-    def test_sakura_checkpoint_only_continue_missing_child_after_confirmation(self):
+    @patch('local_services.probe',return_value=('ready',[]))
+    def test_sakura_checkpoint_only_continue_missing_child_after_confirmation(self,probe):
         # Parent output limit, first child validated, second not sent yet.
         def local(request):
             body=self.sent[-1]

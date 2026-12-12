@@ -13,7 +13,7 @@ export default function ContextBudgetSettings({value,onChange,initial=false}){
  let localAdapter;
  if(initial&&value.backend==='chat'){
   if(['sakura','galtransl'].includes(value.output_mode))localAdapter=value.output_mode;
-  else if(value.output_mode==='structured'){try{const url=new URL(value.base_url);if(url.protocol==='http:'&&['localhost','127.0.0.1','[::1]'].includes(url.hostname)&&url.port==='11434'&&url.pathname.replace(/\/$/,'')==='/v1')localAdapter='ollama_structured';}catch{}}
+  else if(value.protocol==='ollama_chat')localAdapter='ollama_structured';
  }
  const serialized=JSON.stringify({...Object.fromEntries(keys.filter(key=>value[key]!==undefined).map(key=>[key,value[key]])),...(localAdapter?{local_adapter:localAdapter}:{})});
  useEffect(()=>{

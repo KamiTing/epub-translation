@@ -16,6 +16,8 @@ class DeliveryUnknown(ValueError):
 
 def setup(store):
     db=store.db
+    import model_reports
+    model_reports.setup(db)
     db.execute('CREATE TABLE IF NOT EXISTS request_dispatches(id TEXT PRIMARY KEY,request TEXT,state TEXT,created REAL,updated REAL)')
     db.execute('CREATE INDEX IF NOT EXISTS dispatch_by_request ON request_dispatches(request,state)')
     db.execute('CREATE INDEX IF NOT EXISTS dispatch_by_state ON request_dispatches(state,request)')

@@ -12,7 +12,7 @@ const number=n=>n==null?'未知':n.toLocaleString('zh-TW');
 const range=cp=>cp[0]+1===cp[1]?'第 '+(cp[0]+1)+' 字':'第 '+(cp[0]+1)+'–'+cp[1]+' 字';
 
 function safeProfile(p){
- const fields=['backend','model','local_only','output_mode','draft_policy','max_source_chars',
+ const fields=['protocol','backend','model','local_only','output_mode','draft_policy','max_source_chars',
   'context_window_tokens','output_reserve_tokens','input_budget_tokens','max_total_input_tokens','max_integrity_rounds'];
  const out=Object.fromEntries(fields.filter(k=>p[k]!=null&&p[k]!=='').map(k=>[k,p[k]]));
  if(['chat','responses'].includes(p.backend)){
@@ -22,7 +22,7 @@ function safeProfile(p){
  return out;
 }
 
-export default function ContextPreview({api,unit,dirty,editor,draftView,profiles,runs}){
+export default function ContextPreview({language,api,unit,dirty,editor,draftView,profiles,runs}){
  const [session,open]=useState(null);
  function begin(){
   const cp=editor.current?.selectionStart||0;
@@ -37,7 +37,7 @@ export default function ContextPreview({api,unit,dirty,editor,draftView,profiles
    }catch{/* Cursor on a marker. Use the adjacent original paragraph. */}
   }
   const run=runs.find(r=>['running','pausing','paused'].includes(r.state)&&r.chapters?.some(c=>c.chapter===unit.chapter));
-  open({base,
+  open({base,language:run?run.config.chapter_languages?.[unit.chapter]:language,
         profiles:run?.config||profiles,locked:!!run,book:unit.book});
  }
  return <>
@@ -48,6 +48,7 @@ export default function ContextPreview({api,unit,dirty,editor,draftView,profiles
 
 function PlanDialog({api,session,close}){
  const ref=useRef(null),scroll=useRef(null),seq=useRef(0),cursor=useRef(null);
+ const local=['zh-Hans','zh-Hant'].includes(session.language);
  const [stage,setStage]=useState('translate'),[data,setData]=useState(null),[error,fail]=useState('');
  const [retry,refresh]=useState(0),[read,show]=useState(null);
  const path='/books/'+session.book+'/context-preview';
@@ -62,7 +63,7 @@ function PlanDialog({api,session,close}){
   setData(null);fail('');show(null);
   const role=stages.find(s=>s[0]===stage)[2];
   try{
-   const profile=safeProfile(session.profiles[role]||session.profiles.understanding||{});
+   const profile=local?{backend:'convert',local_only:true,protocol:'local_text',draft_policy:session.profiles.translation.draft_policy||'reuse'}:safeProfile(session.profiles[role]||session.profiles.understanding||{});
    request.current={...session.base,stage,profile,position:cursor.current};
    api(path,request.current).then(result=>{
     if(id!==seq.current)return;
@@ -99,7 +100,7 @@ function PlanDialog({api,session,close}){
    <button className="wp-x" aria-label="關閉上下文預覽" onClick={close}>×</button>
   </header>
   <nav className="wp-tabs" aria-label="選擇預覽階段">
-   {stages.map(([id,title])=><button key={id} aria-pressed={stage===id} onClick={()=>setStage(id)}>{title}</button>)}
+   {local?<strong>{session.language==='zh-Hant'?'繁中整理':'簡中轉繁'} · 本機處理，不派送模型</strong>:stages.map(([id,title])=><button key={id} aria-pressed={stage===id} onClick={()=>setStage(id)}>{title}</button>)}
   </nav>
   {!data?<div className="wp-loading" role="status">{error?<>{error} <button onClick={()=>go(null)}>重新讀取目前段落</button></>:'正在本機核對段落位置…'}</div>:
    <>
@@ -126,8 +127,9 @@ function PlanDialog({api,session,close}){
      </div>
      <aside className="wp-side" aria-label="取用依據與預算">
       <h3>{session.locked?'原工作使用的模型':'目前選用的模型'}</h3>
+      {local?<p>沒有模型請求。只整理目前區塊，畫面中的前後文供本機閱讀。</p>:<>
       <p><strong>{data.model||'未指定模型'}</strong><br/>{data.destination}</p>
-      <Budget value={data.budget}/>
+      <Budget value={data.budget}/></>}
       <h3>稱呼與證據 · {data.evidence.length} 筆</h3>
       {data.evidence.map((r,i)=><div className="wp-evidence" key={i}><b>{r.source} → {r.target}</b><small>{r.required?'必讀':'選配'} · {r.kind} · {r.location}</small></div>)}
       {data.notices.map(m=><p className="wp-note" key={m}>{m}</p>)}

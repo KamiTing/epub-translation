@@ -1,0 +1,232 @@
+{
+  "date": "2026-12-12",
+  "version": "0.24.0",
+  "build": "f3f7da4b4347",
+  "automated": {
+    "python": 669,
+    "frontend_suites": 9,
+    "official_targeted": 25,
+    "gui": [
+      "roles",
+      "cold_restart",
+      "local_models",
+      "catalogs",
+      "mixed_languages",
+      "conversion",
+      "paused",
+      "reference_only",
+      "custom_port",
+      "cancelled_settings",
+      "reliability"
+    ]
+  },
+  "source_languages": {
+    "web1": {
+      "files": 1,
+      "chapters": 938,
+      "units": 11669,
+      "automatic": {
+        "ja": 936
+      },
+      "confirm": {
+        "mixed": 2
+      },
+      "missing_samples": 0,
+      "classification_ms": 453.51
+    },
+    "web2": {
+      "files": 1,
+      "chapters": 405,
+      "units": 2781,
+      "automatic": {
+        "ja": 404
+      },
+      "confirm": {
+        "mixed": 1
+      },
+      "missing_samples": 0,
+      "classification_ms": 197.95
+    },
+    "volumes": {
+      "files": 14,
+      "chapters": 173,
+      "units": 2268,
+      "automatic": {
+        "zh-Hans": 157,
+        "zh-Hant": 12
+      },
+      "confirm": {
+        "und": 4
+      },
+      "missing_samples": 0,
+      "classification_ms": 169.41
+    },
+    "reference_txt": {
+      "files": 1,
+      "chapters": 152,
+      "units": 1911,
+      "automatic": {
+        "zh-Hant": 139
+      },
+      "confirm": {
+        "zh-Hant": 1,
+        "und": 12
+      },
+      "missing_samples": 0,
+      "classification_ms": 124.59
+    },
+    "total": {
+      "files": 17,
+      "chapters": 1668,
+      "units": 18629,
+      "automatic": {
+        "ja": 1340,
+        "zh-Hans": 157,
+        "zh-Hant": 151
+      },
+      "confirm": {
+        "mixed": 3,
+        "und": 16,
+        "zh-Hant": 1
+      },
+      "missing_samples": 0,
+      "classification_ms": 945.46
+    }
+  },
+  "variant_checks": {
+    "v08": {
+      "simplified": 24243,
+      "traditional": 0,
+      "traditional_dominant": 0,
+      "chapters": 10
+    },
+    "v09": {
+      "simplified": 168,
+      "traditional": 24555,
+      "traditional_dominant": 12,
+      "chapters": 12
+    },
+    "v10": {
+      "simplified": 23777,
+      "traditional": 3,
+      "traditional_dominant": 0,
+      "chapters": 15
+    }
+  },
+  "real_catalog_samples": {
+    "Codex": {
+      "count": 9,
+      "models": [
+        {
+          "id": "gpt-6.3-astra",
+          "efforts": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max",
+            "ultra",
+            "persistent"
+          ],
+          "default": "medium"
+        },
+        {
+          "id": "gpt-6.2-sol",
+          "efforts": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max",
+            "ultra"
+          ],
+          "default": "low"
+        }
+      ]
+    },
+    "Antigravity": {
+      "count": 8,
+      "models": [
+        {
+          "id": "gemini-4-neon",
+          "efforts": [
+            "low",
+            "medium",
+            "high",
+            "xhigh"
+          ],
+          "default": "high"
+        }
+      ]
+    }
+  },
+  "local_timings": {
+    "reference": {
+      "queue_ms": 0.0,
+      "load_ms": 18217.8,
+      "first_byte_ms": 523.5,
+      "first_token_ms": 1020.7,
+      "release_ms": 1.8,
+      "total_ms": 20170.8
+    },
+    "translation": {
+      "queue_ms": 0.0,
+      "load_ms": 5812.9,
+      "first_byte_ms": 87.7,
+      "first_token_ms": 87.7,
+      "release_ms": 730.6,
+      "total_ms": 6782.2
+    },
+    "handoff_sakura": {
+      "queue_ms": 19205.9,
+      "load_ms": 6495.9,
+      "first_byte_ms": 439.3,
+      "first_token_ms": null,
+      "release_ms": 1.3,
+      "total_ms": 26202.1
+    },
+    "handoff_qwen4": {
+      "queue_ms": 0.0,
+      "load_ms": 17338.8,
+      "first_byte_ms": 1121.1,
+      "first_token_ms": null,
+      "release_ms": 0,
+      "total_ms": 19419.2
+    }
+  },
+  "coverage": {
+    "real_books_model_inputs": 0,
+    "local_test_material": "固定算式及合成日文句",
+    "remote_inference_calls": 0,
+    "subscription_dispatch": "使用合成協定回覆驗證，清單來自實際的訂閱工作階段。",
+    "source_files_uploaded": 0,
+    "basalt_thought_settings": "service_default",
+    "reference_extraction_enabled": false,
+    "chapter_privacy": "排除本機章節的來源記憶，其他工作檔及參考本不開放。"
+  },
+  "migration": {
+    "previous": 4,
+    "current": 5,
+    "fixture_backup_count": 1,
+    "backup_readable": true,
+    "paused_job_unchanged": true,
+    "user_library_touched": false
+  },
+  "handoff": {
+    "queued_cancelled": 1,
+    "receipts": 1,
+    "revisions": 1,
+    "gpu_device_mib": {
+      "before": 1293,
+      "after_draft": 10904,
+      "after_close": 1323
+    }
+  },
+  "timing_note": "時間以毫秒計。首個正文只在固定資料串流測試中量測。交接試驗首字未回報。整卡顯存是三個時點的值。",
+  "official_qwen_probe": {
+    "requests": 2,
+    "input_tokens": 85,
+    "output_tokens": 59,
+    "reasoning_tokens": null
+  }
+}

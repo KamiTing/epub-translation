@@ -5,14 +5,14 @@ import ExportDrafts from './ExportDrafts.jsx';
 import SourceCoverage,{locateExportProblem} from './SourceCoverage.jsx';
 import {beforeClose} from './closeState.mjs';
 import React,{useEffect,useRef,useState} from 'react';
-import {loadProfile,saveProfile} from './modelProfiles.mjs';
-import {ProfileCard} from './ProfileSettings.jsx';
+import {loadProfiles,safeProfiles,saveProfiles} from './modelProfiles.mjs';
+import {ProfileEditor} from './ProfileSettings.jsx';
 import Reader,{BackButton,readerDefaults,readLocal,writeLocal} from './Reader.jsx';
 import './pages.css';
 import {sessionClient} from './sessionStore.mjs';
 const api=(path,body)=>window.epub.api(body===undefined?'GET':'POST',path,body);
 export const go=path=>{const from=location.hash.slice(1);const settings=path.match(/^\/projects\/([a-f0-9]+)\/setup\/2$/);if(settings&&!from.includes('/setup/'))writeLocal('settings-origin:'+settings[1],from||'/projects/'+settings[1]);if(path==='/import')writeLocal('import-origin',from==='/library'?'/library':'/home');const exporting=path.match(/^\/projects\/([a-f0-9]+)\/export$/);if(exporting&&from!==path)writeLocal('export-origin:'+exporting[1],from||'/projects/'+exporting[1]);const layout=path.match(/^\/projects\/([a-f0-9]+)\/layout$/);if(layout&&from!==path)writeLocal('workshop-layout-origin:'+layout[1],from||'/projects/'+layout[1]);const edition=path.match(/^\/editions\/([a-f0-9]+)\/read$/);if(edition){const project=from.match(/^\/projects\/([a-f0-9]+)(?:\/|$)/);writeLocal('edition-origin:'+edition[1],from.match(/^\/(?:series\/[a-f0-9]+|projects\/[a-f0-9]+(?:\/layout)?)$/)?from:project?'/projects/'+project[1]:'/library');}window.location.hash=path;};
-const safeProfiles=p=>Object.fromEntries(Object.entries(p).map(([k,{api_key,...v}])=>[k,v]));
+
 
 function Frame({title,subtitle,back='/home',children,actions,navigate=go}){return <div className="page-shell"><header className="page-header">{back&&<BackButton onClick={()=>navigate(back)}/>}<button className="page-brand" onClick={()=>navigate('/home')}>譯本工房</button><button onClick={()=>navigate('/library')}>書庫</button></header><main className="page-content"><div className="page-title"><div><h1>{title}</h1>{subtitle&&<p>{subtitle}</p>}</div>{actions}</div>{children}</main></div>;}
 function ErrorBox({error}){return error?<p className="callout" role="alert">{error}</p>:null;}
@@ -51,13 +51,20 @@ function ImportPage(){
 function SettingsPage({id}){
  const [profiles,setProfiles]=useState(null),[initial,setInitial]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState('');
  const client=sessionClient(api,`/books/${id}/session/setup`),origin=readLocal('settings-origin:'+id,`/projects/${id}`);
- useEffect(()=>{let live=true;client.load().then(s=>{if(!live)return;const p={};for(const role of ['translation','understanding','audit']){const current=loadProfile(role),saved=s.data.profiles?.[role]||(role==='audit'?s.data.profiles?.understanding:undefined);p[role]={...current,...saved,api_key:!saved||(saved.backend===current.backend&&saved.base_url===current.base_url)?current.api_key:''};}setProfiles(p);setInitial(p);}).catch(e=>{if(live)setError(e.message);});return()=>{live=false;};},[id]);
+ const referenceOnly=origin.startsWith('/series/');
+ const original=useRef({});
+ useEffect(()=>{let live=true;client.load().then(s=>{
+  if(!live)return;
+  original.current=s.data.profiles||{};
+  const p=loadProfiles(original.current);setProfiles(p);setInitial(p);
+ }).catch(e=>{if(live)setError(e.message);});return()=>{live=false;};},[id]);
  const changed=JSON.stringify(profiles)!==JSON.stringify(initial);
  useEffect(()=>beforeClose(async()=>{if(changed)throw Error("模型設定尚未儲存，請返回設定選擇儲存或取消。");}),[changed]);
  function leave(path=origin){if(busy)return;if(changed&&!confirm('捨棄尚未儲存的模型設定？'))return;go(path);}
- async function save(){setBusy(true);setError('');try{await client.patch({profiles:safeProfiles(profiles)});for(const [role,p] of Object.entries(profiles))saveProfile(role,p);go(origin);}catch(e){setError('設定未儲存，請重試：'+e.message);}finally{setBusy(false);}}
+ async function save(){setBusy(true);setError('');try{const changedRoles=referenceOnly?{reference:profiles.reference}:profiles;
+ await client.patch({profiles:{...original.current,...safeProfiles(changedRoles)}});saveProfiles(changedRoles);go(origin);}catch(e){setError('設定未儲存，請重試：'+e.message);}finally{setBusy(false);}}
  useEffect(()=>{const handle=e=>{if(e.key==='Escape'&&!e.isComposing){e.preventDefault();leave();}};document.addEventListener('keydown',handle);return()=>document.removeEventListener('keydown',handle);},[changed,busy,origin]);
- return <Frame title="翻譯設定" subtitle="三組模型分別設定；儲存後才生效。" back={origin} navigate={leave}><ErrorBox error={error}/>{profiles?<><div className="setup-models model-role-rows">{['translation','understanding','audit'].map(role=><ProfileCard key={role} role={role} value={profiles[role]} onChange={value=>setProfiles(p=>({...p,[role]:value}))}/>)}</div><footer className="setup-footer"><button disabled={busy} onClick={()=>leave()}>取消</button><button className="primary" disabled={busy} onClick={save}>儲存設定</button></footer></>:<p>載入設定…</p>}</Frame>;
+ return <Frame title={referenceOnly?'分析參考譯本':'翻譯設定'} subtitle={referenceOnly?'先確認本機模型與可見範圍。只儲存提取設定。':'設定供新工作使用，暫停工作沿用原設定。'} back={origin} navigate={leave}><ErrorBox error={error}/>{profiles?<><ProfileEditor profiles={profiles} setProfiles={setProfiles} referenceOnly={referenceOnly}/><footer className="setup-footer"><button disabled={busy} onClick={()=>leave()}>取消</button><button className="primary" disabled={busy} onClick={save}>儲存設定</button></footer></>:<p>載入設定…</p>}</Frame>;
 }
 
 function EditionCopy({id}){const [saved,setSaved]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false);return <div className="edition-copy"><button disabled={busy} onClick={async()=>{setBusy(true);setError('');try{const r=await window.epub.saveEdition(id);if(r)setSaved(r);}catch(e){setError('書庫成品仍保留，副本未保存：'+e.message);}finally{setBusy(false);}}}>{busy?'正在另存…':'另存 EPUB 副本'}</button>{saved&&<><small>副本已保存：{saved.path}</small><button onClick={()=>window.epub.revealEditionCopy(id).catch(e=>setError(e.message))}>開啟副本位置</button></>}<ErrorBox error={error}/></div>;}

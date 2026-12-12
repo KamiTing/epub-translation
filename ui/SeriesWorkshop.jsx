@@ -574,6 +574,7 @@ export function SeriesOverview({id,api,go,Frame}){
       <button className="primary" onClick={()=>go('/projects/'+book.id+'/workspace')}>開啟工作區</button>
       <button onClick={()=>go('/projects/'+book.id)}>{book.volumes?.length>1?'作品首頁':'單卷首頁'}</button>
       <button onClick={()=>go('/projects/'+book.id+'/layout')}>整理與匯出</button>
+      <button onClick={()=>go('/projects/'+book.id+'/setup/2')}>分析參考譯本</button>
       <button onClick={()=>go(book.edition?'/editions/'+book.edition+'/read':'/projects/'+book.id+'/reader')}>閱讀</button>
      </div>
     </li>)}</ol>

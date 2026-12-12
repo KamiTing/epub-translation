@@ -314,10 +314,10 @@ class DraftDelivery(unittest.TestCase):
     def test_basalt_accounts_to_the_app_runtime_only(self):
         work=Path(self.store.path).parent/'app'
         work.mkdir()
-        with patch.object(basalt_draft,'_process',None),patch.object(basalt_draft,'_health',return_value=None), \
-                patch.object(basalt_draft,'_wait_ready'),patch.object(Path,'is_file',return_value=True), \
+        files=(work,work/'python',work/'engine',work/'config.json')
+        with patch.object(basalt_draft,'installation',return_value=files), \
                 patch.object(basalt_draft.subprocess,'Popen') as launch:
-            basalt_draft.ensure(work)
+            basalt_draft.launch(work,{})
             argv=launch.call_args.args[0]
             stats=Path(argv[argv.index('--totals-file')+1])
             self.assertEqual(stats.parent,(work/'.runtime/basalt-draft').resolve())

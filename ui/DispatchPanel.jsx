@@ -16,6 +16,15 @@ const place=r=>(r.chapter!=null?'第 '+(r.chapter+1)+' 章 · ':'')+(stages[r.st
 const outcome=value=>problems[value]||(value?.startsWith('http_')?'HTTP '+value.slice(5):'');
 const status=r=>r.cancelled?'原工作已取消':problems[r.reason]?'驗證未通過':states[r.state];
 
+function Inference({data}){
+ if(!data)return null;
+ const time=key=>data[key]==null?'未知':(data[key]/1000).toFixed(2)+' 秒';
+ return <small className="inference-metrics">
+  {data.protocol} · 推理選擇 {data.selected||'自動'} · 送出 {data.sent||'未指定'} · 工作階段 {data.session||'未知'} · 實際回報 {data.reported||'未知'}
+  {data.queue_ms!=null&&<> · 排隊 {time('queue_ms')} · 載入與核對 {time('load_ms')} · 釋放 {time('release_ms')} · 首個位元組 {time('first_byte_ms')} · 首字 {time('first_token_ms')}</>}
+  {data.total_ms!=null&&<> · 共 {time('total_ms')}</>}
+ </small>;
+}
 export default function DispatchPanel({api,book,data,profiles,refresh,onClose}){
  const [busy,setBusy]=useState(false),[message,setMessage]=useState(''),[choice,setChoice]=useState(''),
        [confirming,setConfirming]=useState(''),[ack,setAck]=useState(false),[reason,setReason]=useState(reasons[0]);
@@ -55,6 +64,7 @@ export default function DispatchPanel({api,book,data,profiles,refresh,onClose}){
     {rows.map(r=><option key={r.request} value={r.request}>{place(r)} · {status(r)} · {stamp(r.created)}</option>)}
    </select></label>}
    <h3>{place(item)} · {status(item)}</h3>
+   <Inference data={item.inference}/>
    <p>{item.model||item.backend} · {stamp(item.created)} · 共 {item.attempts.length} 次派送{known>0&&' · '+known+' 次已有片段紀錄'}</p>
    <p>{item.cancelled?'取消後仍可能收到回覆。舊結果不會寫回，確認前仍會保護相同範圍。':
        item.state==='started'?(codex?'可以查閱原 Codex 回合。只接受相符且通過驗證的提交。':'尚未取得可確認的結果。這個後端無法查回原對話，請先核對服務紀錄。'):
@@ -85,6 +95,7 @@ export default function DispatchPanel({api,book,data,profiles,refresh,onClose}){
   </section>:<p>目前沒有待處理的派送。</p>}
   {!!history.length&&<details open={!item}><summary>最近的處理紀錄</summary>
    {history.map((r,i)=><p key={i}>{stamp(r.created)} · {place(r)} · {r.model||r.backend} · {r.saved?'已有回執':states[r.state]}
+     <Inference data={r.inference}/>
      {outcome(r.outcome)&&' · '+outcome(r.outcome)}
      {r.decision&&<small> · {stamp(r.decided)} 使用者決定 · {r.decision}</small>}</p>)}
   </details>}
