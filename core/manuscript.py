@@ -17,17 +17,19 @@ from lxml import etree as ET
 import epub
 import formatter
 import segmentation
+import source_coverage
 import series_source as source
 import txt_source
 from series_source import stable
 from store import Conflict, dumps
 
 VERSION = 1
-TAGS = source.BLOCKS | {'dt','td','th','text','pre','address'}
+TAGS = source_coverage.TAGS
 SCHEMA = """
 PRAGMA user_version=1;
 CREATE TABLE metadata(key TEXT PRIMARY KEY,value TEXT NOT NULL);
 CREATE TABLE documents(id TEXT PRIMARY KEY,path TEXT UNIQUE NOT NULL,tree BLOB NOT NULL);
+CREATE TABLE source_ranges(document TEXT PRIMARY KEY,ranges BLOB NOT NULL);
 CREATE TABLE sections(id TEXT PRIMARY KEY,document TEXT,ordinal INTEGER,title TEXT,role TEXT,volume TEXT);
 CREATE TABLE blocks(id TEXT PRIMARY KEY,document TEXT,section TEXT,node INTEGER,kind TEXT,
                     text TEXT,text_hash TEXT,origin TEXT,UNIQUE(document,node));
@@ -163,10 +165,14 @@ def build(target, raw, *, title=None, encoding='auto', progress=None, cancelled=
     try:
         with closing(sqlite3.connect(temp)) as db,db:
             db.executescript(SCHEMA)
+            ledger=source_coverage.Ledger(db)
 
             def capture(doc,item,body,sections):
                 nonlocal total
                 path=item['path']
+                if 'coverage_nodes' not in item:
+                    # TXT retains the original byte / line anchors, including long lines.
+                    ledger.prepare(doc,item,body,False)
                 db.execute('INSERT INTO documents VALUES(?,?,?)',(doc,path,_pack(body)))
                 tree=body.getroottree()
                 section_index=0
@@ -176,12 +182,14 @@ def build(target, raw, *, title=None, encoding='auto', progress=None, cancelled=
                         section_index+=1
                     section=sections[section_index]
                     tag=epub.local(node)
-                    if tag not in TAGS or any(epub.local(c) in TAGS for c in node.iterdescendants()):
+                    if index not in item['coverage_nodes']:
                         continue
                     text=source.text(node)
                     loc=item['locations'][index] if 'locations' in item else {
                         'path':path,'xpath':tree.getpath(node),'line':node.sourceline}
                     loc['cp']=[0,len(text)]
+                    if index in item['coverage_origins']:
+                        loc['source_start']=item['coverage_origins'][index]
                     records.append((stable(doc,index,'block'),doc,section['id'],index,
                                     _kind(tag,text,section),text,epub.digest(text.encode()),dumps(loc)))
                     if len(records)+total>250000:
@@ -193,7 +201,7 @@ def build(target, raw, *, title=None, encoding='auto', progress=None, cancelled=
             if title is not None:
                 scan=scan_text(raw,title,encoding,progress,cancelled,capture)
             else:
-                scan=source.scan(raw,progress,cancelled,capture=capture)
+                scan=source.scan(raw,progress,cancelled,capture=capture,prepare=ledger.prepare)
                 scan.update(source_format='epub',original_sha256=original)
             groups=defaultdict(list)
             for entry in scan['toc']:
@@ -210,6 +218,7 @@ def build(target, raw, *, title=None, encoding='auto', progress=None, cancelled=
                            (section['id'],section['document'],i,section['title'],section['role'],dumps(parent)))
             db.executemany('INSERT INTO illustrations VALUES(?,?,?,?,?)',
                 ((o['id'],o['document'],o['node'],o['resource'],o.get('sha256')) for o in scan['images']))
+            scan['coverage']=ledger.summary
             scan['formatter']=inspector.finish(scan)
             scan['manuscript']={'format':'TWBook','version':VERSION,'blocks':total,
                                 'groups':len({tuple(s['parents']) for s in scan['chapters'] if s['parents']})}
@@ -306,7 +315,7 @@ def compile_units(db,book,scan,settings,write,grouping='context',progress=None,c
                     raise ValueError('段落與來源定位不一致')
                 formatter.apply_cut(node,cuts.get(index))
                 key=stable(book,row['id'])
-                text,mapping=epub.tokenize(node,key)
+                text,mapping=epub.tokenize(node,key,protect_fallback='coverage' in scan)
                 if not segmentation.plain(text).strip():
                     continue
                 loc=json.loads(row['origin'])
@@ -392,7 +401,8 @@ def refresh(store,book,path,scan,before,settings):
     for uid in set(old)|edited:
         if db.execute('''SELECT 1 FROM units WHERE id=? AND (selected IS NOT NULL OR locked OR version>0
                    OR EXISTS(SELECT 1 FROM revisions WHERE unit=units.id)
-                   OR EXISTS(SELECT 1 FROM workspace_drafts WHERE unit=units.id))''',(uid,)).fetchone():
+                   OR EXISTS(SELECT 1 FROM workspace_drafts WHERE unit=units.id)
+                   OR EXISTS(SELECT 1 FROM draft_copies WHERE unit=units.id))''',(uid,)).fetchone():
             raise Conflict('變更範圍會影響已編輯或鎖定的區塊，請建立獨立整理專案。原稿仍保留。')
     db.executemany('DELETE FROM units WHERE id=?',((uid,) for uid in old))
     db.executemany('UPDATE units SET chapter=?,ordinal=?,data=? WHERE id=?',positions)
@@ -400,13 +410,15 @@ def refresh(store,book,path,scan,before,settings):
     db.execute('UPDATE books SET chapters=?,language=? WHERE id=?',(dumps(parsed['chapters']),settings['language'],book))
 
 
-def render(path,scan,settings,title,ident,translations=None):
+def render(path,scan,settings,title,ident,translations=None,*,verify=None):
     import standard_epub
     if checksum(path)!=scan['original_sha256']:
         raise ValueError('原檔快照校驗失敗，未建立成品')
     with open_book(path,scan) as db:
         assets=epub.container(path.read_bytes(),lazy=True) if scan['source_format']=='epub' else None
         try:
+            if verify:
+                verify(db,assets)
             return standard_epub._export(assets or {},scan,settings,title,ident,
                 read_body=lambda name:body_for(db,name),translations=translations)
         finally:
@@ -419,18 +431,24 @@ def translated(store,book,info,units,selected,bilingual,draft):
     scan,settings,_=info
     missing=[]
     targets=defaultdict(dict)
-    for unit in units:
-        value=selected.get(unit['id'])
-        if value is None:
-            missing.append(unit['id'])
-            continue
-        epub.validate_text(unit,value)
-        for part,text in zip(unit.get('parts',[unit]),segmentation.split_parts(unit,value)):
-            targets[part['resource']][part['node']]=(part,text,bilingual)
-    if missing and not draft:
-        raise epub.EpubError(f'還有 {len(missing)} 段未選稿；請完成或使用草稿匯出')
+    def verify(db,assets):
+        check=source_coverage.native(db,scan,settings,units,assets)
+        check.guard(draft)
+        missing.extend(check.missing())
+        for unit in units:
+            if unit['id'] in check.bad:
+                continue
+            value=selected.get(unit['id'])
+            if value is None:
+                missing.append(unit['id'])
+                continue
+            epub.validate_text(unit,value)
+            for part,text in zip(unit.get('parts',[unit]),segmentation.split_parts(unit,value)):
+                targets[part['resource']][part['node']]=(part,text,bilingual)
+        if missing and not draft:
+            raise epub.EpubError(f'還有 {len(missing)} 段未選稿；請完成或使用草稿匯出')
     data,_=render(original_path(store,book,scan),scan,dict(settings,language='zh-Hant'),
-                  scan['title'],uid(),targets)
+                  scan['title'],uid(),targets,verify=verify)
     if any(targets.values()):
         raise ValueError('有譯稿未寫回結構稿，未建立成品')
     return data,missing

@@ -2782,6 +2782,38 @@ button:focus-visible,
 .person-evidence-dialog::backdrop {
   background: rgba(0, 0, 0, .65);
 }
+.dispatch-panel {
+  overflow-wrap: anywhere;
+}
+.dispatch-panel select {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+.dispatch-panel .workshop-actions {
+  margin: 16px 0;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.dispatch-panel p,
+.dispatch-panel li {
+  line-height: 1.65;
+}
+.dispatch-panel .callout strong,
+.workspace-location .dispatch-warning {
+  color: #f0c17c;
+}
+.dispatch-panel button:not(.close) {
+  min-height: 40px;
+}
+.dispatch-panel .callout label {
+  margin-top: 12px;
+}
+.dispatch-panel .callout .checkbox {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
 
 /* ui/seriesWorkshop.css */
 .workshop-import {

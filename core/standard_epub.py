@@ -396,7 +396,7 @@ def _export(resources, source, layout, title, edition_id, *, read_body=None, tra
                         child.attrib.pop('id',None)
                     node.addnext(clone)
                     node=clone
-                current,mapping=epub.tokenize(node,part['id'])
+                current,mapping=epub.tokenize(node,part['id'],protect_fallback='coverage' in source)
                 if current!=part['source_text']:
                     import manuscript
                     removed=manuscript.removed_images(part,source,layout)

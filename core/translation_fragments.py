@@ -40,7 +40,12 @@ class Runner:
             result=saved['translated'];self.validate(lines,result);self.usage.reuse(len(lines))
             return result
         if not saved:
-            result=self.invoke(body,lines)
+            from http_dispatch import fragment
+            token=fragment.set(key)
+            try:
+                result=self.invoke(body,lines)
+            finally:
+                fragment.reset(token)
             prefix=result.rows if isinstance(result,Prefix) else []
             if result is not None and not isinstance(result,Prefix):
                 self.validate(lines,result)

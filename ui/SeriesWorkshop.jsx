@@ -1,3 +1,4 @@
+import SourceCoverage,{consumeLocation,sectionFor} from './SourceCoverage.jsx';
 import React,{useEffect,useRef,useState} from 'react';
 import {readLocal,writeLocal} from './Reader.jsx';
 import './seriesWorkshop.css';
@@ -337,9 +338,11 @@ function ChapterExcerpt({api,url,scan,chapter,settings,organized}){
 
 function LayoutControls({api,result,settings,onChange,url}){
  const {scan}=result;
- const [tab,setTab]=useState('chapters'),[compare,setCompare]=useState('organized'),[search,setSearch]=useState('');
+ const [origin]=useState(()=>result.book?consumeLocation(result.book,'layout')?.item:null);
+ const [located,setLocated]=useState(origin);
+ const [tab,setTab]=useState('chapters'),[compare,setCompare]=useState(origin?'source':'organized'),[search,setSearch]=useState('');
  const [differences,setDifferences]=useState(false),[limit,setLimit]=useState(28),[image,setImage]=useState(null);
- const [chapter,setChapter]=useState(null),[error,setError]=useState(''),[summary,setSummary]=useState(null),[checking,setChecking]=useState(false);
+ const [chapter,setChapter]=useState(origin?sectionFor(scan,origin)?.id:null),[error,setError]=useState(''),[summary,setSummary]=useState(null),[checking,setChecking]=useState(false);
  const [cleanup,setCleanup]=useState(false);
  const [group,setGroup]=useState('');
  const groups=[...new Set(scan.chapters.map(c=>c.parents?.join(' › ')).filter(Boolean))];
@@ -373,6 +376,15 @@ function LayoutControls({api,result,settings,onChange,url}){
   {scan.manuscript?<p><strong>結構稿</strong> · {scan.manuscript.groups>0&&scan.manuscript.groups+' 個目錄群組 · '}發布後，工作區與成品都會排除隱藏的正文。只改排版不會重譯。</p>:<p>舊專案的整理設定只影響原文整理版。重新匯入可建立共用結構稿。</p>}
   <p>{scan.stats.documents} 份閱讀順序文件 · {scan.stats.chapters} 個章節 · {scan.stats.images} 處插圖、{scan.stats.assets} 種圖檔</p>
   <p>{scan.source_format==='txt'?'TXT · '+(encodings[scan.encoding]||scan.encoding):'出版標記 '+(scan.declared_language||'未標記')} · 正文抽樣 {languages[scan.language]}{scan.language_conflict&&' · 需確認語言'}</p>
+  <SourceCoverage value={s?.coverage||scan.coverage} onLocate={item=>{
+    setLocated(item);setTab('chapters');setSearch('');setDifferences(false);setGroup('');
+    setChapter(sectionFor(scan,item)?.id||null);setCompare('source');
+    requestAnimationFrame(()=>document.getElementById('source-location')?.scrollIntoView({block:'center'}));
+  }}/>
+  {located&&<div className="callout" id="source-location"><strong>{located.reason}</strong> · {located.path} · 節點 {located.source_node} {located.field==='tail'?'之後':'內'}
+    <p>{located.sample||scan.coverage?.issues?.find(i=>i.path===located.path&&i.source_node===located.source_node&&i.field===located.field)?.sample}</p>
+    {sectionFor(scan,located)?<p>對應章節「{sectionFor(scan,located).title}」。請核對原始文件與下方章節預覽。</p>:<p>原檔沒有可對應的章節，請另建整理專案。</p>}
+    <button onClick={()=>setLocated(null)}>收起位置</button></div>}
   <Formatter scan={scan} settings={settings} onChange={update}/>
   <div className="workshop-actions">
    <label>整理版語言 <Language value={settings.language} label="整理版語言" onChange={language=>update({language})}/></label>

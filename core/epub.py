@@ -72,13 +72,17 @@ def container(data,lazy=False):
     return ValidatedResources(data,result) if lazy else result
 def inner(node):
     return (html.escape(node.text or '',quote=False)+''.join(ET.tostring(c,encoding='unicode',with_tail=True) for c in node))
-def tokenize(node,uid):
+def tokenize(node,uid,*,protect_fallback=False):
     raw=inner(node);mapping={};prefix='[['+uid[:8]+':'
     if prefix in raw:raise EpubError('來源與格式標記碰撞')
     def protect(match):
         key=prefix+str(len(mapping))+']]';mapping[key]=match.group(0);return key
     # Ruby readings and images are trusted immutable objects, not translatable prose.
-    raw=re.sub(r'<(?:\w+:)?rt\b[^>]*>.*?</(?:\w+:)?rt\s*>',protect,raw,flags=re.S)
+    if protect_fallback:
+        # A self-closing <rt/> must never capture the next ruby's base text.
+        raw=re.sub(r'<((?:[\w.-]+:)?(?:rt|rp))(?=\s|>)[^>]*(?<!/)>.*?</\1\s*>',protect,raw,flags=re.S)
+    else:
+        raw=re.sub(r'<(?:\w+:)?rt\b[^>]*>.*?</(?:\w+:)?rt\s*>',protect,raw,flags=re.S)
     raw=re.sub(r'<[^>]+>',protect,raw)
     return html.unescape(raw),mapping
 def validate_text(unit,text):
@@ -109,6 +113,11 @@ def parse(data,grouping='source',on_chapter=None,progress=None,cancel=None,spine
     title=package.xpath('//*[local-name()="metadata"]/*[local-name()="title"]/text()')
     units=[];chapters=[];result=[];raw_count=0;group_count=0
     tags={'p','h1','h2','h3','h4','h5','h6','li','dt','dd','td','th','figcaption','div','text'}
+    if spine_only:
+        # The read-only edition must include the same leaf elements that the
+        # source ledger can assign, including captions and standalone quotes.
+        import source_coverage
+        tags=source_coverage.TAGS
     for chapter,path in enumerate(paths):
         if cancel and cancel():raise EpubError('匯入已取消')
         units=[]
@@ -131,7 +140,7 @@ def parse(data,grouping='source',on_chapter=None,progress=None,cancel=None,spine
                 if is_text and local(n)=='p' and 'workshop-collapsed' not in n.get('class','').split():
                     blank_lines+=max(1,visible.count('\n'))
                 continue
-            uid=uuid.uuid4().hex;text,mapping=tokenize(n,uid)
+            uid=uuid.uuid4().hex;text,mapping=tokenize(n,uid,protect_fallback=spine_only)
             if not is_text and not re.sub(r'\[\[.*?\]\]','',text).strip():continue
             parent=n.getparent();gap=False;hard=False
             if previous is not None and previous.getparent() is parent:
@@ -192,11 +201,16 @@ def replace_inner(node,unit,text):
     for c in list(node):node.remove(c)
     node.text=wrapper.text
     for c in list(wrapper):node.append(c)
-def export(data,units,selected,opf,bilingual=False,draft=False):
-    resources=container(data);docs={};missing=[]
+def export(data,units,selected,opf,bilingual=False,draft=False,*,layout=(None,None)):
+    import source_coverage
+    resources=container(data);docs={}
+    check=source_coverage.legacy(resources,units,*layout)
+    check.guard(draft)
+    missing=check.missing()
     # Expand translation context blocks back to the original XHTML nodes before writing.
     expanded=[];selections={}
     for unit in units:
+        if unit['id'] in check.bad:continue
         value=selected.get(unit['id'])
         if unit.get('parts'):
             expanded.extend(unit['parts'])
@@ -218,6 +232,7 @@ def export(data,units,selected,opf,bilingual=False,draft=False):
         node=nodes[0]
         if bilingual:
             translation=copy.deepcopy(node)
+            translation.tail=None
             for c in translation.iter():
                 c.attrib.pop('id',None)
             replace_inner(translation,unit,text)

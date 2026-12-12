@@ -22,6 +22,9 @@
 8. B01 使用隔離書庫執行 `node tests/ui_inline_groups.cjs` 檢查原稿讀音。實書使用 `docs/evaluations/2026-12-12-ruby/verify_ruby.py` 核對兩個專用轉接器的離線往返、注音和圖位。只上傳合成測試與彙總數字。
 9. B02 用隔離書庫跑 `tests/test_draft_wire.py`，核對五種初譯通道的待譯行、唯讀邊界、截斷與暫停。實測時分開模型載入、存稿時間和引擎用量。記錄候選與選用差異，將原文、實際請求、回覆和工作檔保留在本機。發布前核對去除書稿的 `docs/evaluations/2026-12-12-draft-input/results.json`。
 
+10. F02、V02、E00 執行 `tests/test_source_coverage.py`、`tests/test_manual_drafts.py`、`tests/test_reliable_dispatch.py` 和 `tests/test_dispatch_exit.py`。後者只會在獨立測試目錄強制結束自建子程序，以本機模擬服務驗證實際 HTTP 讀取。確認舊資料庫可由備份在隔離目錄讀回。
+11. 執行所有 `tests/*.mjs`，包含未以 test_ 開頭的差異導覽。用 `node tests/ui_reliability.cjs` 開啟合成書庫，驗證匯出阻擋、存稿中繼續輸入、晚到副本、派送復原、放棄與重啟。遠端服務只使用合成資料和模擬回應。
+
 ## 發布前
 
 1. 解決需求驗收清單的剩餘項目，更新版本及使用說明。

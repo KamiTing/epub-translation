@@ -27,17 +27,41 @@ def api_call(base,path,payload=None,key='',local_only=False,timeout=180,dispatch
     headers={'Content-Type':'application/json'}
     if key:headers['Authorization']='Bearer '+key
     request=urllib.request.Request(base.rstrip('/')+'/'+path.lstrip('/'),data=json.dumps(payload).encode() if payload is not None else None,headers=headers)
-    attempt=dispatch('started') if callable(dispatch) else None
+    from http_dispatch import Journal, LIMIT, require_complete_input
+    journal=dispatch if isinstance(dispatch,Journal) else None
+    if journal:
+        attempt,cached=journal.begin_http(base,path,payload)
+        if cached is not None:
+            return require_complete_input(cached)
+    else:
+        attempt=dispatch('started') if callable(dispatch) else None
+
+    def reject(reason):
+        if journal:journal.failed_http(attempt,reason)
+        elif callable(dispatch):dispatch('returned',attempt)
+
     try:
         with urllib.request.build_opener(NoRedirect(),urllib.request.ProxyHandler({})).open(request,timeout=timeout) as response:
-            raw=response.read(2*1024*1024+1)
-            if callable(dispatch):dispatch('returned',attempt)
-            if len(raw)>2*1024*1024:raise ProviderError('模型回覆超過上限')
-            try:return json.loads(raw)
-            except (ValueError,UnicodeError):raise ProviderError('模型端點回傳非 JSON 的 HTTP 內容；請確認服務網址，原稿已保留') from None
+            raw=response.read(LIMIT+1)
+            if len(raw)>LIMIT:
+                reject('too_large')
+                raise ProviderError('模型回覆超過上限')
+            size=response.headers.get('Content-Length') if getattr(response,'headers',None) else None
+            if isinstance(size,str) and size.isdecimal() and int(size)!=len(raw):
+                raise ProviderError('模型回覆在傳輸中中斷，派送結果未知')
     except urllib.error.HTTPError as e:
-        if callable(dispatch):dispatch('returned',attempt)
+        reject('http_'+str(e.code))
         raise ProviderError(f'模型服務 HTTP {e.code}；請檢查模型／登入／額度') from None
+    try:
+        value=json.loads(raw)
+    except (ValueError,UnicodeError,RecursionError):
+        reject('invalid_json')
+        raise ProviderError('模型端點回傳非 JSON 的 HTTP 內容；請確認服務網址，原稿已保留') from None
+    if journal:
+        return require_complete_input(journal.receive(attempt,path,value,key))
+    if callable(dispatch):dispatch('returned',attempt)
+    return value
+
 def prompt(assignment):
     # Host manifests and frozen rule material are control data, never model
     # context. MCP already filters these; direct/structured calls must agree.

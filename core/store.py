@@ -1,4 +1,5 @@
 import sqlite3,pathlib,threading,json,uuid,time,hashlib
+from contextlib import contextmanager
 import epub
 from catalog_discovery import CATEGORIES
 from segmentation import group_units
@@ -54,6 +55,8 @@ class Store:
         self.db.execute('CREATE TABLE IF NOT EXISTS term_name_forms(term TEXT PRIMARY KEY REFERENCES terms,data TEXT NOT NULL)')
         self.db.execute("UPDATE review_findings SET state='accepted' WHERE state='repairing'")
         self.db.execute("UPDATE jobs SET state='interrupted',error='上次程序已結束，可建立續翻工作' WHERE state IN ('running','queued','paused')");self.db.commit()
+        import dispatch_state
+        dispatch_state.startup(self)
         self.upgrade_segmentation()
         complete_migration(self.db,migration_backup)
     def visible_unit_id(self,id):
@@ -134,24 +137,55 @@ class Store:
             r=self.db.execute('SELECT * FROM units WHERE id=?',(id,)).fetchone()
             if not r:raise ValueError('段落不存在')
             d=dict(r);d.update(json.loads(d.pop('data')));return d
-    def revision(self,u,text,author,request=None,select=False,expected=None):
+    @contextmanager
+    def atomic_write(self):
+        """Acquire the SQLite writer before checking versions, including across windows."""
+        with self.lock:
+            if not self.db.in_transaction:
+                with self.db:
+                    self.db.execute('BEGIN IMMEDIATE')
+                    yield
+                return
+            self.db.execute('SAVEPOINT workshop_write')
+            try:
+                yield
+            except BaseException:
+                self.db.execute('ROLLBACK TO workshop_write')
+                raise
+            finally:
+                self.db.execute('RELEASE workshop_write')
+
+    def _revision(self,u,text,author,request=None,select=False,expected=None):
         epub.validate_text(u,text)
-        with self.lock,self.db:
-            now=self.unit(u['id'])
-            if expected is not None and now['version']!=expected:raise Conflict('譯稿已變更，請重新載入後比較')
-            rid=uid();self.db.execute('INSERT INTO revisions VALUES(?,?,?,?,?,?)',(rid,u['id'],text,author,time.time(),request))
-            if select:self.db.execute('UPDATE units SET selected=?,version=version+1,locked=? WHERE id=?',(rid,1 if author=='人工' else now['locked'],u['id']))
-            self.event('candidate.saved',{'unit':u['id'],'candidate':rid});return rid
-    def edit(self,id,text,expected):
-        with self.lock,self.db:
-            rid=self.revision(self.unit(id),text,'人工',select=True,expected=expected)
-            from drafts import clear_saved
-            clear_saved(self,id,text)
+        now=self.unit(u['id'])
+        if expected is not None and now['version']!=expected:raise Conflict('譯稿已變更，請重新載入後比較')
+        rid=uid()
+        self.db.execute('INSERT INTO revisions VALUES(?,?,?,?,?,?)',(rid,u['id'],text,author,time.time(),request))
+        if select:
+            self.db.execute('UPDATE units SET selected=?,version=version+1,locked=? WHERE id=?',
+                            (rid,1 if author=='人工' else now['locked'],u['id']))
+        self.event('candidate.saved',{'unit':u['id'],'candidate':rid})
+        return rid
+
+    def revision(self,u,text,author,request=None,select=False,expected=None):
+        with self.atomic_write():
+            return self._revision(u,text,author,request,select,expected)
+
+    def edit(self,id,text,expected,*,draft_version=None,recovery=None):
+        import drafts
+        if type(expected) is not int:raise Conflict('缺少選稿版本，請重新比較')
+        with self.atomic_write():
+            if draft_version is not None and (type(draft_version) is not int or drafts.get(self,id)['version']!=draft_version):
+                raise Conflict('另一個視窗已修改草稿，請重新比較')
+            rid=self._revision(self.unit(id),text,'人工',select=True,expected=expected)
+            drafts.clear_saved(self,id,text)
+            if recovery:
+                drafts.resolve_copy(self,id,recovery,text)
             return rid
     def revisions(self,id):
         with self.lock:return self.rows('SELECT * FROM revisions WHERE unit=? ORDER BY created DESC',(id,))
     def select(self,id,rid,expected,locked):
-        with self.lock,self.db:
+        with self.atomic_write():
             r=self.db.execute('SELECT * FROM revisions WHERE id=? AND unit=?',(rid,id)).fetchone()
             if not r:raise ValueError('候選不屬於這個段落')
             from drafts import get as get_draft,clear_saved
@@ -285,4 +319,6 @@ class Store:
             info=manuscript.current(self,bid)
             if info:
                 return manuscript.translated(self,bid,info,us,selected,bilingual,draft)
-        return epub.export((self.path/(bid+'.epub')).read_bytes(),us,selected,b['opf'],bilingual,draft)
+            import source_coverage
+            layout=source_coverage.legacy_layout(self,bid)
+        return epub.export((self.path/(bid+'.epub')).read_bytes(),us,selected,b['opf'],bilingual,draft,layout=layout)

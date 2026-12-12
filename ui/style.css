@@ -1227,3 +1227,12 @@ button:focus-visible, [role="button"]:focus-visible { outline: 2px solid var(--f
 .review-mode-options{display:flex;gap:12px;flex-wrap:wrap}.review-mode-options button{flex:1;text-align:left;min-width:200px}.review-mode-options small{display:block;margin-top:6px}.review-mode-options button[aria-pressed="true"]{border-color:var(--accent,#83dcb7);background:#203d35}.review-policy{margin:14px 0;padding:16px;border:1px solid #344550;border-radius:12px}.review-policy details{margin-top:12px}.review-policy-modal{max-width:850px}.review-policy-actions{position:sticky;bottom:-1px;background:#172028;padding:16px;display:flex;justify-content:flex-end;gap:12px}.machine-resolution-record{padding:16px;border:1px solid #344550;margin:14px 0}.machine-resolution-record pre{white-space:pre-wrap;overflow-wrap:anywhere}
 
 .person-evidence-dialog{color:var(--text,#dce4e8);margin:auto;max-height:85vh;overflow:auto}.person-evidence-dialog::backdrop{background:rgba(0,0,0,.65)}
+
+.dispatch-panel {overflow-wrap:anywhere}
+.dispatch-panel select {width:100%;max-width:100%;min-width:0}
+.dispatch-panel .workshop-actions {margin:16px 0;gap:10px;flex-wrap:wrap}
+.dispatch-panel p,.dispatch-panel li {line-height:1.65}
+.dispatch-panel .callout strong,.workspace-location .dispatch-warning {color:#f0c17c}
+.dispatch-panel button:not(.close) {min-height:40px}
+.dispatch-panel .callout label {margin-top:12px}
+.dispatch-panel .callout .checkbox {display:flex;gap:8px;align-items:center}

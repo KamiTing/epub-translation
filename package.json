@@ -1,7 +1,7 @@
 {
   "name": "epub-translation-demo",
   "private": true,
-  "version": "0.22.0",
+  "version": "0.23.0",
   "main": "desktop/main.cjs",
   "scripts": {
     "build": "esbuild ui/main.jsx --bundle --outfile=ui/bundle.js --loader:.css=css",
