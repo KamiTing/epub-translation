@@ -12,13 +12,14 @@ def fixture():
   for name,data in raw.items():z.writestr(name,data)
  return b.getvalue()
 
-def legacy_import(store):
+def legacy_import(store,raw=None):
  # A migration test must seed the old all-manifest units, including the nav file.
  import time
  from store import uid,dumps
- parsed=epub.parse(fixture(),'source')
+ raw=fixture() if raw is None else raw
+ parsed=epub.parse(raw,'source')
  bid=uid()
- (store.path/(bid+'.epub')).write_bytes(fixture())
+ (store.path/(bid+'.epub')).write_bytes(raw)
  with store.db:
   store.db.execute('INSERT INTO books VALUES(?,?,?,?,?,?)',(bid,parsed['title'],'ja',parsed['opf'],dumps(parsed['chapters']),time.time()))
   for u in parsed['units']:
@@ -54,10 +55,33 @@ class SegmentationTests(unittest.TestCase):
   u=epub.parse(fixture(),'context')['units'][1];nodes=reader.fragment(u,u['source_text']);self.assertEqual(len(nodes),4);self.assertTrue(all(n['tag']=='p' for n in nodes));self.assertIn('もり',json.dumps(nodes,ensure_ascii=False));self.assertNotIn('[[',json.dumps(nodes))
  def test_existing_untranslated_book_migrates_once_and_old_anchor_survives(self):
   with tempfile.TemporaryDirectory() as d:
-   s=Store(d);bid=legacy_import(s);old=s.units(bid)['items'];member=old[2]['id'];first=old[1]['id'];s.db.execute('DELETE FROM book_segmentation');s.db.commit();s.db.close()
-   s=Store(d);self.assertEqual(s.visible_unit_id(member),first);u=s.unit(first);self.assertEqual(u['version'],1);self.assertEqual(u['parts'][1]['id'],member);self.assertEqual(u['parts'][1]['legacy_version'],0)
-   self.assertEqual(reader.window(s,bid,anchor=member)['items'][1]['id'],first);self.assertEqual(s.units(bid)['total'],len(epub.parse(fixture(),'context')['units']));self.assertTrue(list((pathlib.Path(d)/'backups').glob('*.sqlite')));self.assertEqual((pathlib.Path(d)/(bid+'.epub')).read_bytes(),fixture());s.db.close()
-   s=Store(d);self.assertEqual(s.unit(first)['version'],1);self.assertEqual(len(list((pathlib.Path(d)/'backups').glob('*.sqlite'))),1);s.db.close()
+   # Repackaging the fixture may change only the ZIP timestamp. The
+   # migration must preserve the exact bytes of the input it received.
+   from contextlib import closing
+   raw=fixture()
+   s=Store(d)
+   with closing(s.db):
+    bid=legacy_import(s,raw)
+    old=s.units(bid)['items']
+    member=old[2]['id']
+    first=old[1]['id']
+    s.db.execute('DELETE FROM book_segmentation')
+    s.db.commit()
+   s=Store(d)
+   with closing(s.db):
+    self.assertEqual(s.visible_unit_id(member),first)
+    u=s.unit(first)
+    self.assertEqual(u['version'],1)
+    self.assertEqual(u['parts'][1]['id'],member)
+    self.assertEqual(u['parts'][1]['legacy_version'],0)
+    self.assertEqual(reader.window(s,bid,anchor=member)['items'][1]['id'],first)
+    self.assertEqual(s.units(bid)['total'],len(epub.parse(raw,'context')['units']))
+    self.assertTrue(list((pathlib.Path(d)/'backups').glob('*.sqlite')))
+    self.assertEqual((pathlib.Path(d)/(bid+'.epub')).read_bytes(),raw)
+   s=Store(d)
+   with closing(s.db):
+    self.assertEqual(s.unit(first)['version'],1)
+    self.assertEqual(len(list((pathlib.Path(d)/'backups').glob('*.sqlite'))),1)
  def test_existing_revision_history_is_not_rewritten(self):
   with tempfile.TemporaryDirectory() as d:
    s=Store(d);bid=legacy_import(s);u=s.units(bid)['items'][1];s.edit(u['id'],'人工既有稿',0);s.db.execute('DELETE FROM book_segmentation');s.db.commit();s.db.close()

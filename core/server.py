@@ -854,7 +854,9 @@ def worker(jid,ids,config,terms_snapshot):
                         chapter_review.verify(store,snap);review_transport.deliver_initial(store,rid,snap)
                         for result in results:review_transport.deliver_lookup(store,rid,snap,result)
                 submit(rid,review_api(config,snap,access,usage,cancel,pause,deliver))
-            else:submit(rid,translate_api(config,snap))
+            else:
+                import inline_draft
+                submit(rid,translate_api(inline_draft.bind(store,u,config),snap))
         if cancel.is_set():status(jid,'cancelled','已取消；已保存譯稿保留')
         else:status(jid,'completed','長篇理解完成，請核對大綱與重要詞語' if config.get('task')=='understand_chapters' else '辨識完成，請開啟辨識結果核對並加入對應表' if config.get('task')=='extract_catalog' else '候選已保存；既有人工選稿不會被覆蓋')
     except Exception as e:

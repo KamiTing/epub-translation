@@ -1,5 +1,5 @@
 """Render book text as a small inert tree. No book HTML/CSS/URLs reach the UI."""
-import html,re,json,base64
+import json,base64
 import epub
 from segmentation import split_parts
 
@@ -7,8 +7,8 @@ ALLOWED={'em','strong','b','i','u','s','small','sub','sup','ruby','rt','rp','rb'
 HIDDEN={'script','style','iframe','object','embed','svg','math'}
 
 def fragment(unit,text,translated=False):
-    epub.validate_text(unit,text)
     if unit.get('parts'):
+        epub.validate_text(unit,text)
         output=[]
         for index,(part,value) in enumerate(zip(unit['parts'],split_parts(unit,text))):
             row={'tag':'p','part_id':part['id'],'children':fragment(part,value,translated)}
@@ -16,11 +16,7 @@ def fragment(unit,text,translated=False):
                 row['blank_lines_before']=part['blank_lines_before']
             output.append(row)
         return output
-    rendered=html.escape(text,quote=False)
-    for token,markup in unit['mapping'].items():
-        if translated and re.match(r'<(?:\w+:)?rt\b',markup):markup=''
-        rendered=rendered.replace(token,markup)
-    root=epub.xml(('<wrapper xmlns="http://www.w3.org/1999/xhtml">'+rendered+'</wrapper>').encode())
+    root=epub.fragment_tree(unit,text,translated)
     def children(n):
         out=[n.text] if n.text else []
         for c in n:

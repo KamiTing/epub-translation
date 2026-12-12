@@ -15,7 +15,8 @@ def prompt(assignment,lines):
     from person_context import translation_rules
     scoped=assignment.get('person_context',{}).get('confirmed_occurrences',[])
     if scoped:
-        rules=[f"原句「{r['context']}」中这一处「{r['source']}」译作「{r['target']}」" for r in scoped if r['source'] in source]
+        rules=[f"原句「{r['context']}」中这一处「{r['source']}」译作「{r['target']}」" for r in scoped if r['source'] in source
+               and ('_immutable_spans' not in assignment or r['context'] in source)]
         if rules:user='仅在对应原句采用下列称呼：\n'+'\n'.join(rules)+'\n'+user
     if translation_rules(assignment,source):user='人物称呼：保留原文的简称、昵称和敬称，不展开为全名，不猜测假名对应的汉字姓名。\n'+user
     return '<|im_start|>user\n'+FRAGMENT_RULE+user+source+'<|im_end|>\n<|im_start|>assistant\n'
@@ -26,6 +27,8 @@ def translate(config,assignment,system,lines,call,token_pattern):
     fits=lambda part:local_fits(config,prompt(assignment,part),4096,2048,LIMIT)
     plan=expand_lines(lines,lambda text:fits([text]),protected_forms(assignment))
     from provider_projection import emit,input_record
+    if config.get('_fragment_route'):
+        plan['route']=config['_fragment_route']
     emit(config,'source_plan',plan)
     lines=plan['lines']
     batches=[];part=[]
@@ -36,7 +39,7 @@ def translate(config,assignment,system,lines,call,token_pattern):
         part.append(line)
     if part:batches.append(part)
     from usage import OllamaUsage
-    usage=OllamaUsage()
+    usage=config.get('_inline_usage') or OllamaUsage()
     def make_body(lines):
         return local_payload(config,prompt(assignment,lines),4096,2048)
     def invoke(body,lines):
@@ -77,13 +80,16 @@ def translate(config,assignment,system,lines,call,token_pattern):
             return None
         return translated
     def validate(lines,translated):
+        if config.get('_fragment_route'):
+            from inline_groups import check_visible
+            for row in translated:check_visible(row)
         if len(translated)!=len(lines) or any(not isinstance(v,str) or not v.strip() for v in translated):raise ProviderError('Sakura 片段覆蓋不完整；原稿已保留')
         if any(token_pattern.findall(v) for v in translated):raise ProviderError('Sakura 產生非預期格式標記；原稿已保留')
     from translation_fragments import Runner
     runner=Runner(config,'sakura.v3',protected_forms(assignment),usage,make_body,invoke,validate)
     result=[]
     try:
-        for index,batch in enumerate(batches):result.extend(runner.run(batch,[index]))
+        for index,batch in enumerate(batches):result.extend(runner.run(batch,config.get('_fragment_route',[])+[index]))
     except Exception:
         if callable(config.get('_usage_callback')):config['_usage_callback'](usage.value())
         raise

@@ -114,12 +114,30 @@ def entry(span, stage, *, readonly=False, later=False):
     item = dict(paragraph=span.index+1,cp=[span.start,span.end],source=source,
                 flags=list(span.flags),reason=REASONS.get(span.protect,''),id=b.key,
                 revision=b.revision if not later else None)
+    # A clipped view must not reveal a reading from the next span. These
+    # editor-only notes are intentionally not included in the model material.
+    import inline_groups
+    notes=[]
+    for obj in b.attachments:
+        a,z=obj['cp']
+        if obj['kind']=='ruby' and span.start<=a<z<=span.end:
+            notes.append(dict(cp=[a,z],**inline_groups.ruby_note(b.text[a:z],obj.get('reading',''))))
+    if notes:
+        item['ruby']=notes
     if '說話者提示' in span.flags:
         hint = boundaries.speaker_hint(source)
         if hint:
             item['speaker_hint'] = hint
     # Neither unsaved text nor later translations enter an earlier context.
     if stage!='translate' and not later and span.protect not in ('draft','unknown'):
+        if not readonly:
+            pairs = dict(b.ruby_pairs)
+            for note in notes:
+                pair = pairs.get(tuple(note['cp']))
+                if pair:
+                    note.update(selected=b.target[slice(*pair)],selected_cp=list(pair))
+            if any(a<span.end and z>span.start for a,z in b.local_retries):
+                item['local_retry']=True
         link = b.aligned(span.start,span.end)
         if link:
             item.update(draft=b.draft_at(link),draft_ref=link)
@@ -354,6 +372,10 @@ def _render(store,book,chapter,units,blocks,scope,request,config,stage):
         notices.append('未選模型，按目前設定試算。')
     if stage=='translate' and config.get('output_mode') in ('sakura','galtransl','plain'):
         notices.append('純文字通道的唯讀內容僅供本機參照，不併入待譯正文。')
+    if stage=='translate' and any(e.get('ruby') for e in selected):
+        notices.append('段落下方可核對原稿的讀音或著重號，中文譯文保留著重號。')
+        if config.get('output_mode') in ('sakura','galtransl'):
+            notices.append('初譯會連讀底字與前後文，格式位置不明時只補譯受影響的行。')
     # Count each projected field once. Diagnostic UI, raw offsets and hashes
     # are not a proposal to send them to a model.
     def material(e):

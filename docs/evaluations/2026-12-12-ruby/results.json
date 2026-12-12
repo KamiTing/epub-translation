@@ -1,0 +1,154 @@
+{
+  "date": "2026-12-12",
+  "version": "0.21.0",
+  "task": "B01",
+  "method": "offline_echo_both_local_adapters",
+  "model_calls": 0,
+  "scope": "兩部 Web 版全部章節。僅統計含行內標記的工作區塊，扣除段落間的換行定位。原文往返時停用簡繁轉換，合成譯文測試保留正式轉換。",
+  "books": {
+    "web_405": {
+      "comparison": {
+        "chapters": 405,
+        "units": 2781,
+        "affected": 993,
+        "ruby_only": 720,
+        "old_lines": 24466,
+        "old_short": 3779,
+        "joined_lines": 20426,
+        "joined_short": 833,
+        "ruby": 1593,
+        "written_paragraphs": 20377,
+        "source_anchors": 1593,
+        "pages": 405,
+        "original_rt": 1593,
+        "translated_rt": 444,
+        "source_emphasis": 444,
+        "source_pronunciations": 1149,
+        "images": 0,
+        "ruby_nodes": 1593
+      },
+      "adapters": {
+        "sakura": {
+          "offline_batches": 2055,
+          "multiline_batches": 1962,
+          "lines": 20426,
+          "short_lines": 833,
+          "groups": 1472,
+          "local_retries": 0,
+          "verified_ruby": 1593,
+          "special_readings": 1073,
+          "emphasis": 444,
+          "identical_roundtrips": 993
+        },
+        "galtransl": {
+          "offline_batches": 1566,
+          "multiline_batches": 1500,
+          "lines": 20426,
+          "short_lines": 833,
+          "groups": 1472,
+          "local_retries": 0,
+          "verified_ruby": 1593,
+          "special_readings": 1073,
+          "emphasis": 444,
+          "identical_roundtrips": 993
+        }
+      }
+    },
+    "web_938": {
+      "comparison": {
+        "chapters": 938,
+        "units": 11669,
+        "affected": 3620,
+        "ruby_only": 3333,
+        "old_lines": 75746,
+        "old_short": 12044,
+        "joined_lines": 62432,
+        "joined_short": 2078,
+        "ruby": 6696,
+        "written_paragraphs": 62155,
+        "source_anchors": 6700,
+        "pages": 938,
+        "original_rt": 6696,
+        "translated_rt": 100,
+        "source_emphasis": 100,
+        "source_pronunciations": 6596,
+        "images": 4,
+        "ruby_nodes": 6696
+      },
+      "adapters": {
+        "sakura": {
+          "offline_batches": 5474,
+          "multiline_batches": 5213,
+          "lines": 62432,
+          "short_lines": 2078,
+          "groups": 4562,
+          "local_retries": 0,
+          "identical_roundtrips": 3620,
+          "verified_ruby": 6696,
+          "special_readings": 150,
+          "emphasis": 100
+        },
+        "galtransl": {
+          "offline_batches": 4573,
+          "multiline_batches": 4462,
+          "lines": 62432,
+          "short_lines": 2078,
+          "groups": 4562,
+          "local_retries": 0,
+          "identical_roundtrips": 3620,
+          "verified_ruby": 6696,
+          "special_readings": 150,
+          "emphasis": 100
+        }
+      }
+    }
+  },
+  "total": {
+    "chapters": 1343,
+    "units": 14450,
+    "affected": 4613,
+    "ruby_only": 4053,
+    "old_lines": 100212,
+    "old_short": 15823,
+    "joined_lines": 82858,
+    "joined_short": 2911,
+    "ruby": 8289,
+    "written_paragraphs": 82532,
+    "source_anchors": 8293,
+    "pages": 1343,
+    "original_rt": 8289,
+    "translated_rt": 544,
+    "source_emphasis": 544,
+    "source_pronunciations": 7745,
+    "images": 4,
+    "ruby_nodes": 8289
+  },
+  "adapters": {
+    "sakura": {
+      "offline_batches": 7529,
+      "multiline_batches": 7175,
+      "lines": 82858,
+      "short_lines": 2911,
+      "groups": 6034,
+      "local_retries": 0,
+      "verified_ruby": 8289,
+      "special_readings": 1223,
+      "emphasis": 544,
+      "identical_roundtrips": 4613
+    },
+    "galtransl": {
+      "offline_batches": 6139,
+      "multiline_batches": 5962,
+      "lines": 82858,
+      "short_lines": 2911,
+      "groups": 6034,
+      "local_retries": 0,
+      "verified_ruby": 8289,
+      "special_readings": 1223,
+      "emphasis": 544,
+      "identical_roundtrips": 4613
+    }
+  },
+  "short_line_reduction_percent": 81.6,
+  "note": "短片段為去除頭尾空白後的 1～5 字元非空行。離線批次來自無額外詞表及人工指引的固定條件，實際補譯、速度、用量和翻譯品質需另測。"
+}

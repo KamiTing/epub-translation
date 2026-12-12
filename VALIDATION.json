@@ -1,76 +1,81 @@
 {
-  "version": "0.20.0",
+  "version": "0.21.0",
   "components": {
-    "core": "e68d20b33ff0ba21a7220e8a73ee66ae705d6726c71f1f900e27136d7c6483ee",
+    "core": "1b04c027e5d48c5c11e543d40c08124847abcde6826c9786612f356fcfb49f6e",
     "desktop": "996f06a8e77d275a7144e6d197917deb8968054390909f0b6db8d6d6db9689ad",
-    "ui": "701dc483de88377d52d133aa1ea91b5005796ddf66ea90c3b0a62540f9409df2"
+    "ui": "31f607ec09bf7c19244eabafe580762bf03894b147a587267855684bad539b3a"
   },
-  "build_id": "2c9008445cc94b5268b830912592e7fe52295e0cb5483eb1655a343926123853",
+  "build_id": "a4a4f4cef805e30517acfd8f83eaf7c63a979114816b7d67be3d76b5aea3df27",
   "date": "2026-12-12",
-  "previous_version": "0.19.0",
-  "scope": "F01 新匯入自動整理、可逆排版與來源資訊排除、原文對照與匯出。既有工作維持原狀。",
-  "python_tests": 581,
+  "previous_version": "0.20.0",
+  "scope": "B01 日文初譯句群與 Ruby 底字回寫。保留著重號、原稿讀音和圖位，既有專案不自動重譯。",
+  "python_tests": 596,
   "full_regression": true,
-  "formatter_tests_included": 10,
+  "inline_tests_included": 15,
   "frontend_suites": 6,
   "model_calls": 0,
+  "regression_detail": "完整測試 595 項通過，另 1 項舊測試誤比兩次產生的 ZIP 時間戳。改比當次匯入檔，該模組 7 項全部通過。正式程式另以獨立書庫執行 B01 的 15 項測試，全部通過。",
   "desktop": {
     "synthetic": true,
+    "real_epub_count": 1,
     "verified_settings": [
-      "保留這組",
-      "取消",
-      "檢查整理預覽",
-      "恢復自動設定",
-      "關閉及啟用排版",
-      "窄視窗",
-      "建立專案和重開整理頁"
+      "工作區上下文預覽",
+      "展開與收合原稿讀音",
+      "窄視窗內容",
+      "關閉返回"
     ],
-    "cases": {
-      "synthetic": {
-        "groups": 1,
-        "restore_one": 35,
-        "clean": 33,
-        "export_txt": true
-      },
-      "epub_09": {
-        "groups": 1,
-        "restore_one": 2650,
-        "clean": 2647
-      },
-      "txt": {
-        "groups": 23,
-        "restore_one": 36965,
-        "clean": 36962
-      }
-    },
     "errors": 0
   },
   "sources": {
-    "epubs": 14,
-    "txt": 1,
+    "epubs": 2,
     "combined": {
-      "blocks": 76071,
-      "retained": 75968,
-      "excluded": 103,
-      "groups": 33,
-      "reformatted": 63460,
-      "verified": 75968,
-      "restored": 76071,
-      "images": 208,
-      "scenes": 387,
-      "headings": 255,
-      "credits": 48,
-      "units": 4179,
-      "bonus_titles": 4,
-      "blank": 37383,
-      "removed_blank": 37033,
-      "discrepancies": 0
+      "chapters": 1343,
+      "units": 14450,
+      "affected": 4613,
+      "ruby_only": 4053,
+      "old_lines": 100212,
+      "old_short": 15823,
+      "joined_lines": 82858,
+      "joined_short": 2911,
+      "ruby": 8289,
+      "written_paragraphs": 82532,
+      "source_anchors": 8293,
+      "pages": 1343,
+      "original_rt": 8289,
+      "translated_rt": 544,
+      "source_emphasis": 544,
+      "source_pronunciations": 7745,
+      "images": 4,
+      "ruby_nodes": 8289
     },
-    "context_samples": 15,
-    "edition_and_draft_readbacks": 15,
-    "epub_blank_blocks": 326,
-    "evidence": "依原始行號及文件預列排除項目。逐一核對正文、順序、來源位置、圖檔、場景分隔、特典標題和關閉清理後的復原內容。"
+    "offline_adapters": {
+      "sakura": {
+        "offline_batches": 7529,
+        "multiline_batches": 7175,
+        "lines": 82858,
+        "short_lines": 2911,
+        "groups": 6034,
+        "local_retries": 0,
+        "verified_ruby": 8289,
+        "special_readings": 1223,
+        "emphasis": 544,
+        "identical_roundtrips": 4613
+      },
+      "galtransl": {
+        "offline_batches": 6139,
+        "multiline_batches": 5962,
+        "lines": 82858,
+        "short_lines": 2911,
+        "groups": 6034,
+        "local_retries": 0,
+        "verified_ruby": 8289,
+        "special_readings": 1223,
+        "emphasis": 544,
+        "identical_roundtrips": 4613
+      }
+    },
+    "evidence": "同源範圍逐字往返，讀回來源、整理版和回寫版，核對底字、讀音、著重號、格式、圖位和圖片內容。另用合成譯文測試局部補譯與暫停續跑。"
   },
-  "limitations": "僅涵蓋此批書與合成測試。未派送翻譯、未驗證跨卷譯例、未自動轉換舊工作。",
-  "package_scope": "程式與可公開給專案成員的相依清單、說明、合成範例和測試。含私人路徑、原書節錄的舊測試只留本機。GitHub 另附去除實書內容的進度和驗收摘要。"
+  "limitations": "Sakura 和 GalTransl 使用本機專用模板並攔截模型呼叫，實書以原文回傳驗收。翻譯品質、效能、實際用量和其他模型通道留待 B02。沒有變更模型預設、原始書檔或使用者工作庫。",
+  "package_scope": "程式、說明、測試及相依清單。排除個人環境、原書、實書節錄、工作庫與模型。GitHub 另附去除實書內容的進度和驗收摘要。"
 }

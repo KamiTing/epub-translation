@@ -153,12 +153,39 @@ def parse(data,grouping='source',on_chapter=None,progress=None,cancel=None,spine
         else:result.extend(grouped)
     if not raw_count and not spine_only:raise EpubError('找不到可翻譯文字；Demo 支援 XHTML 文字型 EPUB')
     return {'title':title[0] if title else '未命名書籍','opf':opf,'chapters':chapters,'units':result,'resources':resources,'raw_count':raw_count,'group_count':group_count}
-def replace_inner(node,unit,text):
-    validate_text(unit,text);rendered=html.escape(text,quote=False)
+def ruby_emphasis(reading):
+    """A literal run of dots over the base is an emphasis mark, not furigana."""
+    return bool(re.fullmatch(r'[・･﹅﹆·•●◦○]+',reading.strip()))
+
+
+def fragment_tree(unit,text,translated):
+    """Use the same validated XML for the reader and exported translations."""
+    validate_text(unit,text)
+    rendered=html.escape(text,quote=False)
     for token,markup in unit['mapping'].items():
-        if re.match(r'<(?:\w+:)?rt\b',markup):markup='' # no Japanese ruby on Chinese translation
         rendered=rendered.replace(token,markup)
-    wrapper=xml(('<wrapper xmlns="http://www.w3.org/1999/xhtml">'+rendered+'</wrapper>').encode())
+    root=xml(('<wrapper xmlns="http://www.w3.org/1999/xhtml">'+rendered+'</wrapper>').encode())
+    if translated:
+        # Keep the source reading in the original / bilingual source. Do not
+        # leave empty fallback parentheses or delete text following a reading.
+        for node in list(root.iter()):
+            tag=local(node)
+            if tag not in ('rt','rp'):
+                continue
+            if tag=='rt' and ruby_emphasis(''.join(node.itertext())):
+                continue
+            parent=node.getparent()
+            previous=node.getprevious()
+            if node.tail:
+                if previous is not None:
+                    previous.tail=(previous.tail or '')+node.tail
+                else:
+                    parent.text=(parent.text or '')+node.tail
+            parent.remove(node)
+    return root
+
+def replace_inner(node,unit,text):
+    wrapper=fragment_tree(unit,text,True)
     for c in list(node):node.remove(c)
     node.text=wrapper.text
     for c in list(wrapper):node.append(c)
