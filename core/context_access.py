@@ -29,7 +29,9 @@ def scope(store, book, selected):
     def body(c):
         return c.get('role','body')=='body'
     before = target[0] if all(body(meta[n]) for n in target) else 0
-    excluded = [c['id'] for c in meta[:before] if not body(c)]
+    import chapter_routes
+    local_only = chapter_routes.excluded(store,book,before)
+    excluded = [c['id'] for c in meta[:before] if not body(c) or c['id'] in local_only]
     branch = [[c['id'],c.get('source_section',c.get('path')),c.get('role'),c.get('language')]
               for c in meta[:max(target)+1]]
     return dict(version='reading_scope.v1',book=book,language=row[0],targets=target,

@@ -5,6 +5,7 @@ from store import Conflict
 
 def prepare(store,bid,chapters,config,reused=None,lookup_limit=60000):
     snap=chapter_review.prepare(store,bid,chapters,understanding.MAX_CHARS,store.terms(bid),mode='combined',lookup_limit=lookup_limit,for_windows=True)
+    if config.get('language'):snap['source_language']=config['language']
     if reused:
         import review_reuse
         snap=review_reuse.scope(snap,reused)

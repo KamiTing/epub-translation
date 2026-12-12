@@ -35,7 +35,7 @@ REASONS = {
     'contents':'目錄','publication':'出版資訊','reuse':'沿用已選初稿',
     'unsafe':'此範圍不能安全拆分或對齊',
 }
-PROFILE_KEYS = {'backend','model','base_url','local_only','output_mode','draft_policy',
+PROFILE_KEYS = {'protocol','backend','model','base_url','local_only','output_mode','draft_policy',
                 'max_source_chars','context_window_tokens','output_reserve_tokens',
                 'input_budget_tokens','max_total_input_tokens','max_integrity_rounds'}
 
@@ -489,7 +489,7 @@ def preview(store,book,request):
         if key=='local_only':
             if type(value) is not bool:
                 raise ValueError('本機限制無效')
-        elif key in ('backend','model','base_url','output_mode','draft_policy'):
+        elif key in ('protocol','backend','model','base_url','output_mode','draft_policy'):
             if not isinstance(value,str) or len(value)>2048:
                 raise ValueError('模型設定無效')
         elif type(value) is not int or not 1<=value<=16000000:

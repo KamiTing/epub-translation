@@ -54,13 +54,10 @@ def instructions(lang,plain,signals):
 
 
 def native(config):
-    base=urllib.parse.urlparse(config['base_url'])
-    if not (config['backend']=='chat' and config['output_mode']=='structured' and
-            base.scheme=='http' and base.hostname in ('localhost','127.0.0.1','::1')
-            and base.port==11434 and base.path.rstrip('/')=='/v1'):
-        return False
-    if base.username or base.password or base.query or base.fragment:
-        raise InputBlocked('本機端點不可包含帳密或查詢參數。')
+    from model_routes import local_url,ollama_schema
+    if not ollama_schema(config):return False
+    try:local_url(config)
+    except ValueError as error:raise InputBlocked(str(error)) from error
     return True
 
 

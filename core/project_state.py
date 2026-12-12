@@ -5,6 +5,9 @@ from store import Conflict,dumps
 KINDS={'workspace','setup','reader'}
 
 def setup(db):
+    db.execute('''CREATE TABLE IF NOT EXISTS local_chapter_routes(
+        book TEXT REFERENCES books(id) ON DELETE CASCADE, chapter INTEGER,
+        PRIMARY KEY(book,chapter))''')
     db.execute('CREATE TABLE IF NOT EXISTS project_sessions(book TEXT REFERENCES books(id),kind TEXT,data TEXT NOT NULL,version INTEGER NOT NULL,updated REAL NOT NULL,PRIMARY KEY(book,kind))')
 
 def validate(value,kind=None):

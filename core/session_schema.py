@@ -1,12 +1,13 @@
 """Allowlisted persisted UI state. Does not validate or execute model requests."""
 import math
+import model_routes
 from urllib.parse import urlsplit,parse_qsl
 
 FIELDS={
  'workspace':set('mode chapter unit navOpen tool focusEditor query contentView paneWidths position chapterPositions termDraft toolDrafts'.split()),
- 'setup':set('profiles chapters scope workflow'.split()),
+ 'setup':set('profiles chapters scope workflow language_overrides'.split()),
  'reader':set('position prefs'.split())}
-PROFILE=set('backend model base_url local_only conversion_policy task max_source_chars input_presentation instruction_role term_analysis output_mode draft_policy reasoning_effort input_budget_tokens output_reserve_tokens context_window_tokens max_total_input_tokens max_integrity_rounds'.split())
+PROFILE=set('backend model base_url local_only conversion_policy task max_source_chars input_presentation instruction_role term_analysis output_mode draft_policy reasoning_effort input_budget_tokens output_reserve_tokens context_window_tokens max_total_input_tokens max_integrity_rounds'.split()) | set(model_routes.FIELDS)
 POSITION=set('chapter offset view positionVersion anchor part textOffsetUtf16 sourceHash selectedRevision'.split())
 def obj(value,keys):
  if not isinstance(value,dict) or set(value)-keys:raise ValueError('工作狀態包含不支援的欄位')
@@ -38,10 +39,14 @@ def validate(kind,data):
  if 'chapters' in data:
   if not isinstance(data['chapters'],list) or len(data['chapters'])>10000:raise ValueError('章節範圍無效')
   for c in data['chapters']:integer(c)
+ if 'language_overrides' in data:
+  from chapter_routes import validate_overrides
+  validate_overrides(data['language_overrides'])
  if 'profiles' in data:
-  obj(data['profiles'],{'translation','understanding','audit'})
+  obj(data['profiles'],set(model_routes.ROLES))
   for role,p in data['profiles'].items():
    obj(p,PROFILE)
+   model_routes.validate(role,p)
    if 'base_url' in p:endpoint(p['base_url'])
    if 'draft_policy' in p:choice(p['draft_policy'],('reuse','reunderstand','retranslate'))
    if 'output_mode' in p:choice(p['output_mode'],('legacy','structured','plain','galtransl','sakura'))

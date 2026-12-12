@@ -117,7 +117,8 @@ def build(store,bid):
         if effective_pipeline:
             c.update(pipeline_stage=p['stage'],pipeline_state=p['state'],pipeline_error=p['error'],run=p['run'],run_state=p['run_state'])
             result=json.loads(p['result']) if p['result'] else None
-            valid=matching(memories.get((p['run'],cid),[]))
+            valid=matching(result['local_basis'] if result and result.get('local_language')
+                           else memories.get((p['run'],cid),[]))
             import glossary_dependencies
             if pipeline_review and not glossary_dependencies.matches(pipeline_review['snap'],terms):valid=False
             if valid and pipeline_review:
@@ -151,6 +152,9 @@ def build(store,bid):
                     add(['pipeline',p['run'],cid,item['id']],cid,item['kind'],'人物／別名／關係待確認','；'.join(d['reason'] for d in ds) or v.get('analysis_reason') or '依賴實體尚未通過、跨章衝突或關係仍屬推測',e.get('unit_id'),e.get('quote',''),payload=v,stale=not valid,graph=pipeline_review['data'].get('entity_graph',{}) if pipeline_review else None)
                 if not valid:add(['basis',p['run'],cid],cid,'basis','譯稿或詞庫已變更','先前檢查的版本已失效；可重新核對，或人工檢查目前版本後記錄決定。',us[0]['id'] if us else None,stale=True)
                 c['review_status']='人工處置與有效成果已沿用' if valid and human_reused and not result['pending_units'] and not result['pending_relationships'] else '模型檢查通過' if c['model_passed'] else '依本次設定完成，未經兩次模型檢查' if valid and not result['pending_units'] and not result['pending_relationships'] else '所選階段已執行，有待確認事項' if valid else '稿件已變更，需重新確認'
+                if valid and result.get('local_language'):
+                    c['completion_basis']='local_text'
+                    c['review_status']=('本機轉繁' if result['local_language']=='zh-Hans' else '保留繁中原文')+'，未呼叫模型'
             elif p['stage']=='done' and p['error']:
                 add(['incomplete',p['run'],cid],cid,'workflow','本章未完成',p['error'],us[0]['id'] if us else None)
             elif p['stage']!='done':c['review_status']='等待或處理中：'+p['stage']
@@ -233,37 +237,48 @@ def overview(store,bid):
 def preview(store,bid,body):
     import book_pipeline
     value=projection(store,bid);book=store.db.execute('SELECT language FROM books WHERE id=?',(bid,)).fetchone()
-    profiles=dict(body.get('profiles',{}));profiles['workflow']=book_pipeline.workflow_policy.normalize(body.get('workflow',profiles.get('workflow')));book_pipeline.validate_profiles(profiles,book['language'])
+    profiles=dict(body.get('profiles',{}));profiles['workflow']=book_pipeline.workflow_policy.normalize(body.get('workflow',profiles.get('workflow')))
     scope=body.get('scope','selected' if body.get('chapters') is not None else 'book')
     if scope not in ('chapter','selected','book','remaining'):raise ValueError('處理範圍無效')
     valid=[c for c in value['chapters'] if c['units']]
     chosen=body.get('chapters') if scope in ('chapter','selected') else [c['id'] for c in valid]
     if not isinstance(chosen,list) or not chosen or any(type(c) is not int or c not in [x['id'] for x in valid] for c in chosen) or len(set(chosen))!=len(chosen):raise ValueError('請選擇有效章節')
     if scope=='chapter' and len(chosen)!=1:raise ValueError('試跑只選一章')
-    import reuse_plan
-    raw_plans={c['id']:reuse_plan.build(store,{'id':'preview','book':bid,'config':dumps(profiles)},c['id']) for c in valid if c['id'] in chosen}
-    plans={key:reuse_plan.public(plan) for key,plan in raw_plans.items()}
-    included=[c for c in valid if c['id'] in chosen and (scope!='remaining' or profiles.get('translation',{}).get('draft_policy','reuse')!='reuse' or not c['workflow_complete'] or plans[c['id']]['next_stage']!='done')]
-    excluded=[c for c in valid if c['id'] in chosen and c not in included]
-    safe={k:book_pipeline.safe_config(profiles[k]) for k in ('translation','understanding','audit') if k in profiles}
-    import translation_plan
-    ids=[r['id'] for r in store.rows('SELECT id,chapter FROM units WHERE book=? AND id NOT IN (SELECT member FROM unit_groups)',(bid,)) if r['chapter'] in [c['id'] for c in included]]
-    draft_plan=translation_plan.plan(store,ids,profiles['translation'])
-    import reuse_plan
-    planned=[plans[c['id']] for c in included]
-    import analysis_planning,input_integrity
-    for p in planned:
-        if p['next_stage']!='understand':continue
-        if p['drafts']['translate']:
-            p['analysis_windows']={'status':'after_translation','note':'初稿尚未確定，初譯完成後依同一預算規劃窗口。'};continue
-        try:
-            window=analysis_planning.read_only_preview(store,bid,[p['chapter']],profiles['understanding'],raw_plans[p['chapter']]['reused'])
-            p['analysis_windows']={'status':'ready',**window}
-            p['long_calls']+=max(0,window['source_windows']-1)+int(window['needs_synthesis'])
-        except input_integrity.InputBlocked as e:
-            p['analysis_windows']={'status':'blocked','note':str(e)}
-    signature=digest([planned,draft_plan,[(c['id'],c['basis'],c['workflow_complete']) for c in valid if c['id'] in chosen],safe,scope,profiles['workflow']])
-    return {'chapters':[c['id'] for c in included],'included':[{'id':c['id'],'title':c['title'],'missing':c['missing'],'units':c['units']} for c in included],'excluded':[{'id':c['id'],'title':c['title'],'reason':'目前版本已完成且無待處理事項'} for c in excluded],'preview_revision':signature,'scope':scope,'execution_plan':planned,'long_calls_minimum':sum(p['long_calls'] for p in planned),'missing_units':sum(c['missing'] for c in included),'draft_counts':{k:len(v) for k,v in draft_plan.items()}}
+    import chapter_routes
+    profiles.pop('chapter_languages',None)
+    profiles.pop('reference',None)
+    if chapter_routes.automatic(profiles.get('translation',{}),body):
+        profiles['chapter_languages']=chapter_routes.resolve(store,bid,chosen,body.get('language_overrides',{}))
+    book_pipeline.validate_profiles(profiles,book['language'])
+    with chapter_routes.preview_scope(bid,profiles.get('chapter_languages',{})):
+        import reuse_plan
+        raw_plans={c['id']:reuse_plan.build(store,{'id':'preview','book':bid,'config':dumps(profiles)},c['id']) for c in valid if c['id'] in chosen}
+        plans={key:reuse_plan.public(plan) for key,plan in raw_plans.items()}
+        included=[c for c in valid if c['id'] in chosen and (scope!='remaining' or profiles.get('translation',{}).get('draft_policy','reuse')!='reuse' or not c['workflow_complete'] or plans[c['id']]['next_stage']!='done')]
+        excluded=[c for c in valid if c['id'] in chosen and c not in included]
+        safe={k:book_pipeline.safe_config(profiles[k]) for k in ('translation','understanding','audit') if k in profiles}
+        import translation_plan
+        ids=[r['id'] for r in store.rows('SELECT id,chapter FROM units WHERE book=? AND id NOT IN (SELECT member FROM unit_groups)',(bid,)) if r['chapter'] in [c['id'] for c in included]]
+        draft_plan=translation_plan.plan(store,ids,profiles['translation'])
+        import reuse_plan
+        planned=[plans[c['id']] for c in included]
+        import analysis_planning,input_integrity
+        for p in planned:
+            if p['next_stage']!='understand':continue
+            if p['drafts']['translate']:
+                p['analysis_windows']={'status':'after_translation','note':'初稿尚未確定，初譯完成後依同一預算規劃窗口。'};continue
+            try:
+                cfg=profiles['understanding']
+                if profiles.get('chapter_languages'):
+                    cfg=dict(cfg,language=profiles['chapter_languages'][str(p['chapter'])])
+                window=analysis_planning.read_only_preview(store,bid,[p['chapter']],cfg,raw_plans[p['chapter']]['reused'])
+                p['analysis_windows']={'status':'ready',**window}
+                p['long_calls']+=max(0,window['source_windows']-1)+int(window['needs_synthesis'])
+            except input_integrity.InputBlocked as e:
+                p['analysis_windows']={'status':'blocked','note':str(e)}
+        languages={str(c['id']):profiles['chapter_languages'][str(c['id'])] for c in included} if 'chapter_languages' in profiles else None
+        signature=digest([languages,planned,draft_plan,[(c['id'],c['basis'],c['workflow_complete']) for c in valid if c['id'] in chosen],safe,scope,profiles['workflow']])
+        return {'chapter_languages':languages,'chapters':[c['id'] for c in included],'included':[{'id':c['id'],'title':c['title'],'missing':c['missing'],'units':c['units']} for c in included],'excluded':[{'id':c['id'],'title':c['title'],'reason':'目前版本已完成且無待處理事項'} for c in excluded],'preview_revision':signature,'scope':scope,'execution_plan':planned,'long_calls_minimum':sum(p['long_calls'] for p in planned),'missing_units':sum(c['missing'] for c in included),'draft_counts':{k:len(v) for k,v in draft_plan.items()}}
 
 def issues(store,bid,chapter=None,state='pending',offset=0,limit=50):
     if state not in ('pending','all','resolved','warnings') or offset<0 or not 1<=limit<=200:raise ValueError('問題查詢範圍無效')

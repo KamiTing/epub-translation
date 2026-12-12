@@ -48,7 +48,13 @@ def structured_local(config,assignment,content,call):
     """Ollama native schema/JSON mode, including non-thinking Qwen output."""
     from providers import ProviderError
     url=urllib.parse.urlparse(config.get('base_url',''))
-    if not (config['backend']=='chat' and url.scheme=='http' and url.hostname in ('localhost','127.0.0.1','::1') and url.port==11434 and url.path.rstrip('/')=='/v1'):return None
+    from model_routes import local_url,ollama_schema
+    # Pre-profile callers invoked this structured helper directly without a
+    # mode. Only that legacy signature is allowed to infer its original mode.
+    role_config=config if 'protocol' in config or 'output_mode' in config else dict(config,output_mode='structured')
+    if not ollama_schema(role_config):return None
+    try:local_url(config)
+    except ValueError as error:raise ProviderError(str(error)) from error
     if url.username or url.password or url.query or url.fragment:raise ProviderError('本機端點不可包含帳密或查詢參數')
     if len(content.encode('utf-8'))>6800:raise ProviderError('本機結構化請求超過目前上下文預算，請縮小區塊或參考資料')
     import context_plan
@@ -78,7 +84,7 @@ def plain_translate(config,assignment,call):
         parsed=urllib.parse.urlparse(config.get('base_url',''))
         valid_port=parsed.port is not None and 1<=parsed.port<=65535
         if parsed.hostname not in ('127.0.0.1','localhost','::1') or not valid_port or parsed.path.rstrip('/')!='/v1' or parsed.scheme!='http' or parsed.username or parsed.password or parsed.query or parsed.fragment:
-            raise ProviderError('日文專用轉接需使用本機 http://127.0.0.1:<port>/v1（llama-server 或舊版 Ollama 11434）')
+            raise ProviderError('日文專用轉接需使用本機 http://127.0.0.1:<port>/v1（llama.cpp 或 Ollama）')
         from importlib import import_module
         galtransl_wire=import_module('sakura_wire' if sakura else 'galtransl_wire')
         system=system.replace('保留每行所有 [[xxxxxxxx:数字]] 标记的内容和顺序。','格式标签已由程序保管。相邻行可能是同一句的片段；逐行翻译，不合并行，不自行添加标签。')

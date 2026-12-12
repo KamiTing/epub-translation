@@ -45,9 +45,11 @@ def references(row):
             ([(row['entity_ref'],'entities')] if row.get('entity_ref') else []))
 
 def record_projection(store,book,projection,units):
-    validate_projection(projection,units);setup(store)
-    store.db.execute('SAVEPOINT record_person_projection')
-    try:
+    validate_projection(projection,units)
+    # SQLite savepoints belong to the connection. A concurrent reader with a
+    # transaction context must not commit this projection while it is built.
+    with store.atomic_write():
+        setup(store)
         refs={};layers={kind:[] for kind in LAYERS}
         for kind in ('evidence','entities','name_forms','mentions'):
             for row in projection[kind]:
@@ -66,9 +68,7 @@ def record_projection(store,book,projection,units):
         manifest={'version':'person_manifest.v1','book':book,'scope':source_scope(units),'layers':layers,
                   'metadata':{k:v for k,v in projection.items() if k not in LAYERS}}
         manifest['manifest_hash']=digest(manifest)
-        store.db.execute('RELEASE record_person_projection');return manifest
-    except Exception:
-        store.db.execute('ROLLBACK TO record_person_projection');store.db.execute('RELEASE record_person_projection');raise
+        return manifest
 
 def read_projection(store,book,manifest,units):
     if manifest.get('version')!='person_manifest.v1' or manifest.get('book')!=book:raise InputBlocked('人物資料不屬於此書')

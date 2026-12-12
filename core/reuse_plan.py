@@ -8,6 +8,13 @@ def build(store,run,chapter):
     workflow=workflow_policy.normalize(profiles.get('workflow'));sequence=workflow_policy.stages(workflow)
     ids=[r['id'] for r in store.rows('SELECT id FROM units WHERE book=? AND chapter=? AND id NOT IN (SELECT member FROM unit_groups) ORDER BY ordinal',(run['book'],chapter))]
     drafts=translation_plan.plan(store,ids,profiles['translation'],run.get('id'))
+    import chapter_routes
+    if chapter_routes.local(profiles,chapter):
+        import finalization
+        settled=finalization.evidence(store,run['book'],chapter)
+        return dict(chapter=chapter,policy=policy,drafts=drafts,reused=settled,targets=drafts['translate'],
+                    next_stage='translate' if drafts['translate'] else 'done',long_calls=0,
+                    auto_resolution_possible=False,checkpoint=None)
     reused=review_reuse.prepare(store,run,chapter)
     targets=[id for id in ids if id not in reused]
     plan={'chapter':chapter,'policy':policy,'drafts':drafts,'reused':reused,'targets':targets,'next_stage':'understand','long_calls':1+len(workflow_policy.requirements(workflow)) if targets else 0,'auto_resolution_possible':workflow['review_mode']=='machine' and bool(workflow_policy.requirements(workflow)),'checkpoint':None}

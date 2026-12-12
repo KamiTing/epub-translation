@@ -1,14 +1,23 @@
 import copy,sqlite3,sys,unittest
 from pathlib import Path
-from types import SimpleNamespace
+import threading
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'core'))
 import knowledge_store as knowledge
 from person_context import project,attach
 from input_integrity import InputBlocked
+from store import Store
+
+class ProjectionStore:
+    """Exercise production transactions without the full book or search indexes."""
+    atomic_write=Store.atomic_write
+    def __init__(self):
+        self.db=sqlite3.connect(':memory:')
+        self.lock=threading.RLock()
+
 
 class KnowledgeTests(unittest.TestCase):
     def setUp(self):
-        self.store=SimpleNamespace(db=sqlite3.connect(':memory:'))
+        self.store=ProjectionStore()
         self.term={'id':'person','version':1,'kind':'人物','source':'シゲ','target':'西格','name_forms':[]}
         self.units=[{'unit_id':'u','chapter':0,'source_sha256':'source1','source_text':'シゲは来た。','translation':'西格來了。'}]
     def tearDown(self):self.store.db.close()

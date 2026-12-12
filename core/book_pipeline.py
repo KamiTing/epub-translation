@@ -34,24 +34,35 @@ def block_manual(store,bid):
 
 def safe_config(config):
     keys=('backend','model','base_url','local_only','max_source_chars','conversion_policy','input_presentation','instruction_role','term_analysis','output_mode','draft_policy','reasoning_effort','input_budget_tokens','output_reserve_tokens','context_window_tokens','max_total_input_tokens','max_integrity_rounds')
-    return {k:config[k] for k in keys if k in config}
+    from model_routes import FIELDS
+    return {k:config[k] for k in keys+FIELDS if k in config}
 
 def profile_for_stage(profiles,stage):
     role='translation' if stage=='translate' else 'audit' if stage=='audit' else 'understanding'
-    return profiles.get(role,profiles.get('understanding',{}))
+    profile=profiles.get(role,profiles.get('understanding',{}))
+    if stage=='recheck' and 'recheck_effort' in profile:
+        return dict(profile,reasoning_effort=profile['recheck_effort'])
+    return profile
 
 def validate_profiles(profiles,language):
     from translation_plan import policy
+    import chapter_routes,model_routes
     policy(profiles.get('translation',{}))
+    if 'chapter_languages' in profiles:
+        chapter_routes.validate_overrides(profiles['chapter_languages'])
+    if chapter_routes.local_only(profiles):
+        return
     policy=workflow_policy.normalize(profiles.get('workflow'))
     for role in ('translation','understanding','audit'):
         if role=='audit' and not policy['audit']:continue
         c=profiles.get(role,profiles.get('understanding',{}) if role=='audit' else {})
+        source='understanding' if role=='audit' and 'audit' not in profiles else role
+        model_routes.validate(source,c,job=True)
         if role!='translation' and c.get('backend')!='codex' and c.get('output_mode') in ('plain','galtransl','sakura'):raise ValueError('長篇理解模型不能使用純文字初譯模式')
         allowed=('codex','chat','responses','external','antigravity','convert') if role=='translation' else ('codex','chat','responses','external','antigravity')
         if c.get('backend') not in allowed or (c['backend']!='convert' and not c.get('model')):raise ValueError('請先設定初譯、長篇理解／複查與審核模型')
         if c.get('local_only') and c['backend'] in ('codex','external','antigravity'):raise ValueError('僅本機模式禁止 Codex 與外部 MCP')
-        if c['backend']=='convert' and language!='zh-Hans':raise ValueError('日文不能使用簡繁轉換初譯')
+        if c['backend']=='convert' and (chapter_routes.routed(profiles) or language!='zh-Hans'):raise ValueError('日文不能使用簡繁轉換初譯')
 
 def create(store,bid,profiles,chapters=None,request_key=None,intent=None):
     setup(store.db)
@@ -65,6 +76,12 @@ def create(store,bid,profiles,chapters=None,request_key=None,intent=None):
         selected=valid if chapters is None else chapters
         if not isinstance(selected,list) or not selected or any(type(c) is not int or c not in valid for c in selected) or len(set(selected))!=len(selected):raise ValueError('章節範圍無效')
         id=uid();conf={k:safe_config(profiles[k]) for k in ('translation','understanding','audit') if k in profiles}
+        if 'chapter_languages' in profiles:
+            if set(profiles['chapter_languages'])!={str(c) for c in selected}:
+                raise ValueError('語言選擇與章節範圍不符。')
+            conf['chapter_languages']=dict(profiles['chapter_languages'])
+            import chapter_routes
+            chapter_routes.remember(store,bid,conf['chapter_languages'])
         conf['workflow']=workflow_policy.normalize(profiles.get('workflow'))
         store.db.execute("INSERT INTO book_pipelines VALUES(?,?,?,'paused',?,NULL)",(id,bid,dumps(conf),time.time()))
         for c in sorted(selected):store.db.execute("INSERT INTO pipeline_chapters(run,chapter,stage,state) VALUES(?,?,'translate','pending')",(id,c))
@@ -370,7 +387,7 @@ def launch(store,id,profiles,execute):
         if not run or run['state'] not in ('paused','failed'):raise Conflict('流程無法續跑')
         book=store.db.execute('SELECT language FROM books WHERE id=?',(run['book'],)).fetchone();validate_profiles(profiles,book[0])
         saved=json.loads(run['config'])
-        if any(safe_config(profiles.get(k,{}))!=saved[k] for k in saved if k!='workflow') or workflow_policy.normalize(profiles.get('workflow'))!=workflow_policy.normalize(saved.get('workflow')):raise Conflict('續跑請使用原設定；若要換模型，請取消後建立新流程')
+        if profiles.get('chapter_languages')!=saved.get('chapter_languages') or any(safe_config(profiles.get(k,{}))!=saved[k] for k in saved if k not in ('workflow','chapter_languages')) or workflow_policy.normalize(profiles.get('workflow'))!=workflow_policy.normalize(saved.get('workflow')):raise Conflict('續跑請使用原設定；若要換模型，請取消後建立新流程')
         if store.db.execute("SELECT 1 FROM jobs WHERE book=? AND state IN ('running','queued','paused')",(run['book'],)).fetchone():raise Conflict('這本書已有工作')
         if id in RUNTIME and RUNTIME[id]['thread'].is_alive():raise Conflict('流程仍在處理')
         stop=threading.Event();runtime={'stop':stop,'profiles':{k:copy.deepcopy(profiles.get(k,saved[k])) for k in saved}}
@@ -447,6 +464,10 @@ def loop(store,id,execute,runtime):
                 if result is False:continue # Paused between durable stage windows.
                 with store.lock,store.db:
                     store.db.execute("UPDATE book_pipelines SET error=NULL WHERE id=?",(id,))
+                    import chapter_routes
+                    if chapter_routes.local(runtime['profiles'],row['chapter']):
+                        chapter_routes.finish(store,run,row,runtime['profiles']['chapter_languages'][str(row['chapter'])])
+                        continue
                     sequence=workflow_policy.stages(json.loads(run['config']).get('workflow'));nxt=sequence[sequence.index(stage)+1];updates={'understand':'review','audit':'audit','recheck':'recheck'}
                     if stage in updates:store.db.execute(f'UPDATE pipeline_chapters SET {updates[stage]}=? WHERE run=? AND chapter=?',(result if stage=='understand' else dumps(result),id,row['chapter']))
                     store.db.execute("UPDATE pipeline_chapters SET stage=?,state='pending',error=NULL WHERE run=? AND chapter=?",(nxt,id,row['chapter']))
@@ -477,7 +498,9 @@ def change_policy(store,id,body,apply=False):
         validate_profiles(new,language)
         planned=[];preview_run={'id':'policy-preview','book':saved['book'],'config':dumps(new)}
         for row in store.rows('SELECT * FROM pipeline_chapters WHERE run=? ORDER BY chapter',(id,)):
-            plan=reuse_plan.build(store,preview_run,row['chapter']);planned.append((row,plan))
+            import chapter_routes
+            if not chapter_routes.local(new,row['chapter']):
+                plan=reuse_plan.build(store,preview_run,row['chapter']);planned.append((row,plan))
         token=fingerprint([old,new,planned]);summary={'preview_revision':token,'chapters':[reuse_plan.public(p) for _,p in planned],
             'workflow':new['workflow'],'message':'沿用已有初稿與有效結果；不重新翻譯人工定案內容。儲存後保持暫停，按繼續才呼叫模型。'}
         if not apply:return summary
