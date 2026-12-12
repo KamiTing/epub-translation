@@ -16,7 +16,7 @@ relations 只表示不同實體間的關係，subject_id 和 object_id 都必須
 before 不可為空且須唯一，patches 不可重疊，after 不得新增格式標記或更動換行。只修必要錯誤，不輸出整章翻譯，不加 Markdown code fence。
 '''
 
-def validate(value, chapter):
+def validate(value, chapter, *, cross_alias_evidence=False, distinct_same_names=False):
     errors=[]
     sources={x['id']:x['source'] for x in chapter}
     def shape(x,keys,label):
@@ -40,7 +40,7 @@ def validate(value, chapter):
         if not shape(e,('id','kind','canonical_source','target','description','evidence'),'entity'):continue
         if not all(text(e[k]) for k in ('id','canonical_source','target','description')):errors.append('invalid entity text');continue
         if not re.fullmatch(r'e[1-9][0-9]*',e['id']):errors.append('invalid entity ID')
-        if e['id'] in entities or e['canonical_source'] in names:errors.append('duplicate entity')
+        if e['id'] in entities or (not distinct_same_names and e['canonical_source'] in names):errors.append('duplicate entity')
         if e['kind'] not in ('person','place','item','organization','concept'):errors.append('invalid kind')
         entities[e['id']]=e;names.add(e['canonical_source']);evidence(e['evidence'],'entity evidence',(e['canonical_source'],))
     seen=set();generic={'私','僕','俺','我','あなた','彼','彼女','父','父親','母','母親','兄','姉','弟','妹','哥哥','姐姐'}
@@ -49,11 +49,13 @@ def validate(value, chapter):
         if not all(text(a[k]) for k in ('entity_id','source','target','form_type','scope')):errors.append('invalid alias text');continue
         e=entities.get(a['entity_id'])
         if not e:errors.append('dangling alias');continue
-        if a['source'] in names or a['source'] in seen:errors.append('alias collides with entity or alias')
-        seen.add(a['source'])
+        alias_key=(a['entity_id'],a['source']) if distinct_same_names else a['source']
+        collision=a['source']==e['canonical_source'] if distinct_same_names else a['source'] in names
+        if collision or alias_key in seen:errors.append('alias collides with entity or alias')
+        seen.add(alias_key)
         if a['source'] in generic:errors.append('generic alias prohibited')
         if a['form_type'] not in ('full_name','short_name','nickname','public_name','title') or a['scope']!='chapter':errors.append('invalid alias type/scope')
-        evidence(a['evidence'],'alias evidence',(a['source'],e['canonical_source']))
+        evidence(a['evidence'],'alias evidence',(a['source'],) if cross_alias_evidence else (a['source'],e['canonical_source']))
     seen=set()
     for r in value['relations']:
         if not shape(r,('subject_id','predicate','object_id','certainty','evidence'),'relation'):continue

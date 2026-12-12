@@ -37,6 +37,46 @@ class ChapterReviewTests(unittest.TestCase):
    for i in (0,len(c['units'])//2,len(c['units'])-1):self.assertIn('source_text',c['units'][i])
   self.assertIn('銀の夜明け',public['draft_chapters'][-1]['units'][-1]['translation'])
   self.assertEqual(json.loads(''.join(p['json_text'] for p in review.pages(self.snap))),public)
+ def test_person_detail_uses_current_fact_approval_and_snapshot_locations(self):
+  import fact_memory
+  _,rid=self.request();server.submit(rid,dumps(self.result()))
+  row=review.list_results(self.store,self.bid)[0]
+  self.assertEqual(row['approved_claim_ids'],[])
+  first=self.snap['draft_chapters'][0]['units'][0]['unit_id']
+  self.assertEqual(row['evidence_locations'][first],{'chapter':self.selected[0],'ordinal':0})
+  facts={'claims':[{'id':'identity','subject':'p','object':'春人','certainty':'explicit','evidence_refs':['ev']}], 'summary_sentences':[], 'evidence':[{'id':'ev'}]}
+  with self.store.db:
+   fact_memory.save(self.store,row['id'],self.bid,facts);fact_memory.activate(self.store,row['id'],{'identity'})
+  self.assertEqual(review.list_results(self.store,self.bid)[0]['approved_claim_ids'],['identity'])
+  with self.store.db:fact_memory.reject(self.store,row['id'],{'identity'})
+  self.assertEqual(review.list_results(self.store,self.bid)[0]['approved_claim_ids'],[])
+ def test_mcp_memory_lookup_enforces_scope_pages_and_submission_gate(self):
+  from types import SimpleNamespace
+  import memory_pages,input_integrity
+  memories=[{'chapter':0,'graph':{'entities':[{'canonical_source':'涼','description':'原文證據'*1500}]},'facts':{}}]
+  import context_access
+  self.selected=[self.selected[1]]  # Chapter zero is earlier than this request.
+  self.snap=review.prepare(self.store,self.bid,self.selected,80000,[])
+  access=context_access.scope(self.store,self.bid,self.selected)
+  snap=dict(self.snap,_book=self.bid,_memory_catalog=memory_pages.pin(self.store,self.bid,memories,access=access))
+  jid,rid=self.request(snap=snap);request=SimpleNamespace(state=SimpleNamespace(scope={'request':rid}))
+  def call(name,**args):return server.mcp_call({'name':name,'arguments':dict(request_id=rid,**args)},request)
+  def unpack(value):
+   if not value.get('paged_result'):return value
+   pieces=[call('epub_get_tool_page',payload_id=value['payload_id'],page=i)['json_text'] for i in range(value['total_pages'])]
+   return json.loads(''.join(pieces))
+  with patch('book_pipeline.memory',return_value=memories):
+   with self.assertRaisesRegex(ValueError,'SCOPE_DENIED'):
+    server.mcp_call({'name':'epub_review_memory','arguments':{'request_id':'wrong','query':'涼','offset':0}},request)
+   page=unpack(call('epub_review_memory',query='涼',offset=0));parts=[page['json_text']]
+   with self.assertRaises(input_integrity.InputBlocked):call('epub_submit_candidates',text=dumps(self.result()))
+   self.assertIsNone(self.store.db.execute('SELECT receipt FROM requests WHERE id=?',(rid,)).fetchone()[0])
+   while page['next_offset'] is not None:
+    page=unpack(call('epub_review_memory',query='涼',offset=page['next_offset']));parts.append(page['json_text'])
+   self.assertEqual(json.loads(''.join(parts))['matches'],memories)
+   for i in range(len(review.pages(snap))):unpack(call('epub_get_review_text',page=i))
+   receipt=call('epub_submit_candidates',text=dumps(self.result()))
+   self.assertTrue(receipt['saved'])
  def test_missing_initial_translation_and_over_limit_are_rejected(self):
   with self.assertRaises(ValueError):review.prepare(self.store,self.bid,self.selected,1000,[])
   id=next(iter(review.units(self.snap)))
@@ -46,6 +86,46 @@ class ChapterReviewTests(unittest.TestCase):
   snap=review.prepare(self.store,self.bid,self.selected,80000,[],mode='full')
   self.assertEqual(snap['sample']['coverage'],1)
   self.assertTrue(all('source_text' in u for u in review.units(snap).values()))
+ def test_local_resolution_keeps_cross_unit_proof_and_allows_required_lookup(self):
+  import machine_resolution
+  full=review.prepare(self.store,self.bid,self.selected,80000,[],mode='combined')
+  ids=list(review.units(full));target,support,other=ids[0],ids[-2],ids[-1]
+  evidence=[{'id':key,'unit_id':key,'start_cp':0,'end_cp':len(full['_sources'][key]['text']),'quote':full['_sources'][key]['text']} for key in (target,support,other)]
+  facts={'version':'facts.v3','claims':[
+    {'id':'needed','kind':'event','subject':'scene','object':'event','statement':'跨段核對','certainty':'contextual','evidence_refs':[target,support]},
+    {'id':'unrelated','kind':'event','subject':'scene','object':'other','statement':'無關敘事','certainty':'explicit','evidence_refs':[other]}],
+    'evidence':evidence,'summary_sentences':[],'entity_dependencies':{},'alias_claims':{},'relation_claims':{},'alias_dependencies':[],'relation_dependencies':[]}
+  full.update(fact_context=facts,_fact_entities=[],_fact_source_basis={key:{k:u[k] for k in ('revision','version')} for key,u in review.units(full).items()})
+  plan={'snapshot':machine_resolution.compact_snapshot(full,{target})}
+  snap=machine_resolution.snapshot(self.store,plan,'attempt','judge',{'unit_id':target})
+  self.assertEqual([c['id'] for c in snap['fact_context']['claims']],['needed'])
+  self.assertEqual({e['unit_id'] for e in snap['fact_context']['evidence']},{target,support})
+  self.assertEqual(set(snap['_window_basis']),{target,support})
+  _,rid=self.request(snap=snap)
+  self.assertEqual(snap['max_lookup_calls'],0)
+  self.assertEqual(review.lookup(self.store,rid,snap,support)['unit_id'],support)
+  with self.assertRaisesRegex(ValueError,'額度'):review.lookup(self.store,rid,snap,other)
+  u=self.store.unit(support)
+  self.store.edit(support,'變更背景稿',u['version'])
+  with self.assertRaises(Conflict):review.verify(self.store,snap)
+ def test_analysis_window_cannot_cite_unread_authorized_source(self):
+  import analysis_windows
+  from input_integrity import InputBlocked
+  full=review.prepare(self.store,self.bid,self.selected,80000,[],mode='combined')
+  ids=list(review.units(full));snap=analysis_windows.scope(full,[ids[0]])
+  unseen=ids[-1];text=snap['_sources'][unseen]['text']
+  self.assertNotIn(unseen,snap['analysis_window']['readonly_unit_ids'])
+  value={'contract_version':'entity-relations-v3','outline':'',
+    'chapters':[{'chapter':c['chapter'],'summary':''} for c in snap['draft_chapters']],
+    'entities':[],'aliases':[],'relations':[],'patches':[],'uncertainties':[],
+    'evidence':[{'id':'ev','unit_id':unseen,'start_cp':0,'end_cp':len(text),'quote':text}],
+    'claims':[{'id':'claim','kind':'event','subject':'scene','object':'event','statement':'待核對敘事','certainty':'contextual','evidence_refs':['ev']}],
+    'summary_sentences':[]}
+  _,rid=self.request(snap=snap)
+  with self.assertRaises(InputBlocked):review.parse(self.store,rid,snap,dumps(value))
+  review.lookup(self.store,rid,snap,unseen)
+  result=review.parse(self.store,rid,snap,dumps(value))
+  self.assertEqual(result['fact_graph']['claims'][0]['id'],'claim')
  def test_unread_source_cannot_ground_issue_then_lookup_enables_it(self):
   _,rid=self.request();id=next(id for id,u in review.units(self.snap).items() if 'source_text' not in u)
   value=self.result(id)
@@ -60,14 +140,28 @@ class ChapterReviewTests(unittest.TestCase):
   id=next(iter(review.units(self.snap)))
   for offset in (-1,True,999999):
    with self.assertRaises(ValueError):review.lookup(self.store,rid,self.snap,id,offset)
-  snap=dict(self.snap,lookup_limit=1)
-  with self.assertRaisesRegex(ValueError,'額度'):review.lookup(self.store,rid,snap,id)
+  snap=dict(self.snap,lookup_limit=0)
+  with self.assertRaisesRegex(ValueError,'額度'):review.lookup(self.store,rid,snap,id,1)
   self.assertFalse(self.store.rows('SELECT * FROM review_access WHERE request=?',(rid,)))
  def test_search_is_scoped_and_records_exposed_evidence(self):
   _,rid=self.request();found=review.search(self.store,rid,self.snap,'春人')
   self.assertTrue(found['hits']);self.assertLessEqual(len(found['hits']),12)
   self.assertTrue(all(h['unit_id'] in review.units(self.snap) for h in found['hits']))
   self.assertTrue(review.exposed(self.store,rid,self.snap))
+ def test_search_pages_preserve_hits_without_exposing_unread_results(self):
+  from evidence_paging import envelope_bytes
+  _,rid=self.request()
+  snap=dict(self.snap,_sources={str(i):{'text':'原'*100+'探針'+'文'*100} for i in range(12)})
+  offset=0;seen=[]
+  with patch.object(review,'verify'):
+   while offset is not None:
+    result=review.search(self.store,rid,snap,'探針',offset)
+    self.assertLessEqual(envelope_bytes(result),6144)
+    seen.extend(r['unit_id'] for r in result['hits'])
+    offset=result['next_offset']
+    exposed=review.exposed(self.store,rid,snap)
+    self.assertTrue(all(k not in exposed for k in snap['_sources'] if k not in seen))
+  self.assertEqual(seen,list(snap['_sources']))
  def test_changed_translation_makes_review_stale(self):
   _,rid=self.request();id=next(iter(review.units(self.snap)));u=self.store.unit(id)
   self.store.edit(id,'人工改稿：'+u['source_text'],u['version'])
@@ -76,7 +170,10 @@ class ChapterReviewTests(unittest.TestCase):
  def test_mcp_requires_all_draft_pages_and_cancellation_blocks_submission(self):
   jid,rid=self.request('codex');request=type('Request',(),{'state':type('State',(),{'scope':{'request':rid}})()})()
   def call(name,**args):return server.mcp_call({'name':name,'arguments':{'request_id':rid,**args}},request)
-  assignment=call('epub_get_assignment');self.assertNotIn('_sources',assignment)
+  assignment=call('epub_get_assignment')
+  if assignment.get('paged_result'):
+   with self.assertRaisesRegex(ValueError,'未讀頁面'):server.submit(rid,dumps(self.result()))
+   assignment=json.loads(''.join(call('epub_get_tool_page',payload_id=assignment['payload_id'],page=i)['json_text'] for i in range(assignment['total_pages'])));self.assertNotIn('_sources',assignment)
   with self.assertRaisesRegex(ValueError,'讀完'):server.submit(rid,dumps(self.result()))
   for i in range(assignment['draft_pages']):call('epub_get_review_text',page=i)
   with self.store.db:self.store.db.execute("UPDATE jobs SET epoch=1,state='cancelled' WHERE id=?",(jid,))
@@ -164,6 +261,12 @@ class ChapterReviewTests(unittest.TestCase):
   with self.assertRaises(Conflict):understanding.revise(self.store,self.bid,receipt['analysis_id'],{'version':0,'action':'accept'})
  def test_repeated_cached_lookup_still_consumes_call_budget(self):
   _,rid=self.request();id=next(iter(review.units(self.snap)));snap=dict(self.snap,max_lookup_calls=1)
+  # Nonsequential exploration remains charged even with the new transport.
+  review.lookup(self.store,rid,snap,id,1)
+  with self.assertRaisesRegex(ValueError,'額度'):review.lookup(self.store,rid,snap,id,1)
+ def test_legacy_required_lookup_retains_old_call_budget(self):
+  _,rid=self.request();id=next(iter(review.units(self.snap)));snap=dict(self.snap,max_lookup_calls=1)
+  snap.pop('_transport_limits',None)
   review.lookup(self.store,rid,snap,id)
   with self.assertRaisesRegex(ValueError,'額度'):review.lookup(self.store,rid,snap,id)
  def test_review_status_is_distinct_from_translation_completion(self):

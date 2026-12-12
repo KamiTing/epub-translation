@@ -21,12 +21,15 @@ def preview(store,bid,tid,version,chapter=None):
             u=store.unit(row['id'])
             if chapter is not None and u['chapter']!=chapter:continue
             source=understanding.plain(u)
-            matched=[{'source':s,'target':target} for s,target in term_forms.mappings(t) if s in source]
+            import name_consistency,finalization
+            present=name_consistency.matched_sources(source,{s for s,_ in term_forms.mappings(t)})
+            matched=[{'source':s,'target':target} for s,target in term_forms.mappings(t) if s in present]
+            protected=finalization.status(store,u)['state'] in ('finalized','stale')
             if not matched:continue
             current=store.db.execute('SELECT text FROM revisions WHERE id=?',(u['selected'],)).fetchone()[0]
             translated=understanding.plain(dict(u,source_text=current))
             found=max(matched,key=lambda m:len(m['source']));i=source.index(found['source']);evidence=source[max(0,i-80):i+len(found['source'])+80]
-            items.append({'unit_id':u['id'],'chapter':u['chapter'],'revision':u['selected'],'version':u['version'],'source_sha256':u['source_sha256'],'locked':bool(u['locked']),'source_text':source,'translation':translated,'target_present':all(m['target'] in translated for m in matched),'matched_forms':matched,'evidence':evidence})
+            items.append({'unit_id':u['id'],'chapter':u['chapter'],'revision':u['selected'],'version':u['version'],'source_sha256':u['source_sha256'],'locked':bool(u['locked']),'finalized_protected':protected,'source_text':source,'translation':translated,'target_present':all(m['target'] in translated for m in matched),'matched_forms':matched,'evidence':evidence})
             if len(items)>500:raise ValueError('影響超過 500 區塊，請先縮小章節範圍')
         pid=uid();plan={'id':pid,'term':t,'items':items,'selected_ids':[]}
         store.db.execute('INSERT INTO term_impact_plans VALUES(?,?,?,NULL,?)',(pid,bid,dumps(plan),time.time()))
@@ -46,6 +49,8 @@ def get(store,bid,pid):
 def verify_item(store,bid,plan,item):
     if term(store,bid,plan['term']['id'])!=plan['term']:raise Conflict('核准詞條已變更，請重新建立預覽')
     u=store.unit(item['unit_id'])
+    import finalization
+    finalization.guard_model_edit(store,u)
     if u['book']!=bid or u['selected']!=item['revision'] or u['version']!=item['version'] or u['source_sha256']!=item['source_sha256']:raise Conflict('待修正選稿已變更，請重新預覽')
 
 def specs(store,bid,pid,ids):

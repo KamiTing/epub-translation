@@ -9,7 +9,13 @@ HIDDEN={'script','style','iframe','object','embed','svg','math'}
 def fragment(unit,text,translated=False):
     epub.validate_text(unit,text)
     if unit.get('parts'):
-        return [{'tag':'p','part_id':part['id'],'children':fragment(part,value,translated)} for part,value in zip(unit['parts'],split_parts(unit,text))]
+        output=[]
+        for index,(part,value) in enumerate(zip(unit['parts'],split_parts(unit,text))):
+            row={'tag':'p','part_id':part['id'],'children':fragment(part,value,translated)}
+            if index and part.get('blank_lines_before'):
+                row['blank_lines_before']=part['blank_lines_before']
+            output.append(row)
+        return output
     rendered=html.escape(text,quote=False)
     for token,markup in unit['mapping'].items():
         if translated and re.match(r'<(?:\w+:)?rt\b',markup):markup=''
@@ -19,7 +25,11 @@ def fragment(unit,text,translated=False):
         out=[n.text] if n.text else []
         for c in n:
             tag=epub.local(c)
-            if tag in ALLOWED:out.append({'tag':tag,'children':children(c)})
+            if tag in ALLOWED:
+                fragment_node={'tag':tag,'children':children(c)}
+                if tag=='span' and set(c.get('class','').split())&{'tcy','workshop-tcy','tate-chu-yoko'}:
+                    fragment_node['tcy']=True
+                out.append(fragment_node)
             elif tag=='img':
                 try:resource=epub.resolve(unit.get('resource',''),c.get('src',''))
                 except ValueError:resource=None
@@ -31,11 +41,15 @@ def fragment(unit,text,translated=False):
     return children(root)
 
 def standalone_images(data,resource,units,resources=None):
-    if resources is None:resources=epub.container(data,lazy=True)
+    if resources is None:
+        opened=epub.container(data,lazy=True)
+        try:return standalone_images(data,resource,units,opened)
+        finally:opened.close()
     root=epub.xml(resources[resource]);rank={node:i for i,node in enumerate(root.iter())};anchors=[];covered={}
+    ns={k:v for k,v in root.nsmap.items() if k}
     for unit in units:
         for part in unit.get('parts',[unit]):
-            matches=root.xpath(part['xpath'])
+            matches=root.xpath(part['xpath'],namespaces=ns)
             if matches:
                 node=matches[0];anchors.append((rank[node],unit['id']));covered[node]=unit['id']
     anchors.sort();result=[]
@@ -76,16 +90,27 @@ def window(store,bid,chapter=0,offset=0,anchor=None):
         offset=min(offset,max(0,(total-1)//40*40))
         data=store.units(bid,chapter,offset=offset,limit=40)
         items=[]
+        import manuscript
+        info=manuscript.current(store,bid)
         for u in data['items']:
+            u=manuscript.reading_unit(info,u)
             items.append({'id':u['id'],'chapter':u['chapter'],'ordinal':u['ordinal'],'version':u['version'],
                           'tag':u.get('tag','p'),'selected':u['selected'],'source_hash':epub.digest(u['source_text'].encode()),
                           'source':fragment(u,u['source_text']),
                           'translation':fragment(u,u['translation'],True) if u['translation'] else None})
-        path=store.path/(bid+'.epub');stat=path.stat();key=(bid,chapter,stat.st_mtime_ns,stat.st_size)
+            if 'blank_lines_before' in u:
+                items[-1]['blank_lines_before']=u['blank_lines_before']
+        path=store.path/(bid+'.epub')
+        if info:
+            key=(bid,chapter,info[2])
+        else:
+            stat=path.stat()
+            key=(bid,chapter,stat.st_mtime_ns,stat.st_size)
         cache=getattr(store,'_reader_illustrations',{})
         if key not in cache:
             raw_units=[dict(json.loads(r['data']),id=r['id']) for r in store.rows('SELECT id,data FROM units WHERE book=? AND chapter=? AND id NOT IN (SELECT member FROM unit_groups) ORDER BY ordinal',(bid,chapter))]
-            cache[key]=standalone_images(path.read_bytes(),next(c['path'] for c in chapters if c['id']==chapter),raw_units)
+            meta=next(c for c in chapters if c['id']==chapter)
+            cache[key]=manuscript.illustrations(info,meta,raw_units) if info else standalone_images(path.read_bytes(),meta['path'],raw_units)
             if len(cache)>32:cache.pop(next(iter(cache)))
             store._reader_illustrations=cache
         return {'chapter':chapter,'offset':offset,'total':data['total'],'items':items,'illustrations':image_window(cache[key],items,offset),'anchor':store.visible_unit_id(anchor) if anchor else None}

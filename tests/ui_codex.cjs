@@ -1,0 +1,16 @@
+const {reviewStep,translationStep,openCatalogForm,closeCatalogForm,openMore,termCount}=require('./ui_steps.cjs');
+const {_electron:electron}=require('playwright-core');const path=require('node:path');const fs=require('node:fs');const assert=require('node:assert/strict');
+const root=path.resolve(__dirname,'..'),artifacts=path.join(__dirname,'artifacts');const data=fs.mkdtempSync(path.join(artifacts,'codex-gui-'));
+(async()=>{let app;try{
+ app=await electron.launch({executablePath:path.join(root,'.runtime/electron/electron.exe'),args:[root],env:{...process.env,EPUB_DATA_DIR:data},timeout:30000});
+ const page=await app.firstWindow();page.on('dialog',d=>d.accept());await page.waitForSelector('.welcome');
+ await page.getByRole('button',{name:'＋ 匯入 EPUB'}).click();await page.getByLabel('翻譯分段').selectOption('source');await page.getByRole('button',{name:'使用自製範例書，先試用看看'}).click();await reviewStep(page);await page.waitForSelector('.unit');
+ await page.getByRole('button',{name:'模型與連線',exact:true}).click();await page.getByRole('button',{name:'重新取得模型',exact:true}).click();await page.waitForFunction(()=>document.querySelector('[aria-label="可用模型"]')?.value.length>0,null,{timeout:60000});
+ const model=await page.getByLabel('可用模型').inputValue().then(v=>v.slice(6));await page.getByRole('button',{name:'套用設定',exact:true}).click();await reviewStep(page);await page.locator('.unit').nth(1).click();await translationStep(page);await page.getByLabel('處理範圍').selectOption('selected');await page.getByRole('button',{name:'開始翻譯',exact:true}).click();
+ await page.waitForFunction(()=>document.querySelector('.jobbar')?.dataset.state==='completed',null,{timeout:330000});await reviewStep(page);await page.locator('.unit').nth(1).click();const initial=await page.getByLabel('譯文編輯').inputValue();assert.match(initial,/春人/);assert.notEqual(initial,'春人は扉を開けた。');
+ await page.getByRole('button',{name:'模型與連線',exact:true}).click();await page.getByText('工作類型',{exact:false}).locator('select').selectOption('proofread');await page.getByRole('button',{name:'套用設定',exact:true}).click();await translationStep(page);await page.getByLabel('只處理尚未翻譯的區塊').uncheck();await page.getByRole('button',{name:'開始校對',exact:true}).click();
+ await page.waitForFunction(()=>document.querySelector('.jobbar')?.innerText.includes('進行中'),null,{timeout:20000});await page.waitForFunction(()=>document.querySelector('.jobbar')?.dataset.state==='completed',null,{timeout:330000});
+ await reviewStep(page);await page.locator('.unit').nth(1).click();await page.getByRole('button',{name:'版本紀錄',exact:true}).click();assert.equal(await page.locator('.revision').count(),2);await page.locator('.modal .close').click();
+ if(await page.locator('.toast button').count())await page.locator('.toast button').click();await page.screenshot({path:path.join(artifacts,'demo-codex.png')});
+ const result={passed:true,model,translation:initial,checks:['GUI model catalog','GUI Japanese translation via Codex/MCP','GUI proofreading adds a second candidate','earlier selected translation retained','normal close']};fs.writeFileSync(path.join(artifacts,'ui-codex-result.json'),JSON.stringify(result,null,2));console.log(JSON.stringify(result));
+}finally{if(app)await app.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

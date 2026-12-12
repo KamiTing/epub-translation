@@ -1,0 +1,216 @@
+"""Reuse exact twice-checked revisions; never infer approval from draft existence."""
+import json
+import chapter_review,epub
+from store import dumps,Conflict
+
+def basis(store,id):
+    return {k:store.unit(id)[k] for k in ('id','selected','version','source_sha256')}
+
+def prepare(store,run,chapter):
+    if json.loads(run['config'])['translation'].get('draft_policy','reuse')!='reuse':return {}
+    from human_reuse import human_evidence
+    import workflow_policy
+    policy=workflow_policy.normalize(json.loads(run['config']).get('workflow'))
+    terms=store.terms(run['book']);reused=human_evidence(store,run['book'],chapter,policy)
+    if policy['adoption']=='manual' and policy['manual_scope']=='all_units':
+        reused={id:e for id,e in reused.items() if e['completion_basis']=='human_verified'}
+    import machine_resolution
+    reused=dict(machine_resolution.reusable(store,run['book'],chapter,policy),**reused)
+    seen=set(reused)
+    if policy['review_mode']=='human' and policy['adoption']=='manual':
+        machine=machine_resolution.evidence(store,run['book'],chapter,policy)
+        seen.update(id for id,e in machine.items() if policy['manual_scope']=='all_units' or e.get('changed'))
+    from reuse_evidence import fingerprint
+    rows=store.rows('''SELECT p.*,r.snapshot,r.data FROM pipeline_chapters p
+        JOIN book_pipelines b ON b.id=p.run JOIN chapter_reviews r ON r.id=p.review
+        WHERE b.book=? AND p.chapter=? AND p.run!=? ORDER BY b.created DESC''',(run['book'],chapter,run['id']))
+    for row in rows:
+        snap=json.loads(row['snapshot']);data=json.loads(row['data'])
+        prior_result=json.loads(row['result'] or '{}')
+        if not row['audit'] and not row['recheck'] and prior_result.get('reuse_provenance') and set(chapter_review.units(snap))<=set(prior_result.get('reused_units',[])):
+            # A carried review link is provenance, not a newly executed check.
+            # Resolve unit approvals from their original immutable receipts.
+            continue
+        import glossary_dependencies
+        # Analysis saw this full source context. A changed neighbouring source
+        # invalidates its claims even when the current unit text is unchanged.
+        source_valid=True
+        for source_id,source in snap.get('_sources',{}).items():
+            current=store.db.execute("SELECT json_extract(data,'$.source_sha256') FROM units WHERE id=?",(source_id,)).fetchone()
+            if not current or current[0]!=source['source_sha256']:source_valid=False;break
+        if not source_valid:continue
+        candidates={c['unit_id']:c['text'] for c in data['candidates']}
+        evidence={}
+        for stage in ('audit','recheck'):
+            if not row[stage]:continue
+            saved=store.db.execute("SELECT r.snapshot FROM pipeline_checks c JOIN requests r ON r.id=c.request WHERE c.run=? AND c.chapter=? AND c.stage=? AND c.data=? ORDER BY c.created DESC LIMIT 1",(row['run'],chapter,stage,row[stage])).fetchone()
+            # New checks bind targets themselves; legacy checks need request snapshots.
+            checked=chapter_review.units(json.loads(saved['snapshot'])) if saved else {}
+            evidence[stage]={}
+            for decision in json.loads(row[stage])['decisions']:
+                id=decision['id'].removeprefix('unit:')
+                target=checked.get(id,{}).get('proposed_translation')
+                hash=decision.get('target_hash') or (fingerprint(target) if target is not None else None)
+                evidence[stage][id]=dict(decision,target_hash=hash)
+        for id,draft in chapter_review.units(snap).items():
+            if id in seen:continue
+            seen.add(id)
+            u=store.unit(id)
+            from person_search import matches
+            if not matches(store,snap,u) or not glossary_dependencies.matches_unit(snap,terms,id):continue
+            if u['source_sha256']!=snap['_sources'][id]['source_sha256']:continue
+            if store.db.execute('SELECT 1 FROM workspace_drafts WHERE unit=?',(id,)).fetchone():continue
+            text=candidates.get(id,draft['editable_translation'])
+            rev=store.db.execute('SELECT text FROM revisions WHERE id=?',(u['selected'],)).fetchone()
+            if not rev:continue
+            import name_consistency
+            if name_consistency.check(store,u,text):continue
+            finding=store.db.execute('SELECT candidate FROM review_findings WHERE review=? AND unit=?',(row['review'],id)).fetchone()
+            candidate=finding['candidate'] if finding else None
+            original=u['selected']==draft['revision'] and u['version']==draft['version']
+            if rev['text']!=text and (not original or not candidate or u['locked']):continue
+            # No-check reuse still requires a completed analysis, not merely an initial draft.
+            checks={stage:entries[id] for stage,entries in evidence.items() if id in entries}
+            from book_pipeline import disabled_check_has_finding
+            adverse=disabled_check_has_finding(store,run,row,policy,id,text,snap)
+            outcome=workflow_policy.adoption_decision(policy,fingerprint(text),checks,changed=rev['text']!=text,open_issue=adverse)
+            if not outcome['can_apply']:continue
+            pending_candidate=candidate if rev['text']!=text else None
+            if pending_candidate:
+                candidate_text=store.db.execute('SELECT text FROM revisions WHERE id=?',(candidate,)).fetchone()
+                if not candidate_text or candidate_text['text']!=text:continue
+                epub.validate_text(u,text)
+            term_basis=glossary_dependencies.projection(terms,[snap['_sources'][id]['text']])
+            reused[id]={'basis':basis(store,id),'term_basis':term_basis,'occurrence_choices':[r for r in snap.get('_occurrence_choices',[]) if r['unit_id']==id],'from_run':row['run'],'completion_basis':outcome['reason'],**({'pending_candidate':pending_candidate} if pending_candidate else {})}
+    return reused
+
+def apply_prepared(store,reused):
+    """Explicit application step, separate from the read-only reuse plan."""
+    import copy
+    result=copy.deepcopy(reused)
+    with store.lock,store.db:
+        verify(store,{'_reused_units':result})
+        for id,entry in result.items():
+            candidate=entry.pop('pending_candidate',None)
+            if not candidate:continue
+            u=store.unit(id)
+            if u['locked']:raise Conflict('人工稿已鎖定，不能套用歷史候選')
+            revision=store.db.execute('SELECT text FROM revisions WHERE id=? AND unit=?',(candidate,id)).fetchone()
+            if not revision:raise Conflict('歷史候選不存在')
+            epub.validate_text(u,revision['text'])
+            import name_consistency
+            if name_consistency.check(store,u,revision['text']):raise Conflict('歷史候選與目前核准稱呼衝突，未自動套用')
+            store.db.execute('UPDATE units SET selected=?,version=version+1 WHERE id=?',(candidate,id))
+            entry['basis']=basis(store,id)
+    return result
+
+def adjacent_sources(snapshot, selected):
+    """Use EPUB order, including protected rows, without crossing chapter boundaries."""
+    chapters = {u['unit_id']:c['chapter'] for c in
+                [*snapshot['draft_chapters'], *snapshot.get('readonly_context', [])] for u in c['units']}
+    order = list(snapshot['_sources'])
+    neighbors = set()
+    for i, source in enumerate(order):
+        if source in selected:
+            neighbors.update(key for key in order[max(0,i-1):i+2]
+                             if key not in selected and key in chapters and chapters[key]==chapters[source])
+    return neighbors
+
+def scope(snapshot,reused):
+    if not reused:return snapshot
+    reused=dict(snapshot.get('_reused_units',{}),**reused)
+    snapshot['_reused_units']=reused
+    snapshot.setdefault('readonly_context',[])
+    for chapter in snapshot['draft_chapters']:
+        context=[u for u in chapter['units'] if u['unit_id'] in reused]
+        snapshot['readonly_context'].append({'chapter':chapter['chapter'],'units':context})
+        chapter['units']=[u for u in chapter['units'] if u['unit_id'] not in reused]
+    targets=set(chapter_review.units(snapshot))
+    if snapshot.get('mode')=='combined':
+        neighbors=adjacent_sources(snapshot,targets)
+        snapshot['readonly_context']=[dict(c,units=rows) for c in snapshot['readonly_context']
+            if (rows:=[u for u in c['units'] if u['unit_id'] in neighbors])]
+        snapshot['sample']=dict(snapshot.get('sample',{}),unit_ids=list(chapter_review.units(snapshot)),
+            total_units=len(snapshot['_sources']),coverage=len(targets)/max(1,len(snapshot['_sources'])),
+            method='局部核對目標；相鄰已定案段落只供閱讀，其他授權原文可依需要補讀。')
+    snapshot['automatic_flags']=[f for f in snapshot['automatic_flags'] if f['unit_id'] in targets]
+    snapshot['output_contract']+='\n本次為局部重試。只處理 draft_chapters 中的區塊；readonly_context 已有有效檢查或人工確認／處置且內容未變，只供理解前後文，不得修改或重新審核，也不得宣稱本次重新核對了整章。'
+    if 'person_context' in snapshot:
+        import person_context
+        person_context.attach(None,None,snapshot,snapshot['person_context']['stage'])
+    return snapshot
+
+def verify(store,snapshot):
+    for id,entry in snapshot.get('_reused_units',{}).items():
+        if 'term_basis' in entry:
+            import glossary_dependencies,understanding
+            unit=store.unit(id)
+            current=glossary_dependencies.projection(store.terms(unit['book']),[understanding.plain(unit)])
+            if current!=entry['term_basis']:raise Conflict('沿用段落的詞條或指引已變更')
+        if 'from_run' in entry and not entry.get('machine_evidence'):
+            from person_search import matches
+            if not matches(store,{'_occurrence_choices':entry.get('occurrence_choices',[])},store.unit(id)):
+                raise Conflict('沿用段落的人工稱呼判定已變更')
+        if entry.get('machine_evidence'):
+            import finalization
+            saved=store.db.execute('SELECT basis FROM machine_unit_evidence WHERE id=?',(entry['machine_evidence'],)).fetchone()
+            if not saved or json.loads(saved['basis'])!=finalization.stamp(store,store.unit(id)):raise Conflict('機器處理依據已變更')
+        if entry.get('completion_basis')=='human_verified':
+            import finalization
+            if finalization.status(store,store.unit(id))['state']!='finalized':raise Conflict('人工定案依據已變更')
+        for issue,decision in entry.get('decision_refs',{}).items():
+            newest=store.db.execute('SELECT id FROM human_decisions WHERE book=? AND issue=? ORDER BY created DESC,rowid DESC LIMIT 1',(store.unit(id)['book'],issue)).fetchone()
+            if not newest or newest['id']!=decision:raise Conflict('沿用所依據的人工決定已變更')
+        if basis(store,id)!=entry['basis'] or store.db.execute('SELECT 1 FROM workspace_drafts WHERE unit=?',(id,)).fetchone():
+            raise Conflict('沿用區塊已變更，舊核對結果未套用')
+
+def held(store,run,chapter):
+    row=store.db.execute('''SELECT p.result,r.data FROM pipeline_chapters p JOIN book_pipelines b ON b.id=p.run
+        LEFT JOIN chapter_reviews r ON r.id=p.review
+        WHERE b.book=? AND p.chapter=? AND p.run!=? AND (p.result IS NOT NULL OR p.recheck IS NOT NULL)
+        ORDER BY b.created DESC LIMIT 1''',(run['book'],chapter,run['id'])).fetchone()
+    if not row:return []
+    from book_pipeline import items
+    from review_state import projection,graph_identity,digest
+    graph=json.loads(row['data']).get('entity_graph',{}) if row['data'] else {}
+    pending=json.loads(row['result']).get('pending_relationships',[]) if row['result'] else items(graph)
+    # Exact, current human decisions also settle carried relationship findings.
+    settled={i['id'] for i in projection(store,run['book'])['issues'] if i['state'] in ('resolved','dismissed') and (i.get('previous_decision') or {}).get('still_valid')}
+    return [i for i in pending if digest([run['book'],'graph-evidence',graph_identity(i['kind'],i['value'],graph)]) not in settled]
+
+def finish(store,run,row,reused):
+    verify(store,{'_reused_units':reused})
+    pending=held(store,run,row['chapter'])
+    graph={'entities':[],'aliases':[],'relations':[]}
+    inherited_review=None
+    for old in store.rows('SELECT m.data,m.basis,p.review FROM pipeline_memory m LEFT JOIN pipeline_chapters p ON p.run=m.run AND p.chapter=m.chapter WHERE m.book=? AND m.chapter=? ORDER BY m.rowid DESC',(run['book'],row['chapter'])):
+        bases=json.loads(old['basis'])
+        def unchanged(base):
+            current=basis(store,base['id'])
+            if current['source_sha256']!=base['source_sha256'] or store.db.execute('SELECT 1 FROM workspace_drafts WHERE unit=?',(base['id'],)).fetchone():return False
+            original=store.db.execute('SELECT text FROM revisions WHERE id=? AND unit=?',(base['selected'],base['id'])).fetchone()
+            selected=store.db.execute('SELECT text FROM revisions WHERE id=? AND unit=?',(current['selected'],base['id'])).fetchone()
+            return bool(original and selected and original['text']==selected['text'])
+        if bases and all(unchanged(b) for b in bases):
+            previous=json.loads(old['data'])
+            if old['review']:
+                saved=store.db.execute('SELECT snapshot FROM chapter_reviews WHERE id=?',(old['review'],)).fetchone()
+                import glossary_dependencies,fact_memory
+                if not saved or not glossary_dependencies.matches(json.loads(saved['snapshot']),store.terms(run['book'])):continue
+                previous=fact_memory.project_graph(store,old['review'],previous)
+                inherited_review=old['review']
+            if 'claims' in previous:graph['claims']=[]
+            for kind in graph:
+                for item in previous.get(kind,[]):
+                    if item not in graph[kind]:graph[kind].append(item)
+            # An empty latest graph may be the result of rejection. Never fall
+            # back to older approvals merely because nothing remains active.
+            break
+    policy=__import__('workflow_policy').normalize(json.loads(run['config']).get('workflow'))
+    warnings=[{'unit_id':id,'reason':v['warning']} for id,v in reused.items() if v.get('warning')]
+    result={'review_mode':policy['review_mode'],'machine_warnings':warnings,'workflow':policy,'applied':[],'reused_units':list(reused),'reuse_provenance':reused,'checked_terms':store.terms(run['book']),'pending_units':[w['unit_id'] for w in warnings],
+            'locked':[],'pending_relationships':pending,'machine_reviewed_graph':graph,'cross_chapter_conflict':False}
+    store.db.execute('INSERT OR REPLACE INTO pipeline_memory VALUES(?,?,?,?,?)',(run['id'],row['chapter'],run['book'],dumps(graph),dumps([v['basis'] for v in reused.values()])))
+    state='completed_with_warnings' if policy['review_mode']=='machine' and (pending or warnings) else 'needs_attention' if pending or warnings else 'completed'
+    store.db.execute("UPDATE pipeline_chapters SET stage='done',state=?,result=?,review=?,error=NULL WHERE run=? AND chapter=?",(state,dumps(result),inherited_review,run['id'],row['chapter']))
+    store.event('pipeline.chapter_reused',{'run':run['id'],'chapter':row['chapter'],**result})

@@ -1,9 +1,10 @@
-import base64,hashlib,json,os,pathlib,secrets,socket,sys,threading,time,uuid
+import atexit,base64,hashlib,json,os,pathlib,secrets,socket,sys,tempfile,threading,time,uuid
 from fastapi import FastAPI,Request
 from fastapi.responses import JSONResponse
 from opencc import OpenCC
 import uvicorn
 from store import Store,Conflict,uid,dumps
+import manuscript
 import epub
 import selection as selection_edit
 import catalog_discovery
@@ -22,13 +23,67 @@ import term_impacts
 import term_forms
 from review_render import render_bundle
 import draft_signals
+import translation_plan
 import usage as model_usage
+import input_integrity
+import basalt_draft
+import llama_draft
 from providers import Codex,api_call,translate_api,ProviderError
 
+def _running_tests(entrypoint, pytest_test, module_names):
+    script = pathlib.Path(entrypoint)
+    name = script.name.lower()
+    if pytest_test or name in ('unittest', 'pytest', 'pytest.exe', 'pytest-script.py', 'py.test', 'py.test.exe'):
+        return True
+    if name == '__main__.py' and script.parent.name.lower() in ('unittest', 'pytest'):
+        return True
+    if script.suffix.lower() == '.py' and (script.stem.lower().startswith('test_') or script.stem.lower().endswith('_test')):
+        return True
+    unittest_frames = {'unittest.loader', 'unittest.main', 'unittest.runner', 'unittest.case', 'unittest.suite'}
+    return any(module in unittest_frames or module.startswith('_pytest.') for module in module_names)
+
+
+def _caller_modules():
+    frame = sys._getframe(1)
+    while frame is not None:
+        yield frame.f_globals.get('__name__', '')
+        frame = frame.f_back
+
+
+def _startup_data(root, override, testing):
+    default = root/'data'
+    if not testing:
+        return (pathlib.Path(override) if override is not None else default), None
+
+    official = default.resolve()
+    if override:
+        selected = pathlib.Path(override).resolve()
+        if selected.is_relative_to(official):
+            raise RuntimeError('測試的 EPUB_DATA_DIR 不可指向正式書庫或其子目錄')
+        return selected, None
+
+    # Use a sibling of the official library so a redirected system TEMP cannot put test files inside it.
+    if root.resolve().is_relative_to(official):
+        raise RuntimeError('找不到正式書庫以外的測試暫存位置，請指定隔離的 EPUB_DATA_DIR')
+    temporary = tempfile.TemporaryDirectory(prefix='.epub-server-test-', dir=root, ignore_cleanup_errors=True)
+    return pathlib.Path(temporary.name), temporary
+
+
 ROOT=pathlib.Path(__file__).resolve().parent.parent
-DATA=pathlib.Path(os.environ.get('EPUB_DATA_DIR',str(ROOT/'data')))
+import build_identity
+BUILD=build_identity.build(ROOT)
+DATA,_test_data_directory=_startup_data(
+    ROOT, os.environ.get('EPUB_DATA_DIR'),
+    _running_tests(sys.argv[0] if sys.argv else '', os.environ.get('PYTEST_CURRENT_TEST'), _caller_modules()),
+)
 from import_jobs import Imports
-store=Store(DATA);book_pipeline.recover(store);imports=Imports(store);app=FastAPI(docs_url=None,redoc_url=None,openapi_url=None)
+from series_workshop import Workshop, check_fields
+import manual_analysis
+store=Store(DATA)
+if _test_data_directory is not None:
+    atexit.register(store.db.close)
+book_pipeline.recover(store);manual_analysis.recover(store);imports=Imports(store);app=FastAPI(docs_url=None,redoc_url=None,openapi_url=None)
+workshop=Workshop(store)
 TOKEN=os.environ.get('EPUB_ADMIN_TOKEN') or secrets.token_urlsafe(32)
 scopes={};controls={};BASE='';catalog_client=None;catalog_lock=threading.Lock();active_clients=set();runner=None
 @app.middleware('http')
@@ -42,11 +97,11 @@ async def security(request,call_next):
     elif not secrets.compare_digest(auth,TOKEN):return JSONResponse({'error':'未授權'},401)
     if int(request.headers.get('content-length','0'))>2*1024*1024:return JSONResponse({'error':'請求太大'},413)
     try:return await call_next(request)
-    except (ValueError,KeyError,TypeError) as e:return JSONResponse({'error':str(e)},409 if isinstance(e,Conflict) else 400)
+    except (ValueError,KeyError,TypeError) as e:return JSONResponse(input_integrity.error_payload(e),409 if isinstance(e,Conflict) else 400)
 @app.exception_handler(ValueError)
-async def bad(request,e):return JSONResponse({'error':str(e)},409 if isinstance(e,Conflict) else 400)
+async def bad(request,e):return JSONResponse(input_integrity.error_payload(e),409 if isinstance(e,Conflict) else 400)
 @app.get('/health')
-def health():return {'ok':True,'demo_version':'0.9.0'}
+def health():return {'ok':True,'demo_version':BUILD['version'],'build':BUILD}
 @app.get('/books')
 def books(summary:bool=False):
     books=store.books()
@@ -57,9 +112,60 @@ def books(summary:bool=False):
             b['progress']['unfinished']=sum(c['units']>0 and not c['workflow_complete'] for c in o['chapters'])
     return books
 @app.get('/library')
-def library_page(tab:str='projects',query:str='',sort:str='recent',filter:str='all',offset:int=0,limit:int=24):
+def library_page(tab:str='projects',query:str='',sort:str='recent',filter:str='all',offset:int=0,limit:int=24,standalone:bool=False):
     import library
-    return library.page(store,tab,query,sort,filter,offset,limit)
+    return library.page(store,tab,query,sort,filter,offset,limit,standalone)
+@app.get('/library/series')
+def series_list():return workshop.series()
+@app.get('/library/series/{series_id}')
+def series_get(series_id:str):return workshop.series(series_id)
+@app.post('/imports/batches')
+def workshop_start(body:dict):
+    check_fields(body,('paths','encoding'))
+    return workshop.start(body.get('paths'),body.get('encoding','auto'))
+@app.get('/imports/batches/{batch}')
+def workshop_get(batch:str):return workshop.get(batch)
+@app.post('/imports/batches/{batch}/retry')
+def workshop_retry(batch:str,body:dict):
+    check_fields(body,('entry','encoding'))
+    return workshop.retry(batch,body.get('entry'),body.get('encoding'))
+@app.post('/imports/batches/{batch}/cancel')
+def workshop_cancel(batch:str):return workshop.cancel(batch)
+@app.post('/imports/batches/{batch}/publish')
+def workshop_publish(batch:str,body:dict):return workshop.publish(batch,body)
+@app.get('/imports/batches/{batch}/entries/{entry}')
+def workshop_entry(batch:str,entry:str):return workshop.entry(batch,entry)
+@app.post('/imports/batches/{batch}/entries/{entry}/preview')
+def workshop_entry_preview(batch:str,entry:str,body:dict):return workshop.preview_entry(batch,entry,body)
+@app.get('/imports/batches/{batch}/entries/{entry}/image')
+def workshop_entry_image(batch:str,entry:str,occurrence:str):return workshop.image(occurrence,batch=batch,entry=entry)
+@app.get('/imports/batches/{batch}/entries/{entry}/paragraphs')
+def workshop_entry_paragraphs(batch:str,entry:str,section:str,offset:int=0):return workshop.paragraphs(section,offset,batch=batch,entry=entry)
+@app.post('/books/{bid}/context-preview')
+def context_preview(bid:str,body:dict):
+    from context_preview import preview
+    return preview(store,bid,body)
+
+@app.get('/books/{bid}/volumes')
+def book_volumes(bid:str):
+    import volume_plan
+    with store.lock:return volume_plan.view(store,bid)
+@app.post('/books/{bid}/volumes')
+def save_volumes(bid:str,body:dict):
+    import volume_plan
+    return volume_plan.save(store,bid,body)
+@app.get('/books/{bid}/layout')
+def workshop_layout(bid:str):return workshop.layout(bid)
+@app.post('/books/{bid}/layout/preview')
+def workshop_preview(bid:str,body:dict):return workshop.preview(bid,body)
+@app.post('/books/{bid}/layout/publish')
+def workshop_layout_publish(bid:str,body:dict):return workshop.publish_layout(bid,body)
+@app.post('/books/{bid}/layout/export')
+def workshop_layout_export(bid:str,body:dict):return workshop.export(bid,body)
+@app.get('/books/{bid}/layout/image')
+def workshop_layout_image(bid:str,occurrence:str):return workshop.image(occurrence,book=bid)
+@app.get('/books/{bid}/layout/paragraphs')
+def workshop_layout_paragraphs(bid:str,section:str,offset:int=0):return workshop.paragraphs(section,offset,book=bid)
 @app.get('/books/{bid}/overview')
 def project_overview(bid:str):return review_state.overview(store,bid)
 @app.get('/books/{bid}/decisions')
@@ -87,6 +193,8 @@ def edition_file(id:str):
     with store.lock:
         r=editions.row(store,id);manifest=json.loads(r['manifest'])
         return {'data':base64.b64encode(editions.file_bytes(store,id)).decode(),'sha256':r['sha256'],'source_sha256':manifest['source_sha256'],'protected_root':str(store.path.resolve())}
+@app.get('/editions/{id}/text-file')
+def edition_text_file(id:str):return workshop.edition_text(id)
 @app.post('/editions/{id}/retry')
 def edition_retry(id:str):
     editions.finish(store,id)
@@ -156,15 +264,15 @@ def term_impact_get(bid:str,pid:str):
 @app.post('/books/{bid}/term-impact-plans/{pid}/repair')
 def term_impact_repair(bid:str,pid:str,body:dict):
     config={k:v for k,v in body.get('config',{}).items() if not k.startswith('_')};backend=config.get('backend')
-    if backend not in ('codex','chat','responses') or not config.get('model'):raise ValueError('請設定小段翻譯模型')
-    if config.get('local_only') and backend=='codex':raise ValueError('僅本機模式禁止 Codex')
+    if backend not in ('codex','chat','responses','external','antigravity') or not config.get('model'):raise ValueError('請設定小段翻譯模型')
+    if config.get('local_only') and backend in ('codex','external','antigravity'):raise ValueError('僅本機模式禁止 Codex 與外部 MCP')
     with store.lock,store.db:
         plan,specs=term_impacts.specs(store,bid,pid,body.get('ids'))
         if plan['job']:return {'id':plan['job'],'units':len(plan['selected_ids'])}
         book_pipeline.block_manual(store,bid)
         if store.db.execute("SELECT 1 FROM jobs WHERE book=? AND state IN ('running','queued','paused')",(bid,)).fetchone():raise Conflict('這本書已有進行中的工作')
         book=store.db.execute('SELECT * FROM books WHERE id=?',(bid,)).fetchone()
-        config.update(task='repair_terms',language=book['language'],_term_specs=specs,chapter_contexts=understanding.approved_context(store,bid))
+        config.update(task='repair_terms',language=book['language'],_term_specs=specs,chapter_contexts=None)
         jid=uid();persist={k:v for k,v in config.items() if not k.startswith('_') and k not in ('api_key','chapter_contexts')};persist['impact_plan']=pid
         store.db.execute('INSERT INTO jobs(id,book,config,state,total,created) VALUES(?,?,?,?,?,?)',(jid,bid,dumps(persist),'queued',len(specs),time.time()))
         plan['selected_ids']=body['ids'];plan.pop('candidates',None);plan.pop('job',None)
@@ -186,8 +294,10 @@ def review_understanding(bid:str,aid:str,body:dict):return understanding.revise(
 @app.get('/books/{bid}/model-usage')
 def book_usage(bid:str):
     with store.lock:
-        rows=store.rows('SELECT m.stage,m.data,m.created FROM model_usage m JOIN jobs j ON j.id=m.job WHERE j.book=? ORDER BY m.created',(bid,))
-        return [dict(r,data=json.loads(r['data'])) for r in rows]
+        rows=store.rows('SELECT m.request,m.stage,m.data,m.created FROM model_usage m JOIN jobs j ON j.id=m.job WHERE j.book=? ORDER BY m.created',(bid,))
+        import context_plan
+        deliveries={rid:context_plan.delivery_summary(store,rid) for rid in {r['request'] for r in rows} if rid}
+        return [dict(r,data=json.loads(r['data']),mcp_delivery=deliveries.get(r['request'])) for r in rows]
 @app.get('/books/{bid}/review-chapters')
 def review_chapters(bid:str):return chapter_review.chapter_index(store,bid)
 @app.get('/books/{bid}/chapter-reviews')
@@ -200,6 +310,16 @@ def review_input(bid:str,review_id:str):
         snapshot=json.loads(row[0])
         if not review_transport.enabled(snapshot):return {'presentation':'legacy','pages':[{'page':0,'text':dumps(chapter_review.public(snapshot))}]}
         return {k:v for k,v in snapshot['_render'].items() if k!='pages'}|{'pages':[{'page':p['page'],'text':p['text']} for p in snapshot['_render']['pages']]}
+
+@app.get('/books/{bid}/chapter-reviews/{review_id}/person-occurrences')
+def person_occurrences(bid:str,review_id:str,entity:str,ordinal:int=0,position:int=0):
+    from person_search import occurrences
+    with store.lock:return occurrences(store,bid,review_id,entity,ordinal,position)
+
+@app.post('/books/{bid}/chapter-reviews/{review_id}/person-occurrences')
+def choose_occurrence(bid:str,review_id:str,body:dict):
+    from person_search import decide
+    with store.lock,store.db:return decide(store,bid,review_id,body['entity'],body)
 @app.get('/books/{bid}/chapter-reviews/{review_id}/occurrences/{cid}')
 def candidate_occurrences(bid:str,review_id:str,cid:str,offset:int=0):
     with store.lock:
@@ -213,13 +333,13 @@ def review_finding(bid:str,fid:str,body:dict):return chapter_review.revise_findi
 @app.post('/books/{bid}/repair-findings')
 def repair_findings(bid:str,body:dict):
     config=dict(body.get('config',{}));backend=config.get('backend')
-    if backend not in ('codex','chat','responses') or not config.get('model'):raise ValueError('請先設定小段翻譯模型')
-    if config.get('local_only') and backend=='codex':raise ValueError('Codex 不屬於純本機模式')
+    if backend not in ('codex','chat','responses','external','antigravity') or not config.get('model'):raise ValueError('請先設定小段翻譯模型')
+    if config.get('local_only') and backend in ('codex','external','antigravity'):raise ValueError('Codex 與外部 MCP 不屬於純本機模式')
     with store.lock,store.db:
         book_pipeline.block_manual(store,bid)
         if store.db.execute("SELECT 1 FROM jobs WHERE book=? AND state IN ('running','queued','paused')",(bid,)).fetchone():raise Conflict('這本書已有進行中的工作')
         plan=chapter_review.repair_plan(store,bid,body.get('ids'));book=store.db.execute('SELECT * FROM books WHERE id=?',(bid,)).fetchone()
-        config.update(task='repair_review',language=book['language'],_repair_specs=plan,chapter_contexts=understanding.approved_context(store,bid))
+        config.update(task='repair_review',language=book['language'],_repair_specs=plan,chapter_contexts=None)
         jid=uid();persist={k:v for k,v in config.items() if k not in ('api_key','chapter_contexts','_repair_specs')}
         persist['finding_ids']=body['ids']
         store.db.execute('INSERT INTO jobs(id,book,config,state,total,created) VALUES(?,?,?,?,?,?)',(jid,bid,dumps(persist),'queued',len(plan),time.time()))
@@ -227,6 +347,53 @@ def repair_findings(bid:str,body:dict):
         controls[jid]={'cancel':threading.Event(),'pause':threading.Event(),'finished':False}
     threading.Thread(target=worker,args=(jid,list(plan),config,store.terms(bid)),daemon=True).start()
     return {'id':jid,'units':len(plan),'findings':len(body['ids'])}
+@app.post('/books/{bid}/issues/{iid}/local-repair')
+def local_issue_repair(bid:str,iid:str,body:dict):
+    import finalization,local_repair
+    with store.lock:
+        item=next((i for i in review_state.projection(store,bid)['issues'] if i['id']==iid),None)
+        if not item or item['kind']!='translation' or item['state'] not in ('open','stale'):raise Conflict('此問題不再需要修正，請重新載入')
+        if body.get('basis')!=item['basis'] or body.get('decision_version')!=item['decision_version']:raise Conflict('問題或稿件已變更，請重新選取')
+        u=store.unit(item['unit_id']);finalization.guard_model_edit(store,u)
+        current=store.db.execute('SELECT text FROM revisions WHERE id=?',(u['selected'],)).fetchone()
+        if not current:raise Conflict('請先選用初稿，再進行局部修正')
+        quote=body.get('before');a,b=local_repair.ranges(current['text'],[quote])[0]
+        config=dict(body.get('config',{}))
+        if config.get('output_mode') in ('plain','galtransl','sakura') or config.get('backend')=='convert':raise ValueError('局部修正請使用支援 JSON 的理解模型；純文字 GalTransl 保留供初譯')
+        config['task']='rewrite_selection'
+        return start_job({'book':bid,'config':config,'scope':'selected','unit':u['id'],'only_missing':False,
+                          'selection':{'base_revision_id':u['selected'],'unit_version':u['version'],'start':a,'end':b,'text':quote,
+                                       'instruction':('只修此引句中與下列問題有關的錯誤；不可擅猜姓名漢字：'+item['reason'])[:1000]}})
+
+@app.get('/jobs/{jid}/repair-result')
+def local_repair_result(jid:str):
+    with store.lock:
+        job=store.db.execute('SELECT * FROM jobs WHERE id=?',(jid,)).fetchone()
+        if not job or json.loads(job['config']).get('task')!='rewrite_selection':raise ValueError('不是局部修正工作')
+        r=store.db.execute('SELECT * FROM requests WHERE job=? ORDER BY rowid DESC LIMIT 1',(jid,)).fetchone()
+        receipt=json.loads(r['receipt']) if r and r['receipt'] else {}
+        candidate=store.db.execute('SELECT * FROM revisions WHERE id=?',(receipt.get('candidate_id'),)).fetchone()
+        unit=store.unit(r['unit']) if r else None
+        if unit:
+            current=store.db.execute('SELECT text FROM revisions WHERE id=?',(unit['selected'],)).fetchone()
+            unit['translation']=current['text'] if current else None
+        return {'state':job['state'],'error':job['error'],'candidate':dict(candidate) if candidate else None,'unit':unit,'name_conflicts':receipt.get('name_conflicts',[]),'new_name_conflicts':receipt.get('new_name_conflicts',[])}
+
+@app.post('/jobs/{jid}/apply-repair')
+def apply_local_repair(jid:str,body:dict):
+    import finalization,name_consistency
+    with store.lock,store.db:
+        result=local_repair_result(jid);u=result['unit'];candidate=result['candidate']
+        if result['state']!='completed' or not candidate:raise Conflict('局部修正尚未完成')
+        book_pipeline.block_manual(store,u['book']);finalization.guard_model_edit(store,u)
+        req=store.db.execute('SELECT snapshot FROM requests WHERE job=?',(jid,)).fetchone();snap=json.loads(req['snapshot'])
+        if body.get('version')!=u['version']:raise Conflict('稿件已更新，請重新比較')
+        selection_edit.prepare(u,{'text':u['translation']},snap['selection'])
+        if name_consistency.introduced(store,u,u['translation'],candidate['text']):raise Conflict('候選新增稱呼分歧，請先確認人物對應；未套用')
+        store.select(u['id'],candidate['id'],u['version'],True)
+        store.event('issue.partial_repair_applied',{'unit':u['id'],'job':jid,'candidate':candidate['id'],'whole_unit_finalized':False})
+        return {'saved':True,'whole_unit_finalized':False}
+
 @app.post('/books/{bid}/changes/preview')
 def change_preview(bid:str,body:dict):return store.preview_change(bid,body['old'],body['new'],body.get('chapter'),body.get('include_locked',False))
 @app.post('/changes/{id}/apply')
@@ -239,9 +406,29 @@ def change_history(bid:str):
 @app.post('/books/{bid}/export')
 def export(bid:str,body:dict):
     data,missing=store.export(bid,body.get('bilingual',False),body.get('draft',False))
-    return {'data':base64.b64encode(data).decode(),'missing':len(missing),'sha256':epub.digest(data),'source_sha256':epub.digest((DATA/(bid+'.epub')).read_bytes()),'source_path':imports.jobs.get(bid,{}).get('source_path')}
+    return {'data':base64.b64encode(data).decode(),'missing':len(missing),'sha256':epub.digest(data),'source_sha256':manuscript.source_hash(store,bid),'source_path':imports.jobs.get(bid,{}).get('source_path')}
+@app.post('/context/budget')
+def context_budget(body:dict):
+    import context_plan
+    adapter=body.get('local_adapter')
+    defaults={'sakura':(4096,2048),'galtransl':(8192,4096),'ollama_structured':(8192,1024)}
+    if adapter is not None and adapter not in defaults:raise ValueError('不支援的本機轉接預算')
+    config=context_plan.local_config(body,*defaults[adapter]) if adapter else body
+    result=context_plan.budgets(config)
+    if adapter:result.update(context_limit_source='local_num_ctx_option',local_adapter=adapter)
+    return result
+
 @app.post('/models')
 def models(body:dict):
+    if basalt_draft.selected(body):basalt_draft.ensure(ROOT)
+    llama_draft.ensure(ROOT,body)
+    if body['backend']=='antigravity':
+        from antigravity import Antigravity,ACPError
+        try:
+            with Antigravity(ROOT) as client:return client.catalog(body.get('model'))
+        except ACPError as e:return {'logged_in':False,'models':[],'status':'not_ready','message':'需要登入 Antigravity CLI；桌面程式登入不代表 ACP 已授權。' if 'Authentication required' in str(e) else str(e)}
+
+    if body['backend']=='external':return {'logged_in':False,'models':[],'external':True}
     if body['backend']=='codex':
         with catalog_lock:
             return get_catalog_client().catalog()
@@ -264,7 +451,7 @@ def codex_status():
     with catalog_lock:return {'logged_in':bool(get_catalog_client().account().get('account'))}
 @app.get('/jobs')
 def jobs():
-    with store.lock:return store.rows("SELECT id,book,state,done,total,error,created,json_extract(config,'$.task') AS task,json_extract(config,'$._scope') AS scope,json_extract(config,'$._chapter') AS chapter,json_extract(config,'$._unit') AS unit FROM jobs ORDER BY created DESC LIMIT 30")
+    with store.lock:return store.rows("SELECT id,book,state,done,total,error,created,json_extract(config,'$.task') AS task,json_extract(config,'$._scope') AS scope,json_extract(config,'$._chapter') AS chapter,json_extract(config,'$._unit') AS unit,json_extract(config,'$._pipeline_id') AS pipeline_id,json_extract(config,'$._pipeline_stage') AS stage,json_extract(config,'$.model') AS model,json_extract(config,'$.backend') AS backend,json_extract(config,'$.manual_windows') AS manual_windows FROM jobs WHERE json_extract(config,'$._manual_parent') IS NULL ORDER BY created DESC LIMIT 30")
 def status(jid,state=None,message=None):
     with store.lock,store.db:
         if state:store.db.execute('UPDATE jobs SET state=?,error=? WHERE id=?',(state,message,jid))
@@ -273,37 +460,121 @@ def assignment(jid,epoch,u,config,terms):
     with store.lock:
         prev=store.rows('SELECT data FROM units WHERE book=? AND ordinal<? AND chapter=? AND id NOT IN (SELECT member FROM unit_groups) ORDER BY ordinal DESC LIMIT 4',(u['book'],u['ordinal'],u['chapter']))
         current=store.db.execute('SELECT text FROM revisions WHERE id=?',(u['selected'],)).fetchone() if u['selected'] else None
+    import finalization,name_consistency
+    if config.get('task','translate') not in ('extract_catalog','understand_chapters',chapter_review.TASK):finalization.guard_model_edit(store,u)
     known=[t for t in terms if t['kind']!='記憶' and any(x and x in understanding.plain(u) for x in term_forms.sources(t))]
     memories=[t for t in terms if t['kind']=='記憶']
     # Demo memory is user-authored book-level guidance, not automatically inferred facts.
     result={'source_language':config['language'],'target_language':'zh-TW','task':config.get('task','translate'),'unit_id':u['id'],'source_revision':u['book'],'source_sha256':u['source_sha256'],'source_text':u['source_text'],'current_translation':current['text'] if current else None,'terms':known,'book_guidance':memories,'previous_source':'\n'.join(json.loads(x['data'])['source_text'] for x in reversed(prev))[-4000:]}
+    import context_access
+    with store.lock:
+        access=context_access.scope(store,u['book'],[u['chapter']])
+    result['name_consistency_context']=name_consistency.context(store,u,access=access)
     if u.get('parts'):result['segmentation']={'kind':'translation_context','source_blocks':len(u['parts']),'boundary_tokens':u['boundaries'],'instruction':'這是一個連續上下文區塊。完整閱讀所有原文後一起翻譯；每個換行標記保留在相鄰原文對應譯文之間，不可把所有譯文擠到單一行。'}
+    if config.get('task','translate')=='translate' and translation_plan.policy(config)=='retranslate':result['replacement_basis']={'selected':u['selected'],'version':u['version']}
     if config.get('task')=='extract_catalog':result['output_contract']=catalog_discovery.CONTRACT
     if config.get('task')=='rewrite_selection':
         result['selection']=selection_edit.prepare(u,current,config['selection'])
         result['output_contract']='只提交 selection.text 的替換片段；current_translation 是上下文，不要回傳整段。保留選取片段內的格式標記，範圍外文字由程式保留。'
     if config.get('task')!='extract_catalog':result['format_contract']=format_guard.contract(u,result['selection']['text'] if result.get('selection') else None)
-    result['human_checked_context']=review_state.human_context(store,u['book'],u['chapter'])
-    if config.get('_pipeline_id'):result['machine_reviewed_context']=book_pipeline.memory(store,u['book'])
-    if config.get('task')!='extract_catalog':result['chapter_context']=config.get('chapter_contexts',{}).get(str(u['chapter']))
-    earlier=[int(c) for c in config.get('chapter_contexts',{}) if int(c)<u['chapter']]
-    if earlier and not result.get('chapter_context'):
-        previous=max(earlier);context=config['chapter_contexts'][str(previous)]
+    result['human_checked_context']=review_state.human_context(store,u['book'],access['before']-1,access=access)
+    # A chapter-wide analysis cannot establish what was known at an earlier
+    # sentence. Unscoped overviews/relationships stay in the local editor.
+    if config.get('task')!='extract_catalog':result['chapter_context']=None
+    approved=config.get('chapter_contexts')
+    if approved is None:
+        approved=understanding.approved_context(store,u['book'],access=access) if access['before'] else {}
+    earlier=context_access.approved_summaries(approved,access)
+    if earlier:
+        previous=max(earlier);context=earlier[previous]
         result['previous_chapter_summary']={'chapter':previous,'summary':context['chapter_summary'],'instruction':'只作前情參考，不得把摘要事件補入本段譯文。'}
     if config.get('task','translate')=='translate' and config.get('backend')!='convert':
         result['draft_signals_requested']=True;result['output_contract']=draft_signals.CONTRACT
     if config.get('task')=='repair_review':
         spec=config['_repair_specs'][u['id']]
         if u['selected']!=spec['revision'] or u['version']!=spec['version']:raise Conflict('待修正譯稿已改版，請重新核對')
+        import local_repair
+        local_repair.ranges(current['text'],[i['before'] for i in spec['issues']])
         result['repair_spec']=spec
         result['output_contract']='只修正 repair_spec.issues 列出的問題。依原文與修正理由產生完整區塊繁中候選，保持其餘內容與格式；不覆寫人工選稿。提交完整譯文文字。'
     if config.get('task')=='repair_terms':
         spec=config['_term_specs'][u['id']];term_impacts.verify_item(store,u['book'],{'term':spec['term']},dict(spec,unit_id=u['id']))
         result['term_repair']=spec
+        import local_repair
+        result['term_repair_ranges']=local_repair.term_ranges(store,u,current['text'],spec)
+        result['output_contract']='只修改 term_repair_ranges 對應的名稱；其餘文字不可改動。回傳完整區塊候選，不自動套用。'
+    import person_context
+    person_context.attach(store,u['book'],result,'repair' if config.get('task') in ('repair_review','repair_terms','rewrite_selection') else 'translate')
     return result
 
-def submit(request_id,text):
-    with store.lock,store.db:
+def record_remote(request,attempt,provider,thread,turn):
+    import dispatch_state
+    with store.lock,store.db:dispatch_state.bind_remote(store,request,attempt,provider,thread,turn)
+
+def archive_saved_chats(attempt=None,client=None):
+    import dispatch_recovery,logging
+    from contextlib import nullcontext
+    try:
+        rows=dispatch_recovery.pending_archives(store,attempt)
+        if not rows:return
+        with (nullcontext(client) if client is not None else Codex(ROOT)) as rpc:
+            for row in rows:
+                try:
+                    if dispatch_recovery.archive_saved(rpc,row):
+                        with store.lock,store.db:
+                            store.db.execute("UPDATE dispatch_remote SET status='archived',checked=? WHERE attempt=?",(time.time(),row['attempt']))
+                except Exception:
+                    logging.getLogger(__name__).warning('Codex 工作聊天封存待重試：%s',row['attempt'])
+    except Exception:
+        logging.getLogger(__name__).warning('無法整理 Codex 工作聊天，下次啟動將再核對')
+
+def recover_dispatches(jid):
+    import dispatch_state,dispatch_recovery
+    with store.lock:
+        job=store.db.execute('SELECT state,epoch FROM jobs WHERE id=?',(jid,)).fetchone()
+        if not job:raise ValueError('工作不存在')
+        if job['state'] in ('running','queued'):raise Conflict('工作仍在執行，請等待目前派送結束')
+        if job['state']=='cancelled':raise Conflict('已取消工作不接受晚到結果')
+        pending=dispatch_state.remote_attempts(store,jid)
+    results=[]
+    for remote in pending:
+        if remote.get('provider')!='codex':
+            results.append({'request':remote['request'],'state':'unknown','reason':'此派送沒有可讀取的 Codex 回合；保留未知狀態，不自動重送'});continue
+        with Codex(ROOT) as client:result=dispatch_recovery.inspect_codex(client,remote)
+        with store.lock,store.db:
+            current=store.db.execute('SELECT state,epoch FROM jobs WHERE id=?',(jid,)).fetchone()
+            if current['state'] in ('cancelled','running','queued') or current['epoch']!=job['epoch']:raise Conflict('恢復期間工作狀態已改變')
+            store.db.execute('UPDATE dispatch_remote SET status=?,checked=? WHERE attempt=?',(result['state'],time.time(),remote['attempt']))
+            saved=store.db.execute('SELECT receipt FROM requests WHERE id=?',(remote['request'],)).fetchone()[0]
+            if not saved and result['state']=='terminal':
+                # Revalidate through the original save contract. A rejected
+                # tool submission remains rejected; never scrape prose answers.
+                for text in reversed(result.get('candidates',[])):
+                    store.db.execute('SAVEPOINT recover_candidate')
+                    try:
+                        store.db.execute("UPDATE jobs SET state='paused' WHERE id=?",(jid,))
+                        saved=submit(remote['request'],text,_transaction=False)
+                    except (ValueError,KeyError,TypeError):
+                        store.db.execute('ROLLBACK TO recover_candidate')
+                    finally:store.db.execute('RELEASE recover_candidate')
+                    if saved:break
+                if saved:store.db.execute("UPDATE jobs SET state=CASE WHEN done>=total THEN 'completed' ELSE 'paused' END,error='已查回原回合結果，未重新呼叫模型' WHERE id=?",(jid,))
+                else:store.db.execute('UPDATE jobs SET state=? WHERE id=?',(current['state'],jid))
+                dispatch_state.event(store,remote['request'],'returned',remote['attempt'])
+            results.append({'request':remote['request'],'state':'recovered' if saved else result['state'],'reason':result.get('reason','原回合已結束；無有效回執時仍待續跑')})
+        if saved:archive_saved_chats(remote['attempt'])
+    return {'results':results}
+
+@app.post('/jobs/{id}/recover')
+def recover_job(id:str):
+    with store.lock:
+        manual=manual_analysis.owns(store,id)
+        ids=[r['job'] for r in store.rows('SELECT job FROM stage_tasks WHERE plan=? AND job IS NOT NULL',(manual['plan'],))] if manual else [id]
+    return {'jobs':[recover_dispatches(jid) for jid in ids]}
+
+def submit(request_id,text,_transaction=True):
+    from contextlib import nullcontext
+    with store.lock,(store.db if _transaction else nullcontext()):
         r=store.db.execute('SELECT * FROM requests WHERE id=?',(request_id,)).fetchone()
         if not r:raise ValueError('未知請求')
         j=store.db.execute('SELECT * FROM jobs WHERE id=?',(r['job'],)).fetchone()
@@ -314,10 +585,21 @@ def submit(request_id,text):
             receipt=json.loads(r['receipt'])
             if receipt['hash']!=body_hash:raise Conflict('同一請求已提交不同候選')
             return receipt
+        import tool_payloads
+        tool_payloads.require_complete(store,request_id)
+        import memory_pages
+        memory_pages.require_complete(store,request_id,json.loads(r['snapshot']))
+        input_integrity.require_ready(store,request_id)
+        input_integrity.resolve(store,request_id,'submit')
         snapshot=json.loads(r['snapshot'])
         if snapshot.get('task')==chapter_review.TASK:return chapter_review.save_result(store,r,j,snapshot,text,body_hash)
         if snapshot.get('task')=='understand_chapters':return understanding.save_result(store,r,j,snapshot,text,body_hash)
         u=store.unit(r['unit'])
+        if 'person_context' in snapshot:
+            from person_search import matches
+            if not matches(store,snapshot,u):raise Conflict('此段的人工稱呼已修改，舊模型回覆未套用')
+        import finalization
+        if snapshot.get('task')!='extract_catalog':finalization.guard_model_edit(store,u)
         if snapshot.get('source_sha256')!=u['source_sha256']:raise Conflict('來源已變更，請重新建立工作；回覆未套用')
         if snapshot.get('task')=='repair_review':
             spec=snapshot['repair_spec']
@@ -337,19 +619,33 @@ def submit(request_id,text):
             store.db.execute('UPDATE jobs SET done=done+1 WHERE id=?',(j['id'],));store.event('catalog.discovered',{'request':request_id,'count':len(ids)})
             return receipt
         signals=None
-        if snapshot.get('draft_signals_requested'):text,signals=draft_signals.parse(text,u)
+        if snapshot.get('draft_signals_requested'):
+            text,signals=draft_signals.parse(text,u,discard_ungrounded=basalt_draft.selected(json.loads(j['config'])))
         if snapshot.get('task')=='rewrite_selection':text=selection_edit.merge(snapshot,u,text)
+        if snapshot.get('task')=='repair_review':
+            import local_repair
+            text=local_repair.validate(snapshot['current_translation'],text,[i['before'] for i in snapshot['repair_spec']['issues']])
+        if snapshot.get('task')=='repair_terms':
+            import local_repair
+            text=local_repair.validate_ranges(snapshot['current_translation'],text,snapshot['term_repair_ranges'])
+        basis=snapshot.get('replacement_basis')
+        if basis and (u['locked'] or u['selected']!=basis['selected'] or u['version']!=basis['version'] or store.db.execute('SELECT 1 FROM workspace_drafts WHERE unit=?',(u['id'],)).fetchone()):raise Conflict('重新翻譯期間譯稿已被修改或鎖定；未更換目前稿件')
         epub.validate_text(u,text);cid=uid();author=json.loads(j['config'])['backend']
+        import name_consistency
+        name_conflicts=name_consistency.check(store,u,text,(signals or {}).get('names',[]))
         store.db.execute('INSERT INTO revisions VALUES(?,?,?,?,?,?)',(cid,u['id'],text,author,time.time(),request_id))
         if signals is not None:store.db.execute('INSERT INTO draft_signals VALUES(?,?)',(cid,dumps(signals)))
-        if u['selected'] is None and not u['locked']:store.db.execute('UPDATE units SET selected=?,version=version+1 WHERE id=?',(cid,u['id']))
+        if signals is not None:name_consistency.propose(store,u,request_id,signals,text)
+        if not name_conflicts and (u['selected'] is None or basis) and not u['locked']:store.db.execute('UPDATE units SET selected=?,version=version+1 WHERE id=?',(cid,u['id']))
         if snapshot.get('task')=='repair_review':
             for issue in snapshot['repair_spec']['issues']:store.db.execute("UPDATE review_findings SET state='generated',candidate=?,version=version+1 WHERE id=?",(cid,issue['id']))
-        receipt={'candidate_id':cid,'hash':body_hash,'saved':True}
+        receipt={'candidate_id':cid,'hash':body_hash,'saved':True,'name_conflicts':name_conflicts}
+        if signals and signals.get('discarded_ungrounded'):
+            receipt['discarded_ungrounded_signals']=signals['discarded_ungrounded']
+        if snapshot.get('task')=='rewrite_selection':receipt['new_name_conflicts']=name_consistency.introduced(store,u,snapshot['current_translation'],text)
         store.db.execute('UPDATE requests SET receipt=? WHERE id=?',(dumps(receipt),request_id))
         store.db.execute('UPDATE jobs SET done=done+1 WHERE id=?',(j['id'],));store.event('candidate.saved',receipt);return receipt
-@app.post('/mcp/call')
-def mcp_call(body:dict,request:Request):
+def _mcp_call(body:dict,request:Request):
     scope=request.state.scope;args=body.get('arguments',{});rid=args.get('request_id')
     if rid!=scope['request']:raise ValueError('SCOPE_DENIED')
     with store.lock:
@@ -357,28 +653,38 @@ def mcp_call(body:dict,request:Request):
         job=store.db.execute('SELECT * FROM jobs WHERE id=?',(row['job'],)).fetchone()
         if job['epoch']!=row['epoch'] or job['state'] not in ('running','paused'):raise Conflict('STALE_EPOCH')
         snapshot=json.loads(row['snapshot'])
+        import context_access
+        context_access.check_snapshot(store,job['book'],snapshot)
     name=body['name']
     if snapshot.get('task')==chapter_review.TASK:
         with store.lock,store.db:
             current=store.db.execute('SELECT epoch,state FROM jobs WHERE id=?',(row['job'],)).fetchone()
             if current['epoch']!=row['epoch'] or current['state'] not in ('running','paused'):raise Conflict('STALE_EPOCH')
             chapter_review.verify(store,snapshot)
+            if name=='epub_review_memory':
+                import memory_pages
+                return memory_pages.read(store,rid,snapshot,args.get('query'),args.get('offset',0))
             if review_transport.enabled(snapshot):
                 bundle=review_transport.bind(store,rid,snapshot)
-                if name=='epub_get_assignment':return {'task':chapter_review.TASK,'output_contract':review_contracts.contract(snapshot,chapter_review.CONTRACT),'context_contract':snapshot['context_contract'],'input_presentation':snapshot['input_presentation'],'output_contract_version':snapshot['output_contract_version'],'render_hash':bundle['render_hash'],'draft_pages':len(bundle['pages']),'read_instruction':'讀完 0 到 draft_pages-1 全部資料頁；頁面已是可讀文字，不必串接成單一 JSON。依區塊 path 和範圍閱讀續文，最後只提交 output_contract 指定的 JSON；v2 格式優先於 context_contract 的詞條外形。'}
+                if name=='epub_get_assignment':return {'task':chapter_review.TASK,'output_contract':review_contracts.contract(snapshot,snapshot.get('output_contract',chapter_review.CONTRACT)),'context_contract':snapshot['context_contract'],'input_presentation':snapshot['input_presentation'],'output_contract_version':snapshot['output_contract_version'],'render_hash':bundle['render_hash'],'draft_pages':len(bundle['pages']),'read_instruction':'讀完 0 到 draft_pages-1 全部資料頁；頁面已是可讀文字，不必串接成單一 JSON。依區塊 path 和範圍閱讀續文，最後提交本次 output_contract 指定的 JSON。'}
                 if name=='epub_get_context':return {'context_in_required_pages':True,'render_hash':bundle['render_hash'],'instruction':'核准詞庫與記憶包含在必讀資料頁，請讀完全部頁面。'}
                 if name in ('epub_review_source','epub_review_search'):
-                    result=chapter_review.lookup(store,rid,snapshot,args.get('unit_id'),args.get('offset',0)) if name=='epub_review_source' else chapter_review.search(store,rid,snapshot,args.get('query'))
+                    result=chapter_review.lookup(store,rid,snapshot,args.get('unit_id'),args.get('offset',0)) if name=='epub_review_source' else chapter_review.search(store,rid,snapshot,args.get('query'),args.get('offset',0))
                     return review_transport.lookup_response(store,rid,snapshot,result)
                 if name=='epub_term_occurrences':
                     result=term_analysis.occurrences(snapshot,args.get('candidate_id'),args.get('offset',0));chapter_review.charge_lookup(store,rid,snapshot,result['charged_chars'])
                     return review_transport.lookup_response(store,rid,snapshot,result)
+            if name=='epub_term_occurrences':
+                result=term_analysis.occurrences(snapshot,args.get('candidate_id'),args.get('offset',0))
+                chapter_review.charge_lookup(store,rid,snapshot,result['charged_chars'])
+                store.db.execute('INSERT OR REPLACE INTO review_access VALUES(?,?,?,?)',(rid,'search','occurrences:'+dumps([args.get('candidate_id'),args.get('offset',0)]),dumps({'hits':result['occurrences']})))
+                return result
             if name=='epub_get_assignment':return {'task':chapter_review.TASK,'output_contract':snapshot.get('output_contract',chapter_review.CONTRACT),'draft_pages':len(chapter_review.pages(snapshot)),'read_instruction':'使用 epub_get_review_text 讀完全部 draft_pages，依 offset 串接 JSON；原文回查限定此工作。'}
             if name=='epub_get_review_text':return chapter_review.page(store,rid,snapshot,args.get('page'))
             if name=='epub_review_source':return chapter_review.lookup(store,rid,snapshot,args.get('unit_id'),args.get('offset',0))
-            if name=='epub_review_search':return chapter_review.search(store,rid,snapshot,args.get('query'))
+            if name=='epub_review_search':return chapter_review.search(store,rid,snapshot,args.get('query'),args.get('offset',0))
     if name=='epub_get_assignment':
-        result={k:v for k,v in snapshot.items() if k not in ('terms','book_guidance','previous_source','chapter_context','previous_chapter_summary')}
+        result={k:v for k,v in snapshot.items() if not k.startswith('_') and k not in ('terms','book_guidance','previous_source','chapter_context','previous_chapter_summary')}
         if snapshot.get('task')=='understand_chapters':
             result.pop('source_chapters');result.pop('source_hashes')
             result['chapters']=[{'chapter':c['chapter'],'title':c['title']} for c in snapshot['source_chapters']]
@@ -396,12 +702,29 @@ def mcp_call(body:dict,request:Request):
         return dict(pages[page],page=page,total_pages=len(pages))
     if name=='epub_submit_candidates':return submit(rid,args['text'])
     if name=='epub_propose_catalog_changes' and snapshot.get('task')=='extract_catalog':return submit(rid,args['text'])
-    if name=='epub_get_job_status':return {'state':job['state'],'saved':bool(row['receipt'])}
+    if name=='epub_get_job_status':return {'state':job['state'],'saved':bool(row['receipt']),**input_integrity.state(store,rid)}
     if name=='epub_lookup_terms':return {'terms':[t for t in snapshot['terms'] if args['query'] in dumps(t)]}
     if name in ('epub_propose_catalog_changes','epub_report_issues'):
         with store.lock,store.db:store.event(name,{'request':rid,'proposal':args.get('text','')[:4000]})
         return {'saved_for_review':True,'automatically_approved':False}
     raise ValueError('未知工具')
+@app.post('/mcp/call')
+def mcp_call(body:dict,request:Request):
+    import tool_payloads
+    name=body.get('name');args=body.get('arguments',{});rid=args.get('request_id')
+    key='submit' if name=='epub_submit_candidates' else input_integrity.operation(name,args)
+    try:
+        with store.lock,store.db:
+            _mcp_call({'name':'epub_get_job_status','arguments':{'request_id':rid}},request)
+            result=tool_payloads.page(store,rid,args.get('payload_id'),args.get('page')) if name=='epub_get_tool_page' else tool_payloads.package(store,rid,_mcp_call(body,request))
+            import context_plan
+            context_plan.charge_read(store,rid,name,args,result)
+            input_integrity.resolve(store,rid,key)
+            return result
+    except input_integrity.InputBlocked as error:
+        with store.lock,store.db:input_integrity.record(store,rid,key,error)
+        raise
+
 def convert(text,policy,terms):
     protected={}
     # Longest approved forms first, with a non-Chinese placeholder that OpenCC leaves unchanged.
@@ -416,13 +739,27 @@ def worker(jid,ids,config,terms_snapshot):
     control=controls[jid];cancel=control['cancel'];pause=control['pause'];epoch=0
     status(jid,'running')
     try:
+        config=llama_draft.migrate_profile(config)
+        if basalt_draft.selected(config):basalt_draft.ensure(ROOT)
+        llama_draft.ensure(ROOT,config)
         for id in ids:
             if cancel.is_set():break
             while pause.is_set() and not cancel.wait(.2):pass
             if cancel.is_set():break
             u=store.unit(id);snap=config['_analysis_snapshot'] if config.get('task') in ('understand_chapters',chapter_review.TASK) else assignment(jid,epoch,u,config,terms_snapshot);rid=uid()
+            if config.get('task')==chapter_review.TASK:
+                import context_access
+                with store.lock:context_access.check_snapshot(store,u['book'],snap)
+                snap=review_transport.prepare(snap,config)
             with store.lock,store.db:
                 if config.get('task')==chapter_review.TASK:chapter_review.verify(store,snap)
+                if config['backend']!='convert':
+                    import dispatch_state
+                    dispatch_state.require_scope_ready(store,u['book'],snap,id)
+                if config['backend']!='convert':
+                    import context_plan
+                    snap=dict(snap,_context_plan=context_plan.build(snap,config,request_id=rid,book_id=u['book']))
+                    context_plan.save(store,rid,snap['_context_plan'])
                 store.db.execute('INSERT INTO requests VALUES(?,?,?,?,?,NULL)',(rid,jid,epoch,id,dumps(snap)))
                 if review_transport.enabled(snap):review_transport.bind(store,rid,snap)
             usage_id=uid()
@@ -430,14 +767,65 @@ def worker(jid,ids,config,terms_snapshot):
                 with store.lock,store.db:store.db.execute('INSERT OR REPLACE INTO model_usage VALUES(?,?,?,?,?,?)',(usage_id,jid,rid,config.get('task','translate'),dumps(model_usage.normalize(raw)),time.time()))
             if config['backend']!='convert' and not (config.get('task')==chapter_review.TASK and config['backend']!='codex'):record_usage(None)
             config['_usage_callback']=record_usage
+            def record_artifact(kind,data):
+                import provider_projection
+                with store.lock,store.db:provider_projection.save(store,rid,kind,data)
+            config['_artifact_callback']=record_artifact
+            def dispatch_event(phase,attempt=None):
+                import dispatch_state
+                with store.lock,store.db:return dispatch_state.event(store,rid,phase,attempt)
+            config['_dispatch_callback']=dispatch_event
+            # Scope is a single logical run; a fresh retranslation never borrows
+            # partial drafts from another run. The exact model prompt is also keyed.
+            import translation_fragments
+            from review_context import digest
+            fragment_scope=digest([config.get('_pipeline_id') or jid,id,u['source_sha256'],u['version']])
+            def fragment_checkpoint(key,value=None):
+                if value is None:
+                    while pause.is_set() and not cancel.wait(.2):pass
+                    if cancel.is_set():raise Conflict('工作已取消；完成片段已保存')
+                with store.lock,store.db:return translation_fragments.access(store,fragment_scope,rid,key,value)
+            config['_fragment_checkpoint']=fragment_checkpoint
             if config['backend']=='convert':submit(rid,convert(u['source_text'],config.get('conversion_policy','taiwan_phrases'),terms_snapshot))
+            elif config['backend']=='antigravity':
+                from antigravity import Antigravity
+                scope_token=secrets.token_urlsafe(32);scopes[scope_token]={'request':rid}
+                try:
+                    record_usage(None)
+                    with Antigravity(ROOT) as client:
+                        attempt=dispatch_event('started')
+                        client.remote_callback=lambda provider,thread,turn:record_remote(rid,attempt,provider,thread,turn)
+                        client.translate(config['model'],rid,BASE,scope_token,cancel,lambda s:status(jid,message=s),config.get('reasoning_effort','auto'))
+                        dispatch_event('returned',attempt)
+                    with store.lock:receipt=store.db.execute('SELECT receipt FROM requests WHERE id=?',(rid,)).fetchone()[0]
+                    if not receipt and not cancel.is_set():raise ProviderError('Antigravity 未透過 MCP 保存結果；本次尚未成功完成')
+                finally:scopes.pop(scope_token,None)
+            elif config['backend']=='external':
+                from external_mcp import wait_for_result
+                scope_token=secrets.token_urlsafe(32);scopes[scope_token]={'request':rid}
+                def saved():
+                    with store.lock:return bool(store.db.execute('SELECT receipt FROM requests WHERE id=?',(rid,)).fetchone()[0])
+                try:
+                    status(jid,message='等待 Antigravity／外部 MCP 領取並提交任務')
+                    record_usage(None)
+                    attempt=dispatch_event('started')
+                    wait_for_result(ROOT/'.runtime/external-mcp',BASE,scope_token,rid,config.get('task','translate'),config.get('_pipeline_stage',''),cancel,saved)
+                    dispatch_event('returned',attempt)
+                finally:scopes.pop(scope_token,None)
             elif config['backend']=='codex':
                 scope_token=secrets.token_urlsafe(32);scopes[scope_token]={'request':rid}
                 try:
                     with Codex(ROOT,{'EPUB_CORE_URL':BASE,'EPUB_SCOPE_TOKEN':scope_token}) as c:
+                        c.reasoning_effort=config.get('reasoning_effort','medium')
                         active_clients.add(c)
-                        try:c.translate(config['model'],rid,cancel,lambda s:status(jid,message=s),timeout=1200 if config.get('task') in ('understand_chapters',chapter_review.TASK) else 300)
-                        finally:active_clients.discard(c);record_usage(getattr(c,'usage',None))
+                        try:
+                            attempt=dispatch_event('started')
+                            c.remote_callback=lambda provider,thread,turn:record_remote(rid,attempt,provider,thread,turn)
+                            c.translate(config['model'],rid,cancel,lambda s:status(jid,message=s),timeout=1200 if config.get('task') in ('understand_chapters',chapter_review.TASK) else 300)
+                            dispatch_event('returned',attempt)
+                        finally:
+                            active_clients.discard(c);record_usage(getattr(c,'usage',None))
+                            if getattr(c,'turn_id',None):archive_saved_chats(attempt,c)
                     with store.lock:
                         receipt=store.db.execute('SELECT receipt FROM requests WHERE id=?',(rid,)).fetchone()[0]
                     if not receipt:raise ProviderError('Codex 未提交候選：'+c.last_output[:400])
@@ -450,6 +838,10 @@ def worker(jid,ids,config,terms_snapshot):
                         if cancel.is_set() or job['epoch']!=epoch or job['state'] not in ('running','paused'):raise Conflict('工作已取消')
                         if kind=='source':return chapter_review.lookup(store,rid,snap,value.get('unit_id'),value.get('offset',0))
                         if kind=='search':return chapter_review.search(store,rid,snap,value)
+                        if kind=='memory':
+                            import memory_pages
+                            chapter_review.verify(store,snap)
+                            return memory_pages.read(store,rid,snap,value.get('query'),value.get('offset',0))
                         if kind=='term_occurrences':
                             chapter_review.verify(store,snap);result=term_analysis.occurrences(snap,value.get('candidate_id'),value.get('offset',0));chapter_review.charge_lookup(store,rid,snap,result['charged_chars']);return result
                         raise ValueError('未知回查工具')
@@ -465,20 +857,46 @@ def worker(jid,ids,config,terms_snapshot):
             else:submit(rid,translate_api(config,snap))
         if cancel.is_set():status(jid,'cancelled','已取消；已保存譯稿保留')
         else:status(jid,'completed','長篇理解完成，請核對大綱與重要詞語' if config.get('task')=='understand_chapters' else '辨識完成，請開啟辨識結果核對並加入對應表' if config.get('task')=='extract_catalog' else '候選已保存；既有人工選稿不會被覆蓋')
-    except Exception as e:status(jid,'cancelled' if cancel.is_set() else 'failed',str(e)[:600])
+    except Exception as e:
+        with store.lock,store.db:
+            if isinstance(e,input_integrity.InputBlocked) and locals().get('rid'):
+                input_integrity.record(store,rid,'submit',e)
+            delivery=input_integrity.job_state(store,jid)
+            import dispatch_state
+            dispatch=dispatch_state.job_state(store,jid)
+        message=('輸入資料不足，尚未完成語意檢查：' if delivery['input_state']!='ready' else '')+str(e)
+        if dispatch['dispatch_state']=='delivery_unknown':message='派送結果未知，已停止自動重送；須先查回原工作回執。'+message
+        status(jid,'cancelled' if cancel.is_set() else 'failed',message[:600])
     finally:
         if config.get('task')=='repair_review':
             with store.lock,store.db:
                 for spec in config['_repair_specs'].values():
                     for issue in spec['issues']:store.db.execute("UPDATE review_findings SET state='accepted' WHERE id=? AND state='repairing'",(issue['id'],))
         control['finished']=True
+@app.post('/books/{bid}/translation-preview')
+def translation_preview(bid:str,body:dict):
+    with store.lock:
+        scope=body.get('scope','chapter');args=[bid];clause='book=? AND id NOT IN (SELECT member FROM unit_groups)'
+        if scope=='chapter':clause+=' AND chapter=?';args.append(body.get('chapter',0))
+        elif scope=='selected':clause+=' AND id=?';args.append(body.get('unit'))
+        elif scope!='book':raise ValueError('翻譯範圍無效')
+        ids=[r['id'] for r in store.rows('SELECT id FROM units WHERE '+clause+' ORDER BY ordinal',args)]
+        value=translation_plan.plan(store,ids,{'draft_policy':body.get('draft_policy','reuse')})
+        return {k:len(v) for k,v in value.items()}
+
+@app.post('/books/{bid}/analysis-preview')
+def analysis_preview(bid:str,body:dict):
+    import analysis_planning
+    with store.lock,store.db:
+        return analysis_planning.read_only_preview(store,bid,body.get('chapters'),body['config'],lookup_limit=body.get('lookup_limit',60000))
+
 @app.post('/jobs')
 def start_job(body:dict):
     if body.get('config',{}).get('task') in ('repair_review','repair_terms'):raise ValueError('修正工作須從已確認問題或預覽建立')
     if body.get('config',{}).get('task') in ('understand_chapters',chapter_review.TASK):return start_understanding_job(body)
     bid=body['book'];config=body['config'];backend=config.get('backend')
-    if backend not in ('convert','codex','chat','responses'):raise ValueError('不支援後端')
-    if config.get('local_only') and backend=='codex':raise ValueError('Codex 不屬於純本機模式')
+    if backend not in ('convert','codex','chat','responses','external','antigravity'):raise ValueError('不支援後端')
+    if config.get('local_only') and backend in ('codex','external','antigravity'):raise ValueError('Codex 與外部 MCP 不屬於純本機模式')
     with store.lock,store.db:
         b=store.db.execute('SELECT * FROM books WHERE id=?',(bid,)).fetchone()
         if not b:raise ValueError('書籍不存在')
@@ -494,17 +912,23 @@ def start_job(body:dict):
             if backend=='convert':raise ValueError('選段重寫需要模型，請先切換翻譯後端')
             if scope!='selected' or body.get('only_missing',True):raise ValueError('選段重寫限目前已選稿段落')
             u=store.unit(body.get('unit'))
+            import finalization
+            finalization.guard_model_edit(store,u)
             if u['book']!=bid:raise ValueError('段落不屬於這本書')
             current=store.db.execute('SELECT text FROM revisions WHERE id=?',(u['selected'],)).fetchone()
             config['selection']=selection_edit.prepare(u,current,body.get('selection',{}))
         if scope=='selected':clause+=' AND id=?';args.append(body.get('unit'))
         elif scope=='chapter':clause+=' AND chapter=?';args.append(body.get('chapter',0))
-        if config.get('task')!='extract_catalog' and body.get('only_missing',True):clause+=' AND selected IS NULL'
+        if config.get('task','translate')=='translate':
+            config['draft_policy']=config.get('draft_policy','reuse' if body.get('only_missing',True) else 'retranslate')
+            translation_plan.policy(config)
+        elif config.get('task')!='extract_catalog' and body.get('only_missing',True):clause+=' AND selected IS NULL'
         ids=[r['id'] for r in store.rows('SELECT id FROM units WHERE '+clause+' ORDER BY ordinal',args)]
-        if not ids:raise ValueError('此範圍沒有待處理段落；可關閉「僅未完成」以產生新候選')
+        if config.get('task','translate')=='translate':ids=translation_plan.plan(store,ids,config)['translate']
+        if not ids:raise ValueError('此範圍沒有待翻譯段落；可選「全部重新翻譯」。人工鎖定稿與未保存編輯會保留')
         if config.get('task')=='extract_catalog' and (len(ids)>20 or sum(len(store.unit(i)['source_text']) for i in ids)>24000):raise ValueError('辨識每次上限 20 段／24,000 字，請縮小範圍')
         config.update(_scope=scope,_chapter=body.get('chapter',0),_unit=body.get('unit'))
-        config['chapter_contexts']=understanding.approved_context(store,bid)
+        config['chapter_contexts']=None
         jid=uid();persist={k:v for k,v in config.items() if k not in ('api_key','chapter_contexts')}
         store.db.execute('INSERT INTO jobs(id,book,config,state,total,created) VALUES(?,?,?,?,?,?)',(jid,bid,dumps(persist),'queued',len(ids),time.time()))
         controls[jid]={'cancel':threading.Event(),'pause':threading.Event(),'finished':False}
@@ -512,8 +936,10 @@ def start_job(body:dict):
 
 def start_understanding_job(body):
     bid=body['book'];config=dict(body['config']);backend=config.get('backend')
-    if backend not in ('codex','chat','responses') or not config.get('model'):raise ValueError('請設定長篇理解模型（Codex 或相容 API）')
-    if config.get('local_only') and backend=='codex':raise ValueError('Codex 不屬於純本機模式')
+    if backend not in ('codex','chat','responses','external','antigravity') or not config.get('model'):raise ValueError('請設定長篇理解模型（Codex 或相容 API）')
+    if config.get('local_only') and backend in ('codex','external','antigravity'):raise ValueError('Codex 與外部 MCP 不屬於純本機模式')
+    if config.get('task')==chapter_review.TASK and body.get('review_mode')=='combined':
+        return manual_analysis.start(store,bid,body,worker,controls)
     with store.lock,store.db:
         book_pipeline.block_manual(store,bid)
         if store.db.execute("SELECT 1 FROM jobs WHERE book=? AND state IN ('running','queued','paused')",(bid,)).fetchone():raise Conflict('這本書已有進行中的工作')
@@ -524,14 +950,16 @@ def start_understanding_job(body):
             if presentation is not None:
                 if presentation not in ('markdown','json'):raise ValueError('不支援的模型閱讀格式')
                 if config.get('instruction_role','system') not in ('system','compat'):raise ValueError('不支援的 API 規則模式')
-                snapshot.update(data_contract_version='review_data.v1',output_contract_version='review_output.v1',input_presentation=presentation,transport_version='review_text.1',_book=bid,_glossary=terms)
+                snapshot.update(data_contract_version='review_data.v3',output_contract_version='review_output.v1',input_presentation=presentation,transport_version='review_text.1',_book=bid,_glossary=terms)
                 if config.get('term_analysis',False):
                     snapshot['term_candidates'],snapshot['_candidate_occurrences']=term_analysis.candidates(snapshot)
-                    snapshot.update(data_contract_version='review_data.v2',output_contract_version='review_output.v2')
+                    snapshot.update(data_contract_version='review_data.v3',output_contract_version='review_output.v2')
                 snapshot['_render']=render_bundle(snapshot,presentation)
                 rendered_chars=sum(len(p['text']) for p in snapshot['_render']['pages'])+len(review_contracts.contract(snapshot,chapter_review.CONTRACT))+len(snapshot['context_contract'])
                 if rendered_chars>config.get('max_source_chars',80000):raise ValueError('呈現後核對資料與規則超過字元上限，請縮小章節或提高上限；沒有截斷正文')
-            selected_chapters=snapshot['draft_chapters'];source_chars=sum(len(u['translation'])+len(u.get('source_text','')) for c in selected_chapters for u in c['units'])
+            selected_chapters=[c for c in snapshot['draft_chapters'] if c['units']]
+            if not selected_chapters:raise Conflict('所選內容已人工定案，不需重新呼叫模型')
+            source_chars=sum(len(u['translation'])+len(u.get('source_text','')) for c in selected_chapters for u in c['units'])
         else:
             snapshot=understanding.prepare(store,bid,body.get('chapters'),config.get('max_source_chars',understanding.DEFAULT_CHARS),terms)
             selected_chapters=snapshot['source_chapters'];source_chars=snapshot['source_chars']
@@ -542,6 +970,8 @@ def start_understanding_job(body):
     threading.Thread(target=worker,args=(jid,[anchor],config,terms),daemon=True).start();return {'id':jid,'source_chars':source_chars,'chapters':persist['chapters']}
 @app.post('/jobs/{id}/action')
 def action(id:str,body:dict):
+    with store.lock:
+        if manual_analysis.owns(store,id):return manual_analysis.action(store,id,body,worker,controls)
     with store.lock:
         row=store.db.execute('SELECT config FROM jobs WHERE id=?',(id,)).fetchone()
         pipeline_id=json.loads(row['config']).get('_pipeline_id') if row else None
@@ -557,8 +987,139 @@ def action(id:str,body:dict):
         else:raise ValueError('未知動作')
     return {'ok':True}
 
+def resolution_execute(run,row,profiles,attempt,step,snapshot):
+    with store.lock,store.db:
+        chapter_review.verify(store,snapshot)
+        old=store.db.execute('SELECT * FROM machine_resolution_steps WHERE attempt=? AND step=?',(attempt,step)).fetchone()
+        if old:
+            if old['result']:return json.loads(old['result'])
+            raise ValueError('先前請求未留下可確認結果；不自動重複呼叫，可另選重試未解決疑點')
+        phase=snapshot['resolution_phase'];policy=book_pipeline.workflow_policy.normalize(profiles.get('workflow'))
+        if not book_pipeline.workflow_policy.requirements(policy):raise ValueError('審核與複查均停用，不派送自動語意判斷')
+        check_stage=snapshot.get('_verification_stage') or ('audit' if policy['audit'] else 'recheck')
+        if not policy[check_stage]:raise ValueError('指定驗證階段已停用，不派送模型')
+        role='understanding' if phase=='repair' or check_stage=='recheck' else 'audit'
+        config=dict(profiles.get(role,profiles['understanding']))
+        if config.get('output_mode') in ('plain','galtransl','sakura'):raise ValueError('自動處理需要支援 JSON 的理解與審核模型')
+        config.update(task=chapter_review.TASK,language=snapshot['source_language'],_pipeline_id=run['id'],_pipeline_chapter=row['chapter'],_pipeline_stage='resolve_'+phase,_scope='chapter',_chapter=row['chapter'])
+        if len(dumps(chapter_review.public(snapshot)))>config.get('max_source_chars',80000):raise ValueError('自動處理資料超過模型字元上限')
+        jid=uid();saved={k:v for k,v in config.items() if k!='api_key'}
+        store.db.execute('INSERT INTO jobs(id,book,config,state,total,created) VALUES(?,?,?,?,?,?)',(jid,run['book'],dumps(saved),'queued',1,time.time()))
+        store.db.execute('INSERT INTO machine_resolution_steps VALUES(?,?,?,NULL)',(attempt,step,jid))
+        store.db.execute("UPDATE pipeline_chapters SET job=?,state='running' WHERE run=? AND chapter=?",(jid,run['id'],row['chapter']))
+        config['_analysis_snapshot']=snapshot
+        controls[jid]={'cancel':threading.Event(),'pause':threading.Event(),'finished':False}
+    started=time.time();worker(jid,[next(iter(chapter_review.units(snapshot)))],config,store.terms(run['book']))
+    with store.lock,store.db:
+        store.db.execute('INSERT OR REPLACE INTO pipeline_stage_times VALUES(?,?,?,?)',(jid,started,time.time(),time.time()-started))
+        result=store.db.execute('SELECT result FROM machine_resolution_steps WHERE attempt=? AND step=?',(attempt,step)).fetchone()
+        if result and result['result']:return json.loads(result['result'])
+        job=store.db.execute('SELECT error FROM jobs WHERE id=?',(jid,)).fetchone()
+        raise ValueError(job['error'] or '自動處理未保存結果')
+
+
+def pipeline_check_windows(run,row,profiles):
+    import stage_windows
+    stage=row['stage'];bid=run['book'];chapter=row['chapter']
+    with store.lock,store.db:
+        if row['job']:
+            old=store.db.execute('SELECT * FROM jobs WHERE id=?',(row['job'],)).fetchone()
+            old_config=json.loads(old['config']) if old else {}
+            if old and old['state']=='completed' and old_config.get('_pipeline_stage')==stage and not old_config.get('_stage_window'):
+                saved=store.db.execute('SELECT c.data FROM pipeline_checks c JOIN requests r ON r.id=c.request WHERE r.job=? ORDER BY r.rowid DESC LIMIT 1',(row['job'],)).fetchone()
+                if saved:return json.loads(saved[0])
+        if store.db.execute("SELECT 1 FROM jobs WHERE book=? AND state IN ('running','queued','paused')",(bid,)).fetchone():raise Conflict('另有工作進行中')
+        config=dict(book_pipeline.profile_for_stage(profiles,stage))
+        config.update(language=store.db.execute('SELECT language FROM books WHERE id=?',(bid,)).fetchone()[0],task=chapter_review.TASK,
+                      _pipeline_id=run['id'],_pipeline_chapter=chapter,_pipeline_stage=stage,_scope='chapter',_chapter=chapter)
+        audit=json.loads(row['audit']) if row['audit'] and book_pipeline.workflow_policy.normalize(profiles.get('workflow'))['audit'] else None
+        snapshot=book_pipeline.check_snapshot(store,row['review'],stage,audit,for_windows=True)
+        pid=stage_windows.create(store,run['id'],chapter,stage,row['review'],snapshot,config)
+    def replan_truncated(job,ordinal):
+        import dispatch_state
+        dispatch_state.require_job_ready(store,job)
+        state=input_integrity.job_state(store,job)
+        if any(i['code']=='OUTPUT_TRUNCATED' for i in state.get('input_issues',[])):
+            return stage_windows.split_failed(store,pid,ordinal)
+        return False
+    def stopped():return book_pipeline.RUNTIME.get(run['id'],{}).get('stop',threading.Event()).is_set()
+    while True:
+        if stopped():return False
+        with store.lock,store.db:
+            stage_windows.verify(store,pid)
+            current=store.db.execute("SELECT * FROM stage_tasks WHERE plan=? AND state NOT IN ('completed','superseded') ORDER BY ordinal LIMIT 1",(pid,)).fetchone()
+            if current is None:break
+            task={'ordinal':current['ordinal']}
+            # A committed receipt wins even if cancellation or process shutdown
+            # prevented the job's final state update. Do not call the model again.
+            if current['job']:
+                saved=store.db.execute('SELECT c.data FROM pipeline_checks c JOIN requests r ON r.id=c.request WHERE r.job=? AND r.receipt IS NOT NULL ORDER BY r.rowid DESC LIMIT 1',(current['job'],)).fetchone()
+                if saved:
+                    stage_windows.complete(store,pid,task['ordinal'],json.loads(saved[0]));continue
+                import dispatch_state
+                dispatch_state.require_job_ready(store,current['job'])
+                if replan_truncated(current['job'],task['ordinal']):continue
+            packet=json.loads(current['snapshot']);chapter_review.verify(store,packet)
+            if not stage_windows.fits(packet,config):raise input_integrity.InputBlocked('已保存窗口超過目前派送預算，未重送模型')
+            cfg=dict(config,_analysis_snapshot=packet,_stage_window={'plan':pid,'ordinal':task['ordinal']})
+            ids=list(chapter_review.units(packet)) or list(packet.get('_window_basis',{})) or list(packet['_sources'])
+            if not ids:raise ValueError('核對窗口沒有可驗證的來源')
+            jid=uid();persist={k:v for k,v in cfg.items() if k not in ('api_key','_analysis_snapshot')}
+            store.db.execute('INSERT INTO jobs(id,book,config,state,total,created) VALUES(?,?,?,?,?,?)',(jid,bid,dumps(persist),'queued',1,time.time()))
+            store.db.execute("UPDATE stage_tasks SET state='running',job=? WHERE plan=? AND ordinal=?",(jid,pid,task['ordinal']))
+            store.db.execute("UPDATE pipeline_chapters SET job=?,state='running',error=NULL WHERE run=? AND chapter=?",(jid,run['id'],chapter))
+            controls[jid]={'cancel':threading.Event(),'pause':threading.Event(),'finished':False}
+            terms=store.terms(bid)
+        started=time.time();worker(jid,[ids[0]],cfg,terms)
+        with store.lock,store.db:
+            store.db.execute('INSERT OR REPLACE INTO pipeline_stage_times VALUES(?,?,?,?)',(jid,started,time.time(),time.time()-started))
+            saved=store.db.execute('SELECT c.data FROM pipeline_checks c JOIN requests r ON r.id=c.request WHERE r.job=? AND r.receipt IS NOT NULL ORDER BY r.rowid DESC LIMIT 1',(jid,)).fetchone()
+            if saved:stage_windows.complete(store,pid,task['ordinal'],json.loads(saved[0]))
+            else:
+                store.db.execute("UPDATE stage_tasks SET state='failed' WHERE plan=? AND ordinal=?",(pid,task['ordinal']))
+                if replan_truncated(jid,task['ordinal']):continue
+                job=store.db.execute('SELECT error FROM jobs WHERE id=?',(jid,)).fetchone()
+                raise ValueError(job['error'] or '核對窗口尚未保存結果')
+    with store.lock:
+        stage_windows.verify(store,pid)
+        return stage_windows.merged(store,pid)
+
+
+def pipeline_analysis_windows(run,row,profiles):
+    import analysis_windows,stage_windows,person_context
+    bid=run['book'];chapter=row['chapter']
+    with store.lock,store.db:
+        analysis_windows.setup(store)
+        existing=store.db.execute('SELECT id,result FROM analysis_plans WHERE run=? AND chapter=?',(run['id'],chapter)).fetchone()
+        if existing and existing['result']:return existing['result']
+        if not existing and row['job']:
+            old=store.db.execute('SELECT * FROM jobs WHERE id=?',(row['job'],)).fetchone()
+            if old and json.loads(old['config']).get('_pipeline_stage')=='understand':
+                saved=store.db.execute('SELECT receipt FROM requests WHERE job=? AND receipt IS NOT NULL ORDER BY rowid DESC LIMIT 1',(old['id'],)).fetchone()
+                if saved:return json.loads(saved[0])['review_id']
+        if store.db.execute("SELECT 1 FROM jobs WHERE book=? AND state IN ('running','queued','paused')",(bid,)).fetchone():raise Conflict('另有工作進行中')
+        config=dict(book_pipeline.profile_for_stage(profiles,'understand'))
+        config.update(language=store.db.execute('SELECT language FROM books WHERE id=?',(bid,)).fetchone()[0],
+                      task=chapter_review.TASK,_pipeline_id=run['id'],_pipeline_chapter=chapter,_pipeline_stage='understand',_scope='chapter',_chapter=chapter)
+        if existing:pid=existing['id']
+        else:
+            import analysis_planning
+            snap=analysis_planning.prepare(store,bid,[chapter],config,row.get('_reused_units',{}))
+            pid=analysis_windows.create(store,run['id'],chapter,snap,config)
+    import analysis_execution
+    def on_job(jid):
+        store.db.execute("UPDATE pipeline_chapters SET job=?,state='running',error=NULL WHERE run=? AND chapter=?",(jid,run['id'],chapter))
+    return analysis_execution.execute(store,pid,bid,config,worker,controls,
+        lambda:book_pipeline.RUNTIME.get(run['id'],{}).get('stop',threading.Event()).is_set(),on_job)
+
+
 def pipeline_execute(run,row,profiles):
     stage=row['stage'];bid=run['book'];chapter=row['chapter']
+    if stage=='resolve':
+        import machine_resolution
+        return machine_resolution.process(store,run,row,profiles,resolution_execute,lambda:book_pipeline.RUNTIME.get(run['id'],{}).get('stop',threading.Event()).is_set())
+    if stage in ('audit','recheck'):return pipeline_check_windows(run,row,profiles)
+    if stage=='understand':return pipeline_analysis_windows(run,row,profiles)
     def result_for(job):
         if stage=='translate':return None
         req=store.db.execute('SELECT id,receipt FROM requests WHERE job=? ORDER BY rowid DESC LIMIT 1',(job,)).fetchone()
@@ -570,25 +1131,32 @@ def pipeline_execute(run,row,profiles):
         if row['job']:
             old=store.db.execute('SELECT * FROM jobs WHERE id=?',(row['job'],)).fetchone()
             if old and json.loads(old['config']).get('_pipeline_stage')==stage and old['state']=='completed':return result_for(old['id'])
+            import dispatch_state
+            dispatch_state.require_job_ready(store,row['job'])
         if store.db.execute("SELECT 1 FROM jobs WHERE book=? AND state IN ('running','queued','paused')",(bid,)).fetchone():raise Conflict('另有工作進行中')
         language=store.db.execute('SELECT language FROM books WHERE id=?',(bid,)).fetchone()[0]
-        config=dict(profiles['translation' if stage=='translate' else 'understanding'])
+        config=dict(book_pipeline.profile_for_stage(profiles,stage))
         config.update(language=language,task='translate' if stage=='translate' else 'review_chapters',_pipeline_id=run['id'],_pipeline_chapter=chapter,_pipeline_stage=stage,_scope='chapter',_chapter=chapter)
         terms=store.terms(bid)
         if stage=='translate':
-            ids=[r['id'] for r in store.rows('SELECT id FROM units WHERE book=? AND chapter=? AND selected IS NULL AND id NOT IN (SELECT member FROM unit_groups) ORDER BY ordinal',(bid,chapter))]
+            ids=[r['id'] for r in store.rows('SELECT id FROM units WHERE book=? AND chapter=? AND id NOT IN (SELECT member FROM unit_groups) ORDER BY ordinal',(bid,chapter))]
+            ids=translation_plan.plan(store,ids,config,run['id'])['translate']
             if not ids:return None
             if any(store.unit(id)['locked'] for id in ids):raise Conflict('尚未翻譯的區塊已人工鎖定，請先處理')
-            config['chapter_contexts']=understanding.approved_context(store,bid)
+            config['chapter_contexts']=None
         else:
             if stage=='understand':
                 snap=chapter_review.prepare(store,bid,[chapter],config.get('max_source_chars',80000),terms,mode='combined')
-                snap['machine_reviewed_context']=book_pipeline.memory(store,bid)
-            else:snap=book_pipeline.check_snapshot(store,row['review'],stage,json.loads(row['audit']) if row['audit'] else None)
+                snap=book_pipeline.review_reuse.scope(snap,row.get('_reused_units',{}))
+                __import__('memory_context').attach(store,bid,snap)
+            else:snap=book_pipeline.check_snapshot(store,row['review'],stage,json.loads(row['audit']) if row['audit'] and book_pipeline.workflow_policy.normalize(profiles.get('workflow'))['audit'] else None)
+            import person_context
+            person_context.attach(store,bid,snap,stage)
             if len(dumps(chapter_review.public(snap)))>config.get('max_source_chars',80000):raise ValueError('此章審核資料超過長篇模型字元上限；請調整範圍或略過本章')
             config['_analysis_snapshot']=snap;ids=[next(iter(chapter_review.units(snap)))]
         jid=uid();persist={k:v for k,v in config.items() if k not in ('api_key','_analysis_snapshot','chapter_contexts')}
         store.db.execute('INSERT INTO jobs(id,book,config,state,total,created) VALUES(?,?,?,?,?,?)',(jid,bid,dumps(persist),'queued',len(ids),time.time()))
+        store.db.execute("UPDATE book_pipelines SET state=CASE WHEN state='pausing' THEN state ELSE 'running' END,error=NULL WHERE id=?",(run['id'],))
         store.db.execute("UPDATE pipeline_chapters SET job=?,state='running',error=NULL WHERE run=? AND chapter=?",(jid,run['id'],chapter))
         controls[jid]={'cancel':threading.Event(),'pause':threading.Event(),'finished':False}
     started=time.time();worker(jid,ids,config,terms)
@@ -609,7 +1177,19 @@ def pipeline_detail(bid:str,id:str,chapter:int):
         value=dict(row)
         for k in ('audit','recheck','result'):
             if value[k]:value[k]=json.loads(value[k])
-        return value
+        from audit_history import enrich
+        from pipeline_progress import describe
+        if value['job']:
+            import dispatch_state
+            value.update(dispatch_state.job_state(store,value['job']))
+            req=store.db.execute('SELECT snapshot FROM requests WHERE job=? ORDER BY rowid DESC LIMIT 1',(value['job'],)).fetchone()
+            if req:
+                snap=json.loads(req['snapshot'])
+                if 'draft_chapters' in snap:value['review_scope']={'processing':len(chapter_review.units(snap)),'reused':len(snap.get('_reused_units',{}))}
+        value['progress']=describe(store,value)
+        import machine_resolution
+        value['machine_resolution']=machine_resolution.details(store,id,chapter)
+        return enrich(store,value)
 
 @app.post('/books/{bid}/pipeline/preview')
 def pipeline_preview(bid:str,body:dict):
@@ -617,9 +1197,9 @@ def pipeline_preview(bid:str,body:dict):
 
 @app.post('/books/{bid}/pipeline')
 def pipeline_start(bid:str,body:dict):
-    profiles=body.get('profiles',{});key=body.get('request_key')
+    profiles=dict(body.get('profiles',{}));profiles['workflow']=book_pipeline.workflow_policy.normalize(body.get('workflow',profiles.get('workflow')));key=body.get('request_key')
     if key is not None and (not isinstance(key,str) or not 8<=len(key)<=100):raise ValueError('開始請求識別碼無效')
-    intent=dumps({'profiles':{k:book_pipeline.safe_config(profiles.get(k,{})) for k in ('translation','understanding')},'scope':body.get('scope'),'chapters':body.get('chapters')})
+    intent=dumps({'profiles':{k:book_pipeline.safe_config(profiles.get(k,{})) for k in ('translation','understanding','audit') if k in profiles},'workflow':profiles['workflow'],'scope':body.get('scope'),'chapters':body.get('chapters')})
     with store.lock:
         if key:
             old=store.db.execute('SELECT * FROM pipeline_start_keys WHERE book=? AND request_key=?',(bid,key)).fetchone()
@@ -633,6 +1213,17 @@ def pipeline_start(bid:str,body:dict):
         book_pipeline.launch(store,id,profiles,pipeline_execute)
     return {'id':id}
 
+@app.post('/books/{bid}/pipeline/{id}/recover')
+def pipeline_recover(bid:str,id:str):
+    with store.lock:
+        row=store.db.execute('SELECT book,state FROM book_pipelines WHERE id=?',(id,)).fetchone()
+        if not row or row['book']!=bid:raise ValueError('工作不屬於此書')
+        if row['state']!='paused' or book_pipeline.RUNTIME.get(id,{}).get('thread') and book_pipeline.RUNTIME[id]['thread'].is_alive():raise Conflict('請等待流程暫停後查回')
+        import dispatch_state
+        dispatch_state.setup(store)
+        ids=[r['id'] for r in store.rows("SELECT DISTINCT j.id FROM jobs j JOIN requests r ON r.job=j.id JOIN request_dispatches d ON d.request=r.id WHERE json_extract(j.config,'$._pipeline_id')=? AND d.state='started' AND r.receipt IS NULL",(id,))]
+    return {'jobs':[recover_dispatches(jid) for jid in ids]}
+
 @app.post('/books/{bid}/pipeline/{id}/action')
 def pipeline_action(bid:str,id:str,body:dict):
     with store.lock:
@@ -643,15 +1234,28 @@ def pipeline_action(bid:str,id:str,body:dict):
     return {'saved':True}
 
 
+@app.post('/books/{bid}/pipeline/{id}/policy')
+def pipeline_policy(bid:str,id:str,body:dict):
+    with store.lock:
+        run=store.db.execute('SELECT book FROM book_pipelines WHERE id=?',(id,)).fetchone()
+        if not run or run['book']!=bid:raise ValueError('流程不屬於這本書')
+        return book_pipeline.change_policy(store,id,body,body.get('apply') is True)
+
 @app.get('/events')
 def events(after:int=0):
     with store.lock:return store.rows('SELECT * FROM events WHERE id>? ORDER BY id LIMIT 200',(after,))
+@app.on_event('startup')
+def retry_saved_chat_archives():
+    threading.Thread(target=archive_saved_chats,daemon=True).start()
 @app.on_event('shutdown')
 def shutdown():
     for r in book_pipeline.RUNTIME.values():r['stop'].set()
+    for r in manual_analysis.RUNTIME.values():r['stop'].set()
     for c in controls.values():c['cancel'].set()
     for c in list(active_clients):c.close()
     if catalog_client:catalog_client.close()
+    basalt_draft.stop()
+    llama_draft.stop()
 @app.post('/shutdown')
 def stop():
     shutdown()

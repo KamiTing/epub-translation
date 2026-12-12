@@ -1,0 +1,67 @@
+.editor-top .wp-trigger{margin-left:0;color:#a4ddcc}
+.wp-dialog[open]{
+ display:flex;flex-direction:column;box-sizing:border-box;padding:0;margin:auto;
+ width:min(1160px,96vw);height:min(880px,92vh);max-width:96vw;max-height:94vh;
+ background:#11191f;color:#e1eaf0;border:1px solid #374853;border-radius:16px;
+ box-shadow:0 30px 94px #0009;overflow:hidden;text-align:left;
+ font:15px/1.55 "Segoe UI","Microsoft JhengHei",sans-serif;overflow-wrap:anywhere;
+}
+.wp-dialog::backdrop{background:#02080dbc}
+.wp-dialog *{box-sizing:border-box}
+.wp-dialog :where(p,h2,h3,dl,dd){margin:0}
+.wp-dialog small,.wp-note,.wp-head p{font-size:13px;color:#a6bac8;line-height:1.65}
+.wp-dialog small{display:block}
+.wp-dialog h2{font-size:22px;font-weight:650;margin-bottom:3px}
+.wp-dialog h3{font-size:16px;font-weight:650}
+.wp-head,.wp-nav,.wp-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.wp-dialog button{background:#162128;color:#dfe8ec;border:1px solid #344651;border-radius:7px;padding:6px 11px;font:inherit;font-size:14px;white-space:nowrap;line-height:1.45}
+.wp-dialog button:not([disabled]):hover,.wp-dialog button:focus-visible{background:#24383d;border-color:#6ec0a7}
+.wp-dialog button:disabled{opacity:.42}
+.wp-dialog .wp-x{padding:0 10px;font-size:24px;background:transparent;border-color:transparent;color:#b2c5cf;align-self:flex-start}
+.wp-head{padding:18px 22px 12px}
+.wp-tabs{display:flex;gap:6px;padding:0 22px 14px;overflow:auto;flex-shrink:0}
+.wp-tabs button[aria-pressed=true]{border-color:#70ceae;color:#a1efd3;background:#1e3b35}
+.wp-nav{background:#18232b;padding:10px 22px;border-block:1px solid #2b3944}
+.wp-nav b{font-size:16px}
+.wp-nav b small{display:inline;font-weight:400}
+.wp-nav-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.wp-nav-actions button[aria-label]{font-size:19px;line-height:1.08}
+.wp-loading{padding:36px 24px}
+.wp-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(310px,34%);min-height:0;flex:1}
+.wp-copy,.wp-side{min-width:0;padding:18px 22px 25px;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+.wp-side{display:block;background:#141e25;border-left:1px solid #2b3944;position:static;width:auto;height:auto}
+.wp-side p{margin:.4rem 0 .8rem}
+.wp-side strong,.wp-ok{color:#8bdbbd}
+.wp-warn{color:#e8c689}
+.wp-copy>h3,.wp-side h3:not(:first-child){margin:22px 0 9px}
+.wp-passage{border-left:3px solid #384954;padding:10px 14px;margin-top:10px;background:#151f26;border-radius:0 9px 9px 0}
+.wp-passage[data-focus=true]{border-color:#75d7b5;background:#1a302f}
+.wp-passage[data-focus=true]>small:first-child{color:#8ee0c3}
+.wp-quiet{border-color:#32434d;background:#141c22;color:#b6c6d1}
+.wp-passage p{font-size:17px;line-height:1.84;margin:5px 0;white-space:pre-wrap}
+.wp-passage .wp-draft{border-top:1px solid #35464c;padding-top:8px}
+.wp-status{position:sticky;top:-18px;z-index:1;background:#11191f;padding:14px 0 10px;margin:-14px 0 -9px}
+.wp-passage .wp-candidate{color:#a6e9d7;border-top:1px solid #35464c;padding-top:8px}
+.wp-warning{color:#f0cd93;margin:10px 0 0;background:#372e20;border-radius:7px;padding:8px 12px}
+.wp-budget{padding:12px;background:#10181e;border-radius:9px;font-size:14px}
+.wp-meter{height:5px;margin:10px 0;background:#30414b;overflow:hidden;border-radius:5px}
+.wp-meter>div{height:100%;background:#70ceae}
+.wp-side details{border-top:1px solid #31424c;padding-top:10px;margin-top:12px}
+.wp-side summary{cursor:pointer;color:#b8dace}
+.wp-side dl{margin:10px 0;color:#bdd0db;font-size:13px}
+.wp-side dd{font-variant-numeric:tabular-nums}
+.wp-lookup,.wp-evidence{margin:8px 0}
+.wp-lookup [role=status]{padding:8px;background:#10171c;border-radius:8px;white-space:pre-wrap}
+.wp-location{font-size:14px}
+@media(max-width:820px){
+ .wp-dialog[open]{height:94vh}
+ .wp-status{position:static}
+ .wp-head,.wp-nav{padding:10px 14px}
+ .wp-nav{flex-wrap:wrap;gap:5px}
+ .wp-tabs{padding:0 12px 10px}
+ .wp-split{display:block;overflow:auto}
+ .wp-copy,.wp-side{overflow:visible;padding:14px;scrollbar-gutter:auto}
+ .wp-side{border:none;border-top:1px solid #334550}
+ .wp-nav-actions{gap:4px}
+ .wp-dialog button{padding:6px 9px}
+}

@@ -1,0 +1,26 @@
+const names={translate:'初譯',understand:'長篇理解',audit:'審核',recheck:'複查',resolve:'自動處理疑點',apply:'等待套用校對稿',done:'處理結束'};
+export function outcomeText(chapter){
+ const p=chapter.progress;
+ if(!p)return '';
+ const parts=[`已套用 ${p.applied} 段`,`沿用 ${p.reused} 段${p.human_reused?`（人工確認／處置 ${p.human_reused} 段）`:""}`,`未通過 ${p.not_passed} 段`];
+ if(p.unchanged_passed)parts.push(`本次通過、不需修改 ${p.unchanged_passed} 段`);
+ if(p.protected)parts.push(`人工稿／編輯保留 ${p.protected} 段`);
+ if(p.pending_units>p.not_passed)parts.push(`譯稿待處理共 ${p.pending_units} 段`);
+ if(p.pending_relationships)parts.push(`${p.review_mode==='machine'?'保留關係疑點':'關係待確認'} ${p.pending_relationships} 項`);
+ if(p.machine_warnings)parts.push(`機器保留疑點 ${p.machine_warnings} 段（不阻擋接續）`);
+ return parts.join(' · ');
+}
+export function pipelineProgress(chapter){
+ if(!chapter)return '依保存進度接續';
+ const name=names[chapter.stage]||chapter.stage;
+ if(chapter.stage==='apply'&&chapter.progress?.review_mode==='human'&&chapter.progress?.adoption==='manual')return `整理人工確認項目 · ${outcomeText(chapter)}`;
+ if(chapter.stage==='apply')return chapter.progress?`等待套用校對稿 ${chapter.progress.waiting_apply} 段 · ${outcomeText(chapter)}`:name;
+ if(chapter.stage==='done'&&chapter.state==='completed_with_warnings')return `自動處理完成，尚有疑點 · ${outcomeText(chapter)}`;
+ if(chapter.stage==='done')return `${chapter.state==='completed'?(chapter.progress?.human_reused?'本章已完成，含人工處置':chapter.progress?.check_count===0?'依設定完成，未經模型檢查':'本章所選模型檢查通過'):'本章仍待處理'}${chapter.progress?' · '+outcomeText(chapter):''}`;
+ const scope=chapter.review_scope;
+ const windows=chapter.progress?.windows;
+ if(windows?.check_total!=null)return `${name} · 已判定 ${windows.check_completed}/${windows.check_total} 項${windows.check_remaining?` · 尚有 ${windows.check_remaining} 項未完成`:' · 正在整合本階段判定'}${windows.replanned?` · ${windows.replanned} 個輸出窗口已重新分小`:''}`;
+ if(windows?.total>1)return `${name} · 已保存 ${windows.completed}/${windows.total} 個窗口${windows.remaining?` · 尚有 ${windows.remaining} 個未完成`:' · 正在整合本階段判定'}`;
+ if(!scope||!['understand','audit','recheck','apply'].includes(chapter.stage))return name;
+ return `${scope.reused?'局部':''}${name} · 處理 ${scope.processing} 段、沿用 ${scope.reused} 段${chapter.progress?.not_passed?' · 目前未通過 '+chapter.progress.not_passed+' 段':''}`;
+}

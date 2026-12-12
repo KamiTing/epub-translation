@@ -3,7 +3,7 @@ const root=path.resolve(__dirname,'..'),data=fs.mkdtempSync(path.join(__dirname,
 let malformed=true;const mock=http.createServer((req,res)=>{res.setHeader('Content-Type',malformed?'text/plain':'application/json');res.end(malformed?'Internal Server Error':JSON.stringify({data:[{id:'small-test'},{id:'long-test'}]}));});
 (async()=>{let app;await new Promise(r=>mock.listen(0,'127.0.0.1',r));try{
  app=await _electron.launch({executablePath:path.join(root,'.runtime/electron/electron.exe'),args:[root],cwd:root,env:{...process.env,EPUB_DATA_DIR:data}});const p=await app.firstWindow();p.setDefaultTimeout(12000);
- await p.getByRole('button',{name:'匯入 EPUB',exact:true}).click();await p.getByRole('button',{name:'使用自製範例書，先試用看看'}).click();await p.getByRole('button',{name:'設定翻譯',exact:true}).click();await p.getByRole('button',{name:'保存並下一步 →'}).click();
+ await p.getByRole('button',{name:'匯入 EPUB 或 TXT',exact:true}).click();await p.getByRole('button',{name:'使用自製範例書，先試用看看'}).click();await p.getByRole('button',{name:'設定翻譯',exact:true}).click();await p.getByRole('button',{name:'保存並下一步 →'}).click();
  const small=p.locator('.setup-card').filter({has:p.getByRole('heading',{name:'小段翻譯模型',exact:true})}),long=p.locator('.setup-card').filter({has:p.getByRole('heading',{name:'長篇理解模型',exact:true})});
  await app.evaluate(({ipcMain})=>{ipcMain.removeHandler('login');ipcMain.handle('login',()=>{throw Error('合成登入失敗，請確認 Codex 連線');});});
  await small.getByRole('button',{name:'登入 Codex',exact:true}).click();await small.getByRole('status').filter({hasText:'合成登入失敗'}).waitFor();assert.equal(await small.getByRole('button',{name:'登入 Codex',exact:true}).isEnabled(),true);

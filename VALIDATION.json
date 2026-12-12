@@ -1,89 +1,76 @@
 {
-  "version": "0.9.0",
-  "python_tests": 176,
-  "desktop_suites": [
-    {
-      "name": "ui_pages",
-      "passed": true,
-      "elapsed_ms": 2691
+  "version": "0.20.0",
+  "components": {
+    "core": "e68d20b33ff0ba21a7220e8a73ee66ae705d6726c71f1f900e27136d7c6483ee",
+    "desktop": "996f06a8e77d275a7144e6d197917deb8968054390909f0b6db8d6d6db9689ad",
+    "ui": "701dc483de88377d52d133aa1ea91b5005796ddf66ea90c3b0a62540f9409df2"
+  },
+  "build_id": "2c9008445cc94b5268b830912592e7fe52295e0cb5483eb1655a343926123853",
+  "date": "2026-12-12",
+  "previous_version": "0.19.0",
+  "scope": "F01 新匯入自動整理、可逆排版與來源資訊排除、原文對照與匯出。既有工作維持原狀。",
+  "python_tests": 581,
+  "full_regression": true,
+  "formatter_tests_included": 10,
+  "frontend_suites": 6,
+  "model_calls": 0,
+  "desktop": {
+    "synthetic": true,
+    "verified_settings": [
+      "保留這組",
+      "取消",
+      "檢查整理預覽",
+      "恢復自動設定",
+      "關閉及啟用排版",
+      "窄視窗",
+      "建立專案和重開整理頁"
+    ],
+    "cases": {
+      "synthetic": {
+        "groups": 1,
+        "restore_one": 35,
+        "clean": 33,
+        "export_txt": true
+      },
+      "epub_09": {
+        "groups": 1,
+        "restore_one": 2650,
+        "clean": 2647
+      },
+      "txt": {
+        "groups": 23,
+        "restore_one": 36965,
+        "clean": 36962
+      }
     },
-    {
-      "name": "ui_workspace",
-      "passed": true,
-      "elapsed_ms": 3625
+    "errors": 0
+  },
+  "sources": {
+    "epubs": 14,
+    "txt": 1,
+    "combined": {
+      "blocks": 76071,
+      "retained": 75968,
+      "excluded": 103,
+      "groups": 33,
+      "reformatted": 63460,
+      "verified": 75968,
+      "restored": 76071,
+      "images": 208,
+      "scenes": 387,
+      "headings": 255,
+      "credits": 48,
+      "units": 4179,
+      "bonus_titles": 4,
+      "blank": 37383,
+      "removed_blank": 37033,
+      "discrepancies": 0
     },
-    {
-      "name": "ui_library",
-      "passed": true,
-      "elapsed_ms": 1767
-    },
-    {
-      "name": "ui_import_navigation",
-      "passed": true,
-      "elapsed_ms": 2510
-    },
-    {
-      "name": "ui_connection_errors",
-      "passed": true,
-      "elapsed_ms": 1848
-    },
-    {
-      "name": "ui_large_navigation",
-      "passed": true,
-      "elapsed_ms": 4108
-    },
-    {
-      "name": "ui_close_save",
-      "passed": true,
-      "elapsed_ms": 4789
-    },
-    {
-      "name": "ui_legacy_state",
-      "passed": true,
-      "elapsed_ms": 2014
-    },
-    {
-      "name": "ui_images",
-      "passed": true,
-      "elapsed_ms": 2048
-    },
-    {
-      "name": "ui_reader_hierarchy",
-      "passed": true,
-      "elapsed_ms": 2625
-    },
-    {
-      "name": "ui_edition_recovery",
-      "passed": true,
-      "elapsed_ms": 1735
-    },
-    {
-      "name": "ui_issues",
-      "passed": true,
-      "elapsed_ms": 2798
-    },
-    {
-      "name": "ui_offline_flow",
-      "passed": true,
-      "elapsed_ms": 3321
-    },
-    {
-      "name": "ui_editing",
-      "passed": true,
-      "elapsed_ms": 3088
-    },
-    {
-      "name": "ui_pipeline",
-      "passed": true,
-      "elapsed_ms": 5078
-    }
-  ],
-  "desktop_passed": true,
-  "scope": "Synthetic EPUBs and controlled local model stubs; no external model calls",
-  "migration": "Read-only snapshot of installed 0.8.0 library passed upgrade and rollback checks; original library untouched",
-  "limitations": [
-    "Not an independent semantic quality or billing evaluation",
-    "Not a portable runtime; dependencies are excluded",
-    "GitHub push and installed update are separate delivery steps"
-  ]
+    "context_samples": 15,
+    "edition_and_draft_readbacks": 15,
+    "epub_blank_blocks": 326,
+    "evidence": "依原始行號及文件預列排除項目。逐一核對正文、順序、來源位置、圖檔、場景分隔、特典標題和關閉清理後的復原內容。"
+  },
+  "limitations": "僅涵蓋此批書與合成測試。未派送翻譯、未驗證跨卷譯例、未自動轉換舊工作。",
+  "package_scope": "程式與可公開給專案成員的相依清單、說明、合成範例和測試。含私人路徑、原書節錄的舊測試只留本機。GitHub 另附去除實書內容的進度和驗收摘要。"
 }

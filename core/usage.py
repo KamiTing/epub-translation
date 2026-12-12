@@ -1,4 +1,25 @@
 """Preserve reported totals and optional cache/reasoning subsets; never estimate."""
+
+class OllamaUsage:
+    """Count every attempt; missing counters are unknown, not free tokens."""
+    def __init__(self):
+        self.calls=0;self.reused_fragments=0;self.sums={'prompt_tokens':0,'completion_tokens':0};self.missing={k:0 for k in self.sums}
+    def reuse(self,count):self.reused_fragments+=count
+    def add(self,response):
+        self.calls+=1
+        for target,source in (('prompt_tokens','prompt_eval_count'),('completion_tokens','eval_count')):
+            value=response.get(source)
+            if type(value) is int and value>=0:self.sums[target]+=value
+            else:self.missing[target]+=1
+        return self.value()
+    def value(self):
+        result={k:None if self.missing[k] or (not self.calls and not self.reused_fragments) else v for k,v in self.sums.items()}
+        result['total_tokens']=sum(result.values()) if all(v is not None for v in result.values()) else None
+        result.update(calls=self.calls,reported_subtotals=dict(self.sums),unreported_calls=dict(self.missing))
+        result['reused_fragments']=self.reused_fragments
+        return result
+
+def ollama(value):return OllamaUsage().add(value)
 def normalize(value):
     if not isinstance(value,dict):value={}
     value=value.get('total',value)
@@ -12,4 +33,11 @@ def normalize(value):
     if i is not None and cached is not None and cached>i:cached=None
     if o is not None and reasoning is not None and reasoning>o:reasoning=None
     known=i is not None and o is not None
-    return {'known':known,'input_tokens':i if known else None,'output_tokens':o if known else None,'cached_input_tokens':cached,'reasoning_output_tokens':reasoning}
+    result={'known':known,'input_tokens':i if known else None,'output_tokens':o if known else None,'cached_input_tokens':cached,'reasoning_output_tokens':reasoning}
+    if type(value.get('calls')) is int and value['calls']>=0:
+        result['calls']=value['calls']
+        if count(value.get('reused_fragments')) is not None:result['reused_fragments']=value['reused_fragments']
+        for field in ('reported_subtotals','unreported_calls'):
+            raw=value.get(field)
+            if isinstance(raw,dict):result[field]={k:count(raw.get(k)) for k in ('prompt_tokens','completion_tokens')}
+    return result

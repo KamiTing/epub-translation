@@ -7,7 +7,7 @@ CONTRACT='''初譯時回傳 JSON {"text":"完整區塊譯文，保留格式標�
 from term_forms import RULES as NAME_RULES
 CONTRACT += "\n" + NAME_RULES
 
-def parse(text,u):
+def parse(text,u,*,discard_ungrounded=False):
     if not text.lstrip().startswith('{'):
         return text,{'reported':False,'doubts':[],'names':[]}
     try:value=json.loads(text)
@@ -21,8 +21,13 @@ def parse(text,u):
         for row in rows:
             if not isinstance(row,dict) or set(row)!=keys:raise ValueError('初譯線索格式無效')
             row={k:string(v,1000 if k in ('evidence','reason') else 200) for k,v in row.items()}
-            if row['evidence'] not in source:raise ValueError('初譯線索缺少本區塊原文依據')
-            if field=='names' and row['source'] not in row['evidence']:raise ValueError('暫定專名不在原文引句中')
+            valid_quote = row['evidence'] in source
+            contains_name = field!='names' or row['source'] in row['evidence']
+            if not valid_quote or not contains_name:
+                if discard_ungrounded:
+                    result['discarded_ungrounded']=result.get('discarded_ungrounded',0)+1
+                    continue
+                raise ValueError('初譯線索缺少本區塊原文依據' if not valid_quote else '暫定專名不在原文引句中')
             cleaned.append(row)
         result[field]=cleaned
     return value['text'],result

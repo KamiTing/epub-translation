@@ -12,10 +12,23 @@ def fixture():
   for name,data in raw.items():z.writestr(name,data)
  return b.getvalue()
 
+def legacy_import(store):
+ # A migration test must seed the old all-manifest units, including the nav file.
+ import time
+ from store import uid,dumps
+ parsed=epub.parse(fixture(),'source')
+ bid=uid()
+ (store.path/(bid+'.epub')).write_bytes(fixture())
+ with store.db:
+  store.db.execute('INSERT INTO books VALUES(?,?,?,?,?,?)',(bid,parsed['title'],'ja',parsed['opf'],dumps(parsed['chapters']),time.time()))
+  for u in parsed['units']:
+   store.db.execute('INSERT INTO units(id,book,chapter,ordinal,data) VALUES(?,?,?,?,?)',(u['id'],bid,u['chapter'],u['ordinal'],dumps(u)))
+ return bid
+
 class SegmentationTests(unittest.TestCase):
  def test_new_import_defaults_to_context_groups(self):
   with tempfile.TemporaryDirectory() as d:
-   s=Store(d);bid=s.import_book(fixture(),'ja');units=s.units(bid)['items'];self.assertEqual(units[1]['part_count'],4);self.assertEqual(s.books()[0]['total'],len(epub.parse(fixture(),'context')['units']));s.db.close()
+   s=Store(d);bid=s.import_book(fixture(),'ja');units=s.units(bid)['items'];self.assertEqual(units[1]['part_count'],4);self.assertEqual(s.books()[0]['total'],len(epub.parse(fixture(),'context',spine_only=True)['units']));s.db.close()
  def test_context_groups_fragments_but_respects_headings_and_scene(self):
   units=epub.parse(fixture(),'context')['units'];group=units[1]
   self.assertEqual(units[0]['tag'],'h1');self.assertEqual(group['part_count'],4)
@@ -41,13 +54,13 @@ class SegmentationTests(unittest.TestCase):
   u=epub.parse(fixture(),'context')['units'][1];nodes=reader.fragment(u,u['source_text']);self.assertEqual(len(nodes),4);self.assertTrue(all(n['tag']=='p' for n in nodes));self.assertIn('もり',json.dumps(nodes,ensure_ascii=False));self.assertNotIn('[[',json.dumps(nodes))
  def test_existing_untranslated_book_migrates_once_and_old_anchor_survives(self):
   with tempfile.TemporaryDirectory() as d:
-   s=Store(d);bid=s.import_book(fixture(),'ja','source');old=s.units(bid)['items'];member=old[2]['id'];first=old[1]['id'];s.db.execute('DELETE FROM book_segmentation');s.db.commit();s.db.close()
+   s=Store(d);bid=legacy_import(s);old=s.units(bid)['items'];member=old[2]['id'];first=old[1]['id'];s.db.execute('DELETE FROM book_segmentation');s.db.commit();s.db.close()
    s=Store(d);self.assertEqual(s.visible_unit_id(member),first);u=s.unit(first);self.assertEqual(u['version'],1);self.assertEqual(u['parts'][1]['id'],member);self.assertEqual(u['parts'][1]['legacy_version'],0)
    self.assertEqual(reader.window(s,bid,anchor=member)['items'][1]['id'],first);self.assertEqual(s.units(bid)['total'],len(epub.parse(fixture(),'context')['units']));self.assertTrue(list((pathlib.Path(d)/'backups').glob('*.sqlite')));self.assertEqual((pathlib.Path(d)/(bid+'.epub')).read_bytes(),fixture());s.db.close()
    s=Store(d);self.assertEqual(s.unit(first)['version'],1);self.assertEqual(len(list((pathlib.Path(d)/'backups').glob('*.sqlite'))),1);s.db.close()
  def test_existing_revision_history_is_not_rewritten(self):
   with tempfile.TemporaryDirectory() as d:
-   s=Store(d);bid=s.import_book(fixture(),'ja','source');u=s.units(bid)['items'][1];s.edit(u['id'],'人工既有稿',0);s.db.execute('DELETE FROM book_segmentation');s.db.commit();s.db.close()
+   s=Store(d);bid=legacy_import(s);u=s.units(bid)['items'][1];s.edit(u['id'],'人工既有稿',0);s.db.execute('DELETE FROM book_segmentation');s.db.commit();s.db.close()
    s=Store(d);self.assertEqual(s.units(bid)['total'],len(epub.parse(fixture())['units']));self.assertEqual(s.revisions(u['id'])[0]['text'],'人工既有稿');s.db.close()
 
 if __name__=='__main__':unittest.main()

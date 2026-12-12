@@ -1,0 +1,22 @@
+const {_electron:electron}=require('playwright-core'),path=require('node:path'),fs=require('node:fs'),assert=require('node:assert/strict');
+const root=process.env.EPUB_APP_ROOT||path.resolve(__dirname,'..'),out=path.resolve(__dirname,'../..'),data=fs.mkdtempSync(path.join(__dirname,'artifacts','model-picker-'));
+(async()=>{let app;const errors=[],checks=[];try{
+ app=await electron.launch({executablePath:path.join(root,'.runtime/electron/electron.exe'),args:[root],env:{...process.env,EPUB_DATA_DIR:data}});const page=await app.firstWindow();page.setDefaultTimeout(15000);page.on('pageerror',e=>errors.push(e.message));await page.waitForSelector('.welcome');
+ // Isolated IPC catalog; never sends a book or starts inference.
+ await app.evaluate(({ipcMain})=>{global.catalogCalls=0;ipcMain.removeHandler('api');ipcMain.handle('api',async(_e,_method,p,body)=>{
+  if(p==='/models'){global.catalogCalls++;const c=body||{};if(c.base_url?.includes('/slow'))await new Promise(r=>setTimeout(r,800));
+   const ids=c.backend==='codex'?Array.from({length:8},(_,i)=>'codex-model-'+i):c.base_url?.includes('/empty')?[]:['endpoint-model'];
+   return {logged_in:true,models:ids.map(id=>({id,name:id}))};}
+  if(p==='/books'||p==='/jobs')return [];throw Error('Unexpected test route '+p);
+ });});
+ const refresh=page.getByRole('button',{name:'重新取得模型',exact:true}),picker=page.getByLabel('可用模型'),manual=page.getByLabel('模型名稱'),options=page.locator('[data-model-id]');
+ await page.getByRole('button',{name:'模型與連線',exact:true}).click();await refresh.click();await picker.waitFor();assert.equal(await options.count(),8);assert.equal(await picker.inputValue(),'model:codex-model-0');
+ await picker.selectOption('model:codex-model-6');assert.equal(await picker.inputValue(),'model:codex-model-6');assert.equal(await options.count(),8);checks.push('all eight models remain selectable when an existing model ID is populated');
+ await page.getByRole('button',{name:'長篇理解',exact:true}).click();assert.equal(await options.count(),8);assert.equal(await picker.inputValue(),'model:');await picker.selectOption('model:codex-model-4');
+ await page.getByRole('button',{name:'小段翻譯',exact:true}).click();assert.equal(await picker.inputValue(),'model:codex-model-6');assert.equal(await app.evaluate(()=>global.catalogCalls),1);checks.push('both roles share the connection catalog while retaining independent selections');
+ await picker.selectOption('custom');await manual.fill('custom-private-model');await refresh.click();await refresh.waitFor({state:'visible'});await page.waitForFunction(()=>!document.querySelector('.model-roles button').disabled);assert.equal(await manual.inputValue(),'custom-private-model');assert.equal(await options.count(),8);await picker.selectOption('model:codex-model-3');assert.equal(await manual.count(),0);checks.push('manual model ID survives catalog refresh and can switch back to advertised models');
+ await page.locator('.modal').getByLabel('後端').selectOption('chat');assert.equal(await picker.count(),0);await page.getByLabel('API網址').fill('http://127.0.0.1:12345/one');await refresh.click();await picker.waitFor();assert.equal(await options.count(),1);assert.equal(await picker.inputValue(),'model:endpoint-model');checks.push('changing the endpoint clears stale options and shows the actual one-model catalog');
+ await page.getByLabel('API網址').fill('http://127.0.0.1:12345/slow');await refresh.click();await page.getByLabel('API網址').fill('http://127.0.0.1:12345/empty');await page.waitForFunction(()=>!document.querySelector('.model-roles button').disabled);assert.equal(await picker.count(),0);await refresh.click();await page.waitForFunction(()=>!document.querySelector('.model-roles button').disabled);assert.equal(await picker.count(),0);await manual.fill('manual-empty-endpoint');assert.equal(await manual.inputValue(),'manual-empty-endpoint');checks.push('late responses from the previous endpoint cannot replace the active catalog; empty catalog supports manual ID');
+ await page.getByRole('button',{name:'長篇理解',exact:true}).click();assert.equal(await picker.inputValue(),'model:codex-model-4');assert.equal(await options.count(),8);assert.deepEqual(errors,[]);
+ const result={passed:true,root,checks,pageErrors:errors,backend:'mock catalog IPC; no inference or user book access'};fs.writeFileSync(path.join(out,'model-picker-validation.json'),JSON.stringify(result,null,2));console.log(JSON.stringify(result));
+ }finally{if(app)await app.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

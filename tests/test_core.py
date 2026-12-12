@@ -17,7 +17,7 @@ def make_epub(lang='zh-Hans'):
 class Tests(unittest.TestCase):
     def setUp(self):self.tmp=tempfile.TemporaryDirectory();self.s=Store(self.tmp.name);self.raw=make_epub();self.bid=self.s.import_book(self.raw,'zh-Hans','source');self.us=self.s.units(self.bid)['items']
     def tearDown(self):self.s.db.close();self.tmp.cleanup()
-    def test_import_and_order(self):self.assertEqual(self.us[0]['chapter'],0);self.assertEqual(self.s.books()[0]['total'],7)
+    def test_import_and_order(self):self.assertEqual(self.us[0]['chapter'],0);self.assertEqual(self.s.books()[0]['total'],6);self.assertTrue(all(u['resource']=='OEBPS/chapter.xhtml' for u in self.us))
     def test_manual_revision_cas(self):
         u=self.us[1];self.s.edit(u['id'],'小春打開電腦。',0)
         with self.assertRaises(Conflict):self.s.edit(u['id'],'舊回覆',0)
@@ -28,9 +28,12 @@ class Tests(unittest.TestCase):
     def test_export_missing_reject(self):
         with self.assertRaises(epub.EpubError):self.s.export(self.bid,False,False)
     def test_draft_and_assets(self):
-        raw,missing=self.s.export(self.bid,False,True);self.assertEqual(len(missing),7)
+        raw,missing=self.s.export(self.bid,False,True);self.assertEqual(len(missing),6)
         original=epub.container(self.raw);new=epub.container(raw)
-        self.assertEqual(original['OEBPS/style.css'],new['OEBPS/style.css'])
+        saved=epub.container((self.s.path/(self.bid+'.epub')).read_bytes())
+        self.assertEqual(original['OEBPS/style.css'],saved['OEBPS/style.css'])
+        self.assertIn('EPUB/style.css',new)
+        self.assertIn('EPUB/nav.xhtml',new)
     def test_all_export_and_bilingual_ids(self):
         for u in self.us:self.s.edit(u['id'],u['source_text'],0)
         raw,_=self.s.export(self.bid,True,False);resources=epub.container(raw)
@@ -40,7 +43,9 @@ class Tests(unittest.TestCase):
     def test_markup_is_escaped(self):
         for u in self.us:self.s.edit(u['id'],u['source_text']+'<script>evil</script>',0)
         raw,_=self.s.export(self.bid,False,False)
-        self.assertNotIn(b'<script>',epub.container(raw)['OEBPS/chapter.xhtml'])
+        chapter=epub.container(raw)['EPUB/chapter-0001.xhtml']
+        self.assertNotIn(b'<script>',chapter)
+        self.assertIn(b'&lt;script&gt;',chapter)
     def test_zip_traversal(self):
         b=io.BytesIO(self.raw)
         with zipfile.ZipFile(b,'a') as z:z.writestr('../outside.txt','bad')

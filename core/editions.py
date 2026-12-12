@@ -1,5 +1,6 @@
 """Immutable reading editions. Rendering never queries live project revisions."""
 import hashlib,json,os,time
+import manuscript
 import epub,reader
 from store import uid,dumps,Conflict
 
@@ -31,7 +32,12 @@ def finish(store,id):
         data=bytes(payload['data'])
         if hashlib.sha256(data).hexdigest()!=r['sha256']:raise ValueError('成品快照校驗失敗')
         try:
-            parsed=epub.parse(data,'source');manifest=json.loads(r['manifest']);manifest['chapters']=parsed['chapters']
+            manifest=json.loads(r['manifest'])
+            if manifest.get('layout_audit'):
+                _finish_layout(store,id,data,manifest,r['sha256'])
+                return
+            parsed=epub.parse(data,'source',spine_only='manuscript_sha256' in manifest)
+            manifest['chapters']=parsed['chapters']
             resources=epub.container(data,lazy=True);chapter_units={c['id']:[] for c in parsed['chapters']}
             for unit in parsed['units']:chapter_units[unit['chapter']].append(unit)
             manifest['illustrations']={str(c['id']):reader.standalone_images(data,c['path'],chapter_units[c['id']],resources) for c in parsed['chapters']}
@@ -49,6 +55,56 @@ def finish(store,id):
         except Exception as e:
             with store.db:store.db.execute("UPDATE editions SET state='failed',error=? WHERE id=?",(str(e)[:600],id))
             raise
+
+def _finish_layout(store,ident,data,manifest,sha256):
+    directory=path(store,ident).parent
+    directory.mkdir(exist_ok=True)
+    target=path(store,ident)
+    temporary=target.with_suffix('.pending')
+    audit=manifest['layout_audit']
+    # The persisted paths follow the same order as the standard EPUB spine.
+    # Some versions of JSON storage can reorder dictionary keys, so follow the actual spine.
+    from series_source import package
+    resources=epub.container(data,lazy=True)
+    try:
+        _opf,_metadata,_listing,spine=package(resources)
+        chapter_map={item['path']:audit['chapters'][item['path']] for item in spine}
+        chapter_paths=iter(chapter_map)
+        image_paths={'EPUB/'+info['path'] for info in audit['illustrations'].values() if 'path' in info}
+        images={}
+        with store.db:
+            store.db.execute('DELETE FROM edition_units WHERE edition=?',(ident,))
+            chapter_index=0
+
+            def write(units):
+                nonlocal chapter_index
+                chapter_path=next(chapter_paths)
+                if chapter_path in image_paths:
+                    images[str(chapter_index)]=reader.standalone_images(data,chapter_path,units,resources)
+                chapter_index+=1
+                for u in units:
+                    item={'id':u['id'],'chapter':u['chapter'],'ordinal':u['ordinal'],'tag':u.get('tag','p'),
+                          'source':reader.fragment(u,u['source_text']),'translation':None,'selected':None,
+                          'source_hash':u['source_sha256'],'version':0}
+                    if 'blank_lines_before' in u:
+                        item['blank_lines_before']=u['blank_lines_before']
+                    store.db.execute('INSERT INTO edition_units VALUES(?,?,?,?,?)',(ident,u['id'],u['chapter'],u['ordinal'],dumps(item)))
+
+            parsed=epub.parse(data,'source',on_chapter=write,spine_only=True,chapter_map=chapter_map)
+            parsed['resources'].close()
+            manifest.update(chapters=parsed['chapters'],illustrations=images)
+            with temporary.open('wb') as stream:
+                stream.write(data)
+                stream.flush()
+                os.fsync(stream.fileno())
+            if target.exists() and hashlib.sha256(target.read_bytes()).hexdigest()!=sha256:
+                raise Conflict('成品檔案已存在且內容不同，未覆寫')
+            os.replace(temporary,target)
+            store.db.execute("UPDATE editions SET state='ready',manifest=?,error=NULL WHERE id=?",(dumps(manifest),ident))
+            store.db.execute('DELETE FROM edition_payloads WHERE edition=?',(ident,))
+    finally:
+        resources.close()
+        temporary.unlink(missing_ok=True)
 
 def preview(store,bid):
     import review_state
@@ -83,7 +139,10 @@ def create(store,bid,body):
                 if (current['pending'] or current['drafts'] or current['running']) and body.get('acknowledge_saved') is not True:raise ValueError('請確認以目前已保存版本匯出；草稿與待驗證項目會保留')
             # Freeze bytes and metadata under the same project lock. Retry uses these bytes.
             data,missing=store.export(bid,options['bilingual'],options['draft'])
-            manifest={'source_sha256':hashlib.sha256((store.path/(bid+'.epub')).read_bytes()).hexdigest(),'terms':store.terms(bid),'source_title':book['title'],'language':book['language'],'missing':len(missing),'revisions':store.rows('SELECT id,selected,version FROM units WHERE book=? AND id NOT IN (SELECT member FROM unit_groups)',(bid,))}
+            manifest={'source_sha256':manuscript.source_hash(store,bid),'terms':store.terms(bid),'source_title':book['title'],'language':book['language'],'missing':len(missing),'revisions':store.rows('SELECT id,selected,version FROM units WHERE book=? AND id NOT IN (SELECT member FROM unit_groups)',(bid,))}
+            info=manuscript.current(store,bid)
+            if info:
+                manifest.update(manuscript_sha256=info[0]['manuscript']['sha256'],layout_version=info[2])
             import review_state
             overview=review_state.overview(store,bid)
             manifest['quality']={'pending':overview['pending'],'chapters':[{'id':c['id'],'missing':c['missing'],'workflow_complete':c['workflow_complete'],'human_verified':c['human_verified']} for c in overview['chapters']]}
@@ -101,6 +160,12 @@ def get(store,id):
         r=row(store,id);manifest=json.loads(r.pop('manifest'));r['options']=json.loads(r['options'])
         r.update(chapters=manifest.get('chapters',[]),terms=manifest['terms'],missing=manifest['missing'],source_title=manifest['source_title'])
         r.update(quality=manifest.get('quality'),edition_number=manifest.get('edition_number'),source_exists=bool(store.db.execute('SELECT 1 FROM books WHERE id=?',(r['project'],)).fetchone()))
+        if 'layout_audit' in manifest:
+            audit=manifest['layout_audit']
+            r.update(layout_version=manifest['layout_version'],layout_summary=manifest['layout_summary'],
+                     layout_diagnostics={key:audit.get(key,[]) for key in ('hidden_documents','hidden_paragraphs','unresolved_toc','unresolved_links')})
+            if manifest.get('source_format')=='txt':
+                r['source_format']='txt'
         return r
 
 def list_editions(store):
@@ -129,7 +194,7 @@ def read(store,id,chapter=0,offset=0,anchor=None):
             # a bounded in-memory image index, mapping parsed units by ordinal.
             cache=getattr(store,'_legacy_edition_images',{});key=(id,r['sha256'])
             if key not in cache:
-                data=file_bytes(store,id);parsed=epub.parse(data,'source');resources=epub.container(data,lazy=True)
+                data=file_bytes(store,id);parsed=epub.parse(data,'source',spine_only='manuscript_sha256' in manifest);resources=epub.container(data,lazy=True)
                 ids={u['ordinal']:u['id'] for u in store.rows('SELECT ordinal,id FROM edition_units WHERE edition=?',(id,))}
                 grouped={c['id']:[] for c in parsed['chapters']}
                 for unit in parsed['units']:

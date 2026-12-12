@@ -14,6 +14,26 @@ class ReviewStateTests(unittest.TestCase):
  wait=fixtures.PipelineTests.wait
  def run_chapter(self,chapter):
   with patch.object(server,'translate_api',side_effect=self.initial),patch.object(review_provider,'api_call',side_effect=self.model):return self.wait(self.launch([chapter]))
+ def test_human_unit_reuse_survives_same_content_and_lock_changes(self):
+  import human_reuse
+  self.run_chapter(self.chapters[0]);u=self.store.units(self.bid,self.chapters[0])['items'][0]
+  state.verify_unit(self.store,u['id'],{'basis':state.projection(self.store,self.bid)['_unit_basis'][u['id']]})
+  before=human_reuse.human_evidence(self.store,self.bid,self.chapters[0]);self.assertIn(u['id'],before)
+  self.store.select(u['id'],u['selected'],u['version'],True)
+  self.assertIn(u['id'],human_reuse.human_evidence(self.store,self.bid,self.chapters[0]))
+  fresh=self.store.unit(u['id']);self.store.edit(u['id'],'changed',fresh['version'])
+  self.assertNotIn(u['id'],human_reuse.human_evidence(self.store,self.bid,self.chapters[0]))
+ def test_human_resolved_findings_reused_and_reopen_invalidates(self):
+  import human_reuse
+  self.reject_units=True;self.run_chapter(self.chapters[0])
+  items=[i for i in state.projection(self.store,self.bid)['issues'] if i['kind']=='translation']
+  self.assertTrue(items)
+  for item in items:state.decide(self.store,self.bid,item['id'],{'action':'dismiss','basis':item['basis'],'decision_version':item['decision_version']})
+  # Only the exact selected text covered by recheck may inherit dispositions.
+  reused=human_reuse.human_evidence(self.store,self.bid,self.chapters[0]);self.assertTrue(reused)
+  id=next(iter(reused));item=next(i for i in state.projection(self.store,self.bid)['issues'] if i['unit_id']==id and i['kind']=='translation')
+  state.decide(self.store,self.bid,item['id'],{'action':'reopen','basis':item['basis'],'decision_version':item['decision_version']})
+  self.assertNotIn(id,human_reuse.human_evidence(self.store,self.bid,self.chapters[0]))
  def test_multiple_runs_aggregate_and_adoption_is_not_stale(self):
   for c in self.chapters:self.run_chapter(c)
   r=state.overview(self.store,self.bid);done=[c for c in r['chapters'] if c['id'] in self.chapters]

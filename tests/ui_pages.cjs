@@ -5,7 +5,17 @@ fs.mkdirSync(path.join(__dirname,'artifacts'),{recursive:true});const data=fs.mk
  app=await _electron.launch({executablePath:path.join(root,'.runtime/electron/electron.exe'),args:[root],cwd:root,env:{...process.env,EPUB_DATA_DIR:data,EPUB_TEST_EXPORT:path.join(data,'..',path.basename(data)+'-copy.epub')}});
  const p=await app.firstWindow();p.setDefaultTimeout(15000);p.on('pageerror',e=>errors.push(e.message));await p.setViewportSize({width:1440,height:940});
  await p.getByRole('heading',{name:'今天想處理哪一本書？'}).waitFor();await p.getByRole('button',{name:'開啟書庫',exact:true}).click();await p.getByRole('heading',{name:'書庫',exact:true}).waitFor();
- await p.getByRole('button',{name:'匯入 EPUB',exact:true}).click();await p.getByRole('button',{name:'使用自製範例書，先試用看看'}).click();await p.getByRole('button',{name:'設定翻譯',exact:true}).waitFor();
+ await p.getByRole('button',{name:'匯入 EPUB 或 TXT',exact:true}).click();await p.getByRole('button',{name:'使用自製範例書，先試用看看'}).click();await p.getByRole('button',{name:'設定翻譯',exact:true}).waitFor();
+ await p.getByRole('button',{name:'翻譯設定與處理範圍',exact:true}).click();
+ await p.getByRole('heading',{name:'選擇兩組模型',exact:true}).waitFor();
+ await p.getByLabel('模型名稱').first().fill('navigation-persist-test');
+ await p.getByRole('button',{name:'3 · 處理範圍',exact:true}).click();
+ await p.getByRole('heading',{name:'確認範圍並開始',exact:true}).waitFor();
+ await p.getByRole('button',{name:'2 · 模型設定',exact:true}).click();
+ assert.equal(await p.getByLabel('模型名稱').first().inputValue(),'navigation-persist-test');
+ assert.equal((await p.evaluate(()=>window.epub.api('GET','/jobs'))).length,0);
+ await p.getByRole('button',{name:'1 · 翻譯需求',exact:true}).click();
+ await p.locator('.page-header').getByRole('button',{name:'返回',exact:true}).click();
  await p.getByRole('button',{name:'設定翻譯',exact:true}).click();await p.getByRole('heading',{name:'翻譯需求',exact:true}).waitFor();await p.getByRole('button',{name:'保存並下一步 →'}).click();
  const small=p.locator('.setup-card').filter({has:p.getByRole('heading',{name:'小段翻譯模型',exact:true})}),long=p.locator('.setup-card').filter({has:p.getByRole('heading',{name:'長篇理解模型',exact:true})});
  await small.getByRole('button',{name:'Ollama 本機'}).click();assert.equal(await small.getByLabel('translation API網址').inputValue(),'http://127.0.0.1:11434/v1');

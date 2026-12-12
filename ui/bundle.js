@@ -74,7 +74,7 @@
           this.refs = emptyObject;
           this.updater = updater || ReactNoopUpdateQueue;
         }
-        function noop() {
+        function noop2() {
         }
         function testStringCoercion(value) {
           return "" + value;
@@ -267,7 +267,7 @@
             case "rejected":
               throw thenable.reason;
             default:
-              switch ("string" === typeof thenable.status ? thenable.then(noop, noop) : (thenable.status = "pending", thenable.then(
+              switch ("string" === typeof thenable.status ? thenable.then(noop2, noop2) : (thenable.status = "pending", thenable.then(
                 function(fulfilledValue) {
                   "pending" === thenable.status && (thenable.status = "fulfilled", thenable.value = fulfilledValue);
                 },
@@ -366,9 +366,9 @@
         }
         function mapChildren(children, func, context) {
           if (null == children) return children;
-          var result = [], count = 0;
+          var result = [], count2 = 0;
           mapIntoArray(children, result, "", "", function(child) {
-            return func.call(context, child, count++);
+            return func.call(context, child, count2++);
           });
           return result;
         }
@@ -402,7 +402,7 @@
                   payload._status = 2;
                   payload._result = error;
                   var _ioInfo2 = payload._ioInfo;
-                  null != _ioInfo2 && (_ioInfo2.end = performance.now(), _ioInfo2.value.then(noop, noop), rejectDebugValue(error), _ioInfo2.value.status = "rejected", _ioInfo2.value.reason = error);
+                  null != _ioInfo2 && (_ioInfo2.end = performance.now(), _ioInfo2.value.then(noop2, noop2), rejectDebugValue(error), _ioInfo2.value.status = "rejected", _ioInfo2.value.reason = error);
                   void 0 === thenable.status && (thenable.status = "rejected", thenable.reason = error);
                 }
               }
@@ -442,7 +442,7 @@
           try {
             var returnValue = scope(), onStartTransitionFinish = ReactSharedInternals.S;
             null !== onStartTransitionFinish && onStartTransitionFinish(currentTransition, returnValue);
-            "object" === typeof returnValue && null !== returnValue && "function" === typeof returnValue.then && (ReactSharedInternals.asyncTransitions++, returnValue.then(releaseAsyncTransition, releaseAsyncTransition), returnValue.then(noop, reportGlobalError));
+            "object" === typeof returnValue && null !== returnValue && "function" === typeof returnValue.then && (ReactSharedInternals.asyncTransitions++, returnValue.then(releaseAsyncTransition, releaseAsyncTransition), returnValue.then(noop2, reportGlobalError));
           } catch (error) {
             reportGlobalError(error);
           } finally {
@@ -1038,6 +1038,274 @@
     }
   });
 
+  // node_modules/react-dom/cjs/react-dom.development.js
+  var require_react_dom_development = __commonJS({
+    "node_modules/react-dom/cjs/react-dom.development.js"(exports) {
+      "use strict";
+      (function() {
+        function noop2() {
+        }
+        function testStringCoercion(value) {
+          return "" + value;
+        }
+        function createPortal$1(children, containerInfo, implementation) {
+          var key = 3 < arguments.length && void 0 !== arguments[3] ? arguments[3] : null;
+          if (null == key) key = null;
+          else if (key === REACT_OPTIMISTIC_KEY) key = REACT_OPTIMISTIC_KEY;
+          else {
+            try {
+              testStringCoercion(key);
+              var JSCompiler_inline_result = false;
+            } catch (e) {
+              JSCompiler_inline_result = true;
+            }
+            JSCompiler_inline_result && (console.error(
+              "The provided key is an unsupported type %s. This value must be coerced to a string before using it here.",
+              "function" === typeof Symbol && Symbol.toStringTag && key[Symbol.toStringTag] || key.constructor.name || "Object"
+            ), testStringCoercion(key));
+            key = "" + key;
+          }
+          return {
+            $$typeof: REACT_PORTAL_TYPE,
+            key,
+            children,
+            containerInfo,
+            implementation
+          };
+        }
+        function getCrossOriginStringAs(as, input) {
+          if ("font" === as) return "";
+          if ("string" === typeof input)
+            return "use-credentials" === input ? input : "";
+        }
+        function getValueDescriptorExpectingObjectForWarning(thing) {
+          return null === thing ? "`null`" : void 0 === thing ? "`undefined`" : "" === thing ? "an empty string" : 'something with type "' + typeof thing + '"';
+        }
+        function getValueDescriptorExpectingEnumForWarning(thing) {
+          return null === thing ? "`null`" : void 0 === thing ? "`undefined`" : "" === thing ? "an empty string" : "string" === typeof thing ? JSON.stringify(thing) : "number" === typeof thing ? "`" + thing + "`" : 'something with type "' + typeof thing + '"';
+        }
+        function resolveDispatcher() {
+          var dispatcher = ReactSharedInternals.H;
+          null === dispatcher && console.error(
+            "Invalid hook call. Hooks can only be called inside of the body of a function component. This could happen for one of the following reasons:\n1. You might have mismatching versions of React and the renderer (such as React DOM)\n2. You might be breaking the Rules of Hooks\n3. You might have more than one copy of React in the same app\nSee https://react.dev/link/invalid-hook-call for tips about how to debug and fix this problem."
+          );
+          return dispatcher;
+        }
+        "undefined" !== typeof __REACT_DEVTOOLS_GLOBAL_HOOK__ && "function" === typeof __REACT_DEVTOOLS_GLOBAL_HOOK__.registerInternalModuleStart && __REACT_DEVTOOLS_GLOBAL_HOOK__.registerInternalModuleStart(Error());
+        var React39 = require_react(), Internals = {
+          d: {
+            f: noop2,
+            r: function() {
+              throw Error(
+                "Invalid form element. requestFormReset must be passed a form that was rendered by React."
+              );
+            },
+            D: noop2,
+            C: noop2,
+            L: noop2,
+            m: noop2,
+            X: noop2,
+            S: noop2,
+            M: noop2
+          },
+          p: 0,
+          findDOMNode: null
+        }, REACT_PORTAL_TYPE = /* @__PURE__ */ Symbol.for("react.portal"), REACT_RECOVERABLE_TYPE = /* @__PURE__ */ Symbol.for("react.recoverable"), REACT_OPTIMISTIC_KEY = /* @__PURE__ */ Symbol.for("react.optimistic_key"), ReactSharedInternals = React39.__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE;
+        "function" === typeof Map && null != Map.prototype && "function" === typeof Map.prototype.forEach && "function" === typeof Set && null != Set.prototype && "function" === typeof Set.prototype.clear && "function" === typeof Set.prototype.forEach || console.error(
+          "React depends on Map and Set built-in types. Make sure that you load a polyfill in older browsers. https://reactjs.org/link/react-polyfills"
+        );
+        exports.__DOM_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE = Internals;
+        exports.browser = function(reason) {
+          return { $$typeof: REACT_RECOVERABLE_TYPE, _reason: reason };
+        };
+        exports.createPortal = function(children, container) {
+          var key = 2 < arguments.length && void 0 !== arguments[2] ? arguments[2] : null;
+          if (!container || 1 !== container.nodeType && 9 !== container.nodeType && 11 !== container.nodeType)
+            throw Error("Target container is not a DOM element.");
+          return createPortal$1(children, container, null, key);
+        };
+        exports.flushSync = function(fn) {
+          var previousTransition = ReactSharedInternals.T, previousUpdatePriority = Internals.p;
+          try {
+            if (ReactSharedInternals.T = null, Internals.p = 2, fn)
+              return fn();
+          } finally {
+            ReactSharedInternals.T = previousTransition, Internals.p = previousUpdatePriority, Internals.d.f() && console.error(
+              "flushSync was called from inside a lifecycle method. React cannot flush when React is already rendering. Consider moving this call to a scheduler task or micro task."
+            );
+          }
+        };
+        exports.preconnect = function(href, options) {
+          "string" === typeof href && href ? null != options && "object" !== typeof options ? console.error(
+            "ReactDOM.preconnect(): Expected the `options` argument (second) to be an object but encountered %s instead. The only supported option at this time is `crossOrigin` which accepts a string.",
+            getValueDescriptorExpectingEnumForWarning(options)
+          ) : null != options && "string" !== typeof options.crossOrigin && console.error(
+            "ReactDOM.preconnect(): Expected the `crossOrigin` option (second argument) to be a string but encountered %s instead. Try removing this option or passing a string value instead.",
+            getValueDescriptorExpectingObjectForWarning(options.crossOrigin)
+          ) : console.error(
+            "ReactDOM.preconnect(): Expected the `href` argument (first) to be a non-empty string but encountered %s instead.",
+            getValueDescriptorExpectingObjectForWarning(href)
+          );
+          "string" === typeof href && (options ? (options = options.crossOrigin, options = "string" === typeof options ? "use-credentials" === options ? options : "" : void 0) : options = null, Internals.d.C(href, options));
+        };
+        exports.prefetchDNS = function(href) {
+          if ("string" !== typeof href || !href)
+            console.error(
+              "ReactDOM.prefetchDNS(): Expected the `href` argument (first) to be a non-empty string but encountered %s instead.",
+              getValueDescriptorExpectingObjectForWarning(href)
+            );
+          else if (1 < arguments.length) {
+            var options = arguments[1];
+            "object" === typeof options && options.hasOwnProperty("crossOrigin") ? console.error(
+              "ReactDOM.prefetchDNS(): Expected only one argument, `href`, but encountered %s as a second argument instead. This argument is reserved for future options and is currently disallowed. It looks like the you are attempting to set a crossOrigin property for this DNS lookup hint. Browsers do not perform DNS queries using CORS and setting this attribute on the resource hint has no effect. Try calling ReactDOM.prefetchDNS() with just a single string argument, `href`.",
+              getValueDescriptorExpectingEnumForWarning(options)
+            ) : console.error(
+              "ReactDOM.prefetchDNS(): Expected only one argument, `href`, but encountered %s as a second argument instead. This argument is reserved for future options and is currently disallowed. Try calling ReactDOM.prefetchDNS() with just a single string argument, `href`.",
+              getValueDescriptorExpectingEnumForWarning(options)
+            );
+          }
+          "string" === typeof href && Internals.d.D(href);
+        };
+        exports.preinit = function(href, options) {
+          "string" === typeof href && href ? null == options || "object" !== typeof options ? console.error(
+            "ReactDOM.preinit(): Expected the `options` argument (second) to be an object with an `as` property describing the type of resource to be preinitialized but encountered %s instead.",
+            getValueDescriptorExpectingEnumForWarning(options)
+          ) : "style" !== options.as && "script" !== options.as && console.error(
+            'ReactDOM.preinit(): Expected the `as` property in the `options` argument (second) to contain a valid value describing the type of resource to be preinitialized but encountered %s instead. Valid values for `as` are "style" and "script".',
+            getValueDescriptorExpectingEnumForWarning(options.as)
+          ) : console.error(
+            "ReactDOM.preinit(): Expected the `href` argument (first) to be a non-empty string but encountered %s instead.",
+            getValueDescriptorExpectingObjectForWarning(href)
+          );
+          if ("string" === typeof href && options && "string" === typeof options.as) {
+            var as = options.as, crossOrigin = getCrossOriginStringAs(as, options.crossOrigin), integrity = "string" === typeof options.integrity ? options.integrity : void 0, fetchPriority = "string" === typeof options.fetchPriority ? options.fetchPriority : void 0;
+            "style" === as ? Internals.d.S(
+              href,
+              "string" === typeof options.precedence ? options.precedence : void 0,
+              {
+                crossOrigin,
+                integrity,
+                fetchPriority
+              }
+            ) : "script" === as && Internals.d.X(href, {
+              crossOrigin,
+              integrity,
+              fetchPriority,
+              nonce: "string" === typeof options.nonce ? options.nonce : void 0
+            });
+          }
+        };
+        exports.preinitModule = function(href, options) {
+          var encountered = "";
+          "string" === typeof href && href || (encountered += " The `href` argument encountered was " + getValueDescriptorExpectingObjectForWarning(href) + ".");
+          void 0 !== options && "object" !== typeof options ? encountered += " The `options` argument encountered was " + getValueDescriptorExpectingObjectForWarning(options) + "." : options && "as" in options && "script" !== options.as && (encountered += " The `as` option encountered was " + getValueDescriptorExpectingEnumForWarning(options.as) + ".");
+          if (encountered)
+            console.error(
+              "ReactDOM.preinitModule(): Expected up to two arguments, a non-empty `href` string and, optionally, an `options` object with a valid `as` property.%s",
+              encountered
+            );
+          else
+            switch (encountered = options && "string" === typeof options.as ? options.as : "script", encountered) {
+              case "script":
+                break;
+              default:
+                encountered = getValueDescriptorExpectingEnumForWarning(encountered), console.error(
+                  'ReactDOM.preinitModule(): Currently the only supported "as" type for this function is "script" but received "%s" instead. This warning was generated for `href` "%s". In the future other module types will be supported, aligning with the import-attributes proposal. Learn more here: (https://github.com/tc39/proposal-import-attributes)',
+                  encountered,
+                  href
+                );
+            }
+          if ("string" === typeof href)
+            if ("object" === typeof options && null !== options) {
+              if (null == options.as || "script" === options.as)
+                encountered = getCrossOriginStringAs(
+                  options.as,
+                  options.crossOrigin
+                ), Internals.d.M(href, {
+                  crossOrigin: encountered,
+                  integrity: "string" === typeof options.integrity ? options.integrity : void 0,
+                  nonce: "string" === typeof options.nonce ? options.nonce : void 0,
+                  fetchPriority: "string" === typeof options.fetchPriority ? options.fetchPriority : void 0
+                });
+            } else null == options && Internals.d.M(href);
+        };
+        exports.preload = function(href, options) {
+          var encountered = "";
+          "string" === typeof href && href || (encountered += " The `href` argument encountered was " + getValueDescriptorExpectingObjectForWarning(href) + ".");
+          null == options || "object" !== typeof options ? encountered += " The `options` argument encountered was " + getValueDescriptorExpectingObjectForWarning(options) + "." : "string" === typeof options.as && options.as || (encountered += " The `as` option encountered was " + getValueDescriptorExpectingObjectForWarning(options.as) + ".");
+          encountered && console.error(
+            'ReactDOM.preload(): Expected two arguments, a non-empty `href` string and an `options` object with an `as` property valid for a `<link rel="preload" as="..." />` tag.%s',
+            encountered
+          );
+          if ("string" === typeof href && "object" === typeof options && null !== options && "string" === typeof options.as) {
+            encountered = options.as;
+            var crossOrigin = getCrossOriginStringAs(
+              encountered,
+              options.crossOrigin
+            );
+            Internals.d.L(href, encountered, {
+              crossOrigin,
+              integrity: "string" === typeof options.integrity ? options.integrity : void 0,
+              nonce: "string" === typeof options.nonce ? options.nonce : void 0,
+              type: "string" === typeof options.type ? options.type : void 0,
+              fetchPriority: "string" === typeof options.fetchPriority ? options.fetchPriority : void 0,
+              referrerPolicy: "string" === typeof options.referrerPolicy ? options.referrerPolicy : void 0,
+              imageSrcSet: "string" === typeof options.imageSrcSet ? options.imageSrcSet : void 0,
+              imageSizes: "string" === typeof options.imageSizes ? options.imageSizes : void 0,
+              media: "string" === typeof options.media ? options.media : void 0
+            });
+          }
+        };
+        exports.preloadModule = function(href, options) {
+          var encountered = "";
+          "string" === typeof href && href || (encountered += " The `href` argument encountered was " + getValueDescriptorExpectingObjectForWarning(href) + ".");
+          void 0 !== options && "object" !== typeof options ? encountered += " The `options` argument encountered was " + getValueDescriptorExpectingObjectForWarning(options) + "." : options && "as" in options && "string" !== typeof options.as && (encountered += " The `as` option encountered was " + getValueDescriptorExpectingObjectForWarning(options.as) + ".");
+          encountered && console.error(
+            'ReactDOM.preloadModule(): Expected two arguments, a non-empty `href` string and, optionally, an `options` object with an `as` property valid for a `<link rel="modulepreload" as="..." />` tag.%s',
+            encountered
+          );
+          "string" === typeof href && (options ? (encountered = getCrossOriginStringAs(
+            options.as,
+            options.crossOrigin
+          ), Internals.d.m(href, {
+            as: "string" === typeof options.as && "script" !== options.as ? options.as : void 0,
+            crossOrigin: encountered,
+            integrity: "string" === typeof options.integrity ? options.integrity : void 0,
+            nonce: "string" === typeof options.nonce ? options.nonce : void 0,
+            fetchPriority: "string" === typeof options.fetchPriority ? options.fetchPriority : void 0
+          })) : Internals.d.m(href));
+        };
+        exports.requestFormReset = function(form) {
+          Internals.d.r(form);
+        };
+        exports.unstable_batchedUpdates = function(fn, a) {
+          return fn(a);
+        };
+        exports.useFormState = function(action, initialState, permalink) {
+          return resolveDispatcher().useFormState(action, initialState, permalink);
+        };
+        exports.useFormStatus = function() {
+          return resolveDispatcher().useHostTransitionStatus();
+        };
+        exports.version = "19.3.1";
+        "undefined" !== typeof __REACT_DEVTOOLS_GLOBAL_HOOK__ && "function" === typeof __REACT_DEVTOOLS_GLOBAL_HOOK__.registerInternalModuleStop && __REACT_DEVTOOLS_GLOBAL_HOOK__.registerInternalModuleStop(Error());
+      })();
+    }
+  });
+
+  // node_modules/react-dom/index.js
+  var require_react_dom = __commonJS({
+    "node_modules/react-dom/index.js"(exports, module) {
+      "use strict";
+      if (false) {
+        checkDCE();
+        module.exports = null;
+      } else {
+        module.exports = require_react_dom_development();
+      }
+    }
+  });
+
   // node_modules/scheduler/cjs/scheduler.development.js
   var require_scheduler_development = __commonJS({
     "node_modules/scheduler/cjs/scheduler.development.js"(exports) {
@@ -1309,274 +1577,6 @@
     }
   });
 
-  // node_modules/react-dom/cjs/react-dom.development.js
-  var require_react_dom_development = __commonJS({
-    "node_modules/react-dom/cjs/react-dom.development.js"(exports) {
-      "use strict";
-      (function() {
-        function noop() {
-        }
-        function testStringCoercion(value) {
-          return "" + value;
-        }
-        function createPortal$1(children, containerInfo, implementation) {
-          var key = 3 < arguments.length && void 0 !== arguments[3] ? arguments[3] : null;
-          if (null == key) key = null;
-          else if (key === REACT_OPTIMISTIC_KEY) key = REACT_OPTIMISTIC_KEY;
-          else {
-            try {
-              testStringCoercion(key);
-              var JSCompiler_inline_result = false;
-            } catch (e) {
-              JSCompiler_inline_result = true;
-            }
-            JSCompiler_inline_result && (console.error(
-              "The provided key is an unsupported type %s. This value must be coerced to a string before using it here.",
-              "function" === typeof Symbol && Symbol.toStringTag && key[Symbol.toStringTag] || key.constructor.name || "Object"
-            ), testStringCoercion(key));
-            key = "" + key;
-          }
-          return {
-            $$typeof: REACT_PORTAL_TYPE,
-            key,
-            children,
-            containerInfo,
-            implementation
-          };
-        }
-        function getCrossOriginStringAs(as, input) {
-          if ("font" === as) return "";
-          if ("string" === typeof input)
-            return "use-credentials" === input ? input : "";
-        }
-        function getValueDescriptorExpectingObjectForWarning(thing) {
-          return null === thing ? "`null`" : void 0 === thing ? "`undefined`" : "" === thing ? "an empty string" : 'something with type "' + typeof thing + '"';
-        }
-        function getValueDescriptorExpectingEnumForWarning(thing) {
-          return null === thing ? "`null`" : void 0 === thing ? "`undefined`" : "" === thing ? "an empty string" : "string" === typeof thing ? JSON.stringify(thing) : "number" === typeof thing ? "`" + thing + "`" : 'something with type "' + typeof thing + '"';
-        }
-        function resolveDispatcher() {
-          var dispatcher = ReactSharedInternals.H;
-          null === dispatcher && console.error(
-            "Invalid hook call. Hooks can only be called inside of the body of a function component. This could happen for one of the following reasons:\n1. You might have mismatching versions of React and the renderer (such as React DOM)\n2. You might be breaking the Rules of Hooks\n3. You might have more than one copy of React in the same app\nSee https://react.dev/link/invalid-hook-call for tips about how to debug and fix this problem."
-          );
-          return dispatcher;
-        }
-        "undefined" !== typeof __REACT_DEVTOOLS_GLOBAL_HOOK__ && "function" === typeof __REACT_DEVTOOLS_GLOBAL_HOOK__.registerInternalModuleStart && __REACT_DEVTOOLS_GLOBAL_HOOK__.registerInternalModuleStart(Error());
-        var React19 = require_react(), Internals = {
-          d: {
-            f: noop,
-            r: function() {
-              throw Error(
-                "Invalid form element. requestFormReset must be passed a form that was rendered by React."
-              );
-            },
-            D: noop,
-            C: noop,
-            L: noop,
-            m: noop,
-            X: noop,
-            S: noop,
-            M: noop
-          },
-          p: 0,
-          findDOMNode: null
-        }, REACT_PORTAL_TYPE = /* @__PURE__ */ Symbol.for("react.portal"), REACT_RECOVERABLE_TYPE = /* @__PURE__ */ Symbol.for("react.recoverable"), REACT_OPTIMISTIC_KEY = /* @__PURE__ */ Symbol.for("react.optimistic_key"), ReactSharedInternals = React19.__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE;
-        "function" === typeof Map && null != Map.prototype && "function" === typeof Map.prototype.forEach && "function" === typeof Set && null != Set.prototype && "function" === typeof Set.prototype.clear && "function" === typeof Set.prototype.forEach || console.error(
-          "React depends on Map and Set built-in types. Make sure that you load a polyfill in older browsers. https://reactjs.org/link/react-polyfills"
-        );
-        exports.__DOM_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE = Internals;
-        exports.browser = function(reason) {
-          return { $$typeof: REACT_RECOVERABLE_TYPE, _reason: reason };
-        };
-        exports.createPortal = function(children, container) {
-          var key = 2 < arguments.length && void 0 !== arguments[2] ? arguments[2] : null;
-          if (!container || 1 !== container.nodeType && 9 !== container.nodeType && 11 !== container.nodeType)
-            throw Error("Target container is not a DOM element.");
-          return createPortal$1(children, container, null, key);
-        };
-        exports.flushSync = function(fn) {
-          var previousTransition = ReactSharedInternals.T, previousUpdatePriority = Internals.p;
-          try {
-            if (ReactSharedInternals.T = null, Internals.p = 2, fn)
-              return fn();
-          } finally {
-            ReactSharedInternals.T = previousTransition, Internals.p = previousUpdatePriority, Internals.d.f() && console.error(
-              "flushSync was called from inside a lifecycle method. React cannot flush when React is already rendering. Consider moving this call to a scheduler task or micro task."
-            );
-          }
-        };
-        exports.preconnect = function(href, options) {
-          "string" === typeof href && href ? null != options && "object" !== typeof options ? console.error(
-            "ReactDOM.preconnect(): Expected the `options` argument (second) to be an object but encountered %s instead. The only supported option at this time is `crossOrigin` which accepts a string.",
-            getValueDescriptorExpectingEnumForWarning(options)
-          ) : null != options && "string" !== typeof options.crossOrigin && console.error(
-            "ReactDOM.preconnect(): Expected the `crossOrigin` option (second argument) to be a string but encountered %s instead. Try removing this option or passing a string value instead.",
-            getValueDescriptorExpectingObjectForWarning(options.crossOrigin)
-          ) : console.error(
-            "ReactDOM.preconnect(): Expected the `href` argument (first) to be a non-empty string but encountered %s instead.",
-            getValueDescriptorExpectingObjectForWarning(href)
-          );
-          "string" === typeof href && (options ? (options = options.crossOrigin, options = "string" === typeof options ? "use-credentials" === options ? options : "" : void 0) : options = null, Internals.d.C(href, options));
-        };
-        exports.prefetchDNS = function(href) {
-          if ("string" !== typeof href || !href)
-            console.error(
-              "ReactDOM.prefetchDNS(): Expected the `href` argument (first) to be a non-empty string but encountered %s instead.",
-              getValueDescriptorExpectingObjectForWarning(href)
-            );
-          else if (1 < arguments.length) {
-            var options = arguments[1];
-            "object" === typeof options && options.hasOwnProperty("crossOrigin") ? console.error(
-              "ReactDOM.prefetchDNS(): Expected only one argument, `href`, but encountered %s as a second argument instead. This argument is reserved for future options and is currently disallowed. It looks like the you are attempting to set a crossOrigin property for this DNS lookup hint. Browsers do not perform DNS queries using CORS and setting this attribute on the resource hint has no effect. Try calling ReactDOM.prefetchDNS() with just a single string argument, `href`.",
-              getValueDescriptorExpectingEnumForWarning(options)
-            ) : console.error(
-              "ReactDOM.prefetchDNS(): Expected only one argument, `href`, but encountered %s as a second argument instead. This argument is reserved for future options and is currently disallowed. Try calling ReactDOM.prefetchDNS() with just a single string argument, `href`.",
-              getValueDescriptorExpectingEnumForWarning(options)
-            );
-          }
-          "string" === typeof href && Internals.d.D(href);
-        };
-        exports.preinit = function(href, options) {
-          "string" === typeof href && href ? null == options || "object" !== typeof options ? console.error(
-            "ReactDOM.preinit(): Expected the `options` argument (second) to be an object with an `as` property describing the type of resource to be preinitialized but encountered %s instead.",
-            getValueDescriptorExpectingEnumForWarning(options)
-          ) : "style" !== options.as && "script" !== options.as && console.error(
-            'ReactDOM.preinit(): Expected the `as` property in the `options` argument (second) to contain a valid value describing the type of resource to be preinitialized but encountered %s instead. Valid values for `as` are "style" and "script".',
-            getValueDescriptorExpectingEnumForWarning(options.as)
-          ) : console.error(
-            "ReactDOM.preinit(): Expected the `href` argument (first) to be a non-empty string but encountered %s instead.",
-            getValueDescriptorExpectingObjectForWarning(href)
-          );
-          if ("string" === typeof href && options && "string" === typeof options.as) {
-            var as = options.as, crossOrigin = getCrossOriginStringAs(as, options.crossOrigin), integrity = "string" === typeof options.integrity ? options.integrity : void 0, fetchPriority = "string" === typeof options.fetchPriority ? options.fetchPriority : void 0;
-            "style" === as ? Internals.d.S(
-              href,
-              "string" === typeof options.precedence ? options.precedence : void 0,
-              {
-                crossOrigin,
-                integrity,
-                fetchPriority
-              }
-            ) : "script" === as && Internals.d.X(href, {
-              crossOrigin,
-              integrity,
-              fetchPriority,
-              nonce: "string" === typeof options.nonce ? options.nonce : void 0
-            });
-          }
-        };
-        exports.preinitModule = function(href, options) {
-          var encountered = "";
-          "string" === typeof href && href || (encountered += " The `href` argument encountered was " + getValueDescriptorExpectingObjectForWarning(href) + ".");
-          void 0 !== options && "object" !== typeof options ? encountered += " The `options` argument encountered was " + getValueDescriptorExpectingObjectForWarning(options) + "." : options && "as" in options && "script" !== options.as && (encountered += " The `as` option encountered was " + getValueDescriptorExpectingEnumForWarning(options.as) + ".");
-          if (encountered)
-            console.error(
-              "ReactDOM.preinitModule(): Expected up to two arguments, a non-empty `href` string and, optionally, an `options` object with a valid `as` property.%s",
-              encountered
-            );
-          else
-            switch (encountered = options && "string" === typeof options.as ? options.as : "script", encountered) {
-              case "script":
-                break;
-              default:
-                encountered = getValueDescriptorExpectingEnumForWarning(encountered), console.error(
-                  'ReactDOM.preinitModule(): Currently the only supported "as" type for this function is "script" but received "%s" instead. This warning was generated for `href` "%s". In the future other module types will be supported, aligning with the import-attributes proposal. Learn more here: (https://github.com/tc39/proposal-import-attributes)',
-                  encountered,
-                  href
-                );
-            }
-          if ("string" === typeof href)
-            if ("object" === typeof options && null !== options) {
-              if (null == options.as || "script" === options.as)
-                encountered = getCrossOriginStringAs(
-                  options.as,
-                  options.crossOrigin
-                ), Internals.d.M(href, {
-                  crossOrigin: encountered,
-                  integrity: "string" === typeof options.integrity ? options.integrity : void 0,
-                  nonce: "string" === typeof options.nonce ? options.nonce : void 0,
-                  fetchPriority: "string" === typeof options.fetchPriority ? options.fetchPriority : void 0
-                });
-            } else null == options && Internals.d.M(href);
-        };
-        exports.preload = function(href, options) {
-          var encountered = "";
-          "string" === typeof href && href || (encountered += " The `href` argument encountered was " + getValueDescriptorExpectingObjectForWarning(href) + ".");
-          null == options || "object" !== typeof options ? encountered += " The `options` argument encountered was " + getValueDescriptorExpectingObjectForWarning(options) + "." : "string" === typeof options.as && options.as || (encountered += " The `as` option encountered was " + getValueDescriptorExpectingObjectForWarning(options.as) + ".");
-          encountered && console.error(
-            'ReactDOM.preload(): Expected two arguments, a non-empty `href` string and an `options` object with an `as` property valid for a `<link rel="preload" as="..." />` tag.%s',
-            encountered
-          );
-          if ("string" === typeof href && "object" === typeof options && null !== options && "string" === typeof options.as) {
-            encountered = options.as;
-            var crossOrigin = getCrossOriginStringAs(
-              encountered,
-              options.crossOrigin
-            );
-            Internals.d.L(href, encountered, {
-              crossOrigin,
-              integrity: "string" === typeof options.integrity ? options.integrity : void 0,
-              nonce: "string" === typeof options.nonce ? options.nonce : void 0,
-              type: "string" === typeof options.type ? options.type : void 0,
-              fetchPriority: "string" === typeof options.fetchPriority ? options.fetchPriority : void 0,
-              referrerPolicy: "string" === typeof options.referrerPolicy ? options.referrerPolicy : void 0,
-              imageSrcSet: "string" === typeof options.imageSrcSet ? options.imageSrcSet : void 0,
-              imageSizes: "string" === typeof options.imageSizes ? options.imageSizes : void 0,
-              media: "string" === typeof options.media ? options.media : void 0
-            });
-          }
-        };
-        exports.preloadModule = function(href, options) {
-          var encountered = "";
-          "string" === typeof href && href || (encountered += " The `href` argument encountered was " + getValueDescriptorExpectingObjectForWarning(href) + ".");
-          void 0 !== options && "object" !== typeof options ? encountered += " The `options` argument encountered was " + getValueDescriptorExpectingObjectForWarning(options) + "." : options && "as" in options && "string" !== typeof options.as && (encountered += " The `as` option encountered was " + getValueDescriptorExpectingObjectForWarning(options.as) + ".");
-          encountered && console.error(
-            'ReactDOM.preloadModule(): Expected two arguments, a non-empty `href` string and, optionally, an `options` object with an `as` property valid for a `<link rel="modulepreload" as="..." />` tag.%s',
-            encountered
-          );
-          "string" === typeof href && (options ? (encountered = getCrossOriginStringAs(
-            options.as,
-            options.crossOrigin
-          ), Internals.d.m(href, {
-            as: "string" === typeof options.as && "script" !== options.as ? options.as : void 0,
-            crossOrigin: encountered,
-            integrity: "string" === typeof options.integrity ? options.integrity : void 0,
-            nonce: "string" === typeof options.nonce ? options.nonce : void 0,
-            fetchPriority: "string" === typeof options.fetchPriority ? options.fetchPriority : void 0
-          })) : Internals.d.m(href));
-        };
-        exports.requestFormReset = function(form) {
-          Internals.d.r(form);
-        };
-        exports.unstable_batchedUpdates = function(fn, a) {
-          return fn(a);
-        };
-        exports.useFormState = function(action, initialState, permalink) {
-          return resolveDispatcher().useFormState(action, initialState, permalink);
-        };
-        exports.useFormStatus = function() {
-          return resolveDispatcher().useHostTransitionStatus();
-        };
-        exports.version = "19.3.1";
-        "undefined" !== typeof __REACT_DEVTOOLS_GLOBAL_HOOK__ && "function" === typeof __REACT_DEVTOOLS_GLOBAL_HOOK__.registerInternalModuleStop && __REACT_DEVTOOLS_GLOBAL_HOOK__.registerInternalModuleStop(Error());
-      })();
-    }
-  });
-
-  // node_modules/react-dom/index.js
-  var require_react_dom = __commonJS({
-    "node_modules/react-dom/index.js"(exports, module) {
-      "use strict";
-      if (false) {
-        checkDCE();
-        module.exports = null;
-      } else {
-        module.exports = require_react_dom_development();
-      }
-    }
-  });
-
   // node_modules/react-dom/cjs/react-dom-client.development.js
   var require_react_dom_client_development = __commonJS({
     "node_modules/react-dom/cjs/react-dom-client.development.js"(exports) {
@@ -1640,7 +1640,7 @@
             "Context can only be read while React is rendering. In classes, you can read it in the render method or getDerivedStateFromProps. In function components, you can read it directly in the function body, but not inside Hooks like useReducer() or useMemo()."
           );
         }
-        function noop() {
+        function noop2() {
         }
         function warnForMissingKey() {
         }
@@ -2338,9 +2338,9 @@
                   if ("string" === typeof entry.name) {
                     var JSCompiler_temp_const = info;
                     a: {
-                      var name = entry.name, env = entry.env, location2 = entry.debugLocation;
-                      if (null != location2) {
-                        var childStack = formatOwnerStack(location2), idx = childStack.lastIndexOf("\n"), lastLine = -1 === idx ? childStack : childStack.slice(idx + 1);
+                      var name = entry.name, env = entry.env, location3 = entry.debugLocation;
+                      if (null != location3) {
+                        var childStack = formatOwnerStack(location3), idx = childStack.lastIndexOf("\n"), lastLine = -1 === idx ? childStack : childStack.slice(idx + 1);
                         if (-1 !== lastLine.indexOf(name)) {
                           var JSCompiler_inline_result = "\n" + lastLine;
                           break a;
@@ -3067,7 +3067,7 @@
           node.defaultValue !== "" + value && (node.defaultValue = "" + value);
         }
         function validateOptionProps(element, props) {
-          null == props.value && ("object" === typeof props.children && null !== props.children ? React19.Children.forEach(props.children, function(child) {
+          null == props.value && ("object" === typeof props.children && null !== props.children ? React39.Children.forEach(props.children, function(child) {
             null == child || "string" === typeof child || "number" === typeof child || "bigint" === typeof child || didWarnInvalidChild || (didWarnInvalidChild = true, console.error(
               "Cannot infer the option value of complex children. Pass a `value` prop or use a plain string as children to <option>."
             ));
@@ -6113,8 +6113,8 @@
           return null;
         }
         function validateFragmentProps(element, fiber, returnFiber) {
-          for (var keys = Object.keys(element.props), i = 0; i < keys.length; i++) {
-            var key = keys[i];
+          for (var keys2 = Object.keys(element.props), i = 0; i < keys2.length; i++) {
+            var key = keys2[i];
             if ("children" !== key && "key" !== key && "ref" !== key) {
               null === fiber && (fiber = createFiberFromElement(element, returnFiber.mode, 0), fiber._debugInfo = currentDebugInfo, fiber.return = returnFiber);
               runWithFiberInDEV(
@@ -8230,7 +8230,7 @@
             queue,
             pendingState,
             NotPendingTransition,
-            null === action ? noop : function() {
+            null === action ? noop2 : function() {
               requestFormReset$1(formFiber);
               return action(formData);
             }
@@ -9603,11 +9603,11 @@
             didPrimaryChildrenDefer = suspenseInstance.nextSibling && suspenseInstance.nextSibling.dataset;
             if (didPrimaryChildrenDefer) {
               fallbackChildren = didPrimaryChildrenDefer.dgst;
-              var message = didPrimaryChildrenDefer.msg;
+              var message2 = didPrimaryChildrenDefer.msg;
               fiberMode = didPrimaryChildrenDefer.stck;
               primaryChildFragment = didPrimaryChildrenDefer.cstck;
             }
-            suspenseInstance = message;
+            suspenseInstance = message2;
             suspenseState = fallbackChildren;
             nextProps = fiberMode;
             didPrimaryChildrenDefer = primaryChildFragment;
@@ -15288,10 +15288,10 @@
                           end$jscomp$0
                         );
                         if (startMarker && endMarker && (1 !== selection.rangeCount || selection.anchorNode !== startMarker.node || selection.anchorOffset !== startMarker.offset || selection.focusNode !== endMarker.node || selection.focusOffset !== endMarker.offset)) {
-                          var range = doc.createRange();
-                          range.setStart(startMarker.node, startMarker.offset);
+                          var range2 = doc.createRange();
+                          range2.setStart(startMarker.node, startMarker.offset);
                           selection.removeAllRanges();
-                          start$jscomp$0 > end$jscomp$0 ? (selection.addRange(range), selection.extend(endMarker.node, endMarker.offset)) : (range.setEnd(endMarker.node, endMarker.offset), selection.addRange(range));
+                          start$jscomp$0 > end$jscomp$0 ? (selection.addRange(range2), selection.extend(endMarker.node, endMarker.offset)) : (range2.setEnd(endMarker.node, endMarker.offset), selection.addRange(range2));
                         }
                       }
                     }
@@ -18236,7 +18236,7 @@
         }
         function estimateBandwidth() {
           if ("function" === typeof performance.getEntriesByType) {
-            for (var count = 0, bits = 0, resourceEntries = performance.getEntriesByType("resource"), i = 0; i < resourceEntries.length; i++) {
+            for (var count2 = 0, bits = 0, resourceEntries = performance.getEntriesByType("resource"), i = 0; i < resourceEntries.length; i++) {
               var entry = resourceEntries[i], transferSize = entry.transferSize, initiatorType = entry.initiatorType, duration = entry.duration;
               if (transferSize && duration && isLikelyStaticResource(initiatorType)) {
                 initiatorType = 0;
@@ -18249,13 +18249,13 @@
                 }
                 --i;
                 bits += 8 * (transferSize + initiatorType) / (entry.duration / 1e3);
-                count++;
-                if (10 < count) break;
+                count2++;
+                if (10 < count2) break;
               }
             }
-            if (0 < count) return bits / count / 1e6;
+            if (0 < count2) return bits / count2 / 1e6;
           }
-          return navigator.connection && (count = navigator.connection.downlink, "number" === typeof count) ? count : 5;
+          return navigator.connection && (count2 = navigator.connection.downlink, "number" === typeof count2) ? count2 : 5;
         }
         function getOwnerDocumentFromRootContainer(rootContainerElement) {
           return 9 === rootContainerElement.nodeType ? rootContainerElement : rootContainerElement.ownerDocument;
@@ -18772,9 +18772,9 @@
         function collectClientRects(child, rects) {
           if (6 === child.tag) {
             child = child.stateNode;
-            var range = child.ownerDocument.createRange();
-            range.selectNodeContents(child);
-            rects.push.apply(rects, range.getClientRects());
+            var range2 = child.ownerDocument.createRange();
+            range2.selectNodeContents(child);
+            rects.push.apply(rects, range2.getClientRects());
           } else
             child = getInstanceFromHostFiber(child), rects.push.apply(rects, child.getClientRects());
           return false;
@@ -18834,9 +18834,9 @@
           ), otherFiber = searchTarget, searchBoundary = searchTarget = null, fragmentFiber = null !== otherFiber)), fragmentFiber) : false;
         }
         function scrollTextNodeIntoView(textNode, resolvedAlignToTop) {
-          var range = textNode.ownerDocument.createRange();
-          range.selectNodeContents(textNode);
-          textNode = range.getBoundingClientRect();
+          var range2 = textNode.ownerDocument.createRange();
+          range2.selectNodeContents(textNode);
+          textNode = range2.getBoundingClientRect();
           window.scrollTo(
             window.scrollX + textNode.left,
             resolvedAlignToTop ? window.scrollY + textNode.top : window.scrollY + textNode.bottom - window.innerHeight
@@ -20215,11 +20215,11 @@
           ));
         }
         "undefined" !== typeof __REACT_DEVTOOLS_GLOBAL_HOOK__ && "function" === typeof __REACT_DEVTOOLS_GLOBAL_HOOK__.registerInternalModuleStart && __REACT_DEVTOOLS_GLOBAL_HOOK__.registerInternalModuleStart(Error());
-        var Scheduler = require_scheduler(), React19 = require_react(), ReactDOM = require_react_dom(), searchTarget = null, searchBoundary = null, assign = Object.assign, REACT_LEGACY_ELEMENT_TYPE = /* @__PURE__ */ Symbol.for("react.element"), REACT_ELEMENT_TYPE = /* @__PURE__ */ Symbol.for("react.transitional.element"), REACT_PORTAL_TYPE = /* @__PURE__ */ Symbol.for("react.portal"), REACT_FRAGMENT_TYPE = /* @__PURE__ */ Symbol.for("react.fragment"), REACT_STRICT_MODE_TYPE = /* @__PURE__ */ Symbol.for("react.strict_mode"), REACT_PROFILER_TYPE = /* @__PURE__ */ Symbol.for("react.profiler"), REACT_CONSUMER_TYPE = /* @__PURE__ */ Symbol.for("react.consumer"), REACT_CONTEXT_TYPE = /* @__PURE__ */ Symbol.for("react.context"), REACT_FORWARD_REF_TYPE = /* @__PURE__ */ Symbol.for("react.forward_ref"), REACT_SUSPENSE_TYPE = /* @__PURE__ */ Symbol.for("react.suspense"), REACT_SUSPENSE_LIST_TYPE = /* @__PURE__ */ Symbol.for("react.suspense_list"), REACT_MEMO_TYPE = /* @__PURE__ */ Symbol.for("react.memo"), REACT_LAZY_TYPE = /* @__PURE__ */ Symbol.for("react.lazy");
+        var Scheduler = require_scheduler(), React39 = require_react(), ReactDOM = require_react_dom(), searchTarget = null, searchBoundary = null, assign = Object.assign, REACT_LEGACY_ELEMENT_TYPE = /* @__PURE__ */ Symbol.for("react.element"), REACT_ELEMENT_TYPE = /* @__PURE__ */ Symbol.for("react.transitional.element"), REACT_PORTAL_TYPE = /* @__PURE__ */ Symbol.for("react.portal"), REACT_FRAGMENT_TYPE = /* @__PURE__ */ Symbol.for("react.fragment"), REACT_STRICT_MODE_TYPE = /* @__PURE__ */ Symbol.for("react.strict_mode"), REACT_PROFILER_TYPE = /* @__PURE__ */ Symbol.for("react.profiler"), REACT_CONSUMER_TYPE = /* @__PURE__ */ Symbol.for("react.consumer"), REACT_CONTEXT_TYPE = /* @__PURE__ */ Symbol.for("react.context"), REACT_FORWARD_REF_TYPE = /* @__PURE__ */ Symbol.for("react.forward_ref"), REACT_SUSPENSE_TYPE = /* @__PURE__ */ Symbol.for("react.suspense"), REACT_SUSPENSE_LIST_TYPE = /* @__PURE__ */ Symbol.for("react.suspense_list"), REACT_MEMO_TYPE = /* @__PURE__ */ Symbol.for("react.memo"), REACT_LAZY_TYPE = /* @__PURE__ */ Symbol.for("react.lazy");
         /* @__PURE__ */ Symbol.for("react.scope");
         var REACT_ACTIVITY_TYPE = /* @__PURE__ */ Symbol.for("react.activity"), REACT_LEGACY_HIDDEN_TYPE = /* @__PURE__ */ Symbol.for("react.legacy_hidden");
         /* @__PURE__ */ Symbol.for("react.tracing_marker");
-        var REACT_MEMO_CACHE_SENTINEL = /* @__PURE__ */ Symbol.for("react.memo_cache_sentinel"), REACT_VIEW_TRANSITION_TYPE = /* @__PURE__ */ Symbol.for("react.view_transition"), REACT_RECOVERABLE_TYPE = /* @__PURE__ */ Symbol.for("react.recoverable"), MAYBE_ITERATOR_SYMBOL = Symbol.iterator, REACT_CLIENT_REFERENCE = /* @__PURE__ */ Symbol.for("react.client.reference"), isArrayImpl = Array.isArray, ReactSharedInternals = React19.__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE, ReactDOMSharedInternals = ReactDOM.__DOM_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE, NotPending = Object.freeze({
+        var REACT_MEMO_CACHE_SENTINEL = /* @__PURE__ */ Symbol.for("react.memo_cache_sentinel"), REACT_VIEW_TRANSITION_TYPE = /* @__PURE__ */ Symbol.for("react.view_transition"), REACT_RECOVERABLE_TYPE = /* @__PURE__ */ Symbol.for("react.recoverable"), MAYBE_ITERATOR_SYMBOL = Symbol.iterator, REACT_CLIENT_REFERENCE = /* @__PURE__ */ Symbol.for("react.client.reference"), isArrayImpl = Array.isArray, ReactSharedInternals = React39.__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE, ReactDOMSharedInternals = ReactDOM.__DOM_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE, NotPending = Object.freeze({
           pending: false,
           data: null,
           method: null,
@@ -23411,7 +23411,7 @@
           }
         };
         (function() {
-          var isomorphicReactPackageVersion = React19.version;
+          var isomorphicReactPackageVersion = React39.version;
           if ("19.3.1" !== isomorphicReactPackageVersion)
             throw Error(
               'Incompatible React versions: The "react" and "react-dom" packages must have the exact same version. Instead got:\n  - react:      ' + (isomorphicReactPackageVersion + "\n  - react-dom:  19.3.1\nLearn more: https://react.dev/warnings/version-mismatch")
@@ -23551,110 +23551,9 @@
     }
   });
 
-  // ui/sessionStore.mjs
-  var clients = /* @__PURE__ */ new Map();
-  function sessionClient(api3, path) {
-    if (clients.has(path)) return clients.get(path);
-    let value = null, chain = Promise.resolve(), pending = null, lastError = null;
-    const client = {
-      load: () => {
-        chain = chain.catch(() => {
-        }).then(async () => {
-          value = await api3(path);
-          lastError = null;
-          return value;
-        });
-        return chain;
-      },
-      save: (data) => {
-        pending = JSON.parse(JSON.stringify(data));
-        chain = chain.catch(() => {
-        }).then(async () => {
-          const next = pending;
-          if (next === null) return value;
-          pending = null;
-          try {
-            if (!value) value = await api3(path);
-            if (JSON.stringify(value.data) === JSON.stringify(next)) {
-              lastError = null;
-              return value;
-            }
-            value = await api3(path, { version: value.version, data: next });
-            lastError = null;
-            return value;
-          } catch (e) {
-            lastError = e;
-            value = null;
-            throw e;
-          }
-        });
-        return chain;
-      },
-      flush: async () => {
-        await chain;
-        if (lastError) throw lastError;
-        return value;
-      },
-      invalidate: () => {
-        value = null;
-      },
-      get: () => value
-    };
-    clients.set(path, client);
-    return client;
-  }
-  async function flushSessions() {
-    await Promise.all([...clients.values()].map((c) => c.flush()));
-  }
-
-  // ui/closeState.mjs
-  var writers = /* @__PURE__ */ new Set();
-  function beforeClose(writer) {
-    writers.add(writer);
-    return () => writers.delete(writer);
-  }
-  async function saveBeforeClose() {
-    for (const writer of [...writers]) await writer();
-    await flushSessions();
-  }
-  function connectCloseGuard() {
-    return window.epub.onBeforeClose(saveBeforeClose);
-  }
-
-  // ui/main.jsx
-  var import_react18 = __toESM(require_react());
-  var import_client = __toESM(require_client());
-
-  // ui/ChapterNavigator.jsx
+  // ui/ContextPreview.jsx
   var import_react = __toESM(require_react());
-  function ChapterNavigator({ chapters, current, onChoose }) {
-    const [query, setQuery] = (0, import_react.useState)(""), [jump, setJump] = (0, import_react.useState)(""), [error, setError] = (0, import_react.useState)(""), [page, setPage] = (0, import_react.useState)(0), root = (0, import_react.useRef)();
-    const normalize = (s) => s.normalize("NFKC").toLocaleLowerCase(), rows = chapters.filter((c) => normalize(c.title).includes(normalize(query))), size = 50;
-    function go2() {
-      const n = Number(jump);
-      if (!Number.isInteger(n) || n < 1 || n > chapters.length) {
-        setError("\u8ACB\u8F38\u5165 1\uFF5E" + chapters.length);
-        return;
-      }
-      setError("");
-      setQuery("");
-      setPage(Math.floor((n - 1) / size));
-      onChoose(chapters[n - 1].id);
-    }
-    return /* @__PURE__ */ import_react.default.createElement("div", { className: "chapter-navigator", ref: root }, /* @__PURE__ */ import_react.default.createElement("input", { "aria-label": "\u641C\u5C0B\u7AE0\u540D", placeholder: "\u641C\u5C0B\u7AE0\u540D\uFF08\u652F\u63F4\u5168\u5F62\u6578\u5B57\uFF09", value: query, onChange: (e) => {
-      setQuery(e.target.value);
-      setPage(0);
-    } }), /* @__PURE__ */ import_react.default.createElement("div", { className: "flex" }, /* @__PURE__ */ import_react.default.createElement("input", { "aria-label": "\u8DF3\u81F3\u76EE\u9304\u5E8F\u865F", type: "number", min: "1", max: chapters.length, value: jump, placeholder: "\u76EE\u9304 1\u2013" + chapters.length, onChange: (e) => setJump(e.target.value), onKeyDown: (e) => {
-      if (e.key === "Enter") go2();
-    } }), /* @__PURE__ */ import_react.default.createElement("button", { onClick: go2 }, "\u524D\u5F80")), error && /* @__PURE__ */ import_react.default.createElement("small", { role: "alert" }, error), /* @__PURE__ */ import_react.default.createElement("button", { onClick: () => {
-      setQuery("");
-      setPage(Math.max(0, Math.floor(chapters.findIndex((c) => c.id === current) / size)));
-      requestAnimationFrame(() => root.current?.querySelector(".chapter.selected")?.scrollIntoView({ block: "nearest" }));
-    } }, "\u986F\u793A\u76EE\u524D\u7AE0\u7BC0"), rows.slice(page * size, (page + 1) * size).map((c) => /* @__PURE__ */ import_react.default.createElement("button", { className: "chapter " + (current === c.id ? "selected" : ""), "aria-current": current === c.id ? "location" : void 0, key: c.id, onClick: () => onChoose(c.id) }, /* @__PURE__ */ import_react.default.createElement("span", null, chapters.indexOf(c) + 1), c.title)), !rows.length && /* @__PURE__ */ import_react.default.createElement("p", null, "\u6C92\u6709\u7B26\u5408\u7684\u7AE0\u7BC0"), rows.length > size && /* @__PURE__ */ import_react.default.createElement("div", { className: "pager" }, /* @__PURE__ */ import_react.default.createElement("button", { disabled: !page, onClick: () => setPage((n) => n - 1) }, "\u4E0A\u4E00\u6279\u7AE0\u7BC0"), /* @__PURE__ */ import_react.default.createElement("small", null, page + 1, "/", Math.ceil(rows.length / size)), /* @__PURE__ */ import_react.default.createElement("button", { disabled: (page + 1) * size >= rows.length, onClick: () => setPage((n) => n + 1) }, "\u4E0B\u4E00\u6279\u7AE0\u7BC0")));
-  }
-
-  // ui/ChapterTree.jsx
-  var import_react3 = __toESM(require_react());
+  var import_react_dom = __toESM(require_react_dom());
 
   // ui/textProjection.mjs
   var tokenPattern = /\[\[[a-f0-9]{8}:\d+\]\]/g;
@@ -23715,10 +23614,10 @@
     return { ...rawSelection(projection, start, end), viewStart: start, viewEnd: end };
   }
   function replaceVisible(raw, unit, start, end, insertion) {
-    const p = projectText(raw, unit), range = rawSelection(p, start, end);
-    const markers = p.parts.filter((x) => x.kind === "marker" && x.rawStart >= range.start && x.rawEnd <= range.end);
+    const p = projectText(raw, unit), range2 = rawSelection(p, start, end);
+    const markers = p.parts.filter((x) => x.kind === "marker" && x.rawStart >= range2.start && x.rawEnd <= range2.end);
     const visible = markers.filter((x) => x.value);
-    let from = range.start, at = 0, rendered = "";
+    let from = range2.start, at = 0, rendered = "";
     for (const m of visible) {
       const index = insertion.indexOf(m.value, at);
       if (index < 0) throw Error("\u8ACB\u4FDD\u7559\u539F\u66F8\u6BB5\u843D\u4E4B\u9593\u7684\u63DB\u884C\u8207\u63D2\u5716\u4F4D\u7F6E\u3002");
@@ -23728,7 +23627,7 @@
       at = index + m.value.length;
     }
     rendered += insertion.slice(at) + markers.filter((x) => !x.value && x.rawStart >= from).map((x) => raw.slice(x.rawStart, x.rawEnd)).join("");
-    const result = raw.slice(0, range.start) + rendered + raw.slice(range.end);
+    const result = raw.slice(0, range2.start) + rendered + raw.slice(range2.end);
     if (JSON.stringify(tokens(result)) !== JSON.stringify(tokens(raw))) throw Error("\u9019\u6B21\u4FEE\u6539\u6703\u6539\u8B8A\u539F\u66F8\u683C\u5F0F\uFF0C\u8ACB\u53EA\u7DE8\u8F2F\u6587\u5B57\u3002");
     if (projectText(result, unit).text !== p.text.slice(0, start) + insertion + p.text.slice(end)) throw Error("\u7121\u6CD5\u4FDD\u7559\u539F\u66F8\u683C\u5F0F\uFF0C\u8ACB\u7E2E\u5C0F\u4FEE\u6539\u7BC4\u570D\u3002");
     return result;
@@ -23741,343 +23640,6 @@
     while (tail < old.length - start && tail < next.length - start && old[old.length - 1 - tail] === next[next.length - 1 - tail]) tail++;
     return replaceVisible(raw, unit, start, old.length - tail, next.slice(start, next.length - tail));
   }
-
-  // ui/readingPosition.mjs
-  function textNodes(root) {
-    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: (n2) => n2.parentElement.closest("rt,rp,small.reader-untranslated") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
-    const rows = [];
-    let n;
-    while (n = walker.nextNode()) rows.push(n);
-    return rows;
-  }
-  function capturePosition(root, vertical, base) {
-    const box = root.getBoundingClientRect();
-    let best = null, bestScore = Infinity;
-    for (const node of textNodes(root)) {
-      const bounds = document.createRange();
-      bounds.selectNodeContents(node);
-      const nr = bounds.getBoundingClientRect();
-      if (nr.bottom <= box.top || nr.top >= box.bottom || nr.right <= box.left || nr.left >= box.right) continue;
-      let offset = 0;
-      for (const ch of node.textContent) {
-        const range = document.createRange();
-        range.setStart(node, offset);
-        range.setEnd(node, offset + ch.length);
-        const r = range.getBoundingClientRect();
-        if (r.width && r.height && r.bottom > box.top + 4 && r.top < box.bottom && r.right > box.left && r.left < box.right) {
-          const score = vertical ? Math.abs(box.right - r.right) * 1e4 + Math.max(0, r.top - box.top) : Math.abs(r.top - box.top) * 1e4 + Math.max(0, r.left - box.left);
-          if (score < bestScore) {
-            bestScore = score;
-            best = { node, offset };
-          }
-          break;
-        }
-        offset += ch.length;
-      }
-    }
-    if (!best) return null;
-    const part = best.node.parentElement.closest("[data-reader-part]"), unit = best.node.parentElement.closest("[data-reader-unit]");
-    if (!unit) return null;
-    const container = part || unit, rows = textNodes(container);
-    let count = best.offset;
-    for (const n of rows) {
-      if (n === best.node) break;
-      count += n.textContent.length;
-    }
-    return { ...base, positionVersion: 2, anchor: unit.dataset.readerUnit, part: part?.dataset.readerPart || null, textOffsetUtf16: count, sourceHash: unit.dataset.sourceHash, selectedRevision: unit.dataset.selectedRevision };
-  }
-  function restorePosition(root, pos, vertical) {
-    const unit = [...root.querySelectorAll("[data-reader-unit]")].find((e) => e.dataset.readerUnit === pos?.anchor);
-    if (!unit) return false;
-    const part = [...unit.querySelectorAll("[data-reader-part]")].find((e) => e.dataset.readerPart === pos.part) || unit;
-    const stale = pos.sourceHash && pos.sourceHash !== unit.dataset.sourceHash || pos.view !== "source" && pos.selectedRevision !== void 0 && pos.selectedRevision !== unit.dataset.selectedRevision;
-    let offset = stale ? 0 : Math.max(0, pos.textOffsetUtf16 || 0);
-    for (const node of textNodes(part)) {
-      if (offset >= node.textContent.length) {
-        offset -= node.textContent.length;
-        continue;
-      }
-      const range = document.createRange();
-      range.setStart(node, offset);
-      range.setEnd(node, Math.min(node.textContent.length, offset + 1));
-      const r = range.getBoundingClientRect(), box = root.getBoundingClientRect();
-      if (vertical) root.scrollLeft += r.right - box.right + 12;
-      else root.scrollTop += r.top - box.top - 12;
-      return true;
-    }
-    part.scrollIntoView({ block: "start", inline: "start" });
-    return true;
-  }
-
-  // ui/Reader.jsx
-  var import_react2 = __toESM(require_react());
-  function BackButton({ onClick, disabled = false }) {
-    return /* @__PURE__ */ import_react2.default.createElement("button", { className: "back-icon", "aria-label": "\u8FD4\u56DE", title: "\u8FD4\u56DE", onClick, disabled }, /* @__PURE__ */ import_react2.default.createElement("svg", { width: "22", height: "22", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round" }, /* @__PURE__ */ import_react2.default.createElement("path", { d: "M3 10h11a7 7 0 0 1 0 14", transform: "translate(0 -4)" }), /* @__PURE__ */ import_react2.default.createElement("path", { d: "m7 2-4 4 4 4" })));
-  }
-  var readerDefaults = { view: "translation", people: false, terms: false, size: 20, vertical: false, bookmarks: [] };
-  function readLocal(key, fallback) {
-    try {
-      return JSON.parse(localStorage.getItem(key)) ?? fallback;
-    } catch {
-      return fallback;
-    }
-  }
-  function writeLocal(key, value) {
-    localStorage.setItem(key, JSON.stringify(value));
-  }
-  function BookImage({ resource, alt, api: api3, bookId }) {
-    const [src, setSrc] = (0, import_react2.useState)(null), [error, setError] = (0, import_react2.useState)("");
-    (0, import_react2.useEffect)(() => {
-      let live = true;
-      api3(`/books/${bookId}/image?resource=${encodeURIComponent(resource)}`).then((r) => {
-        if (live) setSrc(r.data_url);
-      }).catch((e) => {
-        if (live) setError(e.message);
-      });
-      return () => {
-        live = false;
-      };
-    }, [bookId, resource]);
-    return src ? /* @__PURE__ */ import_react2.default.createElement("img", { className: "reader-illustration", src, alt, loading: "lazy" }) : /* @__PURE__ */ import_react2.default.createElement("span", { className: "reader-image-status" }, error ? "\u63D2\u5716\u7121\u6CD5\u986F\u793A\uFF1A" + error : "\u8F09\u5165\u63D2\u5716\u2026");
-  }
-  function Reader({ book, terms, api: api3, onTerm, location: location2, onPosition, prefs, onPrefs, notify, refresh, readOnly = false }) {
-    const [page, setPage] = (0, import_react2.useState)(null), [loading, setLoading] = (0, import_react2.useState)(false), [request, setRequest] = (0, import_react2.useState)(location2 || { chapter: 0, offset: 0 });
-    const scroll = (0, import_react2.useRef)(), lastPosition = (0, import_react2.useRef)(location2), loadedRequest = (0, import_react2.useRef)(), ready = (0, import_react2.useRef)(false), positionCallback = (0, import_react2.useRef)(onPosition);
-    positionCallback.current = onPosition;
-    const chapters = JSON.parse(book.chapters);
-    const names = (0, import_react2.useMemo)(() => {
-      const entries = /* @__PURE__ */ new Map();
-      for (const t of terms) {
-        if (t.kind === "\u8A18\u61B6" || (t.kind === "\u4EBA\u7269" ? !prefs.people : !prefs.terms)) continue;
-        for (const word of new Set([t.source, t.target, ...t.aliases, ...(t.name_forms || []).flatMap((f) => [f.source, f.target])].filter(Boolean))) {
-          const old = entries.get(word);
-          entries.set(word, old && old.id !== t.id ? { ambiguous: true } : old?.ambiguous ? old : t);
-        }
-      }
-      const usable = [...entries].filter(([, t]) => !t.ambiguous).sort((a, b) => b[0].length - a[0].length);
-      return { lookup: new Map(usable), pattern: usable.length ? new RegExp("(" + usable.map(([word]) => word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + ")", "g") : null };
-    }, [terms, prefs.people, prefs.terms]);
-    function marked(text, key) {
-      if (!names.pattern) return text;
-      return text.split(names.pattern).map((part, i) => {
-        const t = names.lookup.get(part);
-        return t ? /* @__PURE__ */ import_react2.default.createElement("button", { type: "button", key: key + "-" + i, className: "term-mark " + (t.kind === "\u4EBA\u7269" ? "person" : "term"), "aria-label": (readOnly ? "\u67E5\u770B\u5C0D\u61C9\uFF1A" : "\u7DE8\u8F2F\u5C0D\u61C9\uFF1A") + t.source, title: t.source + " \u2192 " + t.target, onClick: () => onTerm(t.id) }, part) : part;
-      });
-    }
-    function nodes(tree, path = "r", ruby = false) {
-      return tree.map((node, i) => typeof node === "string" ? ruby ? node : marked(node, path + i) : node.tag === "img" ? /* @__PURE__ */ import_react2.default.createElement(BookImage, { key: path + i, bookId: book.id, resource: node.resource, alt: node.alt, api: api3 }) : import_react2.default.createElement(node.tag, { key: path + i, "data-reader-part": node.part_id }, nodes(node.children, path + i, node.tag === "rt" || node.tag === "rp")));
-    }
-    function remember() {
-      if (!ready.current || !scroll.current || !page?.items.length) return;
-      const pos = capturePosition(scroll.current, prefs.vertical, { chapter: page.chapter, offset: page.offset, view: prefs.view });
-      if (pos) {
-        lastPosition.current = pos;
-        positionCallback.current(pos);
-      }
-    }
-    (0, import_react2.useEffect)(() => {
-      let live = true;
-      const target = loadedRequest.current === request ? lastPosition.current || request : request;
-      loadedRequest.current = request;
-      ready.current = false;
-      setLoading(true);
-      const q = new URLSearchParams();
-      for (const k of ["chapter", "offset", "anchor"]) if (target?.[k] != null) q.set(k, target[k]);
-      api3(`/books/${book.id}/read?${q}`).then((p) => {
-        if (!live) return;
-        setPage(p);
-        lastPosition.current = { ...target, anchor: p.anchor || target?.anchor, chapter: p.chapter, offset: p.offset };
-      }).catch((e) => {
-        if (!live) return;
-        notify(e);
-        if (/章節不存在|段落不存在|閱讀位置不屬於|閱讀位置無效/.test(e.message) && chapters.length && (target?.anchor || target?.chapter !== chapters[0].id || target?.offset)) {
-          lastPosition.current = null;
-          setRequest({ chapter: chapters[0].id, offset: 0 });
-          notify("\u4E0A\u6B21\u95B1\u8B80\u4F4D\u7F6E\u5DF2\u7121\u6CD5\u5C0D\u61C9\uFF0C\u5DF2\u8FD4\u56DE\u7B2C\u4E00\u500B\u53EF\u7528\u7AE0\u7BC0\u3002");
-        }
-      }).finally(() => {
-        if (live) setLoading(false);
-      });
-      return () => {
-        live = false;
-      };
-    }, [book.id, request, refresh]);
-    (0, import_react2.useEffect)(() => {
-      if (!page || loading) return;
-      let settled;
-      const frame = requestAnimationFrame(() => {
-        const el = scroll.current, position = lastPosition.current;
-        if (!restorePosition(el, position || {}, prefs.vertical)) {
-          el.scrollTop = 0;
-          el.scrollLeft = 0;
-        }
-        settled = requestAnimationFrame(() => {
-          ready.current = true;
-        });
-      });
-      return () => {
-        cancelAnimationFrame(frame);
-        cancelAnimationFrame(settled);
-      };
-    }, [page, loading, prefs.vertical, prefs.size, prefs.view, prefs.people, prefs.terms]);
-    function changePrefs(next) {
-      remember();
-      ready.current = false;
-      if (next.view !== prefs.view && lastPosition.current) lastPosition.current = { ...lastPosition.current, textOffsetUtf16: 0 };
-      onPrefs(next);
-    }
-    function move(delta) {
-      const index = chapters.findIndex((c) => c.id === page.chapter);
-      if (delta < 0 && page.offset > 0) setRequest({ chapter: page.chapter, offset: Math.max(0, page.offset - 40) });
-      else if (delta > 0 && page.offset + 40 < page.total) setRequest({ chapter: page.chapter, offset: page.offset + 40 });
-      else if (chapters[index + delta]) setRequest({ chapter: chapters[index + delta].id, offset: delta < 0 ? 999999 : 0 });
-    }
-    function bookmark() {
-      if (!page || loading) return;
-      remember();
-      const position = lastPosition.current || { chapter: page.chapter, offset: page.offset };
-      const marks = prefs.bookmarks || [];
-      if (marks.some((b) => b.position.anchor === position.anchor && b.position.chapter === position.chapter && b.position.textOffsetUtf16 === position.textOffsetUtf16)) {
-        notify("\u9019\u500B\u4F4D\u7F6E\u5DF2\u6709\u66F8\u7C64\u3002");
-        return;
-      }
-      if (marks.length >= 200) {
-        notify("\u6BCF\u4EFD\u95B1\u8B80\u5167\u5BB9\u6700\u591A200\u500B\u66F8\u7C64\uFF0C\u8ACB\u5148\u79FB\u9664\u4E0D\u9700\u8981\u7684\u66F8\u7C64\u3002");
-        return;
-      }
-      onPrefs({ ...prefs, bookmarks: [...marks, { id: crypto.randomUUID(), title: chapters.find((c) => c.id === page.chapter)?.title || "\u95B1\u8B80\u4F4D\u7F6E", position, created: Date.now() }] });
-    }
-    function illustrations(anchor, placement) {
-      return (page?.illustrations || []).filter((i) => i.anchor === anchor && i.placement === placement).map((i, n) => /* @__PURE__ */ import_react2.default.createElement(BookImage, { key: "illustration-" + anchor + placement + n, bookId: book.id, resource: i.resource, alt: i.alt, api: api3 }));
-    }
-    const chapterIndex = chapters.findIndex((c) => c.id === page?.chapter);
-    return /* @__PURE__ */ import_react2.default.createElement("section", { className: "reader", "aria-label": "\u6C89\u6D78\u95B1\u8B80\u5340", onKeyDown: (e) => {
-      if (e.key === "Escape" && !e.isComposing) {
-        const open = e.currentTarget.querySelector("details[open]");
-        if (open) {
-          open.open = false;
-          open.querySelector("summary")?.focus();
-          e.preventDefault();
-          e.stopPropagation();
-        }
-      }
-    } }, /* @__PURE__ */ import_react2.default.createElement("details", { className: "reader-chapter-search" }, /* @__PURE__ */ import_react2.default.createElement("summary", null, "\u641C\u5C0B\uFF0F\u8DF3\u8F49\u7AE0\u7BC0"), /* @__PURE__ */ import_react2.default.createElement(ChapterNavigator, { chapters, current: page?.chapter, onChoose: (id) => setRequest({ chapter: id, offset: 0 }) })), /* @__PURE__ */ import_react2.default.createElement("div", { className: "reader-toolbar" }, /* @__PURE__ */ import_react2.default.createElement("select", { "aria-label": "\u95B1\u8B80\u7AE0\u7BC0", value: page?.chapter ?? request.chapter ?? 0, onChange: (e) => setRequest({ chapter: Number(e.target.value), offset: 0 }) }, chapters.map((c) => /* @__PURE__ */ import_react2.default.createElement("option", { key: c.id, value: c.id }, c.title))), !readOnly && /* @__PURE__ */ import_react2.default.createElement("select", { "aria-label": "\u95B1\u8B80\u5167\u5BB9", value: prefs.view, onChange: (e) => changePrefs({ ...prefs, view: e.target.value }) }, /* @__PURE__ */ import_react2.default.createElement("option", { value: "translation" }, "\u8B6F\u6587\uFF08\u7F3A\u7A3F\u986F\u793A\u539F\u6587\uFF09"), /* @__PURE__ */ import_react2.default.createElement("option", { value: "source" }, "\u539F\u6587"), /* @__PURE__ */ import_react2.default.createElement("option", { value: "parallel" }, "\u539F\u6587\u8207\u8B6F\u6587\u5C0D\u7167")), /* @__PURE__ */ import_react2.default.createElement("label", null, /* @__PURE__ */ import_react2.default.createElement("input", { type: "checkbox", checked: prefs.people, onChange: (e) => changePrefs({ ...prefs, people: e.target.checked }) }), "\u9AD8\u4EAE\u4EBA\u540D"), /* @__PURE__ */ import_react2.default.createElement("label", null, /* @__PURE__ */ import_react2.default.createElement("input", { type: "checkbox", checked: prefs.terms, onChange: (e) => changePrefs({ ...prefs, terms: e.target.checked }) }), "\u9AD8\u4EAE\u8853\u8A9E"), /* @__PURE__ */ import_react2.default.createElement("label", null, /* @__PURE__ */ import_react2.default.createElement("input", { type: "checkbox", checked: prefs.vertical, onChange: (e) => {
-      changePrefs({ ...prefs, vertical: e.target.checked });
-    } }), "\u76F4\u6392"), /* @__PURE__ */ import_react2.default.createElement("label", null, "\u5B57\u7D1A ", /* @__PURE__ */ import_react2.default.createElement("select", { "aria-label": "\u95B1\u8B80\u5B57\u7D1A", value: prefs.size, onChange: (e) => {
-      changePrefs({ ...prefs, size: Number(e.target.value) });
-    } }, [16, 18, 20, 24, 28].map((n) => /* @__PURE__ */ import_react2.default.createElement("option", { key: n }, n)))), /* @__PURE__ */ import_react2.default.createElement("button", { disabled: loading || !page, onClick: bookmark }, "\u65B0\u589E\u66F8\u7C64"), /* @__PURE__ */ import_react2.default.createElement("details", { className: "reader-bookmarks" }, /* @__PURE__ */ import_react2.default.createElement("summary", null, "\u66F8\u7C64\uFF08", (prefs.bookmarks || []).length, "\uFF09"), /* @__PURE__ */ import_react2.default.createElement("div", null, !(prefs.bookmarks || []).length && /* @__PURE__ */ import_react2.default.createElement("p", null, "\u76EE\u524D\u6C92\u6709\u66F8\u7C64\u3002"), (prefs.bookmarks || []).map((b) => /* @__PURE__ */ import_react2.default.createElement("div", { key: b.id }, /* @__PURE__ */ import_react2.default.createElement("button", { onClick: (e) => {
-      lastPosition.current = b.position;
-      setRequest({ ...b.position });
-      e.currentTarget.closest("details").open = false;
-    } }, b.title), /* @__PURE__ */ import_react2.default.createElement("button", { "aria-label": "\u79FB\u9664\u66F8\u7C64 " + b.title, onClick: () => onPrefs({ ...prefs, bookmarks: prefs.bookmarks.filter((x) => x.id !== b.id) }) }, "\u79FB\u9664")))))), /* @__PURE__ */ import_react2.default.createElement("div", { className: "reader-scroll " + (prefs.vertical ? "vertical" : ""), ref: scroll, onScroll: remember, style: { fontSize: prefs.size }, "aria-busy": loading }, loading ? /* @__PURE__ */ import_react2.default.createElement("p", { className: "reader-loading" }, "\u8F09\u5165\u7AE0\u7BC0\u2026") : page?.items.length || page?.illustrations?.length ? /* @__PURE__ */ import_react2.default.createElement("div", { className: "reader-body" }, illustrations(null, "before"), illustrations(null, "after"), page.items.map((u) => {
-      const Tag = /^h[1-6]$/.test(u.tag) ? u.tag : "div";
-      return /* @__PURE__ */ import_react2.default.createElement(import_react2.default.Fragment, { key: u.id }, illustrations(u.id, "before"), /* @__PURE__ */ import_react2.default.createElement("article", { "data-reader-unit": u.id, "data-source-hash": u.source_hash, "data-selected-revision": u.selected || "", className: "reader-unit" }, prefs.view === "parallel" ? /* @__PURE__ */ import_react2.default.createElement(import_react2.default.Fragment, null, /* @__PURE__ */ import_react2.default.createElement("div", { className: "reader-source" }, /* @__PURE__ */ import_react2.default.createElement("small", null, "\u539F\u6587"), /* @__PURE__ */ import_react2.default.createElement(Tag, null, nodes(u.source, u.id + "s"))), /* @__PURE__ */ import_react2.default.createElement("div", { className: "reader-translated" }, /* @__PURE__ */ import_react2.default.createElement("small", null, u.translation ? "\u8B6F\u6587" : "\u5C1A\u672A\u7FFB\u8B6F"), /* @__PURE__ */ import_react2.default.createElement(Tag, null, u.translation ? nodes(u.translation, u.id + "t") : "\u2014"))) : /* @__PURE__ */ import_react2.default.createElement(import_react2.default.Fragment, null, !readOnly && prefs.view === "translation" && !u.translation && /* @__PURE__ */ import_react2.default.createElement("small", { className: "reader-untranslated" }, "\u539F\u6587 \xB7 \u5C1A\u672A\u9078\u7A3F"), /* @__PURE__ */ import_react2.default.createElement(Tag, null, nodes(prefs.view === "source" ? u.source : u.translation || u.source, u.id)))), illustrations(u.id, "after"));
-    })) : /* @__PURE__ */ import_react2.default.createElement("p", { className: "reader-loading" }, "\u672C\u7AE0\u6C92\u6709\u53EF\u95B1\u8B80\u6587\u5B57\uFF0C\u8ACB\u5207\u63DB\u7AE0\u7BC0\u3002")), /* @__PURE__ */ import_react2.default.createElement("footer", { className: "reader-footer" }, /* @__PURE__ */ import_react2.default.createElement("button", { disabled: loading || !page || !page.offset && chapterIndex <= 0, onClick: () => move(-1) }, "\u2190 \u4E0A\u4E00\u9801"), /* @__PURE__ */ import_react2.default.createElement("span", null, page ? `${chapters[chapterIndex]?.title} \xB7 ${page.total ? page.offset + 1 : 0}\u2013${Math.min(page.offset + 40, page.total)} / ${page.total} \u5340\u584A` : ""), /* @__PURE__ */ import_react2.default.createElement("button", { disabled: loading || !page || page.offset + 40 >= page.total && chapterIndex === chapters.length - 1, onClick: () => move(1) }, "\u4E0B\u4E00\u9801 \u2192")));
-  }
-
-  // ui/ChapterTree.jsx
-  var stages = { translate: "\u521D\u8B6F\u4E2D", understand: "\u9577\u7BC7\u7406\u89E3", audit: "\u5BE9\u6838", recheck: "\u8907\u67E5", apply: "\u63A1\u7528\u4FEE\u6B63", done: "\u7BC4\u570D\u5DF2\u8655\u7406" };
-  function ChapterTree({ book, chapters, current, active, activeChapter, onChapter, onUnit, onIssues, api: api3, refresh, ready = true }) {
-    const [expanded, setExpanded] = (0, import_react3.useState)(() => readLocal("tree:" + book.id, [current])), [query, setQuery] = (0, import_react3.useState)(() => readLocal("tree-view:" + book.id, {}).query || ""), [filter, setFilter] = (0, import_react3.useState)(() => readLocal("tree-view:" + book.id, {}).filter || "all"), [rows, setRows] = (0, import_react3.useState)({}), [counts, setCounts] = (0, import_react3.useState)({}), [error, setError] = (0, import_react3.useState)(""), [page, setPage] = (0, import_react3.useState)(() => readLocal("tree-view:" + book.id, {}).page || 0), [starts, setStarts] = (0, import_react3.useState)({}), [jump, setJump] = (0, import_react3.useState)("");
-    const treeRef = (0, import_react3.useRef)(null), restoredScroll = (0, import_react3.useRef)(false), savedView = (0, import_react3.useRef)(readLocal("tree-view:" + book.id, {}));
-    const generation = (0, import_react3.useRef)(0), pending = (0, import_react3.useRef)(/* @__PURE__ */ new Set()), requests = (0, import_react3.useRef)({});
-    (0, import_react3.useEffect)(() => {
-      writeLocal("tree:" + book.id, expanded);
-      savedView.current = { ...savedView.current, query, filter, page };
-      writeLocal("tree-view:" + book.id, savedView.current);
-    }, [expanded, book.id, query, filter, page]);
-    (0, import_react3.useEffect)(() => {
-      if (current != null) setExpanded((a) => a.includes(current) ? a : [...a, current]);
-    }, [current]);
-    async function load(id, offset = 0, anchor = null) {
-      const key = id + ":" + offset + ":" + anchor;
-      if (pending.current.has(key)) return;
-      pending.current.add(key);
-      const seq = generation.current, request = (requests.current[id] || 0) + 1;
-      requests.current[id] = request;
-      try {
-        const r = await api3(`/books/${book.id}/units?chapter=${id}&offset=${offset}&limit=50${anchor ? "&anchor=" + encodeURIComponent(anchor) : ""}`);
-        if (seq !== generation.current || request !== requests.current[id]) return;
-        setRows((a) => ({ ...a, [id]: r.items }));
-        setStarts((a) => ({ ...a, [id]: r.offset || 0 }));
-        setCounts((a) => ({ ...a, [id]: r.total }));
-      } catch (e) {
-        if (seq === generation.current && request === requests.current[id]) setError(e.message);
-      } finally {
-        pending.current.delete(key);
-      }
-    }
-    (0, import_react3.useEffect)(() => {
-      generation.current++;
-      setRows({});
-      setCounts({});
-      pending.current.clear();
-    }, [book.id, refresh]);
-    (0, import_react3.useEffect)(() => {
-      for (const id of expanded) if (!rows[id]) load(id, 0, id === activeChapter ? active : null);
-    }, [expanded, rows, refresh, active, activeChapter]);
-    (0, import_react3.useEffect)(() => {
-      if (active && activeChapter === current) load(current, 0, active);
-    }, [active, activeChapter, current, refresh]);
-    const normalized = (s) => s.normalize("NFKC").toLocaleLowerCase();
-    const visible = chapters.filter((c) => (normalized(c.title).includes(normalized(query)) || c.id === current) && (filter === "all" || c.id === current || filter === "missing" && !c.workflow_complete && c.units > 0 || filter === "review" && c.pending > 0 || filter === "failed" && c.pipeline_error));
-    (0, import_react3.useEffect)(() => {
-      setPage(Math.floor(Math.max(0, visible.findIndex((c) => c.id === current)) / 50));
-    }, [current]);
-    function choose(id) {
-      setExpanded((a) => a.includes(id) ? a : [...a, id]);
-      onChapter(id);
-    }
-    (0, import_react3.useEffect)(() => {
-      const pane = treeRef.current?.closest(".workspace-navigation");
-      if (!pane) return;
-      const save = () => {
-        if (!restoredScroll.current) return;
-        savedView.current = { ...savedView.current, scrollTop: pane.scrollTop };
-        writeLocal("tree-view:" + book.id, savedView.current);
-      };
-      pane.addEventListener("scroll", save, { passive: true });
-      return () => pane.removeEventListener("scroll", save);
-    }, [book.id]);
-    (0, import_react3.useEffect)(() => {
-      if (!ready || restoredScroll.current || !chapters.length || active && !rows[activeChapter]?.some((u) => u.id === active) || expanded.some((id) => chapters.some((c) => c.id === id) && !rows[id])) return;
-      const frame = requestAnimationFrame(() => {
-        const pane = treeRef.current?.closest(".workspace-navigation");
-        if (pane) pane.scrollTop = savedView.current.scrollTop || 0;
-        restoredScroll.current = true;
-      });
-      return () => cancelAnimationFrame(frame);
-    }, [ready, chapters, expanded, rows, active, activeChapter]);
-    const pageRows = visible.slice(page * 50, page * 50 + 50);
-    const pinned = chapters.find((c) => c.id === current && !pageRows.some((v) => v.id === current));
-    return /* @__PURE__ */ import_react3.default.createElement("section", { ref: treeRef, className: "chapter-tree", "aria-label": "\u7AE0\u7BC0\u8207\u6BB5\u843D", "aria-busy": !ready }, /* @__PURE__ */ import_react3.default.createElement("fieldset", { disabled: !ready, style: { border: 0, padding: 0, margin: 0, minWidth: 0 } }, /* @__PURE__ */ import_react3.default.createElement("h2", null, "\u7AE0\u7BC0\u8207\u6BB5\u843D"), /* @__PURE__ */ import_react3.default.createElement("input", { "aria-label": "\u641C\u5C0B\u7AE0\u540D", placeholder: "\u641C\u5C0B\u7AE0\u540D\u2026", value: query, onChange: (e) => {
-      setQuery(e.target.value);
-      setPage(0);
-    } }), /* @__PURE__ */ import_react3.default.createElement("select", { "aria-label": "\u7AE0\u7BC0\u7BE9\u9078", value: filter, onChange: (e) => {
-      setFilter(e.target.value);
-      setPage(0);
-    } }, /* @__PURE__ */ import_react3.default.createElement("option", { value: "all" }, "\u5168\u90E8\u7AE0\u7BC0"), /* @__PURE__ */ import_react3.default.createElement("option", { value: "missing" }, "\u6D41\u7A0B\u672A\u5B8C\u6210"), /* @__PURE__ */ import_react3.default.createElement("option", { value: "review" }, "\u5F85\u4EBA\u5DE5\u9A57\u8B49"), /* @__PURE__ */ import_react3.default.createElement("option", { value: "failed" }, "\u5931\u6557\uFF0F\u4E2D\u65B7")), /* @__PURE__ */ import_react3.default.createElement("button", { onClick: () => {
-      setQuery("");
-      setFilter("all");
-      setPage(Math.floor(Math.max(0, chapters.findIndex((c) => c.id === current)) / 50));
-      setExpanded([current]);
-    } }, "\u5B9A\u4F4D\u76EE\u524D\u7AE0\u7BC0"), /* @__PURE__ */ import_react3.default.createElement("form", { onSubmit: (e) => {
-      e.preventDefault();
-      const c = chapters[Number(jump) - 1];
-      if (c) {
-        setQuery("");
-        setFilter("all");
-        setPage(Math.floor((Number(jump) - 1) / 50));
-        choose(c.id);
-      } else setError("\u8ACB\u8F38\u5165\u6709\u6548\u7684\u76EE\u9304\u5E8F\u865F");
-    } }, /* @__PURE__ */ import_react3.default.createElement("label", null, "\u8DF3\u81F3\u76EE\u9304\u5E8F\u865F", /* @__PURE__ */ import_react3.default.createElement("input", { "aria-label": "\u76EE\u9304\u5E8F\u865F", type: "number", min: "1", max: chapters.length, value: jump, onChange: (e) => setJump(e.target.value) })), /* @__PURE__ */ import_react3.default.createElement("button", { type: "submit" }, "\u524D\u5F80\u7AE0\u7BC0")), error && /* @__PURE__ */ import_react3.default.createElement("p", { role: "alert" }, error), pinned && /* @__PURE__ */ import_react3.default.createElement("button", { className: "tree-pinned", onClick: () => setPage(Math.floor(Math.max(0, visible.findIndex((c) => c.id === current)) / 50)) }, "\u76EE\u524D\u7AE0\u7BC0\uFF1A", pinned.title, " \xB7 \u9EDE\u6B64\u5B9A\u4F4D"), /* @__PURE__ */ import_react3.default.createElement("div", { className: "tree-nodes" }, pageRows.map((c) => /* @__PURE__ */ import_react3.default.createElement("div", { key: c.id, className: "tree-chapter " + (current === c.id ? "current" : "") }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "tree-heading" }, /* @__PURE__ */ import_react3.default.createElement("button", { className: "tree-arrow", "aria-label": (expanded.includes(c.id) ? "\u6536\u8D77" : "\u5C55\u958B") + "\u7AE0\u7BC0 " + c.title, "aria-expanded": expanded.includes(c.id), onClick: () => setExpanded((a) => a.includes(c.id) ? a.filter((x) => x !== c.id) : [...a, c.id]) }, expanded.includes(c.id) ? "\u25BE" : "\u25B8"), /* @__PURE__ */ import_react3.default.createElement("button", { className: "tree-title", "aria-current": c.id === current ? "location" : void 0, onClick: () => choose(c.id) }, chapters.findIndex((x) => x.id === c.id) + 1, "\u3000", c.title)), /* @__PURE__ */ import_react3.default.createElement("div", { className: "tree-progress" }, c.units != null ? /* @__PURE__ */ import_react3.default.createElement(import_react3.default.Fragment, null, /* @__PURE__ */ import_react3.default.createElement("small", null, "\u521D\u8B6F ", c.translated || 0, "\uFF0F", c.units, " \u5340\u584A"), /* @__PURE__ */ import_react3.default.createElement("progress", { max: c.units || 1, value: c.translated || 0 }), /* @__PURE__ */ import_react3.default.createElement("small", null, c.missing ? `\u672A\u521D\u8B6F ${c.missing}` : c.units ? "\u521D\u7A3F\u9F4A\u5099" : "\u7121\u6587\u5B57\u5340\u584A", c.pipeline_stage ? " \xB7 " + stages[c.pipeline_stage] : "")) : /* @__PURE__ */ import_react3.default.createElement("small", null, "\u6B63\u5728\u8B80\u53D6\u9032\u5EA6\u2026"), c.human_verified > 0 && /* @__PURE__ */ import_react3.default.createElement("small", null, "\u4EBA\u5DE5\u78BA\u8A8D ", c.human_verified, " \u5340\u584A"), c.model_passed && /* @__PURE__ */ import_react3.default.createElement("small", null, "\u6A21\u578B\u6AA2\u67E5\u901A\u904E"), c.pending > 0 && /* @__PURE__ */ import_react3.default.createElement("button", { className: "tree-issue", onClick: () => onIssues(c.id) }, "\u5F85\u4EBA\u5DE5\u9A57\u8B49 ", c.pending, " \u9805"), c.pipeline_error && /* @__PURE__ */ import_react3.default.createElement("small", { className: "tree-error" }, "\u672A\u5B8C\u6210\uFF1A", c.pipeline_error)), expanded.includes(c.id) && /* @__PURE__ */ import_react3.default.createElement("div", { className: "tree-units" }, !rows[c.id] ? /* @__PURE__ */ import_react3.default.createElement("small", null, "\u8F09\u5165\u6BB5\u843D\u2026") : rows[c.id].map((u, i) => /* @__PURE__ */ import_react3.default.createElement("button", { className: "tree-unit " + (active === u.id ? "selected" : ""), key: u.id, "aria-current": active === u.id ? "location" : void 0, onClick: () => onUnit(u.id) }, /* @__PURE__ */ import_react3.default.createElement("span", null, String((starts[c.id] || 0) + i + 1).padStart(2, "0"), "\u3000", projectText(u.source_text, u).text.slice(0, 48)), /* @__PURE__ */ import_react3.default.createElement("small", null, u.locked ? "\u4EBA\u5DE5\u9396\u5B9A" : u.selected ? "\u5DF2\u6709\u521D\u7A3F" : "\u672A\u521D\u8B6F", u.parts?.length > 1 ? ` \xB7 \u542B ${u.parts.length} \u500B\u539F\u6587\u6BB5\u843D` : ""))), starts[c.id] > 0 && /* @__PURE__ */ import_react3.default.createElement("button", { onClick: () => load(c.id, Math.max(0, starts[c.id] - 50)) }, "\u524D 50 \u500B\u6BB5\u843D"), (starts[c.id] || 0) + (rows[c.id]?.length || 0) < counts[c.id] && /* @__PURE__ */ import_react3.default.createElement("button", { onClick: () => load(c.id, (starts[c.id] || 0) + 50) }, "\u5F8C 50 \u500B\u6BB5\u843D"))))), visible.length > 50 && /* @__PURE__ */ import_react3.default.createElement("div", { className: "flex" }, /* @__PURE__ */ import_react3.default.createElement("button", { disabled: !page, onClick: () => setPage((p) => p - 1) }, "\u4E0A\u4E00\u6279"), /* @__PURE__ */ import_react3.default.createElement("span", null, page + 1), /* @__PURE__ */ import_react3.default.createElement("button", { disabled: (page + 1) * 50 >= visible.length, onClick: () => setPage((p) => p + 1) }, "\u4E0B\u4E00\u6279"))));
-  }
-
-  // ui/IssuePanel.jsx
-  var import_react5 = __toESM(require_react());
-
-  // ui/CandidateComparison.jsx
-  var import_react4 = __toESM(require_react());
 
   // ui/editorParts.mjs
   function partRanges(unit, projection) {
@@ -24111,6 +23673,876 @@
     mirror.remove();
     return result;
   }
+
+  // ui/ContextPreview.jsx
+  var stages = [
+    ["translate", "\u521D\u8B6F", "translation"],
+    ["understand", "\u9577\u7BC7\u7406\u89E3", "understanding"],
+    ["audit", "\u5BE9\u6838", "audit"],
+    ["recheck", "\u8907\u67E5", "understanding"],
+    ["repair", "\u5C40\u90E8\u4FEE\u6B63", "understanding"]
+  ];
+  var number = (n) => n == null ? "\u672A\u77E5" : n.toLocaleString("zh-TW");
+  var range = (cp) => cp[0] + 1 === cp[1] ? "\u7B2C " + (cp[0] + 1) + " \u5B57" : "\u7B2C " + (cp[0] + 1) + "\u2013" + cp[1] + " \u5B57";
+  function safeProfile(p) {
+    const fields3 = [
+      "backend",
+      "model",
+      "local_only",
+      "output_mode",
+      "draft_policy",
+      "max_source_chars",
+      "context_window_tokens",
+      "output_reserve_tokens",
+      "input_budget_tokens",
+      "max_total_input_tokens",
+      "max_integrity_rounds"
+    ];
+    const out = Object.fromEntries(fields3.filter((k) => p[k] != null && p[k] !== "").map((k) => [k, p[k]]));
+    if (["chat", "responses"].includes(p.backend)) {
+      const url = new URL(p.base_url);
+      out.base_url = url.origin + (/^\/v1\/?$/.test(url.pathname) ? "/v1" : "");
+    }
+    return out;
+  }
+  function ContextPreview({ api: api5, unit, dirty, editor, draftView, profiles, runs }) {
+    const [session, open] = (0, import_react.useState)(null);
+    function begin() {
+      const cp = editor.current?.selectionStart || 0;
+      const ranges = partRanges(unit, draftView);
+      const selected = ranges.findIndex((r) => cp <= r.end);
+      const part = (unit.parts || [unit])[selected < 0 ? ranges.length - 1 : selected];
+      const base = { chapter: unit.chapter, unit: unit.id, part: part.block_id || part.id, version: unit.version };
+      if (!unit.selected && draftView.raw === unit.source_text) {
+        try {
+          const { start } = rawSelection(draftView, cp, cp);
+          base.source_cp = Array.from(draftView.raw.slice(0, start)).length;
+        } catch {
+        }
+      }
+      const run = runs.find((r) => ["running", "pausing", "paused"].includes(r.state) && r.chapters?.some((c) => c.chapter === unit.chapter));
+      open({
+        base,
+        profiles: run?.config || profiles,
+        locked: !!run,
+        book: unit.book
+      });
+    }
+    return /* @__PURE__ */ import_react.default.createElement(import_react.default.Fragment, null, /* @__PURE__ */ import_react.default.createElement("button", { className: "wp-trigger", disabled: dirty, title: dirty ? "\u8ACB\u5148\u5132\u5B58\u4EBA\u5DE5\u4FEE\u6539" : "\u4F9D\u6E38\u6A19\u6240\u5728\u6BB5\u843D\uFF0C\u5728\u672C\u6A5F\u6AA2\u8996\u5404\u968E\u6BB5\u53EF\u7528\u7684\u539F\u6587\u3001\u8B6F\u7A3F\u548C\u8B49\u64DA", onClick: begin }, "\u4E0A\u4E0B\u6587\u9810\u89BD"), session && (0, import_react_dom.createPortal)(/* @__PURE__ */ import_react.default.createElement(PlanDialog, { api: api5, session, close: () => open(null) }), document.body));
+  }
+  function PlanDialog({ api: api5, session, close }) {
+    const ref = (0, import_react.useRef)(null), scroll = (0, import_react.useRef)(null), seq = (0, import_react.useRef)(0), cursor = (0, import_react.useRef)(null);
+    const [stage, setStage] = (0, import_react.useState)("translate"), [data, setData] = (0, import_react.useState)(null), [error, fail] = (0, import_react.useState)("");
+    const [retry, refresh] = (0, import_react.useState)(0), [read, show] = (0, import_react.useState)(null);
+    const path = "/books/" + session.book + "/context-preview";
+    const request = (0, import_react.useRef)(null);
+    (0, import_react.useEffect)(() => {
+      const dialog = ref.current;
+      dialog.showModal();
+      return () => {
+        seq.current++;
+        dialog.close();
+      };
+    }, []);
+    (0, import_react.useEffect)(() => {
+      const id = ++seq.current;
+      setData(null);
+      fail("");
+      show(null);
+      const role = stages.find((s) => s[0] === stage)[2];
+      try {
+        const profile = safeProfile(session.profiles[role] || session.profiles.understanding || {});
+        request.current = { ...session.base, stage, profile, position: cursor.current };
+        api5(path, request.current).then((result) => {
+          if (id !== seq.current) return;
+          cursor.current = result.where.cursor;
+          setData(result);
+        }).catch((e) => {
+          if (id === seq.current) fail(e.message);
+        });
+      } catch (e) {
+        fail("\u8ACB\u5148\u6AA2\u67E5\u6A21\u578B\u670D\u52D9\u7DB2\u5740\u548C\u8A2D\u5B9A\u3002");
+      }
+      return () => {
+        seq.current++;
+      };
+    }, [stage, retry]);
+    (0, import_react.useEffect)(() => {
+      if (!data || !scroll.current) return;
+      const box = scroll.current, focus = box.querySelector('[data-focus="true"]');
+      box.scrollTop = 0;
+      if (focus) {
+        const extra = focus.getBoundingClientRect().top - box.getBoundingClientRect().top;
+        if (extra > box.clientHeight * 0.53) box.scrollTop = extra - (box.querySelector(".wp-status")?.offsetHeight || 0) - 12;
+      }
+    }, [data]);
+    function go2(position) {
+      cursor.current = position;
+      refresh((x) => x + 1);
+    }
+    async function lookup(row, offset = 0) {
+      const id = seq.current;
+      show({ row, busy: true });
+      try {
+        const page = await api5(path, { ...request.current, plan_id: data.plan_id, lookup: row.id, offset });
+        if (id === seq.current) show({ row, page, text: (offset ? read.text : "") + page.source });
+      } catch (e) {
+        if (id === seq.current) show({ row, error: e.message });
+      }
+    }
+    const where = data?.where;
+    return /* @__PURE__ */ import_react.default.createElement(
+      "dialog",
+      {
+        className: "wp-dialog",
+        ref,
+        "aria-labelledby": "wp-title",
+        onCancel: (e) => {
+          e.preventDefault();
+          close();
+        },
+        onKeyDown: (e) => e.stopPropagation()
+      },
+      /* @__PURE__ */ import_react.default.createElement("header", { className: "wp-head" }, /* @__PURE__ */ import_react.default.createElement("div", null, /* @__PURE__ */ import_react.default.createElement("h2", { id: "wp-title" }, "\u4E0A\u4E0B\u6587\u9810\u89BD"), /* @__PURE__ */ import_react.default.createElement("p", null, "\u672C\u6A5F\u8A66\u7B97 \xB7 \u4E0D\u547C\u53EB\u6A21\u578B\uFF0C\u4E0D\u66F4\u52D5\u8B6F\u7A3F\u3002\u6B63\u5F0F\u6D3E\u9001\u4ECD\u4F7F\u7528\u73FE\u884C\u5206\u6BB5\u3002")), /* @__PURE__ */ import_react.default.createElement("button", { className: "wp-x", "aria-label": "\u95DC\u9589\u4E0A\u4E0B\u6587\u9810\u89BD", onClick: close }, "\xD7")),
+      /* @__PURE__ */ import_react.default.createElement("nav", { className: "wp-tabs", "aria-label": "\u9078\u64C7\u9810\u89BD\u968E\u6BB5" }, stages.map(([id, title]) => /* @__PURE__ */ import_react.default.createElement("button", { key: id, "aria-pressed": stage === id, onClick: () => setStage(id) }, title))),
+      !data ? /* @__PURE__ */ import_react.default.createElement("div", { className: "wp-loading", role: "status" }, error ? /* @__PURE__ */ import_react.default.createElement(import_react.default.Fragment, null, error, " ", /* @__PURE__ */ import_react.default.createElement("button", { onClick: () => go2(null) }, "\u91CD\u65B0\u8B80\u53D6\u76EE\u524D\u6BB5\u843D")) : "\u6B63\u5728\u672C\u6A5F\u6838\u5C0D\u6BB5\u843D\u4F4D\u7F6E\u2026") : /* @__PURE__ */ import_react.default.createElement(import_react.default.Fragment, null, /* @__PURE__ */ import_react.default.createElement("div", { className: "wp-nav" }, /* @__PURE__ */ import_react.default.createElement("div", null, /* @__PURE__ */ import_react.default.createElement("small", null, [data.series, data.volume, "\u7B2C " + (data.chapter + 1) + " \u7AE0"].filter(Boolean).join(" \uFF0F ")), /* @__PURE__ */ import_react.default.createElement("b", { "aria-live": "polite" }, "\u7B2C ", where.paragraph, " / ", where.total, " \u6BB5 ", /* @__PURE__ */ import_react.default.createElement("small", null, "\xB7 \u672C\u7AE0\u5834\u666F ", where.scene))), /* @__PURE__ */ import_react.default.createElement("div", { className: "wp-nav-actions" }, /* @__PURE__ */ import_react.default.createElement("button", { disabled: !where.previous, onClick: () => go2(where.previous) }, "\u4E0A\u4E00\u7A97"), /* @__PURE__ */ import_react.default.createElement("button", { disabled: !where.previous_paragraph, title: "\u4E0A\u4E00\u6BB5", "aria-label": "\u4E0A\u4E00\u6BB5", onClick: () => go2(where.previous_paragraph) }, "\u2039"), /* @__PURE__ */ import_react.default.createElement("button", { onClick: () => go2(null) }, "\u56DE\u5230\u6E38\u6A19"), /* @__PURE__ */ import_react.default.createElement("button", { disabled: !where.next_paragraph, title: "\u4E0B\u4E00\u6BB5", "aria-label": "\u4E0B\u4E00\u6BB5", onClick: () => go2(where.next_paragraph) }, "\u203A"), /* @__PURE__ */ import_react.default.createElement("button", { disabled: !where.following, onClick: () => go2(where.following) }, "\u4E0B\u4E00\u7A97"))), /* @__PURE__ */ import_react.default.createElement("div", { className: "wp-split", key: data.plan_id }, /* @__PURE__ */ import_react.default.createElement("div", { className: "wp-copy", ref: scroll, "aria-label": "\u53D6\u7528\u6587\u5B57" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "wp-status" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "wp-row" }, /* @__PURE__ */ import_react.default.createElement("h3", null, "\u672C\u6B21\u76EE\u6A19 \xB7 ", data.targets.length, " \u6BB5"), /* @__PURE__ */ import_react.default.createElement("span", { className: data.blocked.length ? "wp-warn" : "wp-ok" }, data.decision)), data.blocked.map((m) => /* @__PURE__ */ import_react.default.createElement("p", { className: "wp-warning", key: m }, m))), data.targets.map((row) => /* @__PURE__ */ import_react.default.createElement(Passage, { key: row.id + row.cp[0], row, focus: row.paragraph === where.paragraph })), /* @__PURE__ */ import_react.default.createElement("h3", null, "\u552F\u8B80\u524D\u5F8C\u6587 \xB7 ", data.readonly.length, " \u8655"), !data.readonly.length && /* @__PURE__ */ import_react.default.createElement("p", { className: "wp-note" }, "\u6B64\u7BC4\u570D\u6C92\u6709\u53EF\u52A0\u5165\u7684\u76F8\u9130\u6587\u5B57\u3002"), data.readonly.map((row) => /* @__PURE__ */ import_react.default.createElement(Passage, { key: row.id + row.cp[0], row, readonly: true }))), /* @__PURE__ */ import_react.default.createElement("aside", { className: "wp-side", "aria-label": "\u53D6\u7528\u4F9D\u64DA\u8207\u9810\u7B97" }, /* @__PURE__ */ import_react.default.createElement("h3", null, session.locked ? "\u539F\u5DE5\u4F5C\u4F7F\u7528\u7684\u6A21\u578B" : "\u76EE\u524D\u9078\u7528\u7684\u6A21\u578B"), /* @__PURE__ */ import_react.default.createElement("p", null, /* @__PURE__ */ import_react.default.createElement("strong", null, data.model || "\u672A\u6307\u5B9A\u6A21\u578B"), /* @__PURE__ */ import_react.default.createElement("br", null), data.destination), /* @__PURE__ */ import_react.default.createElement(Budget, { value: data.budget }), /* @__PURE__ */ import_react.default.createElement("h3", null, "\u7A31\u547C\u8207\u8B49\u64DA \xB7 ", data.evidence.length, " \u7B46"), data.evidence.map((r, i) => /* @__PURE__ */ import_react.default.createElement("div", { className: "wp-evidence", key: i }, /* @__PURE__ */ import_react.default.createElement("b", null, r.source, " \u2192 ", r.target), /* @__PURE__ */ import_react.default.createElement("small", null, r.required ? "\u5FC5\u8B80" : "\u9078\u914D", " \xB7 ", r.kind, " \xB7 ", r.location))), data.notices.map((m) => /* @__PURE__ */ import_react.default.createElement("p", { className: "wp-note", key: m }, m)), /* @__PURE__ */ import_react.default.createElement("details", null, /* @__PURE__ */ import_react.default.createElement("summary", null, "\u53EF\u88DC\u8B80\u539F\u6587 \xB7 ", data.lookups.length, " \u8655"), /* @__PURE__ */ import_react.default.createElement("p", { className: "wp-note" }, "\u53EA\u5728\u672C\u6A5F\u8B80\u53D6\u3002\u5217\u51FA\u7684\u5167\u5BB9\u5C1A\u672A\u52A0\u5165\u672C\u7A97\u3002"), data.lookups.map((row) => /* @__PURE__ */ import_react.default.createElement("div", { className: "wp-lookup", key: row.id }, /* @__PURE__ */ import_react.default.createElement("button", { disabled: read?.busy, onClick: () => lookup(row) }, "\u7B2C ", row.paragraph, " \u6BB5 \xB7 ", range(row.cp)), /* @__PURE__ */ import_react.default.createElement("small", null, row.reason, " \xB7 ", number(row.bytes), " bytes"), read?.row.id === row.id && /* @__PURE__ */ import_react.default.createElement("div", { role: "status" }, read.busy ? "\u8B80\u53D6\u4E2D\u2026" : read.error || read.text, read.page?.next_offset != null && /* @__PURE__ */ import_react.default.createElement("button", { onClick: () => lookup(row, read.page.next_offset) }, "\u63A5\u8457\u8B80"))))), /* @__PURE__ */ import_react.default.createElement("details", null, /* @__PURE__ */ import_react.default.createElement("summary", null, "\u539F\u6587\u4F4D\u7F6E\u8207\u53EF\u898B\u7BC4\u570D"), /* @__PURE__ */ import_react.default.createElement("p", null, data.restriction), /* @__PURE__ */ import_react.default.createElement(Location, { where })))))
+    );
+  }
+  function Passage({ row, focus, readonly }) {
+    return /* @__PURE__ */ import_react.default.createElement("article", { className: "wp-passage" + (readonly ? " wp-quiet" : ""), "data-focus": !!focus }, /* @__PURE__ */ import_react.default.createElement("small", null, focus ? "\u76EE\u524D\u6BB5\u843D \xB7 " : "", "\u7B2C ", row.paragraph, " \u6BB5 \xB7 ", range(row.cp), readonly && (row.required ? " \xB7 \u5FC5\u8B80" : " \xB7 \u9078\u914D"), row.reason && " \xB7 " + row.reason), /* @__PURE__ */ import_react.default.createElement("p", null, row.source), row.speaker_hint && /* @__PURE__ */ import_react.default.createElement("small", null, "\u8AAA\u8A71\u8005\u5019\u9078 \xB7 ", row.speaker_hint, "\uFF08\u4F9D\u53E5\u578B\u63A8\u6E2C\uFF09"), row.draft && /* @__PURE__ */ import_react.default.createElement("p", { className: "wp-draft" }, /* @__PURE__ */ import_react.default.createElement("small", null, "\u5DF2\u9078\u8B6F\u6587 \xB7 ", range(row.draft_ref.cp)), row.draft), row.candidate && /* @__PURE__ */ import_react.default.createElement("p", { className: "wp-candidate" }, /* @__PURE__ */ import_react.default.createElement("small", null, "\u4FEE\u6B63\u5019\u9078 \xB7 \u5C1A\u672A\u5957\u7528"), row.candidate), row.verdict && /* @__PURE__ */ import_react.default.createElement("small", null, "\u4E0A\u6B21\u5BE9\u6838 \xB7 ", row.verdict === "approved" ? "\u901A\u904E" : "\u672A\u901A\u904E\uFF0C\u4E0D\u5E36\u5165\u8907\u67E5"), row.flags.length > 0 && /* @__PURE__ */ import_react.default.createElement("small", null, row.flags.join(" \xB7 ")));
+  }
+  function Budget({ value: b }) {
+    const percent = Math.min(100, b.first_bytes / Math.max(1, b.available) * 100);
+    return /* @__PURE__ */ import_react.default.createElement("div", { className: "wp-budget" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "wp-row" }, /* @__PURE__ */ import_react.default.createElement("b", null, "\u9810\u8A08\u8F38\u5165"), /* @__PURE__ */ import_react.default.createElement("span", null, number(b.first_bytes), " / ", number(b.available), " bytes")), /* @__PURE__ */ import_react.default.createElement("div", { className: "wp-meter" }, /* @__PURE__ */ import_react.default.createElement("div", { style: { width: percent + "%", background: b.first_bytes > b.available ? "#f0bf74" : void 0 } })), /* @__PURE__ */ import_react.default.createElement("small", null, "\u4F9D UTF-8 \u4F4D\u5143\u7D44\u4FDD\u5B88\u4F30\u7B97\u3002\u5C1A\u672A\u547C\u53EB\u6A21\u578B\uFF0C\u5BE6\u5831 Token \u672A\u77E5\u3002"), /* @__PURE__ */ import_react.default.createElement("details", null, /* @__PURE__ */ import_react.default.createElement("summary", null, "\u5BB9\u91CF\u8207\u4FDD\u7559\u91CF"), /* @__PURE__ */ import_react.default.createElement("dl", null, [
+      ["\u8A2D\u5B9A\u7684\u7E3D\u8996\u7A97", b.model_context],
+      ["\u8F38\u5165\u4E0A\u9650", b.input_limit],
+      ["\u9810\u7559\u683C\u5F0F\u8207\u5DE5\u5177", b.allowance],
+      ["\u8F38\u51FA\u9810\u7559", b.output_reserve],
+      ["\u7D2F\u8A08\u8F38\u5165\u4E0A\u9650", b.total_limit],
+      ["\u5BE6\u969B\u96B1\u85CF\u958B\u92B7", b.provider_overhead],
+      ["\u76EE\u6A19\u539F\u6587 bytes", b.source_bytes],
+      ["\u76EE\u6A19\u8207\u5FC5\u8B80 bytes", b.required_bytes],
+      ["\u88DC\u8B80\u539F\u6587 bytes", b.lookup_bytes],
+      ["\u55AE\u9801\u4E0A\u9650 bytes", b.page_bytes]
+    ].map(([k, v]) => /* @__PURE__ */ import_react.default.createElement("div", { className: "wp-row", key: k }, /* @__PURE__ */ import_react.default.createElement("dt", null, k), /* @__PURE__ */ import_react.default.createElement("dd", null, number(v))))), /* @__PURE__ */ import_react.default.createElement("small", null, b.source === "legacy_character_guard_times_four" ? "\u672A\u6307\u5B9A\u8F38\u5165\u4E0A\u9650\uFF0C\u4F9D\u5B57\u5143\u4FDD\u8B77\u503C\u7684 4 \u500D\u8A66\u7B97\u3002 " : null, "\u5BB9\u91CF\u8A2D\u5B9A\u55AE\u4F4D\u70BA Token\uFF0C\u4EE5\u6BCF 1 byte \u6298\u7B97 1 \u55AE\u4F4D\u3002\u683C\u5F0F\u8207\u5DE5\u5177\u9810\u7559\u91CF\u70BA\u8A66\u7B97\u503C\uFF0C\u5C1A\u672A\u5957\u7528\u5BE6\u969B\u6A21\u578B\u6A21\u677F\u3002")));
+  }
+  function Location({ where }) {
+    const pos = where.location;
+    return /* @__PURE__ */ import_react.default.createElement("div", { className: "wp-location" }, /* @__PURE__ */ import_react.default.createElement("p", null, pos.line != null ? "TXT \u7B2C " + pos.line + " \u884C \xB7 bytes [" + pos.bytes.join(", ") + ")" : pos.path ? "EPUB \xB7 " + pos.path + " \xB7 " + pos.xpath : "\u820A\u5DE5\u4F5C\u6A94\uFF0C\u50C5\u6709\u5340\u584A\u5167\u4F4D\u7F6E"), /* @__PURE__ */ import_react.default.createElement("p", null, "\u539F\u6587\u78BC\u9EDE [", pos.ref.cp.join(", "), ")", /* @__PURE__ */ import_react.default.createElement("br", null), "\u756B\u9762 UTF-16 [", pos.utf16.join(", "), ")"), /* @__PURE__ */ import_react.default.createElement("small", null, "\u5F9E 0 \u8D77\u7B97\uFF0C\u5340\u9593\u4E0D\u542B\u7D42\u9EDE\u3002\u4EE5\u4E0A\u70BA\u672C\u7A97\u5B9A\u4F4D\u53E5\u3002\u9078\u7A3F\u7F3A\u5C11\u53E5\u5167\u5C0D\u9F4A\u6642\uFF0C\u4EE5\u539F\u6BB5\u843D\u70BA\u6E96\u3002"), /* @__PURE__ */ import_react.default.createElement("small", null, "\u4F86\u6E90\u7248\u672C ", pos.ref.source.slice(0, 12), " \xB7 \u6BB5\u843D ", pos.ref.id.slice(0, 12)));
+  }
+
+  // ui/VolumePlan.jsx
+  var import_react2 = __toESM(require_react());
+  var import_react_dom2 = __toESM(require_react_dom());
+  function useVolumes(book, api5, version) {
+    const [plan, set] = (0, import_react2.useState)(null), [error, fail] = (0, import_react2.useState)(""), seq = (0, import_react2.useRef)(0);
+    const id = book?.id;
+    const load = () => {
+      if (!id) return;
+      const n = ++seq.current;
+      api5("/books/" + id + "/volumes").then((v) => {
+        if (n === seq.current) {
+          set(v);
+          fail("");
+        }
+      }).catch((e) => {
+        if (n === seq.current) fail(e.message);
+      });
+    };
+    (0, import_react2.useEffect)(() => {
+      load();
+      return () => {
+        seq.current++;
+      };
+    }, [id, book?.chapters, version]);
+    return { plan: plan?.book === id ? plan : null, error, reload: load, save: async (body) => {
+      const v = await api5("/books/" + id + "/volumes", body);
+      seq.current++;
+      set(v);
+      fail("");
+    } };
+  }
+  function Volumes({ state, chapters, current, go: go2 }) {
+    const [edit, open] = (0, import_react2.useState)(null);
+    const { plan, error } = state;
+    if (error && !plan) return /* @__PURE__ */ import_react2.default.createElement("button", { onClick: state.reload }, "\u91CD\u65B0\u8B80\u53D6\u5206\u5377");
+    if (!plan?.anchors.length || plan.anchors.length !== chapters.length) return null;
+    const selected = plan.volumes.find((v) => v.chapters.includes(current));
+    return /* @__PURE__ */ import_react2.default.createElement("div", { className: "volume-nav" }, plan.volumes.length > 1 && /* @__PURE__ */ import_react2.default.createElement("select", { "aria-label": "\u8DF3\u5230\u5377\u9996", value: selected?.at || "", onChange: (e) => go2(plan.volumes.find((v) => v.at === e.target.value).chapters[0]) }, /* @__PURE__ */ import_react2.default.createElement("option", { disabled: true, value: "" }, "\u9078\u64C7\u5377\u6B21"), plan.volumes.map((v) => /* @__PURE__ */ import_react2.default.createElement("option", { key: v.at, value: v.at }, v.title, " \xB7 ", v.chapters.length, " \u7AE0"))), /* @__PURE__ */ import_react2.default.createElement("button", { onClick: () => open(plan) }, plan.suggestions.length ? "\u5206\u5377\u5EFA\u8B70 \xB7 " + plan.suggestions.length : plan.stale ? "\u5206\u5377\u9700\u78BA\u8A8D" : "\u7BA1\u7406\u5206\u5377"), edit && /* @__PURE__ */ import_react2.default.createElement(Editor, { initial: edit, chapters, state, close: () => open(null) }));
+  }
+  function Editor({ initial, chapters, state, close }) {
+    const dialog = (0, import_react2.useRef)(null);
+    const { anchors, web, volumes, suggestions } = initial;
+    const [rows, set] = (0, import_react2.useState)(() => volumes.map(({ at, title }) => ({ at, title, automatic: !initial.custom && ["\u5168\u5377", "\u672A\u5206\u5377"].includes(title) })));
+    const [busy, wait] = (0, import_react2.useState)(false), [error, fail] = (0, import_react2.useState)("");
+    const [cut, choose] = (0, import_react2.useState)("");
+    const index = (at) => anchors.indexOf(at);
+    const name = (i) => i + 1 + " \xB7 " + chapters[i]?.title;
+    const available = anchors.filter((at) => !rows.some((r) => r.at === at));
+    const pending = suggestions.filter((s) => available.includes(s.at));
+    (0, import_react2.useEffect)(() => {
+      const el = dialog.current;
+      el.showModal();
+      return () => el.close();
+    }, []);
+    function split(at) {
+      if (!available.includes(at)) return;
+      const next = [...rows, { at, title: "", automatic: true }].sort((a, b) => index(a.at) - index(b.at));
+      set(next.map((r, i) => r.automatic ? { ...r, title: next.some((v) => !v.automatic && v.title === "\u7B2C" + (i + 1) + "\u5377") ? "\u65B0\u5377\uFF08\u7B2C " + (index(r.at) + 1) + " \u7AE0\u8D77\uFF09" : "\u7B2C" + (i + 1) + "\u5377" } : r));
+      choose("");
+    }
+    async function apply(starts) {
+      wait(true);
+      fail("");
+      try {
+        await state.save({ revision: initial.revision, starts });
+        close();
+      } catch (e) {
+        fail(e.message);
+        state.reload();
+        wait(false);
+      }
+    }
+    return (0, import_react_dom2.createPortal)(/* @__PURE__ */ import_react2.default.createElement("dialog", { className: "volume-modal", ref: dialog, "aria-label": "\u5206\u5377\u9810\u89BD", onCancel: (e) => {
+      e.preventDefault();
+      if (!busy) close();
+    } }, /* @__PURE__ */ import_react2.default.createElement("header", null, /* @__PURE__ */ import_react2.default.createElement("h2", null, "\u5206\u5377\u9810\u89BD"), /* @__PURE__ */ import_react2.default.createElement("button", { onClick: close, disabled: busy }, "\u53D6\u6D88")), /* @__PURE__ */ import_react2.default.createElement("div", { className: "volume-body" }, /* @__PURE__ */ import_react2.default.createElement("p", null, "\u53EA\u6574\u7406\u76EE\u9304\u8207\u53EF\u9078\u7684\u7FFB\u8B6F\u7BC4\u570D\u3002\u539F\u6A94\u3001\u6BB5\u843D\u3001\u8B6F\u7A3F\u3001\u5BE9\u6838\u7D00\u9304\u53CA\u9032\u884C\u4E2D\u7684\u5DE5\u4F5C\u90FD\u6703\u4FDD\u7559\u3002"), initial.stale && /* @__PURE__ */ import_react2.default.createElement("p", { role: "alert" }, "\u539F\u5377\u9996\u5DF2\u4E0D\u5728\u76EE\u524D\u7AE0\u7BC0\u4E2D\uFF0C\u66AB\u6642\u4F9D\u4F86\u6E90\u986F\u793A\u3002\u8ACB\u91CD\u65B0\u78BA\u8A8D\u5206\u5377\u3002"), web && /* @__PURE__ */ import_react2.default.createElement("section", null, /* @__PURE__ */ import_react2.default.createElement("h3", null, "\u9577\u7BC7\u7406\u89E3 \xB7 ", initial.signals, "\uFF0F", chapters.length, " \u7AE0\u6709\u53EF\u7528\u5224\u65B7"), /* @__PURE__ */ import_react2.default.createElement("p", null, "\u7FFB\u8B6F\u6642\u9806\u4FBF\u5224\u65B7\uFF0C\u524D\u7AE0\u6536\u5C3E\u4E14\u4E0B\u7AE0\u53E6\u8D77\u4E3B\u7DDA\u624D\u5EFA\u8B70\u5206\u5377\u3002\u7F3A\u5C11\u8B49\u64DA\u7684\u7AE0\u7BC0\u4E0D\u6703\u91CD\u8DD1\u3002"), pending.length === 0 && /* @__PURE__ */ import_react2.default.createElement("p", null, suggestions.length ? "\u5EFA\u8B70\u5DF2\u52A0\u5165\u9810\u89BD\uFF0C\u5132\u5B58\u5F8C\u751F\u6548\u3002" : "\u76EE\u524D\u6C92\u6709\u7B26\u5408\u689D\u4EF6\u7684\u5206\u754C\uFF0C\u53EF\u5148\u7E7C\u7E8C\u7FFB\u8B6F\u3002"), pending.map((s) => /* @__PURE__ */ import_react2.default.createElement("article", { key: s.at }, /* @__PURE__ */ import_react2.default.createElement("strong", null, "\u5F9E ", name(index(s.at)), " \u958B\u59CB\u65B0\u5377", s.nav_change ? " \xB7 \u540C\u6642\u8DE8\u76EE\u9304\u7BC7\u7AE0" : ""), /* @__PURE__ */ import_react2.default.createElement("details", null, /* @__PURE__ */ import_react2.default.createElement("summary", null, "\u67E5\u770B\u524D\u5F8C\u7AE0\u6458\u8981\uFF08\u542B\u5287\u60C5\uFF09"), /* @__PURE__ */ import_react2.default.createElement("p", null, "\u524D\u7AE0\u6536\u5C3E\u3000", s.closing), /* @__PURE__ */ import_react2.default.createElement("p", null, "\u4E0B\u7AE0\u958B\u5834\u3000", s.opening)), /* @__PURE__ */ import_react2.default.createElement("button", { onClick: () => split(s.at) }, "\u52A0\u5165\u9810\u89BD")))), /* @__PURE__ */ import_react2.default.createElement("h3", null, "\u5377\u6B21\u8207\u7BC4\u570D \xB7 \u5171 ", rows.length, " \u5377"), rows.map((r, i) => {
+      const from = index(r.at), to = i + 1 < rows.length ? index(rows[i + 1].at) - 1 : anchors.length - 1;
+      return /* @__PURE__ */ import_react2.default.createElement("article", { key: r.at }, /* @__PURE__ */ import_react2.default.createElement("div", { className: "volume-line" }, /* @__PURE__ */ import_react2.default.createElement("input", { "aria-label": "\u5377\u540D " + (i + 1), maxLength: 160, value: r.title, onChange: (e) => set(rows.map((v) => v === r ? { ...r, title: e.target.value, automatic: false } : v)) }), /* @__PURE__ */ import_react2.default.createElement("span", null, to - from + 1, " \u7AE0"), i > 0 && /* @__PURE__ */ import_react2.default.createElement("button", { onClick: () => {
+        set(rows.filter((v) => v !== r));
+        choose("");
+      } }, "\u4F75\u5165\u524D\u5377")), /* @__PURE__ */ import_react2.default.createElement("p", null, name(from), "\u3000\u81F3\u3000", name(to)));
+    }), !!available.length && /* @__PURE__ */ import_react2.default.createElement("div", { className: "volume-line" }, /* @__PURE__ */ import_react2.default.createElement("select", { "aria-label": "\u65B0\u5377\u8D77\u59CB\u7AE0\u7BC0", value: cut, onChange: (e) => choose(e.target.value) }, /* @__PURE__ */ import_react2.default.createElement("option", { value: "" }, "\u9078\u64C7\u65B0\u5377\u8D77\u59CB\u7AE0\u7BC0"), available.map((at) => /* @__PURE__ */ import_react2.default.createElement("option", { key: at, value: at }, name(index(at))))), /* @__PURE__ */ import_react2.default.createElement("button", { disabled: !cut, onClick: () => split(cut) }, "\u5F9E\u9019\u7AE0\u5206\u5377"))), error && /* @__PURE__ */ import_react2.default.createElement("p", { role: "alert" }, error), /* @__PURE__ */ import_react2.default.createElement("footer", null, (initial.custom || initial.stale) && /* @__PURE__ */ import_react2.default.createElement("button", { disabled: busy, onClick: () => apply(null) }, "\u6062\u5FA9\u4F86\u6E90\u5206\u5377"), /* @__PURE__ */ import_react2.default.createElement("button", { className: "primary", disabled: busy || rows.some((r) => !r.title.trim()), onClick: () => apply(rows.map(({ at, title }) => ({ at, title: title.trim() }))) }, "\u5132\u5B58\u5206\u5377"))), document.body);
+  }
+
+  // ui/sessionStore.mjs
+  var clients = /* @__PURE__ */ new Map();
+  function sessionClient(api5, path) {
+    if (clients.has(path)) return clients.get(path);
+    let value = null, chain = Promise.resolve(), pending = null, lastError = null;
+    const client = {
+      load: () => {
+        chain = chain.catch(() => {
+        }).then(async () => {
+          value = await api5(path);
+          lastError = null;
+          return value;
+        });
+        return chain;
+      },
+      save: (data) => {
+        pending = JSON.parse(JSON.stringify(data));
+        chain = chain.catch(() => {
+        }).then(async () => {
+          const next = pending;
+          if (next === null) return value;
+          pending = null;
+          try {
+            if (!value) value = await api5(path);
+            if (JSON.stringify(value.data) === JSON.stringify(next)) {
+              lastError = null;
+              return value;
+            }
+            value = await api5(path, { version: value.version, data: next });
+            lastError = null;
+            return value;
+          } catch (e) {
+            lastError = e;
+            value = null;
+            throw e;
+          }
+        });
+        return chain;
+      },
+      patch: (data) => {
+        const patch = JSON.parse(JSON.stringify(data));
+        chain = chain.catch(() => {
+        }).then(async () => {
+          try {
+            if (!value) value = await api5(path);
+            const next = { ...value.data, ...patch };
+            if (JSON.stringify(next) !== JSON.stringify(value.data)) value = await api5(path, { version: value.version, data: next });
+            lastError = null;
+            return value;
+          } catch (e) {
+            lastError = e;
+            value = null;
+            throw e;
+          }
+        });
+        return chain;
+      },
+      flush: async () => {
+        await chain;
+        if (lastError) throw lastError;
+        return value;
+      },
+      invalidate: () => {
+        value = null;
+      },
+      get: () => value
+    };
+    clients.set(path, client);
+    return client;
+  }
+  async function flushSessions() {
+    await Promise.all([...clients.values()].map((c) => c.flush()));
+  }
+
+  // ui/closeState.mjs
+  var writers = /* @__PURE__ */ new Set();
+  function beforeClose(writer) {
+    writers.add(writer);
+    return () => writers.delete(writer);
+  }
+  async function saveBeforeClose() {
+    for (const writer of [...writers]) await writer();
+    await flushSessions();
+  }
+  function connectCloseGuard() {
+    return window.epub.onBeforeClose(saveBeforeClose);
+  }
+
+  // ui/main.jsx
+  var import_react38 = __toESM(require_react());
+  var import_client = __toESM(require_client());
+
+  // ui/ChapterNavigator.jsx
+  var import_react3 = __toESM(require_react());
+
+  // ui/ChapterTree.jsx
+  var import_react6 = __toESM(require_react());
+
+  // ui/ReaderContents.jsx
+  var import_react4 = __toESM(require_react());
+
+  // ui/readerTerms.mjs
+  function termIndex(terms = []) {
+    const entries = /* @__PURE__ */ new Map();
+    for (const term of terms) {
+      if (term.kind === "\u8A18\u61B6") continue;
+      const aliases = Array.isArray(term.aliases) ? term.aliases : [];
+      const forms2 = Array.isArray(term.name_forms) ? term.name_forms : [];
+      for (const word of new Set([term.source, term.target, ...aliases, ...forms2.flatMap((f) => [f.source, f.target])].filter((w) => typeof w === "string" && w.trim()))) {
+        if (!entries.has(word)) entries.set(word, term);
+        else if (entries.get(word)?.id !== term.id) entries.set(word, null);
+      }
+    }
+    const usable = [...entries].filter(([, t]) => t).sort((a, b) => b[0].length - a[0].length);
+    return { lookup: new Map(usable), pattern: usable.length ? new RegExp("(" + usable.map(([w]) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + ")", "g") : null };
+  }
+  function readerPlainText(tree = []) {
+    return tree.map((node) => typeof node === "string" ? node : ["rt", "rp"].includes(node.tag) ? "" : readerPlainText(node.children || [])).join("");
+  }
+  function readerContentsRows(unit) {
+    const tree = unit.translation || unit.source || [];
+    const parts = [];
+    function visit(nodes) {
+      for (const n of nodes) {
+        if (typeof n === "string") continue;
+        if (n.part_id) parts.push({ anchor: unit.id, part: n.part_id, text: readerPlainText(n.children || []) });
+        else visit(n.children || []);
+      }
+    }
+    visit(tree);
+    return parts.length ? parts : [{ anchor: unit.id, part: null, text: readerPlainText(tree) }];
+  }
+
+  // ui/ReaderContents.jsx
+  function ReaderContents({ bookId, chapters, current, anchor, part, api: api5, onChoose, onClose }) {
+    const [query, setQuery] = (0, import_react4.useState)(""), [jump, setJump] = (0, import_react4.useState)(""), [batch, setBatch] = (0, import_react4.useState)(0), [expanded, setExpanded] = (0, import_react4.useState)([current]), [windows, setWindows] = (0, import_react4.useState)({}), [error, setError] = (0, import_react4.useState)("");
+    const contentsRef = (0, import_react4.useRef)(), locatePending = (0, import_react4.useRef)(true);
+    const generations = (0, import_react4.useRef)({}), pending = (0, import_react4.useRef)(/* @__PURE__ */ new Set()), alive = (0, import_react4.useRef)(true);
+    (0, import_react4.useEffect)(() => () => {
+      alive.current = false;
+    }, []);
+    const normal = (s) => s.normalize("NFKC").toLocaleLowerCase();
+    const filtered = chapters.filter((c) => normal(c.title).includes(normal(query)));
+    (0, import_react4.useEffect)(() => {
+      locatePending.current = true;
+      setExpanded((a) => a.includes(current) ? a : [...a, current]);
+      setBatch(Math.max(0, Math.floor(filtered.findIndex((c) => c.id === current) / 50)));
+    }, [current]);
+    async function load(id, offset = 0, at = null) {
+      const key = id + ":" + offset + ":" + at;
+      if (pending.current.has(key)) return;
+      pending.current.add(key);
+      const seq = (generations.current[id] || 0) + 1;
+      generations.current[id] = seq;
+      try {
+        const params = new URLSearchParams({ chapter: id, offset });
+        if (at) params.set("anchor", at);
+        const data = await api5(`/books/${bookId}/read?${params}`);
+        if (alive.current && generations.current[id] === seq) {
+          setWindows((w) => ({ ...w, [id]: data }));
+          setError("");
+        }
+      } catch (e) {
+        if (alive.current && generations.current[id] === seq) setError(e.message);
+      } finally {
+        pending.current.delete(key);
+      }
+    }
+    (0, import_react4.useEffect)(() => {
+      for (const id of expanded) if (id != null && !windows[id]) load(id, 0, id === current ? anchor : null);
+    }, [expanded]);
+    (0, import_react4.useEffect)(() => {
+      if (current != null) load(current, 0, anchor);
+    }, [current, anchor]);
+    (0, import_react4.useEffect)(() => {
+      if (!locatePending.current || !windows[current]) return;
+      const chapter = contentsRef.current?.querySelector(`[data-chapter-id="${current}"]`);
+      if (!chapter) return;
+      const frame = requestAnimationFrame(() => {
+        (chapter.querySelector(".reader-toc-units [aria-current=location]") || chapter).scrollIntoView({ block: "nearest" });
+        locatePending.current = false;
+      });
+      return () => cancelAnimationFrame(frame);
+    }, [current, batch, query, windows, expanded]);
+    function go2(id, row) {
+      onChoose({ chapter: id, offset: 0, ...row ? { anchor: row.anchor, part: row.part, textOffsetUtf16: 0 } : {} });
+    }
+    function locate() {
+      const n = Number(jump);
+      if (!Number.isInteger(n) || n < 1 || n > chapters.length) {
+        setError("\u8ACB\u8F38\u5165\u6709\u6548\u76EE\u9304\u5E8F\u865F");
+        return;
+      }
+      setQuery("");
+      setBatch(Math.floor((n - 1) / 50));
+      go2(chapters[n - 1].id);
+    }
+    return /* @__PURE__ */ import_react4.default.createElement("nav", { ref: contentsRef, className: "reader-contents", "aria-label": "\u95B1\u8B80\u76EE\u9304" }, /* @__PURE__ */ import_react4.default.createElement("div", { className: "reader-contents-heading" }, /* @__PURE__ */ import_react4.default.createElement("h2", null, "\u76EE\u9304"), /* @__PURE__ */ import_react4.default.createElement("button", { onClick: onClose, "aria-label": "\u6536\u8D77\u95B1\u8B80\u76EE\u9304" }, "\xD7")), /* @__PURE__ */ import_react4.default.createElement("label", null, "\u641C\u5C0B\u7AE0\u540D", /* @__PURE__ */ import_react4.default.createElement("input", { "aria-label": "\u95B1\u8B80\u76EE\u9304\u641C\u5C0B\u7AE0\u540D", value: query, onChange: (e) => {
+      setQuery(e.target.value);
+      setBatch(0);
+    } })), /* @__PURE__ */ import_react4.default.createElement("form", { className: "flex", onSubmit: (e) => {
+      e.preventDefault();
+      locate();
+    } }, /* @__PURE__ */ import_react4.default.createElement("input", { "aria-label": "\u95B1\u8B80\u76EE\u9304\u5E8F\u865F", type: "number", min: "1", max: chapters.length, value: jump, placeholder: "\u76EE\u9304\u5E8F\u865F", onChange: (e) => setJump(e.target.value) }), /* @__PURE__ */ import_react4.default.createElement("button", null, "\u524D\u5F80")), /* @__PURE__ */ import_react4.default.createElement("button", { onClick: () => {
+      locatePending.current = true;
+      setQuery("");
+      setBatch(Math.max(0, Math.floor(chapters.findIndex((c) => c.id === current) / 50)));
+      setExpanded((a) => a.includes(current) ? a : [...a, current]);
+    } }, "\u5B9A\u4F4D\u76EE\u524D\u7AE0\u7BC0"), error && /* @__PURE__ */ import_react4.default.createElement("p", { role: "alert" }, error, /* @__PURE__ */ import_react4.default.createElement("button", { onClick: () => load(current, 0, anchor) }, "\u91CD\u65B0\u8F09\u5165\u76EE\u9304")), filtered.slice(batch * 50, batch * 50 + 50).map((c) => /* @__PURE__ */ import_react4.default.createElement("section", { className: "reader-toc-chapter", key: c.id, "data-chapter-id": c.id }, /* @__PURE__ */ import_react4.default.createElement("div", { className: "tree-heading" }, /* @__PURE__ */ import_react4.default.createElement("button", { "aria-label": (expanded.includes(c.id) ? "\u6536\u8D77" : "\u5C55\u958B") + "\u95B1\u8B80\u7AE0\u7BC0 " + c.title, "aria-expanded": expanded.includes(c.id), onClick: () => setExpanded((a) => a.includes(c.id) ? a.filter((i) => i !== c.id) : [...a, c.id]) }, expanded.includes(c.id) ? "\u25BE" : "\u25B8"), /* @__PURE__ */ import_react4.default.createElement("button", { "aria-current": current === c.id ? "location" : void 0, onClick: () => go2(c.id) }, c.title)), expanded.includes(c.id) && /* @__PURE__ */ import_react4.default.createElement("div", { className: "reader-toc-units" }, !windows[c.id] ? /* @__PURE__ */ import_react4.default.createElement("p", null, "\u8F09\u5165\u6BB5\u843D\u2026") : /* @__PURE__ */ import_react4.default.createElement(import_react4.default.Fragment, null, windows[c.id].items.flatMap((u, i) => readerContentsRows(u).map((row, j) => /* @__PURE__ */ import_react4.default.createElement("button", { key: row.anchor + ":" + (row.part || ""), "aria-current": anchor === row.anchor && (!row.part || part === row.part) ? "location" : void 0, onClick: () => go2(c.id, row) }, windows[c.id].offset + i + 1, row.part ? "." + (j + 1) : "", "\u3000", row.text.slice(0, 52) || "\u66F8\u5167\u6BB5\u843D"))), windows[c.id].offset > 0 && /* @__PURE__ */ import_react4.default.createElement("button", { onClick: () => load(c.id, Math.max(0, windows[c.id].offset - 40)) }, "\u8F03\u524D\u6BB5\u843D"), windows[c.id].offset + 40 < windows[c.id].total && /* @__PURE__ */ import_react4.default.createElement("button", { onClick: () => load(c.id, windows[c.id].offset + 40) }, "\u5F8C\u7E8C\u6BB5\u843D"))))), !filtered.length && /* @__PURE__ */ import_react4.default.createElement("p", null, "\u6C92\u6709\u7B26\u5408\u7684\u7AE0\u7BC0\u3002"), filtered.length > 50 && /* @__PURE__ */ import_react4.default.createElement("div", { className: "flex" }, /* @__PURE__ */ import_react4.default.createElement("button", { disabled: !batch, onClick: () => setBatch((n) => n - 1) }, "\u4E0A\u4E00\u6279\u7AE0\u7BC0"), /* @__PURE__ */ import_react4.default.createElement("button", { disabled: (batch + 1) * 50 >= filtered.length, onClick: () => setBatch((n) => n + 1) }, "\u4E0B\u4E00\u6279\u7AE0\u7BC0")));
+  }
+
+  // ui/readingPosition.mjs
+  function textNodes(root) {
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: (n2) => n2.parentElement.closest("rt,rp,small.reader-untranslated") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+    const rows = [];
+    let n;
+    while (n = walker.nextNode()) rows.push(n);
+    return rows;
+  }
+  function capturePosition(root, vertical, base) {
+    const box = root.getBoundingClientRect();
+    let best = null, bestScore = Infinity;
+    for (const node of textNodes(root)) {
+      const bounds = document.createRange();
+      bounds.selectNodeContents(node);
+      const nr = bounds.getBoundingClientRect();
+      if (nr.bottom <= box.top || nr.top >= box.bottom || nr.right <= box.left || nr.left >= box.right) continue;
+      let offset = 0;
+      for (const ch of node.textContent) {
+        const range2 = document.createRange();
+        range2.setStart(node, offset);
+        range2.setEnd(node, offset + ch.length);
+        const r = range2.getBoundingClientRect();
+        if (r.width && r.height && r.bottom > box.top + 4 && r.top < box.bottom && r.right > box.left && r.left < box.right) {
+          const score = vertical ? Math.abs(box.right - r.right) * 1e4 + Math.max(0, r.top - box.top) : Math.abs(r.top - box.top) * 1e4 + Math.max(0, r.left - box.left);
+          if (score < bestScore) {
+            bestScore = score;
+            best = { node, offset };
+          }
+          break;
+        }
+        offset += ch.length;
+      }
+    }
+    if (!best) return null;
+    const part = best.node.parentElement.closest("[data-reader-part]"), unit = best.node.parentElement.closest("[data-reader-unit]");
+    if (!unit) return null;
+    const container = part || unit, rows = textNodes(container);
+    let count2 = best.offset;
+    for (const n of rows) {
+      if (n === best.node) break;
+      count2 += n.textContent.length;
+    }
+    return { ...base, positionVersion: 2, anchor: unit.dataset.readerUnit, part: part?.dataset.readerPart || null, textOffsetUtf16: count2, sourceHash: unit.dataset.sourceHash, selectedRevision: unit.dataset.selectedRevision };
+  }
+  function restorePosition(root, pos, vertical) {
+    const unit = [...root.querySelectorAll("[data-reader-unit]")].find((e) => e.dataset.readerUnit === pos?.anchor);
+    if (!unit) return false;
+    const part = [...unit.querySelectorAll("[data-reader-part]")].find((e) => e.dataset.readerPart === pos.part) || unit;
+    const stale = pos.sourceHash && pos.sourceHash !== unit.dataset.sourceHash || pos.view !== "source" && pos.selectedRevision !== void 0 && pos.selectedRevision !== unit.dataset.selectedRevision;
+    let offset = stale ? 0 : Math.max(0, pos.textOffsetUtf16 || 0);
+    for (const node of textNodes(part)) {
+      if (offset >= node.textContent.length) {
+        offset -= node.textContent.length;
+        continue;
+      }
+      const range2 = document.createRange();
+      range2.setStart(node, offset);
+      range2.setEnd(node, Math.min(node.textContent.length, offset + 1));
+      const r = range2.getBoundingClientRect(), box = root.getBoundingClientRect();
+      if (vertical) root.scrollLeft += r.right - box.right + 12;
+      else root.scrollTop += r.top - box.top - 12;
+      return true;
+    }
+    part.scrollIntoView({ block: "start", inline: "start" });
+    return true;
+  }
+
+  // ui/Reader.jsx
+  var import_react5 = __toESM(require_react());
+  function BackButton({ onClick, disabled = false }) {
+    return /* @__PURE__ */ import_react5.default.createElement("button", { className: "back-icon", "aria-label": "\u8FD4\u56DE", title: "\u8FD4\u56DE", onClick, disabled }, /* @__PURE__ */ import_react5.default.createElement("svg", { width: "22", height: "22", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round" }, /* @__PURE__ */ import_react5.default.createElement("path", { d: "M3 10h11a7 7 0 0 1 0 14", transform: "translate(0 -4)" }), /* @__PURE__ */ import_react5.default.createElement("path", { d: "m7 2-4 4 4 4" })));
+  }
+  var readerDefaults = { view: "translation", people: false, terms: false, size: 20, vertical: false, bookmarks: [] };
+  function readLocal(key, fallback) {
+    try {
+      return JSON.parse(localStorage.getItem(key)) ?? fallback;
+    } catch {
+      return fallback;
+    }
+  }
+  function writeLocal(key, value) {
+    localStorage.setItem(key, JSON.stringify(value));
+  }
+  function lineSpacing(count2) {
+    return count2 ? { marginBlockStart: Math.min(count2, 40) * 1.65 + "em" } : void 0;
+  }
+  function BookImage({ resource, alt, api: api5, bookId }) {
+    const [src, setSrc] = (0, import_react5.useState)(null), [error, setError] = (0, import_react5.useState)("");
+    (0, import_react5.useEffect)(() => {
+      let live = true;
+      api5(`/books/${bookId}/image?resource=${encodeURIComponent(resource)}`).then((r) => {
+        if (live) setSrc(r.data_url);
+      }).catch((e) => {
+        if (live) setError(e.message);
+      });
+      return () => {
+        live = false;
+      };
+    }, [bookId, resource]);
+    return src ? /* @__PURE__ */ import_react5.default.createElement("img", { className: "reader-illustration", src, alt, loading: "lazy" }) : /* @__PURE__ */ import_react5.default.createElement("span", { className: "reader-image-status" }, error ? "\u63D2\u5716\u7121\u6CD5\u986F\u793A\uFF1A" + error : "\u8F09\u5165\u63D2\u5716\u2026");
+  }
+  function Reader({ book, terms, api: api5, onTerm, location: location3, onPosition, prefs, onPrefs, notify, refresh, readOnly = false }) {
+    const [tocOpen, setTocOpen] = (0, import_react5.useState)(false), tocButton = (0, import_react5.useRef)();
+    const [page, setPage] = (0, import_react5.useState)(null), [loading, setLoading] = (0, import_react5.useState)(false), [request, setRequest] = (0, import_react5.useState)(location3 || { chapter: 0, offset: 0 });
+    const scroll = (0, import_react5.useRef)(), lastPosition = (0, import_react5.useRef)(location3), loadedRequest = (0, import_react5.useRef)(), ready = (0, import_react5.useRef)(false), positionCallback = (0, import_react5.useRef)(onPosition);
+    positionCallback.current = onPosition;
+    const chapters = JSON.parse(book.chapters);
+    const names3 = (0, import_react5.useMemo)(() => termIndex(terms), [terms]);
+    function marked(text, key) {
+      if (!names3.pattern) return text;
+      return text.split(names3.pattern).map((part, i) => {
+        const t = names3.lookup.get(part);
+        const lit = t && (t.kind === "\u4EBA\u7269" ? prefs.people : prefs.terms);
+        return t ? /* @__PURE__ */ import_react5.default.createElement("button", { type: "button", key: key + "-" + i, className: "term-mark " + (lit ? t.kind === "\u4EBA\u7269" ? "person" : "term" : "unmarked"), "aria-label": "\u67E5\u770B\u5C0D\u61C9\uFF1A" + t.source, title: t.source + " \u2192 " + t.target, onClick: (e) => {
+          const unit = e.currentTarget.closest("[data-reader-unit]"), part2 = e.currentTarget.closest("[data-reader-part]");
+          if (unit) {
+            const pos = { chapter: page.chapter, offset: page.offset, anchor: unit.dataset.readerUnit, part: part2?.dataset.readerPart || null, textOffsetUtf16: 0, view: prefs.view };
+            lastPosition.current = pos;
+            positionCallback.current(pos);
+          }
+          onTerm(t.id);
+        } }, part) : part;
+      });
+    }
+    function nodes(tree, path = "r", ruby = false) {
+      return tree.map((node, i) => typeof node === "string" ? ruby ? node : marked(node, path + i) : node.tag === "img" ? /* @__PURE__ */ import_react5.default.createElement(BookImage, { key: path + i, bookId: book.id, resource: node.resource, alt: node.alt, api: api5 }) : import_react5.default.createElement(node.tag, { key: path + i, "data-reader-part": node.part_id, className: node.tcy ? "reader-tcy" : void 0, style: lineSpacing(node.blank_lines_before) }, nodes(node.children, path + i, node.tag === "rt" || node.tag === "rp")));
+    }
+    function remember() {
+      if (!ready.current || !scroll.current || !page?.items.length) return;
+      const pos = capturePosition(scroll.current, prefs.vertical, { chapter: page.chapter, offset: page.offset, view: prefs.view });
+      if (pos) {
+        lastPosition.current = pos;
+        positionCallback.current(pos);
+      }
+    }
+    (0, import_react5.useEffect)(() => {
+      let live = true;
+      const target = loadedRequest.current === request ? lastPosition.current || request : request;
+      loadedRequest.current = request;
+      ready.current = false;
+      setLoading(true);
+      const q = new URLSearchParams();
+      for (const k of ["chapter", "offset", "anchor"]) if (target?.[k] != null) q.set(k, target[k]);
+      api5(`/books/${book.id}/read?${q}`).then((p) => {
+        if (!live) return;
+        setPage((old) => target.append && old?.chapter === p.chapter ? { ...p, offset: old.offset, items: [...old.items, ...p.items], illustrations: [...old.illustrations || [], ...p.illustrations || []] } : p);
+        if (!target.append) lastPosition.current = { ...target, anchor: p.anchor || target?.anchor, chapter: p.chapter, offset: p.offset };
+      }).catch((e) => {
+        if (!live) return;
+        notify(e);
+        if (/章節不存在|段落不存在|閱讀位置不屬於|閱讀位置無效/.test(e.message) && chapters.length && (target?.anchor || target?.chapter !== chapters[0].id || target?.offset)) {
+          lastPosition.current = null;
+          setRequest({ chapter: chapters[0].id, offset: 0 });
+          notify("\u4E0A\u6B21\u95B1\u8B80\u4F4D\u7F6E\u5DF2\u7121\u6CD5\u5C0D\u61C9\uFF0C\u5DF2\u8FD4\u56DE\u7B2C\u4E00\u500B\u53EF\u7528\u7AE0\u7BC0\u3002");
+        }
+      }).finally(() => {
+        if (live) setLoading(false);
+      });
+      return () => {
+        live = false;
+      };
+    }, [book.id, request, refresh]);
+    (0, import_react5.useEffect)(() => {
+      if (!page || loading) return;
+      let settled;
+      const frame = requestAnimationFrame(() => {
+        const el = scroll.current, position = lastPosition.current;
+        if (!restorePosition(el, position || {}, prefs.vertical)) {
+          el.scrollTop = 0;
+          el.scrollLeft = 0;
+        }
+        settled = requestAnimationFrame(() => {
+          ready.current = true;
+          if (lastPosition.current) positionCallback.current(lastPosition.current);
+        });
+      });
+      return () => {
+        cancelAnimationFrame(frame);
+        cancelAnimationFrame(settled);
+      };
+    }, [page, loading, prefs.vertical, prefs.size, prefs.view, prefs.people, prefs.terms]);
+    function changePrefs(next) {
+      remember();
+      ready.current = false;
+      if (next.view !== prefs.view && lastPosition.current) lastPosition.current = { ...lastPosition.current, textOffsetUtf16: 0 };
+      onPrefs(next);
+    }
+    function move(delta) {
+      const index = chapters.findIndex((c) => c.id === page.chapter);
+      if (chapters[index + delta]) setRequest({ chapter: chapters[index + delta].id, offset: 0 });
+    }
+    function bookmark() {
+      if (!page || loading) return;
+      remember();
+      const position = lastPosition.current || { chapter: page.chapter, offset: page.offset };
+      const marks = prefs.bookmarks || [];
+      if (marks.some((b) => b.position.anchor === position.anchor && b.position.chapter === position.chapter && b.position.textOffsetUtf16 === position.textOffsetUtf16)) {
+        notify("\u9019\u500B\u4F4D\u7F6E\u5DF2\u6709\u66F8\u7C64\u3002");
+        return;
+      }
+      if (marks.length >= 200) {
+        notify("\u6BCF\u4EFD\u95B1\u8B80\u5167\u5BB9\u6700\u591A200\u500B\u66F8\u7C64\uFF0C\u8ACB\u5148\u79FB\u9664\u4E0D\u9700\u8981\u7684\u66F8\u7C64\u3002");
+        return;
+      }
+      onPrefs({ ...prefs, bookmarks: [...marks, { id: crypto.randomUUID(), title: chapters.find((c) => c.id === page.chapter)?.title || "\u95B1\u8B80\u4F4D\u7F6E", position, created: Date.now() }] });
+    }
+    function illustrations(anchor, placement) {
+      return (page?.illustrations || []).filter((i) => i.anchor === anchor && i.placement === placement).map((i, n) => /* @__PURE__ */ import_react5.default.createElement(BookImage, { key: "illustration-" + anchor + placement + n, bookId: book.id, resource: i.resource, alt: i.alt, api: api5 }));
+    }
+    const chapterIndex = chapters.findIndex((c) => c.id === page?.chapter);
+    const textLayout = chapters[chapterIndex]?.source_format === "txt";
+    return /* @__PURE__ */ import_react5.default.createElement("section", { className: "reader", "aria-label": "\u6C89\u6D78\u95B1\u8B80\u5340", onKeyDown: (e) => {
+      if (e.key === "Escape" && !e.isComposing) {
+        const open = e.currentTarget.querySelector("details[open]");
+        if (open) {
+          open.open = false;
+          open.querySelector("summary")?.focus();
+          e.preventDefault();
+          e.stopPropagation();
+        } else if (tocOpen) {
+          setTocOpen(false);
+          tocButton.current?.focus();
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      }
+    } }, /* @__PURE__ */ import_react5.default.createElement("div", { className: "reader-toolbar" }, /* @__PURE__ */ import_react5.default.createElement("button", { ref: tocButton, "aria-expanded": tocOpen, "aria-controls": "reader-contents-panel", onClick: () => {
+      remember();
+      setTocOpen((v) => !v);
+    } }, tocOpen ? "\u6536\u8D77\u76EE\u9304" : "\u76EE\u9304"), !readOnly && /* @__PURE__ */ import_react5.default.createElement("select", { "aria-label": "\u95B1\u8B80\u5167\u5BB9", value: prefs.view, onChange: (e) => changePrefs({ ...prefs, view: e.target.value }) }, /* @__PURE__ */ import_react5.default.createElement("option", { value: "translation" }, "\u8B6F\u6587\uFF08\u7F3A\u7A3F\u986F\u793A\u539F\u6587\uFF09"), /* @__PURE__ */ import_react5.default.createElement("option", { value: "source" }, "\u539F\u6587"), /* @__PURE__ */ import_react5.default.createElement("option", { value: "parallel" }, "\u539F\u6587\u8207\u8B6F\u6587\u5C0D\u7167")), /* @__PURE__ */ import_react5.default.createElement("label", null, /* @__PURE__ */ import_react5.default.createElement("input", { type: "checkbox", checked: prefs.people, onChange: (e) => changePrefs({ ...prefs, people: e.target.checked }) }), "\u9AD8\u4EAE\u4EBA\u540D"), /* @__PURE__ */ import_react5.default.createElement("label", null, /* @__PURE__ */ import_react5.default.createElement("input", { type: "checkbox", checked: prefs.terms, onChange: (e) => changePrefs({ ...prefs, terms: e.target.checked }) }), "\u9AD8\u4EAE\u8853\u8A9E"), /* @__PURE__ */ import_react5.default.createElement("label", null, /* @__PURE__ */ import_react5.default.createElement("input", { type: "checkbox", checked: prefs.vertical, onChange: (e) => {
+      changePrefs({ ...prefs, vertical: e.target.checked });
+    } }), "\u76F4\u6392"), /* @__PURE__ */ import_react5.default.createElement("label", null, "\u5B57\u7D1A ", /* @__PURE__ */ import_react5.default.createElement("select", { "aria-label": "\u95B1\u8B80\u5B57\u7D1A", value: prefs.size, onChange: (e) => {
+      changePrefs({ ...prefs, size: Number(e.target.value) });
+    } }, [16, 18, 20, 24, 28].map((n) => /* @__PURE__ */ import_react5.default.createElement("option", { key: n }, n)))), /* @__PURE__ */ import_react5.default.createElement("button", { disabled: loading || !page, onClick: bookmark }, "\u65B0\u589E\u66F8\u7C64"), /* @__PURE__ */ import_react5.default.createElement("details", { className: "reader-bookmarks" }, /* @__PURE__ */ import_react5.default.createElement("summary", null, "\u66F8\u7C64\uFF08", (prefs.bookmarks || []).length, "\uFF09"), /* @__PURE__ */ import_react5.default.createElement("div", null, !(prefs.bookmarks || []).length && /* @__PURE__ */ import_react5.default.createElement("p", null, "\u76EE\u524D\u6C92\u6709\u66F8\u7C64\u3002"), (prefs.bookmarks || []).map((b) => /* @__PURE__ */ import_react5.default.createElement("div", { key: b.id }, /* @__PURE__ */ import_react5.default.createElement("button", { onClick: (e) => {
+      lastPosition.current = b.position;
+      setRequest({ ...b.position });
+      e.currentTarget.closest("details").open = false;
+    } }, b.title), /* @__PURE__ */ import_react5.default.createElement("button", { "aria-label": "\u79FB\u9664\u66F8\u7C64 " + b.title, onClick: () => onPrefs({ ...prefs, bookmarks: prefs.bookmarks.filter((x) => x.id !== b.id) }) }, "\u79FB\u9664")))))), /* @__PURE__ */ import_react5.default.createElement("div", { className: "reader-layout " + (tocOpen ? "toc-open" : "") }, tocOpen && /* @__PURE__ */ import_react5.default.createElement("div", { id: "reader-contents-panel" }, /* @__PURE__ */ import_react5.default.createElement(ReaderContents, { key: book.id, bookId: book.id, chapters, current: page?.chapter ?? request.chapter, anchor: lastPosition.current?.anchor, part: lastPosition.current?.part, api: api5, onChoose: (position) => {
+      remember();
+      setRequest(position);
+      if (window.matchMedia("(max-width: 850px)").matches) setTocOpen(false);
+    }, onClose: () => {
+      setTocOpen(false);
+      tocButton.current?.focus();
+    } })), /* @__PURE__ */ import_react5.default.createElement("div", { className: "reader-scroll " + (prefs.vertical ? "vertical" : ""), ref: scroll, onScroll: remember, style: { fontSize: prefs.size }, "aria-busy": loading }, loading ? /* @__PURE__ */ import_react5.default.createElement("p", { className: "reader-loading" }, "\u8F09\u5165\u7AE0\u7BC0\u2026") : page?.items.length || page?.illustrations?.length ? /* @__PURE__ */ import_react5.default.createElement("div", { className: ["reader-body", book.layout_summary?.standard_indent && "reader-layout-indent", textLayout && "reader-txt-layout"].filter(Boolean).join(" ") }, illustrations(null, "before"), illustrations(null, "after"), page.items.map((u) => {
+      const Tag = /^h[1-6]$/.test(u.tag) ? u.tag : "div";
+      return /* @__PURE__ */ import_react5.default.createElement(import_react5.default.Fragment, { key: u.id }, illustrations(u.id, "before"), /* @__PURE__ */ import_react5.default.createElement("article", { "data-reader-unit": u.id, "data-source-hash": u.source_hash, "data-selected-revision": u.selected || "", className: u.tag === "p" ? "reader-unit reader-layout-paragraph" : "reader-unit", style: lineSpacing(u.blank_lines_before) }, prefs.view === "parallel" ? /* @__PURE__ */ import_react5.default.createElement(import_react5.default.Fragment, null, /* @__PURE__ */ import_react5.default.createElement("div", { className: "reader-source" }, /* @__PURE__ */ import_react5.default.createElement("small", null, "\u539F\u6587"), /* @__PURE__ */ import_react5.default.createElement(Tag, null, nodes(u.source, u.id + "s"))), /* @__PURE__ */ import_react5.default.createElement("div", { className: "reader-translated" }, /* @__PURE__ */ import_react5.default.createElement("small", null, u.translation ? "\u8B6F\u6587" : "\u5C1A\u672A\u7FFB\u8B6F"), /* @__PURE__ */ import_react5.default.createElement(Tag, null, u.translation ? nodes(u.translation, u.id + "t") : "\u2014"))) : /* @__PURE__ */ import_react5.default.createElement(import_react5.default.Fragment, null, !readOnly && prefs.view === "translation" && !u.translation && /* @__PURE__ */ import_react5.default.createElement("small", { className: "reader-untranslated" }, "\u539F\u6587"), /* @__PURE__ */ import_react5.default.createElement(Tag, null, nodes(prefs.view === "source" ? u.source : u.translation || u.source, u.id)))), illustrations(u.id, "after"));
+    })) : /* @__PURE__ */ import_react5.default.createElement("p", { className: "reader-loading" }, "\u672C\u7AE0\u6C92\u6709\u53EF\u95B1\u8B80\u6587\u5B57\uFF0C\u8ACB\u5207\u63DB\u7AE0\u7BC0\u3002"))), /* @__PURE__ */ import_react5.default.createElement("div", { className: "reader-window-controls" }, page?.offset > 0 && /* @__PURE__ */ import_react5.default.createElement("button", { disabled: loading, onClick: () => setRequest({ chapter: page.chapter, offset: Math.max(0, page.offset - 40) }) }, "\u8F09\u5165\u8F03\u524D\u5167\u5BB9"), page && page.offset + page.items.length < page.total && /* @__PURE__ */ import_react5.default.createElement("button", { disabled: loading, onClick: () => {
+      remember();
+      setRequest({ chapter: page.chapter, offset: page.offset + page.items.length, append: true });
+    } }, "\u8F09\u5165\u5F8C\u7E8C\u5167\u5BB9")), /* @__PURE__ */ import_react5.default.createElement("footer", { className: "reader-footer" }, /* @__PURE__ */ import_react5.default.createElement("button", { disabled: loading || !page || chapterIndex <= 0, onClick: () => move(-1) }, "\u2190 \u4E0A\u4E00\u7AE0"), /* @__PURE__ */ import_react5.default.createElement("span", null, chapters[chapterIndex]?.title || ""), /* @__PURE__ */ import_react5.default.createElement("button", { disabled: loading || !page || chapterIndex === chapters.length - 1, onClick: () => move(1) }, "\u4E0B\u4E00\u7AE0 \u2192")));
+  }
+
+  // ui/ChapterTree.jsx
+  var stages2 = { translate: "\u521D\u8B6F", understand: "\u9577\u7BC7\u7406\u89E3", audit: "\u5BE9\u6838", recheck: "\u8907\u67E5", resolve: "\u81EA\u52D5\u8655\u7406\u7591\u9EDE", apply: "\u63A1\u7528\u4FEE\u6B63", done: "\u7BC4\u570D\u5DF2\u8655\u7406" };
+  function ChapterTree({ volumeState, book, chapters, current, active, activeChapter, onChapter, onUnit, onIssues, api: api5, refresh, ready = true }) {
+    const [expanded, setExpanded] = (0, import_react6.useState)(() => readLocal("tree:" + book.id, [current])), [query, setQuery] = (0, import_react6.useState)(() => readLocal("tree-view:" + book.id, {}).query || ""), [filter, setFilter] = (0, import_react6.useState)(() => readLocal("tree-view:" + book.id, {}).filter || "all"), [rows, setRows] = (0, import_react6.useState)({}), [counts, setCounts] = (0, import_react6.useState)({}), [error, setError] = (0, import_react6.useState)(""), [page, setPage] = (0, import_react6.useState)(() => readLocal("tree-view:" + book.id, {}).page || 0), [starts, setStarts] = (0, import_react6.useState)({}), [jump, setJump] = (0, import_react6.useState)("");
+    const treeRef = (0, import_react6.useRef)(null), restoredScroll = (0, import_react6.useRef)(false), savedView = (0, import_react6.useRef)(readLocal("tree-view:" + book.id, {}));
+    const locatePending = (0, import_react6.useRef)(false);
+    const generation = (0, import_react6.useRef)(0), pending = (0, import_react6.useRef)(/* @__PURE__ */ new Set()), requests = (0, import_react6.useRef)({});
+    (0, import_react6.useEffect)(() => {
+      writeLocal("tree:" + book.id, expanded);
+      savedView.current = { ...savedView.current, query, filter, page };
+      writeLocal("tree-view:" + book.id, savedView.current);
+    }, [expanded, book.id, query, filter, page]);
+    (0, import_react6.useEffect)(() => {
+      if (current != null) setExpanded((a) => a.includes(current) ? a : [...a, current]);
+    }, [current]);
+    async function load(id, offset = 0, anchor = null) {
+      const key = id + ":" + offset + ":" + anchor;
+      if (pending.current.has(key)) return;
+      pending.current.add(key);
+      const seq = generation.current, request = (requests.current[id] || 0) + 1;
+      requests.current[id] = request;
+      try {
+        const r = await api5(`/books/${book.id}/units?chapter=${id}&offset=${offset}&limit=50${anchor ? "&anchor=" + encodeURIComponent(anchor) : ""}`);
+        if (seq !== generation.current || request !== requests.current[id]) return;
+        setRows((a) => ({ ...a, [id]: r.items }));
+        setStarts((a) => ({ ...a, [id]: r.offset || 0 }));
+        setCounts((a) => ({ ...a, [id]: r.total }));
+      } catch (e) {
+        if (seq === generation.current && request === requests.current[id]) setError(e.message);
+      } finally {
+        pending.current.delete(key);
+      }
+    }
+    (0, import_react6.useEffect)(() => {
+      generation.current++;
+      setRows({});
+      setCounts({});
+      pending.current.clear();
+    }, [book.id, refresh]);
+    (0, import_react6.useEffect)(() => {
+      for (const id of expanded) if (!rows[id]) load(id, 0, id === activeChapter ? active : null);
+    }, [expanded, rows, refresh, active, activeChapter]);
+    (0, import_react6.useEffect)(() => {
+      if (active && activeChapter === current) load(current, 0, active);
+    }, [active, activeChapter, current, refresh]);
+    const normalized = (s) => s.normalize("NFKC").toLocaleLowerCase();
+    const visible = chapters.filter((c) => (normalized(c.title).includes(normalized(query)) || c.id === current) && (filter === "all" || c.id === current || filter === "missing" && !c.workflow_complete && c.units > 0 || filter === "review" && c.pending > 0 || filter === "failed" && c.pipeline_error));
+    (0, import_react6.useEffect)(() => {
+      setPage(Math.floor(Math.max(0, visible.findIndex((c) => c.id === current)) / 50));
+    }, [current]);
+    (0, import_react6.useEffect)(() => {
+      if (!locatePending.current) return;
+      const target = treeRef.current?.querySelector(`[data-chapter-id="${current}"]`);
+      if (!target) return;
+      const frame = requestAnimationFrame(() => {
+        target.scrollIntoView({ block: "start" });
+        locatePending.current = false;
+      });
+      return () => cancelAnimationFrame(frame);
+    }, [current, page, query, filter, rows, expanded]);
+    function choose(id) {
+      setExpanded((a) => a.includes(id) ? a : [...a, id]);
+      onChapter(id);
+    }
+    (0, import_react6.useEffect)(() => {
+      const pane = treeRef.current?.closest(".workspace-navigation");
+      if (!pane) return;
+      const save = () => {
+        if (!restoredScroll.current) return;
+        savedView.current = { ...savedView.current, scrollTop: pane.scrollTop };
+        writeLocal("tree-view:" + book.id, savedView.current);
+      };
+      pane.addEventListener("scroll", save, { passive: true });
+      return () => pane.removeEventListener("scroll", save);
+    }, [book.id]);
+    (0, import_react6.useEffect)(() => {
+      if (!ready || restoredScroll.current || !chapters.length || active && !rows[activeChapter]?.some((u) => u.id === active) || expanded.some((id) => chapters.some((c) => c.id === id) && !rows[id])) return;
+      const frame = requestAnimationFrame(() => {
+        const pane = treeRef.current?.closest(".workspace-navigation");
+        if (pane) pane.scrollTop = savedView.current.scrollTop || 0;
+        restoredScroll.current = true;
+      });
+      return () => cancelAnimationFrame(frame);
+    }, [ready, chapters, expanded, rows, active, activeChapter]);
+    const pageRows = visible.slice(page * 50, page * 50 + 50);
+    const pinned = chapters.find((c) => c.id === current && !pageRows.some((v) => v.id === current));
+    return /* @__PURE__ */ import_react6.default.createElement("section", { ref: treeRef, className: "chapter-tree", "aria-label": "\u7AE0\u7BC0\u8207\u6BB5\u843D", "aria-busy": !ready }, /* @__PURE__ */ import_react6.default.createElement("fieldset", { disabled: !ready, style: { border: 0, padding: 0, margin: 0, minWidth: 0 } }, /* @__PURE__ */ import_react6.default.createElement("h2", null, "\u7AE0\u7BC0\u8207\u6BB5\u843D"), volumeState && /* @__PURE__ */ import_react6.default.createElement(Volumes, { key: book.id, state: volumeState, chapters, current, go: (id) => {
+      setQuery("");
+      setFilter("all");
+      setPage(Math.floor(chapters.findIndex((c) => c.id === id) / 50));
+      choose(id);
+    } }), /* @__PURE__ */ import_react6.default.createElement("input", { "aria-label": "\u641C\u5C0B\u7AE0\u540D", placeholder: "\u641C\u5C0B\u7AE0\u540D\u2026", value: query, onChange: (e) => {
+      setQuery(e.target.value);
+      setPage(0);
+    } }), /* @__PURE__ */ import_react6.default.createElement("select", { "aria-label": "\u7AE0\u7BC0\u7BE9\u9078", value: filter, onChange: (e) => {
+      setFilter(e.target.value);
+      setPage(0);
+    } }, /* @__PURE__ */ import_react6.default.createElement("option", { value: "all" }, "\u5168\u90E8\u7AE0\u7BC0"), /* @__PURE__ */ import_react6.default.createElement("option", { value: "missing" }, "\u6D41\u7A0B\u672A\u5B8C\u6210"), /* @__PURE__ */ import_react6.default.createElement("option", { value: "review" }, "\u5F85\u4EBA\u5DE5\u9A57\u8B49"), /* @__PURE__ */ import_react6.default.createElement("option", { value: "failed" }, "\u5931\u6557\uFF0F\u4E2D\u65B7")), /* @__PURE__ */ import_react6.default.createElement("button", { onClick: () => {
+      locatePending.current = true;
+      setQuery("");
+      setFilter("all");
+      setPage(Math.floor(Math.max(0, chapters.findIndex((c) => c.id === current)) / 50));
+      setExpanded([current]);
+    } }, "\u5B9A\u4F4D\u76EE\u524D\u7AE0\u7BC0"), /* @__PURE__ */ import_react6.default.createElement("form", { onSubmit: (e) => {
+      e.preventDefault();
+      const c = chapters[Number(jump) - 1];
+      if (c) {
+        locatePending.current = true;
+        setQuery("");
+        setFilter("all");
+        setPage(Math.floor((Number(jump) - 1) / 50));
+        choose(c.id);
+      } else setError("\u8ACB\u8F38\u5165\u6709\u6548\u7684\u76EE\u9304\u5E8F\u865F");
+    } }, /* @__PURE__ */ import_react6.default.createElement("label", null, "\u8DF3\u81F3\u76EE\u9304\u5E8F\u865F", /* @__PURE__ */ import_react6.default.createElement("input", { "aria-label": "\u76EE\u9304\u5E8F\u865F", type: "number", min: "1", max: chapters.length, value: jump, onChange: (e) => setJump(e.target.value) })), /* @__PURE__ */ import_react6.default.createElement("button", { type: "submit" }, "\u524D\u5F80\u7AE0\u7BC0")), error && /* @__PURE__ */ import_react6.default.createElement("p", { role: "alert" }, error), pinned && /* @__PURE__ */ import_react6.default.createElement("button", { className: "tree-pinned", onClick: () => setPage(Math.floor(Math.max(0, visible.findIndex((c) => c.id === current)) / 50)) }, "\u76EE\u524D\u7AE0\u7BC0\uFF1A", pinned.title, " \xB7 \u9EDE\u6B64\u5B9A\u4F4D"), /* @__PURE__ */ import_react6.default.createElement("div", { className: "tree-nodes" }, pageRows.map((c) => /* @__PURE__ */ import_react6.default.createElement("div", { key: c.id, "data-chapter-id": c.id, className: "tree-chapter " + (current === c.id ? "current" : "") }, volumeState?.plan?.volumes.length > 1 && volumeState.plan.volumes.filter((v) => v.chapters[0] === c.id).map((v) => /* @__PURE__ */ import_react6.default.createElement("strong", { key: v.id, className: "volume-marker" }, v.title)), /* @__PURE__ */ import_react6.default.createElement("div", { className: "tree-heading" }, /* @__PURE__ */ import_react6.default.createElement("button", { className: "tree-arrow", "aria-label": (expanded.includes(c.id) ? "\u6536\u8D77" : "\u5C55\u958B") + "\u7AE0\u7BC0 " + c.title, "aria-expanded": expanded.includes(c.id), onClick: () => setExpanded((a) => a.includes(c.id) ? a.filter((x) => x !== c.id) : [...a, c.id]) }, expanded.includes(c.id) ? "\u25BE" : "\u25B8"), /* @__PURE__ */ import_react6.default.createElement("button", { className: "tree-title", "aria-current": c.id === current ? "location" : void 0, onClick: () => choose(c.id) }, chapters.findIndex((x) => x.id === c.id) + 1, "\u3000", c.title)), /* @__PURE__ */ import_react6.default.createElement("div", { className: "tree-progress" }, c.units != null ? /* @__PURE__ */ import_react6.default.createElement(import_react6.default.Fragment, null, /* @__PURE__ */ import_react6.default.createElement("small", null, "\u521D\u8B6F ", c.translated || 0, "\uFF0F", c.units, " \u5340\u584A"), /* @__PURE__ */ import_react6.default.createElement("progress", { max: c.units || 1, value: c.translated || 0 }), /* @__PURE__ */ import_react6.default.createElement("small", null, c.missing ? `\u672A\u521D\u8B6F ${c.missing}` : c.units ? "\u521D\u7A3F\u9F4A\u5099" : "\u7121\u6587\u5B57\u5340\u584A", c.pipeline_stage ? " \xB7 " + (c.pipeline_stage === "done" ? "" : c.pipeline_state === "running" ? "\u6B63\u5728" : c.pipeline_state === "failed" ? "\u672A\u5B8C\u6210\uFF1A" : "\u7B49\u5F85") + stages2[c.pipeline_stage] : "")) : /* @__PURE__ */ import_react6.default.createElement("small", null, "\u6B63\u5728\u8B80\u53D6\u9032\u5EA6\u2026"), c.human_verified > 0 && /* @__PURE__ */ import_react6.default.createElement("small", null, "\u4EBA\u5DE5\u78BA\u8A8D ", c.human_verified, " \u5340\u584A"), c.model_passed && /* @__PURE__ */ import_react6.default.createElement("small", null, "\u6A21\u578B\u6AA2\u67E5\u901A\u904E"), c.machine_warnings > 0 && /* @__PURE__ */ import_react6.default.createElement("button", { className: "tree-issue", onClick: () => onIssues(c.id, "warnings") }, "\u6A5F\u5668\u4FDD\u7559\u7591\u9EDE ", c.machine_warnings, " \u9805"), c.pending > 0 && /* @__PURE__ */ import_react6.default.createElement("button", { className: "tree-issue", onClick: () => onIssues(c.id) }, "\u5F85\u4EBA\u5DE5\u9A57\u8B49 ", c.pending, " \u9805"), c.pipeline_error && /* @__PURE__ */ import_react6.default.createElement("small", { className: "tree-error" }, "\u672A\u5B8C\u6210\uFF1A", c.pipeline_error)), expanded.includes(c.id) && /* @__PURE__ */ import_react6.default.createElement("div", { className: "tree-units" }, !rows[c.id] ? /* @__PURE__ */ import_react6.default.createElement("small", null, "\u8F09\u5165\u6BB5\u843D\u2026") : rows[c.id].map((u, i) => /* @__PURE__ */ import_react6.default.createElement("button", { className: "tree-unit " + (active === u.id ? "selected" : ""), key: u.id, "aria-current": active === u.id ? "location" : void 0, onClick: () => onUnit(u.id) }, /* @__PURE__ */ import_react6.default.createElement("span", null, String((starts[c.id] || 0) + i + 1).padStart(2, "0"), "\u3000", projectText(u.source_text, u).text.slice(0, 48)), /* @__PURE__ */ import_react6.default.createElement("small", null, u.locked ? "\u4EBA\u5DE5\u9396\u5B9A" : u.selected ? "\u5DF2\u6709\u521D\u7A3F" : "\u672A\u521D\u8B6F", u.parts?.length > 1 ? ` \xB7 \u542B ${u.parts.length} \u500B\u539F\u6587\u6BB5\u843D` : ""))), starts[c.id] > 0 && /* @__PURE__ */ import_react6.default.createElement("button", { onClick: () => load(c.id, Math.max(0, starts[c.id] - 50)) }, "\u524D 50 \u500B\u6BB5\u843D"), (starts[c.id] || 0) + (rows[c.id]?.length || 0) < counts[c.id] && /* @__PURE__ */ import_react6.default.createElement("button", { onClick: () => load(c.id, (starts[c.id] || 0) + 50) }, "\u5F8C 50 \u500B\u6BB5\u843D"))))), visible.length > 50 && /* @__PURE__ */ import_react6.default.createElement("div", { className: "flex" }, /* @__PURE__ */ import_react6.default.createElement("button", { disabled: !page, onClick: () => setPage((p) => p - 1) }, "\u4E0A\u4E00\u6279"), /* @__PURE__ */ import_react6.default.createElement("span", null, page + 1), /* @__PURE__ */ import_react6.default.createElement("button", { disabled: (page + 1) * 50 >= visible.length, onClick: () => setPage((p) => p + 1) }, "\u4E0B\u4E00\u6279"))));
+  }
+
+  // ui/WorkspaceContext.jsx
+  var import_react7 = __toESM(require_react());
+  function WorkspaceContext({ active, api: api5, onSelect, view, children }) {
+    const [window2, setWindow] = (0, import_react7.useState)(null), [error, setError] = (0, import_react7.useState)(""), [retry, setRetry] = (0, import_react7.useState)(0);
+    const container = (0, import_react7.useRef)(null), lastPositioned = (0, import_react7.useRef)(null);
+    (0, import_react7.useEffect)(() => {
+      if (window2?.anchor && window2.anchor !== lastPositioned.current) {
+        const editor = container.current?.querySelector(".editor");
+        if (editor) {
+          container.current.scrollTop = editor.offsetTop - container.current.offsetTop;
+          lastPositioned.current = window2.anchor;
+        }
+      }
+    }, [window2]);
+    (0, import_react7.useEffect)(() => {
+      let live = true;
+      setWindow(null);
+      setError("");
+      if (!active) return;
+      const path = `/books/${active.book}/units?chapter=${active.chapter}`;
+      (async () => {
+        const located = await api5(`${path}&anchor=${active.id}&limit=1`);
+        const rows = await api5(`${path}&offset=${Math.max(0, located.offset - 1)}&limit=3`);
+        if (live) setWindow({ anchor: active.id, ...rows });
+      })().catch((e) => {
+        if (live) setError(e.message);
+      });
+      return () => {
+        live = false;
+      };
+    }, [active?.id, active?.version, retry]);
+    const neighbours = window2 && active && window2.anchor === active.id ? window2.items : [];
+    function context(unit) {
+      return /* @__PURE__ */ import_react7.default.createElement("article", { key: unit.id, className: "workspace-context-block" }, /* @__PURE__ */ import_react7.default.createElement("button", { onClick: () => onSelect(unit) }, "\u7DE8\u8F2F\u5340\u584A ", unit.ordinal + 1), /* @__PURE__ */ import_react7.default.createElement("div", { className: "review-text-panels view-" + view }, /* @__PURE__ */ import_react7.default.createElement("section", { className: "review-source-panel" }, /* @__PURE__ */ import_react7.default.createElement("small", null, "\u539F\u6587"), /* @__PURE__ */ import_react7.default.createElement("p", null, projectText(unit.source_text, unit).text)), /* @__PURE__ */ import_react7.default.createElement("section", { className: "review-translation-panel" }, /* @__PURE__ */ import_react7.default.createElement("small", null, unit.translation ? "\u5DF2\u4FDD\u5B58\u8B6F\u6587" : "\u5C1A\u672A\u7FFB\u8B6F"), /* @__PURE__ */ import_react7.default.createElement("p", null, unit.translation ? projectText(unit.translation, unit).text : "\u2014"))));
+    }
+    const index = neighbours.findIndex((u) => u.id === active?.id);
+    return /* @__PURE__ */ import_react7.default.createElement("div", { ref: container, className: "workspace-context", "aria-label": "\u540C\u7AE0\u6B63\u6587\u8207\u4E0A\u4E0B\u6587" }, error && /* @__PURE__ */ import_react7.default.createElement("p", { role: "alert" }, "\u76F8\u9130\u6B63\u6587\u8F09\u5165\u5931\u6557\uFF1A", error, " ", /* @__PURE__ */ import_react7.default.createElement("button", { onClick: () => setRetry((n) => n + 1) }, "\u91CD\u8A66\u8F09\u5165\u4E0A\u4E0B\u6587")), index > 0 && neighbours.slice(0, index).map(context), children, index >= 0 && neighbours.slice(index + 1).map(context));
+  }
+
+  // ui/IssuePanel.jsx
+  var import_react11 = __toESM(require_react());
+  var import_react_dom3 = __toESM(require_react_dom());
+
+  // ui/LocalRepair.jsx
+  var import_react9 = __toESM(require_react());
+
+  // ui/CandidateComparison.jsx
+  var import_react8 = __toESM(require_react());
 
   // ui/textDiff.mjs
   function textDiff(before, after) {
@@ -24173,12 +24605,12 @@
 
   // ui/CandidateComparison.jsx
   function CandidateComparison({ unit, candidate }) {
-    const root = (0, import_react4.useRef)(), [index, setIndex] = (0, import_react4.useState)(0);
-    const data = (0, import_react4.useMemo)(() => {
+    const root = (0, import_react8.useRef)(), [index, setIndex] = (0, import_react8.useState)(0);
+    const data = (0, import_react8.useMemo)(() => {
       const source = projectText(unit.source_text, unit), before = projectText(unit.translation || "", unit), after = projectText(candidate.text, unit);
       return { source, before, after, sourceRanges: partRanges(unit, source), beforeRanges: partRanges(unit, before), diff: diffNavigation(before.text, after.text) };
     }, [unit, candidate]);
-    const count = data.diff.hunks.length;
+    const count2 = data.diff.hunks.length;
     function locate(n) {
       const box = root.current;
       if (!box) return;
@@ -24189,7 +24621,7 @@
       const h = data.diff.hunks[n], r = h && data.beforeRanges.find((r2) => h.beforeStart >= r2.start && h.beforeStart <= r2.end), pre = box.querySelector('[data-compare-side="source"]'), mark = r && [...pre.querySelectorAll("[data-compare-part]")].find((e) => e.dataset.comparePart === r.id);
       if (mark) pre.scrollTop += mark.getBoundingClientRect().top - pre.getBoundingClientRect().top - 30;
     }
-    (0, import_react4.useEffect)(() => {
+    (0, import_react8.useEffect)(() => {
       setIndex(0);
       const id = requestAnimationFrame(() => locate(0));
       return () => cancelAnimationFrame(id);
@@ -24199,40 +24631,199 @@
       locate(n);
     }
     function side(name) {
-      return data.diff.groups.map((g, i) => g.same !== void 0 ? g.same : /* @__PURE__ */ import_react4.default.createElement("span", { key: i, "data-difference": g.id, className: g.id === index ? "current-difference" : "" }, g[name] ? name === "before" ? /* @__PURE__ */ import_react4.default.createElement("del", null, g[name]) : /* @__PURE__ */ import_react4.default.createElement("ins", null, g[name]) : "\u200B"));
+      return data.diff.groups.map((g, i) => g.same !== void 0 ? g.same : /* @__PURE__ */ import_react8.default.createElement("span", { key: i, "data-difference": g.id, className: g.id === index ? "current-difference" : "" }, g[name] ? name === "before" ? /* @__PURE__ */ import_react8.default.createElement("del", null, g[name]) : /* @__PURE__ */ import_react8.default.createElement("ins", null, g[name]) : "\u200B"));
     }
-    return /* @__PURE__ */ import_react4.default.createElement("div", { ref: root, className: "candidate-comparison" }, /* @__PURE__ */ import_react4.default.createElement("div", { className: "difference-nav", "aria-label": "\u5DEE\u7570\u5C0E\u89BD" }, /* @__PURE__ */ import_react4.default.createElement("button", { disabled: !count, onClick: () => go2(0) }, "\u7B2C\u4E00\u500B\u5DEE\u7570"), /* @__PURE__ */ import_react4.default.createElement("button", { disabled: !count || index === 0, onClick: () => go2(index - 1) }, "\u4E0A\u4E00\u500B\u5DEE\u7570"), /* @__PURE__ */ import_react4.default.createElement("span", { role: "status" }, count ? "\u5DEE\u7570 " + (index + 1) + " / " + count : "\u5019\u9078\u8207\u76EE\u524D\u9078\u7A3F\u76F8\u540C"), /* @__PURE__ */ import_react4.default.createElement("button", { disabled: !count || index >= count - 1, onClick: () => go2(index + 1) }, "\u4E0B\u4E00\u500B\u5DEE\u7570"), /* @__PURE__ */ import_react4.default.createElement("small", null, "\u539F\u6587\u5B9A\u4F4D\u81F3\u5C0D\u61C9\u6BB5\u843D\uFF1B\u4E0D\u8868\u793A\u9010\u5B57\u5C0D\u9F4A\u3002")), /* @__PURE__ */ import_react4.default.createElement("div", { className: "review-compare-grid" }, /* @__PURE__ */ import_react4.default.createElement("section", null, /* @__PURE__ */ import_react4.default.createElement("h3", null, "\u539F\u6587"), /* @__PURE__ */ import_react4.default.createElement("pre", { "data-compare-side": "source" }, data.sourceRanges.map((r, i) => /* @__PURE__ */ import_react4.default.createElement(import_react4.default.Fragment, { key: r.id }, /* @__PURE__ */ import_react4.default.createElement("span", { "data-compare-part": r.id }, data.source.text.slice(r.start, r.end)), data.source.text.slice(r.end, data.sourceRanges[i + 1]?.start ?? data.source.text.length))))), /* @__PURE__ */ import_react4.default.createElement("section", null, /* @__PURE__ */ import_react4.default.createElement("h3", null, "\u76EE\u524D\u9078\u7A3F \xB7 \u522A\u9664\u8655\u52A0\u522A\u9664\u7DDA"), /* @__PURE__ */ import_react4.default.createElement("pre", { "data-compare-side": "before" }, side("before"))), /* @__PURE__ */ import_react4.default.createElement("section", null, /* @__PURE__ */ import_react4.default.createElement("h3", null, "\u4FEE\u6B63\u5019\u9078 \xB7 \u65B0\u589E\u8655\u52A0\u5E95\u7DDA"), /* @__PURE__ */ import_react4.default.createElement("pre", { "data-compare-side": "after" }, side("after")))));
+    return /* @__PURE__ */ import_react8.default.createElement("div", { ref: root, className: "candidate-comparison" }, /* @__PURE__ */ import_react8.default.createElement("div", { className: "difference-nav", "aria-label": "\u5DEE\u7570\u5C0E\u89BD" }, /* @__PURE__ */ import_react8.default.createElement("button", { disabled: !count2, onClick: () => go2(0) }, "\u7B2C\u4E00\u500B\u5DEE\u7570"), /* @__PURE__ */ import_react8.default.createElement("button", { disabled: !count2 || index === 0, onClick: () => go2(index - 1) }, "\u4E0A\u4E00\u500B\u5DEE\u7570"), /* @__PURE__ */ import_react8.default.createElement("span", { role: "status" }, count2 ? "\u5DEE\u7570 " + (index + 1) + " / " + count2 : "\u5019\u9078\u8207\u76EE\u524D\u9078\u7A3F\u76F8\u540C"), /* @__PURE__ */ import_react8.default.createElement("button", { disabled: !count2 || index >= count2 - 1, onClick: () => go2(index + 1) }, "\u4E0B\u4E00\u500B\u5DEE\u7570"), /* @__PURE__ */ import_react8.default.createElement("small", null, "\u539F\u6587\u5B9A\u4F4D\u81F3\u5C0D\u61C9\u6BB5\u843D\uFF1B\u4E0D\u8868\u793A\u9010\u5B57\u5C0D\u9F4A\u3002")), /* @__PURE__ */ import_react8.default.createElement("div", { className: "review-compare-grid" }, /* @__PURE__ */ import_react8.default.createElement("section", null, /* @__PURE__ */ import_react8.default.createElement("h3", null, "\u539F\u6587"), /* @__PURE__ */ import_react8.default.createElement("pre", { "data-compare-side": "source" }, data.sourceRanges.map((r, i) => /* @__PURE__ */ import_react8.default.createElement(import_react8.default.Fragment, { key: r.id }, /* @__PURE__ */ import_react8.default.createElement("span", { "data-compare-part": r.id }, data.source.text.slice(r.start, r.end)), data.source.text.slice(r.end, data.sourceRanges[i + 1]?.start ?? data.source.text.length))))), /* @__PURE__ */ import_react8.default.createElement("section", null, /* @__PURE__ */ import_react8.default.createElement("h3", null, "\u76EE\u524D\u9078\u7A3F \xB7 \u522A\u9664\u8655\u52A0\u522A\u9664\u7DDA"), /* @__PURE__ */ import_react8.default.createElement("pre", { "data-compare-side": "before" }, side("before"))), /* @__PURE__ */ import_react8.default.createElement("section", null, /* @__PURE__ */ import_react8.default.createElement("h3", null, "\u4FEE\u6B63\u5019\u9078 \xB7 \u65B0\u589E\u8655\u52A0\u5E95\u7DDA"), /* @__PURE__ */ import_react8.default.createElement("pre", { "data-compare-side": "after" }, side("after")))));
+  }
+
+  // ui/LocalRepair.jsx
+  function LocalRepair({ book, item, config, api: api5, onClose, onChanged }) {
+    const [unit, setUnit] = (0, import_react9.useState)(null), [before, setBefore] = (0, import_react9.useState)(""), [job, setJob] = (0, import_react9.useState)(null), [result, setResult] = (0, import_react9.useState)(null), [error, setError] = (0, import_react9.useState)(""), [busy, setBusy] = (0, import_react9.useState)(false);
+    const box = (0, import_react9.useRef)(null), dialog = (0, import_react9.useRef)(null), sending = (0, import_react9.useRef)(false);
+    (0, import_react9.useEffect)(() => {
+      let live = true;
+      api5("/units/" + item.unit_id).then((u) => {
+        if (live) setUnit(u);
+      }).catch((e) => {
+        if (live) setError(e.message);
+      });
+      return () => {
+        live = false;
+      };
+    }, [item.unit_id]);
+    (0, import_react9.useEffect)(() => {
+      const previous = document.activeElement;
+      dialog.current?.focus();
+      const trap = (e) => {
+        if (e.key !== "Tab") return;
+        const nodes = [...dialog.current.querySelectorAll("button:not(:disabled),textarea:not(:disabled)")].filter((n) => n.getClientRects().length);
+        const first = nodes[0], last = nodes.at(-1);
+        if (e.shiftKey && (document.activeElement === first || document.activeElement === dialog.current)) {
+          e.preventDefault();
+          last?.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first?.focus();
+        }
+      };
+      dialog.current?.addEventListener("keydown", trap);
+      return () => {
+        dialog.current?.removeEventListener("keydown", trap);
+        previous?.focus?.();
+      };
+    }, []);
+    (0, import_react9.useEffect)(() => {
+      if (!job) return;
+      let live = true, timer;
+      const poll = async () => {
+        try {
+          const r = await api5("/jobs/" + job + "/repair-result");
+          if (!live) return;
+          setResult(r);
+          if (["queued", "running", "paused"].includes(r.state)) timer = setTimeout(poll, 1500);
+        } catch (e) {
+          if (live) {
+            setError(e.message);
+            timer = setTimeout(poll, 3e3);
+          }
+        }
+      };
+      poll();
+      return () => {
+        live = false;
+        clearTimeout(timer);
+      };
+    }, [job]);
+    async function start() {
+      if (sending.current) return;
+      sending.current = true;
+      setBusy(true);
+      setError("");
+      try {
+        const r = await api5(`/books/${book.id}/issues/${item.id}/local-repair`, { basis: item.basis, decision_version: item.decision_version, before, config });
+        setJob(r.id);
+      } catch (e) {
+        setError(e.message);
+      } finally {
+        sending.current = false;
+        setBusy(false);
+      }
+    }
+    async function adopt() {
+      setBusy(true);
+      setError("");
+      try {
+        await api5("/jobs/" + job + "/apply-repair", { version: result.unit.version });
+        await onChanged();
+        onClose();
+      } catch (e) {
+        setError(e.message);
+      } finally {
+        setBusy(false);
+      }
+    }
+    const ready = before.trim() && before.length <= 4e3 && unit?.translation?.split(before).length === 2;
+    return /* @__PURE__ */ import_react9.default.createElement("div", { className: "overlay" }, /* @__PURE__ */ import_react9.default.createElement("section", { ref: dialog, tabIndex: -1, className: "modal review-compare-modal local-repair-modal", role: "dialog", "aria-modal": "true", "aria-label": "\u5C40\u90E8\u4FEE\u6B63" }, /* @__PURE__ */ import_react9.default.createElement("button", { className: "close", "aria-label": "\u95DC\u9589\u5C40\u90E8\u4FEE\u6B63", onClick: onClose }, "\xD7"), /* @__PURE__ */ import_react9.default.createElement("h2", null, "\u53EA\u4FEE\u9078\u5B9A\u6587\u5B57"), /* @__PURE__ */ import_react9.default.createElement("p", null, item.reason), /* @__PURE__ */ import_react9.default.createElement("p", null, "\u4F7F\u7528\u7406\u89E3\u6A21\u578B\uFF1A", config.model || "\u5C1A\u672A\u8A2D\u5B9A", "\u3002\u53EA\u7522\u751F\u4E00\u6B21\u5C40\u90E8\u5019\u9078\uFF0C\u4E0D\u91CD\u8DD1\u7AE0\u7BC0\u6216\u4EBA\u5DE5\u5B9A\u6848\u5167\u5BB9\u3002\u7BC4\u570D\u5916\u6587\u5B57\u7531\u7A0B\u5F0F\u539F\u6A23\u4FDD\u7559\u3002"), !config.model && /* @__PURE__ */ import_react9.default.createElement("p", null, "\u8ACB\u5148\u5728\u5DE5\u4F5C\u5340\u7684\u300C\u6A21\u578B\u8A2D\u5B9A\u300D\u9078\u64C7\u7406\u89E3\u6A21\u578B\uFF0C\u518D\u7522\u751F\u5019\u9078\u3002"), !job && unit && /* @__PURE__ */ import_react9.default.createElement(import_react9.default.Fragment, null, /* @__PURE__ */ import_react9.default.createElement("details", null, /* @__PURE__ */ import_react9.default.createElement("summary", null, "\u67E5\u770B\u672C\u6BB5\u539F\u6587"), /* @__PURE__ */ import_react9.default.createElement("pre", null, projectText(unit.source_text, unit).text)), /* @__PURE__ */ import_react9.default.createElement("label", null, "\u76EE\u524D\u9078\u7A3F\uFF08\u53EF\u6846\u9078\u8981\u4FEE\u6B63\u7684\u6587\u5B57\uFF09", /* @__PURE__ */ import_react9.default.createElement("textarea", { ref: box, readOnly: true, value: projectText(unit.translation || "", unit).text, rows: 8 })), /* @__PURE__ */ import_react9.default.createElement("button", { onClick: () => {
+      const el = box.current;
+      setBefore(el.value.slice(el.selectionStart, el.selectionEnd));
+    } }, "\u4F7F\u7528\u6846\u9078\u7BC4\u570D"), /* @__PURE__ */ import_react9.default.createElement("label", null, "\u8981\u4FEE\u6B63\u7684\u539F\u53E5", /* @__PURE__ */ import_react9.default.createElement("textarea", { value: before, maxLength: 4e3, onChange: (e) => setBefore(e.target.value), placeholder: "\u6846\u9078\u4E0A\u65B9\u8B6F\u6587\uFF0C\u6216\u8CBC\u4E0A\u76EE\u524D\u7A3F\u4EF6\u4E2D\u552F\u4E00\u51FA\u73FE\u7684\u539F\u53E5" })), before && !ready && /* @__PURE__ */ import_react9.default.createElement("p", null, "\u539F\u53E5\u5FC5\u9808\u5728\u76EE\u524D\u9078\u7A3F\u552F\u4E00\u51FA\u73FE\u4E14\u4E0D\u8DE8\u539F\u6587\u6BB5\u843D\uFF1B\u91CD\u8907\u7684\u4EBA\u540D\u8ACB\u9023\u540C\u540C\u53E5\u524D\u5F8C\u6587\u9078\u53D6\u3002")), job && /* @__PURE__ */ import_react9.default.createElement("p", { role: "status" }, { queued: "\u6392\u968A\u4E2D", running: "\u6B63\u5728\u5C40\u90E8\u4FEE\u6B63", paused: "\u5DF2\u66AB\u505C", completed: "\u5019\u9078\u5DF2\u4FDD\u5B58\uFF0C\u5C1A\u672A\u5957\u7528", failed: "\u4FEE\u6B63\u672A\u5B8C\u6210", cancelled: "\u5DF2\u53D6\u6D88" }[result?.state] || "\u7B49\u5F85\u7D50\u679C", " \xB7 \u53EF\u5728\u57F7\u884C\u7D00\u9304\u8FFD\u8E64\uFF0C\u95DC\u9589\u4E0D\u6703\u4E1F\u5931\u5019\u9078\u3002"), result?.error && /* @__PURE__ */ import_react9.default.createElement("p", { role: "alert" }, result.error), result?.candidate && /* @__PURE__ */ import_react9.default.createElement(CandidateComparison, { unit: result.unit, candidate: result.candidate }), " ", !!result?.name_conflicts?.length && /* @__PURE__ */ import_react9.default.createElement("p", { role: "alert" }, result.new_name_conflicts?.length ? "\u5019\u9078\u65B0\u589E\u540D\u7A31\u5206\u6B67\uFF0C\u8ACB\u5148\u78BA\u8A8D\u4EBA\u7269\u5C0D\u61C9\u3002" : "\u539F\u7A3F\u4ECD\u6709\u540D\u7A31\u5F85\u78BA\u8A8D\uFF1B\u63A1\u7528\u6B64\u6B21\u5C40\u90E8\u4FEE\u6B63\u4E0D\u6703\u6E05\u9664\u5176\u4ED6\u554F\u984C\u3002"), error && /* @__PURE__ */ import_react9.default.createElement("p", { role: "alert" }, error), /* @__PURE__ */ import_react9.default.createElement("div", { className: "flex settings-actions" }, !job && /* @__PURE__ */ import_react9.default.createElement("button", { disabled: busy || !ready || !config.model, onClick: start }, "\u7522\u751F\u5C40\u90E8\u4FEE\u6B63\u5019\u9078"), result?.candidate && /* @__PURE__ */ import_react9.default.createElement("button", { disabled: busy || result.state !== "completed" || !!result.new_name_conflicts?.length, onClick: adopt }, "\u63A1\u7528\u9019\u6B21\u5C40\u90E8\u4FEE\u6B63"), /* @__PURE__ */ import_react9.default.createElement("button", { onClick: onClose }, "\u8FD4\u56DE\u4EBA\u5DE5\u9A57\u8B49"), /* @__PURE__ */ import_react9.default.createElement("small", null, "\u63A1\u7528\u5C40\u90E8\u4FEE\u6B63\u4E0D\u4EE3\u8868\u6574\u6BB5\u5B9A\u6848\uFF1B\u5176\u9918\u554F\u984C\u4FDD\u7559\u3002"))));
+  }
+
+  // ui/IssueText.jsx
+  var import_react10 = __toESM(require_react());
+  function IssueText({ item, api: api5 }) {
+    const [data, setData] = (0, import_react10.useState)(null), [error, setError] = (0, import_react10.useState)("");
+    (0, import_react10.useEffect)(() => {
+      let live = true;
+      setData(null);
+      setError("");
+      if (item.kind !== "translation" || !item.unit_id) return;
+      Promise.all([api5("/units/" + item.unit_id), item.candidate ? api5(`/units/${item.unit_id}/revisions`) : Promise.resolve([])]).then(([unit, revs]) => {
+        if (live) setData({ unit, candidate: revs.find((r) => r.id === item.candidate) });
+      }).catch((e) => {
+        if (live) setError(e.message);
+      });
+      return () => {
+        live = false;
+      };
+    }, [item.id, item.basis, item.candidate, api5]);
+    if (item.kind !== "translation" || !item.unit_id) return null;
+    if (error) return /* @__PURE__ */ import_react10.default.createElement("p", { role: "alert" }, "\u5C0D\u7167\u8F09\u5165\u5931\u6557\uFF1A", error);
+    if (!data) return /* @__PURE__ */ import_react10.default.createElement("p", { role: "status" }, "\u8F09\u5165\u539F\u6587\u8207\u8B6F\u7A3F\u5C0D\u7167\u2026");
+    return /* @__PURE__ */ import_react10.default.createElement("section", { className: "issue-text" }, /* @__PURE__ */ import_react10.default.createElement("h3", null, "\u76EE\u524D\u8B6F\u7A3F\u8207\u4FEE\u6B63\u5167\u5BB9"), /* @__PURE__ */ import_react10.default.createElement("p", null, "\u4EE5\u4E0B\u662F\u76EE\u524D\u9078\u7A3F\u8207\u7576\u6B21\u5019\u9078\uFF0C\u4E0D\u662F\u7576\u6642\u9001\u5BE9\u521D\u7A3F\u3002\u5019\u9078\u672A\u5FC5\u901A\u904E\u6AA2\u67E5\uFF0C\u986F\u793A\u5728\u9019\u88E1\u4E0D\u4EE3\u8868\u5DF2\u5957\u7528\u3002"), item.source_stale && /* @__PURE__ */ import_react10.default.createElement("p", { className: "callout" }, "\u5019\u9078\u7684\u57FA\u6E96\u7248\u672C\u5DF2\u8B8A\u66F4\uFF0C\u53EA\u4F9B\u53C3\u8003\uFF0C\u8ACB\u624B\u52D5\u8655\u7406\u6216\u91CD\u65B0\u6838\u5C0D\u3002"), data.candidate ? /* @__PURE__ */ import_react10.default.createElement(CandidateComparison, { unit: data.unit, candidate: data.candidate }) : /* @__PURE__ */ import_react10.default.createElement(import_react10.default.Fragment, null, /* @__PURE__ */ import_react10.default.createElement("p", { className: "callout" }, item.candidate ? "\u627E\u4E0D\u5230\u9019\u4EFD\u5019\u9078\uFF0C\u7121\u6CD5\u9084\u539F\u4FEE\u6539\u5F8C\u5167\u5BB9\u3002" : "\u9019\u9805\u53EA\u6709\u554F\u984C\u8AAA\u660E\uFF0C\u6C92\u6709\u53EF\u5957\u7528\u7684\u4FEE\u6B63\u5019\u9078\u3002", " \u8ACB\u5C0D\u7167\u539F\u6587\u4FEE\u6539\uFF1B\u78BA\u8A8D\u554F\u984C\u5DF2\u8655\u7406\u4E0D\u6703\u81EA\u52D5\u6539\u5BEB\u8B6F\u6587\u3002"), /* @__PURE__ */ import_react10.default.createElement("div", { className: "audit-text-pair" }, /* @__PURE__ */ import_react10.default.createElement("section", null, /* @__PURE__ */ import_react10.default.createElement("h4", null, "\u539F\u6587"), /* @__PURE__ */ import_react10.default.createElement("pre", null, projectText(data.unit.source_text, data.unit).text)), /* @__PURE__ */ import_react10.default.createElement("section", null, /* @__PURE__ */ import_react10.default.createElement("h4", null, "\u76EE\u524D\u9078\u7A3F"), /* @__PURE__ */ import_react10.default.createElement("pre", null, projectText(data.unit.translation || "", data.unit).text || "\u5C1A\u7121\u8B6F\u7A3F")))));
   }
 
   // ui/IssuePanel.jsx
   var states = { open: "\u5F85\u4EBA\u5DE5\u9A57\u8B49", stale: "\u7248\u672C\u5DF2\u8B8A\u66F4\uFF0C\u8ACB\u91CD\u65B0\u78BA\u8A8D", resolved: "\u4EBA\u5DE5\u5DF2\u8655\u7406", dismissed: "\u4EBA\u5DE5\u78BA\u8A8D\u4E0D\u9069\u7528" };
-  function IssuePanel({ uiState = {}, onState, book, chapter, api: api3, onOpenUnit, onChanged, onCatalog }) {
-    const [scope, setScope] = (0, import_react5.useState)(uiState.scope || "chapter"), [filter, setFilter] = (0, import_react5.useState)(uiState.filter || "pending"), [offset, setOffset] = (0, import_react5.useState)(0), [result, setResult] = (0, import_react5.useState)(null), [error, setError] = (0, import_react5.useState)(""), [busy, setBusy] = (0, import_react5.useState)(false), [notes, setNotes] = (0, import_react5.useState)(uiState.notes || {}), [comparison, setComparison] = (0, import_react5.useState)(null), [history, setHistory] = (0, import_react5.useState)(null), [archive, setArchive] = (0, import_react5.useState)(null);
-    (0, import_react5.useEffect)(() => {
+  function IssuePanel({ uiState = {}, onState, book, chapter, api: api5, onOpenUnit, onChanged, onCatalog, onClose, repairConfig = {} }) {
+    const dialog = (0, import_react11.useRef)();
+    const [repair, setRepair] = (0, import_react11.useState)(null);
+    (0, import_react11.useEffect)(() => {
+      const previous = document.activeElement;
+      dialog.current?.focus();
+      const before = document.body.style.overflow;
+      document.body.style.overflow = "hidden";
+      return () => {
+        document.body.style.overflow = before;
+        previous?.focus?.();
+      };
+    }, []);
+    const [scope, setScope] = (0, import_react11.useState)(uiState.scope || "chapter"), [filter, setFilter] = (0, import_react11.useState)(uiState.filter || "pending"), [offset, setOffset] = (0, import_react11.useState)(0), [result, setResult] = (0, import_react11.useState)(null), [error, setError] = (0, import_react11.useState)(""), [busy, setBusy] = (0, import_react11.useState)(false), [notes, setNotes] = (0, import_react11.useState)(uiState.notes || {}), [comparison, setComparison] = (0, import_react11.useState)(null), [history, setHistory] = (0, import_react11.useState)(null), [archive, setArchive] = (0, import_react11.useState)(null), [notice, setNotice] = (0, import_react11.useState)(""), [cursor, setCursor] = (0, import_react11.useState)(0), [listMode, setListMode] = (0, import_react11.useState)(false);
+    (0, import_react11.useEffect)(() => {
+      const trap = (e) => {
+        if (e.key !== "Tab" || repair || comparison || history || archive) return;
+        const nodes = [...dialog.current.querySelectorAll('button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled),summary,[tabindex="0"]')].filter((n) => n.getClientRects().length);
+        if (!nodes.length) {
+          e.preventDefault();
+          return;
+        }
+        const first = nodes[0], last = nodes.at(-1);
+        if (e.shiftKey && (document.activeElement === first || document.activeElement === dialog.current)) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      };
+      document.addEventListener("keydown", trap);
+      return () => document.removeEventListener("keydown", trap);
+    }, [repair, comparison, history, archive]);
+    (0, import_react11.useEffect)(() => {
       const escape = (e) => {
-        if (e.key !== "Escape" || e.isComposing || !comparison && !history && !archive) return;
+        if (e.key !== "Escape" || e.isComposing) return;
         e.preventDefault();
         e.stopImmediatePropagation();
-        if (comparison) setComparison(null);
+        if (repair) setRepair(null);
+        else if (comparison) setComparison(null);
         else if (history) setHistory(null);
-        else setArchive(null);
+        else if (archive) setArchive(null);
+        else if (!busy) onClose?.();
       };
       document.addEventListener("keydown", escape, true);
       return () => document.removeEventListener("keydown", escape, true);
-    }, [comparison, history, archive]);
-    (0, import_react5.useEffect)(() => {
+    }, [repair, comparison, history, archive, busy, onClose]);
+    (0, import_react11.useEffect)(() => {
+      if (result) setCursor((n) => Math.min(n, Math.max(0, result.items.length - 1)));
+    }, [result]);
+    (0, import_react11.useEffect)(() => {
+      setCursor(0);
+      setResult(null);
+      setError("");
+    }, [book.id, chapter, scope, filter, offset]);
+    (0, import_react11.useEffect)(() => {
       onState?.({ scope, filter, notes });
     }, [scope, filter, notes]);
     async function refresh() {
       const p = new URLSearchParams({ state: filter, offset });
       if (scope === "chapter") p.set("chapter", chapter);
-      setResult(await api3(`/books/${book.id}/issues?${p}`));
+      setResult(await api5(`/books/${book.id}/issues?${p}`));
     }
-    (0, import_react5.useEffect)(() => {
+    (0, import_react11.useEffect)(() => {
       let live = true;
       const p = new URLSearchParams({ state: filter, offset });
       if (scope === "chapter") p.set("chapter", chapter);
-      api3(`/books/${book.id}/issues?${p}`).then((r) => {
+      api5(`/books/${book.id}/issues?${p}`).then((r) => {
         if (live) setResult(r);
       }).catch((e) => {
         if (live) setError(e.message);
@@ -24254,43 +24845,64 @@
     }
     async function decide(item, action) {
       if (action === "adopt" && readLocal("draft:" + item.unit_id, null)) throw Error("\u6B64\u5340\u584A\u6709\u672A\u4FDD\u5B58\u8349\u7A3F\uFF0C\u8ACB\u5148\u958B\u555F\u539F\u6587\u5340\u584A\u4FDD\u5B58\u6216\u8655\u7406\u8349\u7A3F\uFF0C\u518D\u6BD4\u8F03\u5019\u9078\u3002");
-      await api3(`/books/${book.id}/issues/${item.id}/decision`, { basis: item.basis, decision_version: item.decision_version, action, note: notes[item.id] || "" });
+      await api5(`/books/${book.id}/issues/${item.id}/decision`, { basis: item.basis, decision_version: item.decision_version, action, note: notes[item.id] || "" });
       setComparison(null);
       await refresh();
       await onChanged();
+      setNotice(action === "adopt" ? "\u5DF2\u63A1\u7528\u4E26\u9396\u5B9A\u4FEE\u6B63\u7A3F\uFF1B\u820A\u6A21\u578B\u6AA2\u67E5\u82E5\u56E0\u7248\u672C\u8B8A\u66F4\u5931\u6548\uFF0C\u6703\u53E6\u5916\u5217\u70BA\u5F85\u78BA\u8A8D\u3002" : "\u5DF2\u4FDD\u5B58\u4EBA\u5DE5\u5224\u5B9A\u3002");
+    }
+    async function approveUnit(item) {
+      if (readLocal("draft:" + item.unit_id, null)) throw Error("\u8ACB\u5148\u4FDD\u5B58\u6216\u6368\u68C4\u672A\u4FDD\u5B58\u8349\u7A3F\uFF0C\u518D\u5B9A\u6848");
+      await api5(`/units/${item.unit_id}/verify`, { basis: item.verification_basis, note: notes[item.id] || "" });
+      await refresh();
+      await onChanged();
+      setNotice("\u76EE\u524D\u6574\u6BB5\u8B6F\u7A3F\u5DF2\u4EBA\u5DE5\u5B9A\u6848\uFF1B\u5167\u5BB9\u8207\u76F8\u95DC\u7A31\u547C\u898F\u5247\u672A\u8B8A\u6642\u6703\u6CBF\u7528\u3002");
     }
     async function compare(item) {
-      const [unit, revs] = await Promise.all([api3("/units/" + item.unit_id), api3(`/units/${item.unit_id}/revisions`)]);
+      const [unit, revs] = await Promise.all([api5("/units/" + item.unit_id), api5(`/units/${item.unit_id}/revisions`)]);
       const candidate = revs.find((r) => r.id === item.candidate);
       if (!candidate) throw Error("\u5019\u9078\u4E0D\u5B58\u5728");
       setComparison({ item, unit, candidate });
     }
-    return /* @__PURE__ */ import_react5.default.createElement("section", { className: "issue-panel", "aria-label": "\u4EBA\u5DE5\u9A57\u8B49\u6E05\u55AE" }, /* @__PURE__ */ import_react5.default.createElement("p", null, "\u9010\u9805\u6838\u5C0D\u539F\u6587\u5F8C\u518D\u6C7A\u5B9A\u3002\u95DC\u9589\u9762\u677F\u4E0D\u6703\u6E05\u9664\u5F85\u8FA6\uFF1B\u78BA\u8A8D\u4EBA\u7269\u6216\u95DC\u4FC2\u5F8C\uFF0C\u4ECD\u6709\u6548\u7684\u7248\u672C\u53EF\u63D0\u4F9B\u5F8C\u7E8C\u6A21\u578B\u53C3\u8003\uFF1B\u4E0D\u6703\u81EA\u52D5\u6539\u5BEB\u8A5E\u5EAB\u6216\u7D71\u4E00\u6240\u6709\u7A31\u547C\u3002"), /* @__PURE__ */ import_react5.default.createElement("button", { onClick: () => run(async () => setArchive({ ...await api3(`/books/${book.id}/decisions`), offset: 0 })) }, "\u6240\u6709\u4EBA\u5DE5\u5224\u5B9A\u6B77\u53F2"), /* @__PURE__ */ import_react5.default.createElement("div", { className: "flex" }, /* @__PURE__ */ import_react5.default.createElement("select", { "aria-label": "\u9A57\u8B49\u7BC4\u570D", value: scope, onChange: (e) => {
+    return (0, import_react_dom3.createPortal)(/* @__PURE__ */ import_react11.default.createElement("div", { className: "overlay" }, /* @__PURE__ */ import_react11.default.createElement("section", { ref: dialog, tabIndex: -1, className: "modal issue-review-modal", role: "dialog", "aria-modal": "true", "aria-label": "\u4EBA\u5DE5\u9A57\u8B49\u6E05\u55AE" }, /* @__PURE__ */ import_react11.default.createElement("button", { className: "close", "aria-label": "\u95DC\u9589\u4EBA\u5DE5\u9A57\u8B49", disabled: busy, onClick: onClose }, "\xD7"), /* @__PURE__ */ import_react11.default.createElement("h2", null, "\u4EBA\u5DE5\u9A57\u8B49"), /* @__PURE__ */ import_react11.default.createElement("section", { className: "issue-panel", "aria-label": "\u4EBA\u5DE5\u9A57\u8B49\u6E05\u55AE" }, /* @__PURE__ */ import_react11.default.createElement("p", null, "\u9010\u9805\u6838\u5C0D\u539F\u6587\u5F8C\u518D\u6C7A\u5B9A\u3002\u95DC\u9589\u9762\u677F\u4E0D\u6703\u6E05\u9664\u5F85\u8FA6\uFF1B\u78BA\u8A8D\u4EBA\u7269\u6216\u95DC\u4FC2\u5F8C\uFF0C\u4ECD\u6709\u6548\u7684\u7248\u672C\u53EF\u63D0\u4F9B\u5F8C\u7E8C\u6A21\u578B\u53C3\u8003\uFF1B\u4E0D\u6703\u81EA\u52D5\u6539\u5BEB\u8A5E\u5EAB\u6216\u7D71\u4E00\u6240\u6709\u7A31\u547C\u3002"), /* @__PURE__ */ import_react11.default.createElement("p", { role: "status" }, notice), /* @__PURE__ */ import_react11.default.createElement("button", { onClick: () => run(async () => setArchive({ ...await api5(`/books/${book.id}/decisions`), offset: 0 })) }, "\u6240\u6709\u4EBA\u5DE5\u5224\u5B9A\u6B77\u53F2"), /* @__PURE__ */ import_react11.default.createElement("div", { className: "flex" }, /* @__PURE__ */ import_react11.default.createElement("select", { "aria-label": "\u9A57\u8B49\u7BC4\u570D", value: scope, onChange: (e) => {
       setScope(e.target.value);
       setOffset(0);
-    } }, /* @__PURE__ */ import_react5.default.createElement("option", { value: "chapter" }, "\u76EE\u524D\u7AE0\u7BC0"), /* @__PURE__ */ import_react5.default.createElement("option", { value: "book" }, "\u6574\u500B\u5C08\u6848")), /* @__PURE__ */ import_react5.default.createElement("select", { "aria-label": "\u9A57\u8B49\u72C0\u614B", value: filter, onChange: (e) => {
+    } }, /* @__PURE__ */ import_react11.default.createElement("option", { value: "chapter" }, "\u76EE\u524D\u7AE0\u7BC0"), /* @__PURE__ */ import_react11.default.createElement("option", { value: "book" }, "\u6574\u500B\u5C08\u6848")), /* @__PURE__ */ import_react11.default.createElement("select", { "aria-label": "\u9A57\u8B49\u72C0\u614B", value: filter, onChange: (e) => {
       setFilter(e.target.value);
       setOffset(0);
-    } }, /* @__PURE__ */ import_react5.default.createElement("option", { value: "pending" }, "\u5F85\u4EBA\u5DE5\u9A57\u8B49"), /* @__PURE__ */ import_react5.default.createElement("option", { value: "resolved" }, "\u5DF2\u8655\u7406"), /* @__PURE__ */ import_react5.default.createElement("option", { value: "all" }, "\u5168\u90E8\u76EE\u524D\u9805\u76EE"))), error && /* @__PURE__ */ import_react5.default.createElement("p", { role: "alert", className: "callout" }, error), !result ? /* @__PURE__ */ import_react5.default.createElement("p", null, "\u8F09\u5165\u554F\u984C\u2026") : /* @__PURE__ */ import_react5.default.createElement(import_react5.default.Fragment, null, /* @__PURE__ */ import_react5.default.createElement("p", { role: "status" }, "\u5171 ", result.total, " \u9805"), !result.total && /* @__PURE__ */ import_react5.default.createElement("p", null, "\u6B64\u7BC4\u570D\u6C92\u6709\u7B26\u5408\u7684\u554F\u984C\u3002\u9019\u4E0D\u4EE3\u8868\u6BCF\u500B\u5340\u584A\u90FD\u7D93\u904E\u4EBA\u5DE5\u78BA\u8A8D\u3002"), result.items.map((item) => /* @__PURE__ */ import_react5.default.createElement("article", { key: item.id, className: "review-finding", "data-issue-id": item.id }, /* @__PURE__ */ import_react5.default.createElement("b", null, item.title), /* @__PURE__ */ import_react5.default.createElement("p", { className: "issue-state" }, states[item.state], " \xB7 \u7B2C ", (item.chapters || [item.chapter]).map((c) => c + 1).join("\u3001"), " \u7AE0"), /* @__PURE__ */ import_react5.default.createElement("p", null, item.reason), item.evidence && /* @__PURE__ */ import_react5.default.createElement("blockquote", null, item.evidence), item.payload && /* @__PURE__ */ import_react5.default.createElement("details", null, /* @__PURE__ */ import_react5.default.createElement("summary", null, "\u5019\u9078\u8CC7\u6599"), /* @__PURE__ */ import_react5.default.createElement("pre", null, JSON.stringify(item.payload, null, 2))), item.previous_decision && /* @__PURE__ */ import_react5.default.createElement("small", null, "\u4E0A\u6B21\u4EBA\u5DE5\u6C7A\u5B9A\uFF1A", item.previous_decision.still_valid ? "\u4ECD\u9069\u7528" : "\u76EE\u524D\u7248\u672C\u5DF2\u4E0D\u540C", " \xB7 ", item.previous_decision.note || "\u672A\u586B\u7406\u7531"), /* @__PURE__ */ import_react5.default.createElement("label", null, "\u8655\u7406\u5099\u8A3B\uFF08\u9078\u586B\uFF09", /* @__PURE__ */ import_react5.default.createElement("textarea", { value: notes[item.id] || "", maxLength: 2e3, onChange: (e) => setNotes((n) => ({ ...n, [item.id]: e.target.value })) })), /* @__PURE__ */ import_react5.default.createElement("div", { className: "flex" }, item.unit_id && /* @__PURE__ */ import_react5.default.createElement("button", { onClick: () => onOpenUnit(item.unit_id) }, "\u958B\u555F\u539F\u6587\u5340\u584A\uFF0F\u624B\u52D5\u4FEE\u6539"), item.candidate && /* @__PURE__ */ import_react5.default.createElement("button", { disabled: busy, onClick: () => run(() => compare(item)) }, "\u6BD4\u8F03\u4FEE\u6B63\u5019\u9078"), item.kind === "term" && /* @__PURE__ */ import_react5.default.createElement("button", { onClick: onCatalog }, "\u958B\u555F\u540D\u8A5E\u5C0D\u61C9\u8868"), /* @__PURE__ */ import_react5.default.createElement("button", { disabled: busy, onClick: () => run(async () => setHistory(await api3(`/books/${book.id}/issues/${item.id}/history`))) }, "\u5224\u5B9A\u7D00\u9304")), ["open", "stale"].includes(item.state) ? /* @__PURE__ */ import_react5.default.createElement("div", { className: "issue-decisions" }, /* @__PURE__ */ import_react5.default.createElement("button", { disabled: busy, onClick: () => run(() => decide(item, item.kind === "translation" ? "resolve" : "confirm")) }, item.kind === "translation" ? "\u5DF2\u6AA2\u67E5\u76EE\u524D\u9078\u7A3F\uFF0C\u6B64\u554F\u984C\u5DF2\u8655\u7406" : "\u5DF2\u4EBA\u5DE5\u78BA\u8A8D\u6B64\u9805"), /* @__PURE__ */ import_react5.default.createElement("button", { disabled: busy, onClick: () => run(() => decide(item, "dismiss")) }, "\u78BA\u8A8D\u4E0D\u9069\u7528\uFF0C\u4FDD\u7559\u73FE\u7A3F"), /* @__PURE__ */ import_react5.default.createElement("small", null, "\u4ECD\u4E0D\u78BA\u5B9A\u6642\u53EF\u76F4\u63A5\u4FDD\u7559\u5F85\u8FA6\uFF0C\u7E7C\u7E8C\u4E0B\u4E00\u9805\u3002")) : /* @__PURE__ */ import_react5.default.createElement("button", { disabled: busy, onClick: () => run(() => decide(item, "reopen")) }, "\u91CD\u65B0\u5217\u70BA\u5F85\u9A57\u8B49"))), /* @__PURE__ */ import_react5.default.createElement("div", { className: "flex" }, /* @__PURE__ */ import_react5.default.createElement("button", { disabled: !offset || busy, onClick: () => setOffset((n) => Math.max(0, n - 50)) }, "\u4E0A\u4E00\u6279"), /* @__PURE__ */ import_react5.default.createElement("button", { disabled: offset + 50 >= result.total || busy, onClick: () => setOffset((n) => n + 50) }, "\u4E0B\u4E00\u6279"))), comparison && /* @__PURE__ */ import_react5.default.createElement("div", { className: "overlay" }, /* @__PURE__ */ import_react5.default.createElement("section", { className: "modal review-compare-modal", role: "dialog", "aria-label": "\u6BD4\u8F03\u4FEE\u6B63\u5019\u9078" }, /* @__PURE__ */ import_react5.default.createElement("button", { className: "close", "aria-label": "\u95DC\u9589\u5019\u9078\u6BD4\u8F03", onClick: () => setComparison(null) }, "\xD7"), /* @__PURE__ */ import_react5.default.createElement("h2", null, "\u6BD4\u8F03\u4FEE\u6B63\u5019\u9078"), /* @__PURE__ */ import_react5.default.createElement(CandidateComparison, { unit: comparison.unit, candidate: comparison.candidate }), comparison.item.source_stale && /* @__PURE__ */ import_react5.default.createElement("p", { className: "callout" }, "\u6B64\u5019\u9078\u57FA\u6E96\u5DF2\u8B8A\u66F4\uFF0C\u53EA\u4F9B\u6BD4\u8F03\uFF0C\u8ACB\u56DE\u5230\u6B63\u6587\u624B\u52D5\u8655\u7406\u6216\u91CD\u65B0\u6838\u5C0D\u3002"), /* @__PURE__ */ import_react5.default.createElement("button", { disabled: busy || comparison.item.source_stale, onClick: () => run(() => decide(comparison.item, "adopt")) }, "\u78BA\u8A8D\u4E26\u63A1\u7528\u4FEE\u6B63\u5019\u9078"), /* @__PURE__ */ import_react5.default.createElement("button", { onClick: () => setComparison(null) }, "\u4FDD\u7559\u76EE\u524D\u9078\u7A3F"))), archive && /* @__PURE__ */ import_react5.default.createElement("div", { className: "overlay" }, /* @__PURE__ */ import_react5.default.createElement("section", { className: "modal", role: "dialog", "aria-label": "\u6240\u6709\u4EBA\u5DE5\u5224\u5B9A\u6B77\u53F2" }, /* @__PURE__ */ import_react5.default.createElement("button", { className: "close", "aria-label": "\u95DC\u9589\u6240\u6709\u5224\u5B9A\u6B77\u53F2", onClick: () => setArchive(null) }, "\xD7"), /* @__PURE__ */ import_react5.default.createElement("h2", null, "\u6240\u6709\u4EBA\u5DE5\u5224\u5B9A\u6B77\u53F2"), /* @__PURE__ */ import_react5.default.createElement("p", null, "\u5305\u542B\u88AB\u65B0\u5206\u6790\u53D6\u4EE3\u7684\u820A\u9805\u76EE\uFF1B\u6B77\u53F2\u6C7A\u5B9A\u4E0D\u4EE3\u8868\u76EE\u524D\u7248\u672C\u4ECD\u9069\u7528\u3002"), archive.items.map((h) => /* @__PURE__ */ import_react5.default.createElement("article", { key: h.id }, /* @__PURE__ */ import_react5.default.createElement("b", null, h.title), /* @__PURE__ */ import_react5.default.createElement("p", null, new Date(h.created * 1e3).toLocaleString("zh-TW"), " \xB7 ", h.action, " \xB7 ", h.still_valid ? "\u4ECD\u9069\u7528" : "\u6B77\u53F2\u7D00\u9304\uFF0F\u9700\u91CD\u65B0\u78BA\u8A8D"), /* @__PURE__ */ import_react5.default.createElement("p", null, h.note || "\u672A\u586B\u5099\u8A3B"))), /* @__PURE__ */ import_react5.default.createElement("div", { className: "flex" }, /* @__PURE__ */ import_react5.default.createElement("button", { disabled: busy || !archive.offset, onClick: () => run(async () => {
+    } }, /* @__PURE__ */ import_react11.default.createElement("option", { value: "pending" }, "\u5F85\u4EBA\u5DE5\u9A57\u8B49"), /* @__PURE__ */ import_react11.default.createElement("option", { value: "warnings" }, "\u6A5F\u5668\u4FDD\u7559\u7591\u9EDE"), /* @__PURE__ */ import_react11.default.createElement("option", { value: "resolved" }, "\u5DF2\u8655\u7406"), /* @__PURE__ */ import_react11.default.createElement("option", { value: "all" }, "\u5168\u90E8\u76EE\u524D\u9805\u76EE"))), error && /* @__PURE__ */ import_react11.default.createElement("p", { role: "alert", className: "callout" }, error), !result ? /* @__PURE__ */ import_react11.default.createElement("p", null, "\u8F09\u5165\u554F\u984C\u2026") : /* @__PURE__ */ import_react11.default.createElement(import_react11.default.Fragment, null, /* @__PURE__ */ import_react11.default.createElement("p", { role: "status" }, "\u5171 ", result.total, " \u9805"), !result.total && /* @__PURE__ */ import_react11.default.createElement("p", null, "\u6B64\u7BC4\u570D\u6C92\u6709\u7B26\u5408\u7684\u554F\u984C\u3002\u9019\u4E0D\u4EE3\u8868\u6BCF\u500B\u5340\u584A\u90FD\u7D93\u904E\u4EBA\u5DE5\u78BA\u8A8D\u3002"), /* @__PURE__ */ import_react11.default.createElement("div", { className: "issue-navigation" }, /* @__PURE__ */ import_react11.default.createElement("button", { "aria-pressed": listMode, onClick: () => setListMode((v) => !v) }, listMode ? "\u9010\u9805\u8655\u7406" : "\u5C55\u958B\u672C\u6279\u6E05\u55AE"), !listMode && result.items.length > 0 && /* @__PURE__ */ import_react11.default.createElement(import_react11.default.Fragment, null, /* @__PURE__ */ import_react11.default.createElement("button", { disabled: busy || cursor === 0, onClick: () => setCursor((n) => n - 1) }, "\u4E0A\u4E00\u9805"), /* @__PURE__ */ import_react11.default.createElement("span", { role: "status" }, "\u7B2C ", offset + Math.min(cursor, result.items.length - 1) + 1, "\uFF0F", result.total, " \u9805"), /* @__PURE__ */ import_react11.default.createElement("button", { disabled: busy || cursor >= result.items.length - 1, onClick: () => setCursor((n) => n + 1) }, "\u7A0D\u5F8C\u8655\u7406\uFF0C\u4E0B\u4E00\u9805"))), (listMode ? result.items : result.items.slice(Math.min(cursor, Math.max(0, result.items.length - 1)), Math.min(cursor, Math.max(0, result.items.length - 1)) + 1)).map((item) => /* @__PURE__ */ import_react11.default.createElement("article", { key: item.id, className: "review-finding", "data-issue-id": item.id }, /* @__PURE__ */ import_react11.default.createElement("b", null, item.title), /* @__PURE__ */ import_react11.default.createElement("p", { className: "issue-state" }, item.state === "warning" ? "\u6A5F\u5668\u4FDD\u7559\u7591\u9EDE\uFF08\u4E0D\u963B\u64CB\u63A5\u7E8C\uFF09" : states[item.state], " \xB7 \u7B2C ", (item.chapters || [item.chapter]).map((c) => c + 1).join("\u3001"), " \u7AE0"), /* @__PURE__ */ import_react11.default.createElement(IssueText, { item, api: api5 }), /* @__PURE__ */ import_react11.default.createElement("h3", null, "\u9700\u8981\u78BA\u8A8D\u7684\u554F\u984C"), /* @__PURE__ */ import_react11.default.createElement("p", null, item.reason), item.evidence && /* @__PURE__ */ import_react11.default.createElement("blockquote", null, item.evidence), item.payload && /* @__PURE__ */ import_react11.default.createElement("details", null, /* @__PURE__ */ import_react11.default.createElement("summary", null, "\u5019\u9078\u8CC7\u6599"), /* @__PURE__ */ import_react11.default.createElement("pre", null, JSON.stringify(item.payload, null, 2))), item.previous_decision && /* @__PURE__ */ import_react11.default.createElement("small", null, "\u4E0A\u6B21\u4EBA\u5DE5\u6C7A\u5B9A\uFF1A", item.previous_decision.still_valid ? "\u4ECD\u9069\u7528" : "\u76EE\u524D\u7248\u672C\u5DF2\u4E0D\u540C", " \xB7 ", item.previous_decision.note || "\u672A\u586B\u7406\u7531"), /* @__PURE__ */ import_react11.default.createElement("details", null, /* @__PURE__ */ import_react11.default.createElement("summary", null, "\u8655\u7406\u5099\u8A3B\uFF08\u9078\u586B\uFF09"), /* @__PURE__ */ import_react11.default.createElement("label", null, "\u5099\u8A3B", /* @__PURE__ */ import_react11.default.createElement("textarea", { value: notes[item.id] || "", maxLength: 2e3, onChange: (e) => setNotes((n) => ({ ...n, [item.id]: e.target.value })) }))), /* @__PURE__ */ import_react11.default.createElement("div", { className: "flex" }, item.unit_id && /* @__PURE__ */ import_react11.default.createElement("button", { disabled: busy, onClick: () => onOpenUnit(item.unit_id) }, "\u958B\u555F\u539F\u6587\u5340\u584A\uFF0F\u624B\u52D5\u4FEE\u6539"), item.candidate && /* @__PURE__ */ import_react11.default.createElement("button", { disabled: busy, onClick: () => run(() => compare(item)) }, "\u6BD4\u8F03\u4FEE\u6B63\u5019\u9078"), (item.kind === "term" || item.origin?.[0] === "name-consistency") && /* @__PURE__ */ import_react11.default.createElement("button", { disabled: busy, onClick: () => {
+      onClose?.();
+      onCatalog();
+    } }, "\u958B\u555F\u540D\u8A5E\u5C0D\u61C9\u8868"), /* @__PURE__ */ import_react11.default.createElement("button", { disabled: busy, onClick: () => run(async () => setHistory(await api5(`/books/${book.id}/issues/${item.id}/history`))) }, "\u5224\u5B9A\u7D00\u9304")), ["open", "stale", "warning"].includes(item.state) ? /* @__PURE__ */ import_react11.default.createElement("div", { className: "issue-decisions" }, item.kind === "finalization" && item.state === "stale" && /* @__PURE__ */ import_react11.default.createElement("button", { disabled: busy, onClick: () => run(() => decide(item, "reopen")) }, "\u91CD\u65B0\u958B\u555F\u6B64\u6BB5\u5BE9\u67E5"), item.kind === "translation" && item.unit_id && ["open", "stale", "warning"].includes(item.state) && /* @__PURE__ */ import_react11.default.createElement("button", { disabled: busy, onClick: () => {
+      if (readLocal("draft:" + item.unit_id, null)) {
+        setError("\u8ACB\u5148\u4FDD\u5B58\u6216\u6368\u68C4\u672A\u4FDD\u5B58\u8349\u7A3F");
+        return;
+      }
+      setRepair(item);
+    } }, "\u53EA\u4FEE\u9078\u5B9A\u6587\u5B57"), item.unit_id && ["translation", "finalization"].includes(item.kind) && /* @__PURE__ */ import_react11.default.createElement("button", { disabled: busy, onClick: () => run(() => approveUnit(item)) }, "\u78BA\u8A8D\u76EE\u524D\u8B6F\u7A3F\u4E26\u5B9A\u6848"), /* @__PURE__ */ import_react11.default.createElement("button", { disabled: busy || item.requires_unit_approval, onClick: () => run(() => decide(item, item.kind === "translation" ? "resolve" : "confirm")) }, item.kind === "translation" ? "\u50C5\u5C07\u6B64\u554F\u984C\u6A19\u70BA\u5DF2\u8655\u7406" : "\u5DF2\u4EBA\u5DE5\u78BA\u8A8D\u6B64\u9805"), /* @__PURE__ */ import_react11.default.createElement("button", { disabled: busy || item.requires_unit_approval, onClick: () => run(() => decide(item, "dismiss")) }, "\u78BA\u8A8D\u4E0D\u9069\u7528\uFF0C\u4FDD\u7559\u73FE\u7A3F"), /* @__PURE__ */ import_react11.default.createElement("small", null, "\u4ECD\u4E0D\u78BA\u5B9A\u6642\u53EF\u76F4\u63A5\u4FDD\u7559\u5F85\u8FA6\uFF0C\u7E7C\u7E8C\u4E0B\u4E00\u9805\u3002")) : /* @__PURE__ */ import_react11.default.createElement("button", { disabled: busy, onClick: () => run(() => decide(item, "reopen")) }, "\u91CD\u65B0\u5217\u70BA\u5F85\u9A57\u8B49"))), /* @__PURE__ */ import_react11.default.createElement("div", { className: "flex" }, /* @__PURE__ */ import_react11.default.createElement("button", { disabled: !offset || busy, onClick: () => setOffset((n) => Math.max(0, n - 50)) }, "\u4E0A\u4E00\u6279"), /* @__PURE__ */ import_react11.default.createElement("button", { disabled: offset + 50 >= result.total || busy, onClick: () => setOffset((n) => n + 50) }, "\u4E0B\u4E00\u6279"))), repair && /* @__PURE__ */ import_react11.default.createElement(LocalRepair, { book, item: repair, config: repairConfig, api: api5, onClose: () => setRepair(null), onChanged: async () => {
+      await refresh();
+      await onChanged();
+      setNotice("\u5DF2\u63A1\u7528\u5C40\u90E8\u4FEE\u6B63\uFF0C\u5176\u9918\u554F\u984C\u4ECD\u5F85\u78BA\u8A8D\uFF0C\u672A\u5C07\u6574\u6BB5\u5B9A\u6848\u3002");
+    } }), comparison && /* @__PURE__ */ import_react11.default.createElement("div", { className: "overlay" }, /* @__PURE__ */ import_react11.default.createElement("section", { className: "modal review-compare-modal", role: "dialog", "aria-label": "\u6BD4\u8F03\u4FEE\u6B63\u5019\u9078" }, /* @__PURE__ */ import_react11.default.createElement("button", { className: "close", "aria-label": "\u95DC\u9589\u5019\u9078\u6BD4\u8F03", onClick: () => setComparison(null) }, "\xD7"), /* @__PURE__ */ import_react11.default.createElement("h2", null, "\u6BD4\u8F03\u4FEE\u6B63\u5019\u9078"), /* @__PURE__ */ import_react11.default.createElement(CandidateComparison, { unit: comparison.unit, candidate: comparison.candidate }), comparison.item.source_stale && /* @__PURE__ */ import_react11.default.createElement("p", { className: "callout" }, "\u6B64\u5019\u9078\u57FA\u6E96\u5DF2\u8B8A\u66F4\uFF0C\u53EA\u4F9B\u6BD4\u8F03\uFF0C\u8ACB\u56DE\u5230\u6B63\u6587\u624B\u52D5\u8655\u7406\u6216\u91CD\u65B0\u6838\u5C0D\u3002"), /* @__PURE__ */ import_react11.default.createElement("button", { disabled: busy || comparison.item.source_stale, onClick: () => run(() => decide(comparison.item, "adopt")) }, "\u78BA\u8A8D\u4E26\u63A1\u7528\u4FEE\u6B63\u5019\u9078"), /* @__PURE__ */ import_react11.default.createElement("button", { onClick: () => setComparison(null) }, "\u4FDD\u7559\u76EE\u524D\u9078\u7A3F"))), archive && /* @__PURE__ */ import_react11.default.createElement("div", { className: "overlay" }, /* @__PURE__ */ import_react11.default.createElement("section", { className: "modal", role: "dialog", "aria-label": "\u6240\u6709\u4EBA\u5DE5\u5224\u5B9A\u6B77\u53F2" }, /* @__PURE__ */ import_react11.default.createElement("button", { className: "close", "aria-label": "\u95DC\u9589\u6240\u6709\u5224\u5B9A\u6B77\u53F2", onClick: () => setArchive(null) }, "\xD7"), /* @__PURE__ */ import_react11.default.createElement("h2", null, "\u6240\u6709\u4EBA\u5DE5\u5224\u5B9A\u6B77\u53F2"), /* @__PURE__ */ import_react11.default.createElement("p", null, "\u5305\u542B\u88AB\u65B0\u5206\u6790\u53D6\u4EE3\u7684\u820A\u9805\u76EE\uFF1B\u6B77\u53F2\u6C7A\u5B9A\u4E0D\u4EE3\u8868\u76EE\u524D\u7248\u672C\u4ECD\u9069\u7528\u3002"), archive.items.map((h) => /* @__PURE__ */ import_react11.default.createElement("article", { key: h.id }, /* @__PURE__ */ import_react11.default.createElement("b", null, h.title), /* @__PURE__ */ import_react11.default.createElement("p", null, new Date(h.created * 1e3).toLocaleString("zh-TW"), " \xB7 ", h.action, " \xB7 ", h.still_valid ? "\u4ECD\u9069\u7528" : "\u6B77\u53F2\u7D00\u9304\uFF0F\u9700\u91CD\u65B0\u78BA\u8A8D"), /* @__PURE__ */ import_react11.default.createElement("p", null, h.note || "\u672A\u586B\u5099\u8A3B"))), /* @__PURE__ */ import_react11.default.createElement("div", { className: "flex" }, /* @__PURE__ */ import_react11.default.createElement("button", { disabled: busy || !archive.offset, onClick: () => run(async () => {
       const offset2 = Math.max(0, archive.offset - 50);
-      setArchive({ ...await api3(`/books/${book.id}/decisions?offset=${offset2}`), offset: offset2 });
-    }) }, "\u8F03\u65B0\u7D00\u9304"), /* @__PURE__ */ import_react5.default.createElement("button", { disabled: busy || archive.offset + 50 >= archive.total, onClick: () => run(async () => {
+      setArchive({ ...await api5(`/books/${book.id}/decisions?offset=${offset2}`), offset: offset2 });
+    }) }, "\u8F03\u65B0\u7D00\u9304"), /* @__PURE__ */ import_react11.default.createElement("button", { disabled: busy || archive.offset + 50 >= archive.total, onClick: () => run(async () => {
       const offset2 = archive.offset + 50;
-      setArchive({ ...await api3(`/books/${book.id}/decisions?offset=${offset2}`), offset: offset2 });
-    }) }, "\u8F03\u820A\u7D00\u9304")))), history && /* @__PURE__ */ import_react5.default.createElement("div", { className: "overlay" }, /* @__PURE__ */ import_react5.default.createElement("section", { className: "modal", role: "dialog", "aria-label": "\u4EBA\u5DE5\u5224\u5B9A\u7D00\u9304" }, /* @__PURE__ */ import_react5.default.createElement("button", { className: "close", "aria-label": "\u95DC\u9589\u5224\u5B9A\u7D00\u9304", onClick: () => setHistory(null) }, "\xD7"), /* @__PURE__ */ import_react5.default.createElement("h2", null, "\u4EBA\u5DE5\u5224\u5B9A\u7D00\u9304"), history.length ? history.map((h) => /* @__PURE__ */ import_react5.default.createElement("p", { key: h.id }, new Date(h.created * 1e3).toLocaleString("zh-TW"), " \xB7 ", { resolve: "\u78BA\u8A8D\u5DF2\u8655\u7406", confirm: "\u78BA\u8A8D\u6B64\u9805", dismiss: "\u78BA\u8A8D\u4E0D\u9069\u7528", adopt: "\u63A1\u7528\u5019\u9078", reopen: "\u91CD\u65B0\u5217\u70BA\u5F85\u9A57\u8B49" }[h.action], /* @__PURE__ */ import_react5.default.createElement("br", null), h.note)) : /* @__PURE__ */ import_react5.default.createElement("p", null, "\u5C1A\u7121\u4EBA\u5DE5\u6C7A\u5B9A\u3002"))));
+      setArchive({ ...await api5(`/books/${book.id}/decisions?offset=${offset2}`), offset: offset2 });
+    }) }, "\u8F03\u820A\u7D00\u9304")))), history && /* @__PURE__ */ import_react11.default.createElement("div", { className: "overlay" }, /* @__PURE__ */ import_react11.default.createElement("section", { className: "modal", role: "dialog", "aria-label": "\u4EBA\u5DE5\u5224\u5B9A\u7D00\u9304" }, /* @__PURE__ */ import_react11.default.createElement("button", { className: "close", "aria-label": "\u95DC\u9589\u5224\u5B9A\u7D00\u9304", onClick: () => setHistory(null) }, "\xD7"), /* @__PURE__ */ import_react11.default.createElement("h2", null, "\u4EBA\u5DE5\u5224\u5B9A\u7D00\u9304"), history.length ? history.map((h) => /* @__PURE__ */ import_react11.default.createElement("p", { key: h.id }, new Date(h.created * 1e3).toLocaleString("zh-TW"), " \xB7 ", { resolve: "\u78BA\u8A8D\u5DF2\u8655\u7406", confirm: "\u78BA\u8A8D\u6B64\u9805", dismiss: "\u78BA\u8A8D\u4E0D\u9069\u7528", adopt: "\u63A1\u7528\u5019\u9078", reopen: "\u91CD\u65B0\u5217\u70BA\u5F85\u9A57\u8B49" }[h.action], /* @__PURE__ */ import_react11.default.createElement("br", null), h.note)) : /* @__PURE__ */ import_react11.default.createElement("p", null, "\u5C1A\u7121\u4EBA\u5DE5\u6C7A\u5B9A\u3002")))))), document.body);
   }
 
   // ui/CatalogEditor.jsx
-  var import_react6 = __toESM(require_react());
-  function TermForm({ term, onChange, onSave, onReset, busy, dirty }) {
-    return /* @__PURE__ */ import_react6.default.createElement("div", { className: "term-form" }, /* @__PURE__ */ import_react6.default.createElement("div", { className: "flex" }, /* @__PURE__ */ import_react6.default.createElement("b", null, term.id ? "\u7DE8\u8F2F\u8A5E\u689D" : "\u65B0\u589E\u8A5E\u689D"), /* @__PURE__ */ import_react6.default.createElement("button", { disabled: busy, onClick: onReset }, "\u6E05\u7A7A")), /* @__PURE__ */ import_react6.default.createElement("select", { "aria-label": "\u8A5E\u689D\u985E\u578B", value: term.kind, onChange: (e) => onChange({ ...term, kind: e.target.value }) }, /* @__PURE__ */ import_react6.default.createElement("option", null, "\u4EBA\u7269"), /* @__PURE__ */ import_react6.default.createElement("option", null, "\u8853\u8A9E"), /* @__PURE__ */ import_react6.default.createElement("option", null, "\u8A18\u61B6")), /* @__PURE__ */ import_react6.default.createElement("input", { "aria-label": "\u4F86\u6E90\u8868\u8A18", placeholder: "\u4F86\u6E90\u8868\u8A18\uFF0F\u8A18\u61B6\u6A19\u984C", value: term.source, onChange: (e) => onChange({ ...term, source: e.target.value }) }), /* @__PURE__ */ import_react6.default.createElement("input", { "aria-label": "\u6838\u51C6\u8B6F\u540D", placeholder: "\u6838\u51C6\u8B6F\u540D\uFF0F\u8A18\u61B6\u5167\u5BB9", value: term.target, onChange: (e) => onChange({ ...term, target: e.target.value }) }), /* @__PURE__ */ import_react6.default.createElement("input", { "aria-label": "\u5225\u540D", placeholder: "\u4EBA\u7269\u95DC\u806F\uFF0F\u8B80\u97F3\u7DDA\u7D22\uFF0C\u4E0D\u6703\u5168\u90E8\u66FF\u63DB\u6210\u672C\u540D", value: Array.isArray(term.aliases) ? term.aliases.join(", ") : term.aliases, onChange: (e) => onChange({ ...term, aliases: e.target.value }) }), term.kind === "\u4EBA\u7269" && /* @__PURE__ */ import_react6.default.createElement("details", { className: "name-forms" }, /* @__PURE__ */ import_react6.default.createElement("summary", null, "\u5168\u540D\u3001\u7C21\u7A31\u3001\u5C0F\u540D\u8207\u7A31\u865F\uFF08", (term.name_forms || []).length, " \u7D44\uFF09"), /* @__PURE__ */ import_react6.default.createElement("p", { className: "muted" }, "\u540C\u4E00\u4EBA\u7269\u4FDD\u7559\u4E0D\u540C\u7A31\u547C\u3002\u4E3B\u8981\u8868\u8A18\u4F7F\u7528\u4E0A\u65B9\u8B6F\u540D\uFF1B\u5176\u4ED6\u7A31\u547C\u5404\u81EA\u8A2D\u5B9A\uFF0C\u4E0D\u6703\u5168\u90E8\u6539\u6210\u6B63\u5F0F\u59D3\u540D\u3002"), (term.name_forms || []).map((f, i) => /* @__PURE__ */ import_react6.default.createElement("div", { className: "name-form-row", key: i }, /* @__PURE__ */ import_react6.default.createElement("select", { "aria-label": "\u7A31\u547C\u985E\u578B " + (i + 1), value: f.kind, onChange: (e) => onChange({ ...term, name_forms: term.name_forms.map((x, j) => j === i ? { ...x, kind: e.target.value } : x) }) }, ["\u5168\u540D", "\u7C21\u7A31", "\u5C0F\u540D", "\u7A31\u865F", "\u656C\u7A31", "\u8868\u8A18\u8B8A\u9AD4"].map((k) => /* @__PURE__ */ import_react6.default.createElement("option", { key: k }, k))), /* @__PURE__ */ import_react6.default.createElement("button", { disabled: busy, onClick: () => onChange({ ...term, name_forms: term.name_forms.filter((_, j) => j !== i) }) }, "\u79FB\u9664\u6B64\u7A31\u547C"), /* @__PURE__ */ import_react6.default.createElement("input", { "aria-label": "\u7A31\u547C\u539F\u6587 " + (i + 1), placeholder: "\u4F8B\u5982\uFF1A\u30CF\u30EB\u3061\u3083\u3093", value: f.source, onChange: (e) => onChange({ ...term, name_forms: term.name_forms.map((x, j) => j === i ? { ...x, source: e.target.value } : x) }) }), /* @__PURE__ */ import_react6.default.createElement("input", { "aria-label": "\u7A31\u547C\u8B6F\u6CD5 " + (i + 1), placeholder: "\u4F8B\u5982\uFF1A\u5C0F\u6625", value: f.target, onChange: (e) => onChange({ ...term, name_forms: term.name_forms.map((x, j) => j === i ? { ...x, target: e.target.value } : x) }) }))), /* @__PURE__ */ import_react6.default.createElement("button", { disabled: busy || (term.name_forms || []).length >= 30, onClick: () => onChange({ ...term, name_forms: [...term.name_forms || [], { source: "", target: "", kind: "\u7C21\u7A31" }] }) }, "\u65B0\u589E\u7A31\u547C\u5C0D\u61C9")), /* @__PURE__ */ import_react6.default.createElement("textarea", { "aria-label": "\u8A5E\u689D\u5099\u8A3B", placeholder: "\u4EBA\u7269\u53E3\u543B\u3001\u7A31\u8B02\uFF0F\u5099\u8A3B\u3002\u8A18\u61B6\u50C5\u586B\u53EF\u5168\u66F8\u4F7F\u7528\u7684\u8A2D\u5B9A\u3002", value: term.note, onChange: (e) => onChange({ ...term, note: e.target.value }) }), /* @__PURE__ */ import_react6.default.createElement("div", { className: "catalog-save-actions" }, /* @__PURE__ */ import_react6.default.createElement("small", { className: "catalog-save-state" }, dirty ? "\u5C1A\u672A\u5132\u5B58" : term.id ? "\u5DF2\u5132\u5B58 \xB7 \u7B2C " + term.version + " \u7248" : "\u65B0\u589E\u6B64\u66F8\u7684\u5C0D\u61C9\u8A5E\u689D"), /* @__PURE__ */ import_react6.default.createElement("button", { className: "primary", disabled: busy || !dirty, onClick: onSave }, "\u5132\u5B58\u8A5E\u5EAB")));
+  var import_react12 = __toESM(require_react());
+  function TermForm({ term, onChange, onSave, onReset, busy, dirty, onCancel }) {
+    return /* @__PURE__ */ import_react12.default.createElement("div", { className: "term-form" }, /* @__PURE__ */ import_react12.default.createElement("div", { className: "flex" }, /* @__PURE__ */ import_react12.default.createElement("b", null, term.id ? "\u7DE8\u8F2F\u8A5E\u689D" : "\u65B0\u589E\u8A5E\u689D"), /* @__PURE__ */ import_react12.default.createElement("button", { disabled: busy, onClick: onReset }, "\u6E05\u7A7A")), /* @__PURE__ */ import_react12.default.createElement("select", { "aria-label": "\u8A5E\u689D\u985E\u578B", value: term.kind, onChange: (e) => onChange({ ...term, kind: e.target.value }) }, /* @__PURE__ */ import_react12.default.createElement("option", null, "\u4EBA\u7269"), /* @__PURE__ */ import_react12.default.createElement("option", null, "\u8853\u8A9E"), /* @__PURE__ */ import_react12.default.createElement("option", null, "\u8A18\u61B6")), /* @__PURE__ */ import_react12.default.createElement("input", { "aria-label": "\u4F86\u6E90\u8868\u8A18", placeholder: "\u4F86\u6E90\u8868\u8A18\uFF0F\u8A18\u61B6\u6A19\u984C", value: term.source, onChange: (e) => onChange({ ...term, source: e.target.value }) }), /* @__PURE__ */ import_react12.default.createElement("input", { "aria-label": "\u6838\u51C6\u8B6F\u540D", placeholder: "\u6838\u51C6\u8B6F\u540D\uFF0F\u8A18\u61B6\u5167\u5BB9", value: term.target, onChange: (e) => onChange({ ...term, target: e.target.value }) }), /* @__PURE__ */ import_react12.default.createElement("input", { "aria-label": "\u5225\u540D", placeholder: "\u4EBA\u7269\u95DC\u806F\uFF0F\u8B80\u97F3\u7DDA\u7D22\uFF0C\u4E0D\u6703\u5168\u90E8\u66FF\u63DB\u6210\u672C\u540D", value: Array.isArray(term.aliases) ? term.aliases.join(", ") : term.aliases, onChange: (e) => onChange({ ...term, aliases: e.target.value }) }), term.kind === "\u4EBA\u7269" && /* @__PURE__ */ import_react12.default.createElement("details", { className: "name-forms" }, /* @__PURE__ */ import_react12.default.createElement("summary", null, "\u5168\u540D\u3001\u7C21\u7A31\u3001\u5C0F\u540D\u8207\u7A31\u865F\uFF08", (term.name_forms || []).length, " \u7D44\uFF09"), /* @__PURE__ */ import_react12.default.createElement("p", { className: "muted" }, "\u540C\u4E00\u4EBA\u7269\u4FDD\u7559\u4E0D\u540C\u7A31\u547C\u3002\u4E3B\u8981\u8868\u8A18\u4F7F\u7528\u4E0A\u65B9\u8B6F\u540D\uFF1B\u5176\u4ED6\u7A31\u547C\u5404\u81EA\u8A2D\u5B9A\uFF0C\u4E0D\u6703\u5168\u90E8\u6539\u6210\u6B63\u5F0F\u59D3\u540D\u3002"), (term.name_forms || []).map((f, i) => /* @__PURE__ */ import_react12.default.createElement("div", { className: "name-form-row", key: i }, /* @__PURE__ */ import_react12.default.createElement("select", { "aria-label": "\u7A31\u547C\u985E\u578B " + (i + 1), value: f.kind, onChange: (e) => onChange({ ...term, name_forms: term.name_forms.map((x, j) => j === i ? { ...x, kind: e.target.value } : x) }) }, ["\u5168\u540D", "\u7C21\u7A31", "\u5C0F\u540D", "\u7A31\u865F", "\u656C\u7A31", "\u8868\u8A18\u8B8A\u9AD4"].map((k) => /* @__PURE__ */ import_react12.default.createElement("option", { key: k }, k))), /* @__PURE__ */ import_react12.default.createElement("button", { disabled: busy, onClick: () => onChange({ ...term, name_forms: term.name_forms.filter((_, j) => j !== i) }) }, "\u79FB\u9664\u6B64\u7A31\u547C"), /* @__PURE__ */ import_react12.default.createElement("input", { "aria-label": "\u7A31\u547C\u539F\u6587 " + (i + 1), placeholder: "\u4F8B\u5982\uFF1A\u30CF\u30EB\u3061\u3083\u3093", value: f.source, onChange: (e) => onChange({ ...term, name_forms: term.name_forms.map((x, j) => j === i ? { ...x, source: e.target.value } : x) }) }), /* @__PURE__ */ import_react12.default.createElement("input", { "aria-label": "\u7A31\u547C\u8B6F\u6CD5 " + (i + 1), placeholder: "\u4F8B\u5982\uFF1A\u5C0F\u6625", value: f.target, onChange: (e) => onChange({ ...term, name_forms: term.name_forms.map((x, j) => j === i ? { ...x, target: e.target.value } : x) }) }))), /* @__PURE__ */ import_react12.default.createElement("button", { disabled: busy || (term.name_forms || []).length >= 30, onClick: () => onChange({ ...term, name_forms: [...term.name_forms || [], { source: "", target: "", kind: "\u7C21\u7A31" }] }) }, "\u65B0\u589E\u7A31\u547C\u5C0D\u61C9")), /* @__PURE__ */ import_react12.default.createElement("textarea", { "aria-label": "\u8A5E\u689D\u5099\u8A3B", placeholder: "\u4EBA\u7269\u53E3\u543B\u3001\u7A31\u8B02\uFF0F\u5099\u8A3B\u3002\u8A18\u61B6\u50C5\u586B\u53EF\u5168\u66F8\u4F7F\u7528\u7684\u8A2D\u5B9A\u3002", value: term.note, onChange: (e) => onChange({ ...term, note: e.target.value }) }), /* @__PURE__ */ import_react12.default.createElement("div", { className: "catalog-save-actions" }, /* @__PURE__ */ import_react12.default.createElement("small", { className: "catalog-save-state" }, dirty ? "\u5C1A\u672A\u5132\u5B58" : term.id ? "\u5DF2\u5132\u5B58 \xB7 \u7B2C " + term.version + " \u7248" : "\u65B0\u589E\u6B64\u66F8\u7684\u5C0D\u61C9\u8A5E\u689D"), /* @__PURE__ */ import_react12.default.createElement("button", { className: "primary", disabled: busy || !dirty, onClick: onSave }, "\u5132\u5B58\u8A5E\u5EAB"), onCancel && /* @__PURE__ */ import_react12.default.createElement("button", { disabled: busy || !dirty, onClick: onCancel }, "\u53D6\u6D88\u4FEE\u6539")));
   }
-  function CatalogEditor({ uiState = {}, onState, docked = false, visible = true, book, terms, term, onChange, onChoose, onSave, onReset, onClose, busy, dirty, onLocate, onImpact, savedTerm, onDismissSaved }) {
-    const [query, setQuery] = (0, import_react6.useState)(uiState.query || ""), [kind, setKind] = (0, import_react6.useState)(uiState.kind || "");
-    const dialog = (0, import_react6.useRef)();
-    const close = (0, import_react6.useRef)(onClose);
+  function CatalogEditor({ uiState = {}, onState, docked = false, visible = true, book, terms, term, onChange, onChoose, onSave, onReset, onClose, busy, dirty, onLocate, onImpact, savedTerm, onDismissSaved, onCancel, onReturnReading }) {
+    const [query, setQuery] = (0, import_react12.useState)(uiState.query || ""), [kind, setKind] = (0, import_react12.useState)(uiState.kind || "");
+    const dialog = (0, import_react12.useRef)();
+    const close = (0, import_react12.useRef)(onClose);
     close.current = onClose;
-    (0, import_react6.useEffect)(() => {
+    (0, import_react12.useEffect)(() => {
       if (docked) return;
       const previous = document.activeElement;
       const node = dialog.current;
@@ -24318,25 +24930,25 @@
         if (previous?.isConnected) previous.focus();
       };
     }, []);
-    (0, import_react6.useEffect)(() => {
+    (0, import_react12.useEffect)(() => {
       onState?.({ query, kind });
     }, [query, kind]);
     const matching = terms.filter((t) => (!kind || t.kind === kind) && (t.source + " " + t.target + " " + t.aliases.join(" ") + " " + (t.name_forms || []).map((f) => f.source + " " + f.target).join(" ") + " " + t.note).toLocaleLowerCase().includes(query.toLocaleLowerCase()));
-    return /* @__PURE__ */ import_react6.default.createElement("div", { className: docked ? "docked-tool" : "overlay" }, /* @__PURE__ */ import_react6.default.createElement("section", { ref: dialog, className: "modal catalog-modal", role: docked ? "region" : "dialog", "aria-modal": docked ? void 0 : true, "aria-labelledby": "catalog-title" }, /* @__PURE__ */ import_react6.default.createElement("div", { className: "catalog-heading" }, /* @__PURE__ */ import_react6.default.createElement(BackButton, { onClick: onClose, disabled: busy }), /* @__PURE__ */ import_react6.default.createElement("div", null, /* @__PURE__ */ import_react6.default.createElement("div", { className: "eyebrow" }, book.title, " \xB7 \u4EBA\u7269\uFF0F\u8853\u8A9E\uFF0F\u8A18\u61B6"), /* @__PURE__ */ import_react6.default.createElement("h2", { id: "catalog-title" }, "\u540D\u8A5E\u5C0D\u61C9\u8868"))), savedTerm && !dirty && /* @__PURE__ */ import_react6.default.createElement("aside", { className: "catalog-after-save", role: "status" }, /* @__PURE__ */ import_react6.default.createElement("b", null, "\u5DF2\u5132\u5B58\u300C", savedTerm.source, "\u300D\uFF0C\u65E2\u6709\u8B6F\u6587\u5C1A\u672A\u8B8A\u66F4"), /* @__PURE__ */ import_react6.default.createElement("div", { className: "flex" }, /* @__PURE__ */ import_react6.default.createElement("button", { disabled: busy, onClick: onDismissSaved }, "\u50C5\u4F9B\u5F8C\u7E8C\u4F7F\u7528"), savedTerm.kind !== "\u8A18\u61B6" && /* @__PURE__ */ import_react6.default.createElement("button", { className: "primary", disabled: busy, onClick: () => onImpact(savedTerm) }, "\u6AA2\u67E5\u65E2\u6709\u8B6F\u6587"))), /* @__PURE__ */ import_react6.default.createElement("p", null, "\u9019\u4EFD\u5C0D\u61C9\u8868\u4F9B\u7FFB\u8B6F\u8207\u95B1\u8B80\u5171\u7528\u3002\u5132\u5B58\u5F8C\u7528\u65BC\u4E4B\u5F8C\u7684\u5DE5\u4F5C\uFF1B\u65E2\u6709\u8B6F\u7A3F\u53EF\u53E6\u505A\u6279\u6B21\u4FEE\u6539\u3002"), /* @__PURE__ */ import_react6.default.createElement("div", { className: "catalog-layout" }, /* @__PURE__ */ import_react6.default.createElement("div", { className: "catalog-browser" }, /* @__PURE__ */ import_react6.default.createElement("div", { className: "catalog-filters" }, /* @__PURE__ */ import_react6.default.createElement("input", { "aria-label": "\u641C\u5C0B\u540D\u8A5E\u5C0D\u61C9\u8868", value: query, placeholder: "\u641C\u5C0B\u539F\u6587\u3001\u8B6F\u540D\u3001\u5225\u540D\u6216\u5099\u8A3B", onChange: (e) => setQuery(e.target.value) }), /* @__PURE__ */ import_react6.default.createElement("select", { "aria-label": "\u7BE9\u9078\u8A5E\u689D\u985E\u578B", value: kind, onChange: (e) => setKind(e.target.value) }, /* @__PURE__ */ import_react6.default.createElement("option", { value: "" }, "\u5168\u90E8\u985E\u578B"), /* @__PURE__ */ import_react6.default.createElement("option", null, "\u4EBA\u7269"), /* @__PURE__ */ import_react6.default.createElement("option", null, "\u8853\u8A9E"), /* @__PURE__ */ import_react6.default.createElement("option", null, "\u8A18\u61B6"))), /* @__PURE__ */ import_react6.default.createElement("div", { className: "catalog-table" }, /* @__PURE__ */ import_react6.default.createElement("table", null, /* @__PURE__ */ import_react6.default.createElement("thead", null, /* @__PURE__ */ import_react6.default.createElement("tr", null, /* @__PURE__ */ import_react6.default.createElement("th", null, "\u985E\u578B"), /* @__PURE__ */ import_react6.default.createElement("th", null, "\u4F86\u6E90\u8868\u8A18"), /* @__PURE__ */ import_react6.default.createElement("th", null, "\u6838\u51C6\u8B6F\u540D\uFF0F\u8A18\u61B6\u5167\u5BB9"), /* @__PURE__ */ import_react6.default.createElement("th", null, /* @__PURE__ */ import_react6.default.createElement("span", { className: "sr-only" }, "\u7DE8\u8F2F")))), /* @__PURE__ */ import_react6.default.createElement("tbody", null, matching.map((t) => /* @__PURE__ */ import_react6.default.createElement("tr", { key: t.id, className: term.id === t.id ? "selected" : "" }, /* @__PURE__ */ import_react6.default.createElement("td", null, t.kind), /* @__PURE__ */ import_react6.default.createElement("td", null, t.source, /* @__PURE__ */ import_react6.default.createElement("small", null, t.aliases.join(" \xB7 "))), /* @__PURE__ */ import_react6.default.createElement("td", null, t.target), /* @__PURE__ */ import_react6.default.createElement("td", null, /* @__PURE__ */ import_react6.default.createElement("button", { "aria-label": "\u7DE8\u8F2F " + t.source, disabled: busy, onClick: () => {
+    return /* @__PURE__ */ import_react12.default.createElement("div", { className: docked ? "docked-tool" : "overlay" }, /* @__PURE__ */ import_react12.default.createElement("section", { ref: dialog, className: "modal catalog-modal", role: docked ? "region" : "dialog", "aria-modal": docked ? void 0 : true, "aria-labelledby": "catalog-title" }, /* @__PURE__ */ import_react12.default.createElement("div", { className: "catalog-heading" }, /* @__PURE__ */ import_react12.default.createElement(BackButton, { onClick: onClose, disabled: busy }), /* @__PURE__ */ import_react12.default.createElement("div", null, /* @__PURE__ */ import_react12.default.createElement("div", { className: "eyebrow" }, book.title, " \xB7 \u4EBA\u7269\uFF0F\u8853\u8A9E\uFF0F\u8A18\u61B6"), /* @__PURE__ */ import_react12.default.createElement("h2", { id: "catalog-title" }, "\u540D\u8A5E\u5C0D\u61C9\u8868"))), savedTerm && !dirty && /* @__PURE__ */ import_react12.default.createElement("aside", { className: "catalog-after-save", role: "status" }, /* @__PURE__ */ import_react12.default.createElement("b", null, "\u5DF2\u5132\u5B58\u300C", savedTerm.source, "\u300D\uFF0C\u65E2\u6709\u8B6F\u6587\u5C1A\u672A\u8B8A\u66F4"), /* @__PURE__ */ import_react12.default.createElement("div", { className: "flex" }, /* @__PURE__ */ import_react12.default.createElement("button", { disabled: busy, onClick: onDismissSaved }, "\u50C5\u4F9B\u5F8C\u7E8C\u4F7F\u7528"), savedTerm.kind !== "\u8A18\u61B6" && /* @__PURE__ */ import_react12.default.createElement("button", { className: "primary", disabled: busy, onClick: () => onImpact(savedTerm) }, "\u6AA2\u67E5\u65E2\u6709\u8B6F\u6587"))), onReturnReading && /* @__PURE__ */ import_react12.default.createElement("button", { disabled: busy || dirty, onClick: onReturnReading }, "\u8FD4\u56DE\u539F\u95B1\u8B80\u4F4D\u7F6E"), /* @__PURE__ */ import_react12.default.createElement("p", null, "\u9019\u4EFD\u5C0D\u61C9\u8868\u4F9B\u7FFB\u8B6F\u8207\u95B1\u8B80\u5171\u7528\u3002\u5132\u5B58\u5F8C\u7528\u65BC\u4E4B\u5F8C\u7684\u5DE5\u4F5C\uFF1B\u65E2\u6709\u8B6F\u7A3F\u53EF\u53E6\u505A\u6279\u6B21\u4FEE\u6539\u3002"), /* @__PURE__ */ import_react12.default.createElement("div", { className: "catalog-layout" }, /* @__PURE__ */ import_react12.default.createElement("div", { className: "catalog-browser" }, /* @__PURE__ */ import_react12.default.createElement("div", { className: "catalog-filters" }, /* @__PURE__ */ import_react12.default.createElement("input", { "aria-label": "\u641C\u5C0B\u540D\u8A5E\u5C0D\u61C9\u8868", value: query, placeholder: "\u641C\u5C0B\u539F\u6587\u3001\u8B6F\u540D\u3001\u5225\u540D\u6216\u5099\u8A3B", onChange: (e) => setQuery(e.target.value) }), /* @__PURE__ */ import_react12.default.createElement("select", { "aria-label": "\u7BE9\u9078\u8A5E\u689D\u985E\u578B", value: kind, onChange: (e) => setKind(e.target.value) }, /* @__PURE__ */ import_react12.default.createElement("option", { value: "" }, "\u5168\u90E8\u985E\u578B"), /* @__PURE__ */ import_react12.default.createElement("option", null, "\u4EBA\u7269"), /* @__PURE__ */ import_react12.default.createElement("option", null, "\u8853\u8A9E"), /* @__PURE__ */ import_react12.default.createElement("option", null, "\u8A18\u61B6"))), /* @__PURE__ */ import_react12.default.createElement("div", { className: "catalog-table" }, /* @__PURE__ */ import_react12.default.createElement("table", null, /* @__PURE__ */ import_react12.default.createElement("thead", null, /* @__PURE__ */ import_react12.default.createElement("tr", null, /* @__PURE__ */ import_react12.default.createElement("th", null, "\u985E\u578B"), /* @__PURE__ */ import_react12.default.createElement("th", null, "\u4F86\u6E90\u8868\u8A18"), /* @__PURE__ */ import_react12.default.createElement("th", null, "\u6838\u51C6\u8B6F\u540D\uFF0F\u8A18\u61B6\u5167\u5BB9"), /* @__PURE__ */ import_react12.default.createElement("th", null, /* @__PURE__ */ import_react12.default.createElement("span", { className: "sr-only" }, "\u7DE8\u8F2F")))), /* @__PURE__ */ import_react12.default.createElement("tbody", null, matching.map((t) => /* @__PURE__ */ import_react12.default.createElement("tr", { key: t.id, className: term.id === t.id ? "selected" : "" }, /* @__PURE__ */ import_react12.default.createElement("td", null, t.kind), /* @__PURE__ */ import_react12.default.createElement("td", null, t.source, /* @__PURE__ */ import_react12.default.createElement("small", null, t.aliases.join(" \xB7 "))), /* @__PURE__ */ import_react12.default.createElement("td", null, t.target), /* @__PURE__ */ import_react12.default.createElement("td", null, /* @__PURE__ */ import_react12.default.createElement("button", { "aria-label": "\u7DE8\u8F2F " + t.source, disabled: busy, onClick: () => {
       if (onChoose(t)) dialog.current.querySelector('[aria-label="\u6838\u51C6\u8B6F\u540D"]')?.focus();
-    } }, "\u7DE8\u8F2F"), onLocate && /* @__PURE__ */ import_react6.default.createElement("button", { disabled: busy, "aria-label": "\u67E5\u627E\u51FA\u73FE\u4F4D\u7F6E " + t.source, onClick: () => onLocate(t) }, "\u67E5\u627E"), onImpact && t.kind !== "\u8A18\u61B6" && /* @__PURE__ */ import_react6.default.createElement("button", { disabled: busy || dirty, onClick: () => onImpact(t) }, "\u9810\u89BD\u8B6F\u540D\u5F71\u97FF")))))), !matching.length && /* @__PURE__ */ import_react6.default.createElement("p", { className: "muted" }, "\u6C92\u6709\u7B26\u5408\u7684\u8A5E\u689D\uFF0C\u53EF\u5728\u7DE8\u8F2F\u6B04\u65B0\u589E\u3002")), /* @__PURE__ */ import_react6.default.createElement("small", { className: "muted" }, matching.length, " \u500B\u8A5E\u689D")), /* @__PURE__ */ import_react6.default.createElement("div", { className: "catalog-detail" }, /* @__PURE__ */ import_react6.default.createElement(TermForm, { term, onChange, onSave, onReset, busy, dirty }), /* @__PURE__ */ import_react6.default.createElement("p", { className: "muted" }, "\u672A\u5132\u5B58\u7684\u8A5E\u689D\u4FEE\u6539\u6703\u4FDD\u7559\uFF0C\u91CD\u65B0\u958B\u555F\u6B64\u8996\u7A97\u53EF\u7E7C\u7E8C\u7DE8\u8F2F\u3002")))));
+    } }, "\u7DE8\u8F2F"), onLocate && /* @__PURE__ */ import_react12.default.createElement("button", { disabled: busy, "aria-label": "\u67E5\u627E\u51FA\u73FE\u4F4D\u7F6E " + t.source, onClick: () => onLocate(t) }, "\u67E5\u627E"), onImpact && t.kind !== "\u8A18\u61B6" && /* @__PURE__ */ import_react12.default.createElement("button", { disabled: busy || dirty, onClick: () => onImpact(t) }, "\u9810\u89BD\u8B6F\u540D\u5F71\u97FF")))))), !matching.length && /* @__PURE__ */ import_react12.default.createElement("p", { className: "muted" }, "\u6C92\u6709\u7B26\u5408\u7684\u8A5E\u689D\uFF0C\u53EF\u5728\u7DE8\u8F2F\u6B04\u65B0\u589E\u3002")), /* @__PURE__ */ import_react12.default.createElement("small", { className: "muted" }, matching.length, " \u500B\u8A5E\u689D")), /* @__PURE__ */ import_react12.default.createElement("div", { className: "catalog-detail" }, /* @__PURE__ */ import_react12.default.createElement(TermForm, { onCancel, term, onChange, onSave, onReset, busy, dirty }), /* @__PURE__ */ import_react12.default.createElement("p", { className: "muted" }, "\u672A\u5132\u5B58\u7684\u8A5E\u689D\u4FEE\u6539\u6703\u4FDD\u7559\uFF0C\u91CD\u65B0\u958B\u555F\u6B64\u8996\u7A97\u53EF\u7E7C\u7E8C\u7DE8\u8F2F\u3002")))));
   }
 
   // ui/TermImpactPreview.jsx
-  var import_react7 = __toESM(require_react());
-  function TermImpactPreview({ initial, book, config, api: api3, job, ongoing, onStarted, onAdopt, onClose }) {
-    const [plan, setPlan] = (0, import_react7.useState)(initial), [selected, setSelected] = (0, import_react7.useState)([]), [busy, setBusy] = (0, import_react7.useState)(false), [error, setError] = (0, import_react7.useState)(""), [comparison, setComparison] = (0, import_react7.useState)(null);
+  var import_react13 = __toESM(require_react());
+  function TermImpactPreview({ initial, book, config, api: api5, job, ongoing, onStarted, onAdopt, onClose }) {
+    const [plan, setPlan] = (0, import_react13.useState)(initial), [selected, setSelected] = (0, import_react13.useState)([]), [busy, setBusy] = (0, import_react13.useState)(false), [error, setError] = (0, import_react13.useState)(""), [comparison, setComparison] = (0, import_react13.useState)(null);
     async function refresh() {
-      setPlan(await api3(`/books/${book.id}/term-impact-plans/${plan.id}`));
+      setPlan(await api5(`/books/${book.id}/term-impact-plans/${plan.id}`));
     }
-    (0, import_react7.useEffect)(() => {
+    (0, import_react13.useEffect)(() => {
       let alive = true;
-      api3(`/books/${book.id}/term-impact-plans/${initial.id}`).then((p) => {
+      api5(`/books/${book.id}/term-impact-plans/${initial.id}`).then((p) => {
         if (alive) setPlan(p);
       }).catch((e) => {
         if (alive) setError(e.message);
@@ -24358,12 +24970,12 @@
     }
     async function start() {
       if (!confirm(`\u5C07\u9078\u53D6\u7684 ${selected.length} \u500B\u5340\u584A\u9001\u5230\u5C0F\u6BB5\u6A21\u578B ${config.backend} / ${config.model}\uFF0C\u4F9D\u6838\u51C6\u8A5E\u689D\u7522\u751F\u4FEE\u6B63\u5019\u9078\u3002\u4EBA\u5DE5\u7A3F\u4FDD\u7559\u3002\u78BA\u5B9A\u7E7C\u7E8C\uFF1F`)) return;
-      await api3(`/books/${book.id}/term-impact-plans/${plan.id}/repair`, { ids: selected, config });
+      await api5(`/books/${book.id}/term-impact-plans/${plan.id}/repair`, { ids: selected, config });
       await onStarted();
       await refresh();
     }
     async function compare(c) {
-      const unit = await api3("/units/" + c.unit), baseline = plan.items.find((u) => u.unit_id === c.unit);
+      const unit = await api5("/units/" + c.unit), baseline = plan.items.find((u) => u.unit_id === c.unit);
       if (!baseline || unit.selected !== baseline.revision || unit.version !== baseline.version || unit.source_sha256 !== baseline.source_sha256) throw Error("\u9078\u7A3F\u5DF2\u6539\u8B8A\uFF0C\u8ACB\u91CD\u65B0\u9810\u89BD\uFF1B\u672A\u63A1\u7528\u904E\u671F\u5019\u9078\u3002");
       setComparison({ unit, candidate: c });
     }
@@ -24372,40 +24984,54 @@
       setComparison(null);
       await refresh();
     }
-    return /* @__PURE__ */ import_react7.default.createElement("div", { className: "overlay" }, /* @__PURE__ */ import_react7.default.createElement("section", { className: "modal wide", role: "dialog", "aria-label": "\u8A5E\u689D\u5F71\u97FF\u8207\u4FEE\u6B63" }, /* @__PURE__ */ import_react7.default.createElement("div", { className: "catalog-heading" }, /* @__PURE__ */ import_react7.default.createElement(BackButton, { disabled: busy, onClick: onClose }), /* @__PURE__ */ import_react7.default.createElement("h2", null, plan.term.source, " \u2192 ", plan.term.target)), /* @__PURE__ */ import_react7.default.createElement("p", null, "\u4EE5\u4E0B\u662F\u539F\u6587\u542B\u76F8\u540C\u8868\u8A18\u7684\u5340\u584A\uFF0C\u4E0D\u4EE3\u8868\u5DF2\u78BA\u8A8D\u70BA\u540C\u4E00\u5BE6\u9AD4\u3002\u8ACB\u9078\u64C7\u8981\u6838\u5C0D\u7684\u7BC4\u570D\uFF1B\u4EBA\u5DE5\u9396\u5B9A\u7A3F\u4E5F\u53EA\u7522\u751F\u5019\u9078\uFF0C\u4E0D\u6703\u88AB\u8986\u5BEB\u3002"), error && /* @__PURE__ */ import_react7.default.createElement("p", { role: "alert" }, error), !comparison ? /* @__PURE__ */ import_react7.default.createElement(import_react7.default.Fragment, null, /* @__PURE__ */ import_react7.default.createElement("div", { style: { maxHeight: "48vh", overflow: "auto" } }, plan.items.map((u) => {
+    return /* @__PURE__ */ import_react13.default.createElement("div", { className: "overlay" }, /* @__PURE__ */ import_react13.default.createElement("section", { className: "modal wide", role: "dialog", "aria-label": "\u8A5E\u689D\u5F71\u97FF\u8207\u4FEE\u6B63" }, /* @__PURE__ */ import_react13.default.createElement("div", { className: "catalog-heading" }, /* @__PURE__ */ import_react13.default.createElement(BackButton, { disabled: busy, onClick: onClose }), /* @__PURE__ */ import_react13.default.createElement("h2", null, plan.term.source, " \u2192 ", plan.term.target)), /* @__PURE__ */ import_react13.default.createElement("p", null, "\u4EE5\u4E0B\u662F\u539F\u6587\u542B\u76F8\u540C\u8868\u8A18\u7684\u5340\u584A\uFF0C\u4E0D\u4EE3\u8868\u5DF2\u78BA\u8A8D\u70BA\u540C\u4E00\u5BE6\u9AD4\u3002\u8ACB\u9078\u64C7\u8981\u6838\u5C0D\u7684\u7BC4\u570D\uFF1B\u4EBA\u5DE5\u9396\u5B9A\u7A3F\u4E5F\u53EA\u7522\u751F\u5019\u9078\uFF0C\u4E0D\u6703\u88AB\u8986\u5BEB\u3002"), error && /* @__PURE__ */ import_react13.default.createElement("p", { role: "alert" }, error), !comparison ? /* @__PURE__ */ import_react13.default.createElement(import_react13.default.Fragment, null, /* @__PURE__ */ import_react13.default.createElement("div", { style: { maxHeight: "48vh", overflow: "auto" } }, plan.items.map((u) => {
       const c = plan.candidates?.find((c2) => c2.unit === u.unit_id);
-      return /* @__PURE__ */ import_react7.default.createElement("article", { key: u.unit_id }, /* @__PURE__ */ import_react7.default.createElement("div", { className: "flex" }, /* @__PURE__ */ import_react7.default.createElement("label", { className: "checkbox" }, /* @__PURE__ */ import_react7.default.createElement("input", { "aria-label": "\u9078\u64C7\u8A5E\u689D\u4FEE\u6B63 " + u.unit_id, type: "checkbox", checked: selected.includes(u.unit_id), disabled: busy || ongoing || !!plan.job, onChange: (e) => setSelected((ids) => e.target.checked ? [...ids, u.unit_id] : ids.filter((id) => id !== u.unit_id)) }), "\u7B2C ", u.chapter + 1, " \u7AE0 ", u.locked ? "\xB7 \u4EBA\u5DE5\u9396\u5B9A" : ""), /* @__PURE__ */ import_react7.default.createElement("small", null, u.target_present ? "\u5DF2\u6709\u6838\u51C6\u8B6F\u540D\uFF0C\u4ECD\u53EF\u6AA2\u67E5\u7528\u6CD5" : "\u672A\u627E\u5230\u6838\u51C6\u8B6F\u540D\uFF0C\u9700\u6838\u5C0D"), c && /* @__PURE__ */ import_react7.default.createElement("button", { disabled: busy || c.stale || c.selected, onClick: () => run(() => compare(c)) }, c.selected ? "\u5DF2\u63A1\u7528" : c.stale ? "\u9078\u7A3F\u5DF2\u8B8A\u66F4" : "\u6BD4\u8F03\u8A5E\u689D\u4FEE\u6B63\u5019\u9078")), /* @__PURE__ */ import_react7.default.createElement("blockquote", null, u.evidence), /* @__PURE__ */ import_react7.default.createElement("p", { style: { whiteSpace: "pre-wrap" } }, u.translation));
-    })), !plan.items.length && /* @__PURE__ */ import_react7.default.createElement("p", null, "\u6C92\u6709\u627E\u5230\u5DF2\u7FFB\u8B6F\u4E14\u5305\u542B\u6B64\u539F\u8868\u8A18\u7684\u5340\u584A\u3002"), /* @__PURE__ */ import_react7.default.createElement("p", null, "\u5C0F\u6BB5\u6A21\u578B\uFF1A", config.model || "\u5C1A\u672A\u8A2D\u5B9A", " ", plan.job ? "\xB7 \u5DE5\u4F5C\u72C0\u614B\uFF1A" + (plan.job_state || job?.state || "\u6392\u968A\u4E2D") : ""), /* @__PURE__ */ import_react7.default.createElement("button", { className: "primary", disabled: busy || ongoing || !!plan.job || !selected.length || !config.model || config.backend === "convert", onClick: () => run(start) }, "\u53EA\u4FEE\u9078\u53D6\u5340\u584A\uFF08", selected.length, "\uFF09"), plan.job && /* @__PURE__ */ import_react7.default.createElement("small", null, "\u9700\u91CD\u8A66\u6216\u6539\u8B8A\u9078\u53D6\u7BC4\u570D\u6642\uFF0C\u8FD4\u56DE\u5C0D\u61C9\u8868\u91CD\u65B0\u9810\u89BD\u3002")) : /* @__PURE__ */ import_react7.default.createElement(import_react7.default.Fragment, null, /* @__PURE__ */ import_react7.default.createElement(CandidateComparison, { unit: comparison.unit, candidate: comparison.candidate }), /* @__PURE__ */ import_react7.default.createElement("button", { disabled: busy, onClick: () => setComparison(null) }, "\u4FDD\u7559\u76EE\u524D\u9078\u7A3F"), /* @__PURE__ */ import_react7.default.createElement("button", { className: "primary", disabled: busy, onClick: () => run(adopt) }, "\u63A1\u7528\u8A5E\u689D\u4FEE\u6B63\u5019\u9078"))));
+      return /* @__PURE__ */ import_react13.default.createElement("article", { key: u.unit_id }, /* @__PURE__ */ import_react13.default.createElement("div", { className: "flex" }, /* @__PURE__ */ import_react13.default.createElement("label", { className: "checkbox" }, /* @__PURE__ */ import_react13.default.createElement("input", { "aria-label": "\u9078\u64C7\u8A5E\u689D\u4FEE\u6B63 " + u.unit_id, type: "checkbox", checked: selected.includes(u.unit_id), disabled: busy || ongoing || !!plan.job || u.finalized_protected, onChange: (e) => setSelected((ids) => e.target.checked ? [...ids, u.unit_id] : ids.filter((id) => id !== u.unit_id)) }), "\u7B2C ", u.chapter + 1, " \u7AE0 ", u.locked ? "\xB7 \u4EBA\u5DE5\u9396\u5B9A" : ""), /* @__PURE__ */ import_react13.default.createElement("small", null, u.finalized_protected ? "\u4EBA\u5DE5\u5DF2\u5B9A\u6848\uFF0C\u4FDD\u7559\u4E14\u4E0D\u9001\u6A21\u578B" : u.target_present ? "\u5DF2\u6709\u6838\u51C6\u8B6F\u540D\uFF0C\u4ECD\u53EF\u6AA2\u67E5\u7528\u6CD5" : "\u672A\u627E\u5230\u6838\u51C6\u8B6F\u540D\uFF0C\u9700\u6838\u5C0D"), c && /* @__PURE__ */ import_react13.default.createElement("button", { disabled: busy || c.stale || c.selected, onClick: () => run(() => compare(c)) }, c.selected ? "\u5DF2\u63A1\u7528" : c.stale ? "\u9078\u7A3F\u5DF2\u8B8A\u66F4" : "\u6BD4\u8F03\u8A5E\u689D\u4FEE\u6B63\u5019\u9078")), /* @__PURE__ */ import_react13.default.createElement("blockquote", null, u.evidence), /* @__PURE__ */ import_react13.default.createElement("p", { style: { whiteSpace: "pre-wrap" } }, u.translation));
+    })), !plan.items.length && /* @__PURE__ */ import_react13.default.createElement("p", null, "\u6C92\u6709\u627E\u5230\u5DF2\u7FFB\u8B6F\u4E14\u5305\u542B\u6B64\u539F\u8868\u8A18\u7684\u5340\u584A\u3002"), /* @__PURE__ */ import_react13.default.createElement("p", null, "\u5C0F\u6BB5\u6A21\u578B\uFF1A", config.model || "\u5C1A\u672A\u8A2D\u5B9A", " ", plan.job ? "\xB7 \u5DE5\u4F5C\u72C0\u614B\uFF1A" + (plan.job_state || job?.state || "\u6392\u968A\u4E2D") : ""), /* @__PURE__ */ import_react13.default.createElement("button", { className: "primary", disabled: busy || ongoing || !!plan.job || !selected.length || !config.model || config.backend === "convert", onClick: () => run(start) }, "\u53EA\u4FEE\u9078\u53D6\u5340\u584A\uFF08", selected.length, "\uFF09"), plan.job && /* @__PURE__ */ import_react13.default.createElement("small", null, "\u9700\u91CD\u8A66\u6216\u6539\u8B8A\u9078\u53D6\u7BC4\u570D\u6642\uFF0C\u8FD4\u56DE\u5C0D\u61C9\u8868\u91CD\u65B0\u9810\u89BD\u3002")) : /* @__PURE__ */ import_react13.default.createElement(import_react13.default.Fragment, null, /* @__PURE__ */ import_react13.default.createElement(CandidateComparison, { unit: comparison.unit, candidate: comparison.candidate }), /* @__PURE__ */ import_react13.default.createElement("button", { disabled: busy, onClick: () => setComparison(null) }, "\u4FDD\u7559\u76EE\u524D\u9078\u7A3F"), /* @__PURE__ */ import_react13.default.createElement("button", { className: "primary", disabled: busy, onClick: () => run(adopt) }, "\u63A1\u7528\u8A5E\u689D\u4FEE\u6B63\u5019\u9078"))));
   }
 
   // ui/CatalogDiscovery.jsx
-  var import_react9 = __toESM(require_react());
+  var import_react15 = __toESM(require_react());
 
   // ui/Workflow.jsx
-  var import_react8 = __toESM(require_react());
+  var import_react14 = __toESM(require_react());
   var statusLabel = (state) => ({ queued: "\u6392\u968A\u4E2D", running: "\u8655\u7406\u4E2D", paused: "\u5DF2\u66AB\u505C", completed: "\u5DF2\u5B8C\u6210", failed: "\u672A\u5B8C\u6210", cancelled: "\u5DF2\u53D6\u6D88", interrupted: "\u5DF2\u4E2D\u65B7" })[state] || state;
-  function TranslationPanel({ config, context, scope, onScope, onlyMissing, onOnlyMissing, busy, ongoing, active, chapterTitle, onStart, onSettings, onReview, onCheck, progress, job, chapters }) {
-    return /* @__PURE__ */ import_react8.default.createElement("section", { className: "workflow-panel translate-panel" }, /* @__PURE__ */ import_react8.default.createElement("div", { className: "eyebrow" }, "\u9078\u597D\u7BC4\u570D\uFF0C\u5C31\u80FD\u958B\u59CB"), /* @__PURE__ */ import_react8.default.createElement("h2", null, config.backend === "convert" ? "\u5C07\u5167\u5BB9\u8F49\u6210\u81FA\u7063\u7E41\u9AD4\u4E2D\u6587" : "\u958B\u59CB\u7FFB\u8B6F\u9019\u672C\u66F8"), /* @__PURE__ */ import_react8.default.createElement("div", { className: "translation-model" }, /* @__PURE__ */ import_react8.default.createElement("div", null, /* @__PURE__ */ import_react8.default.createElement("small", null, "\u5C0F\u6BB5\u7FFB\u8B6F\u6A21\u578B"), /* @__PURE__ */ import_react8.default.createElement("b", null, config.backend === "convert" ? "\u672C\u6A5F\u7C21\u7E41\u8F49\u63DB" : config.model || "\u5C1A\u672A\u9078\u64C7\u6A21\u578B")), /* @__PURE__ */ import_react8.default.createElement("button", { onClick: onSettings }, "\u66F4\u63DB\u6A21\u578B")), /* @__PURE__ */ import_react8.default.createElement("label", { className: "field-label", htmlFor: "translation-scope" }, "\u9019\u6B21\u8981\u8655\u7406\u591A\u5C11\u5167\u5BB9\uFF1F"), /* @__PURE__ */ import_react8.default.createElement("select", { id: "translation-scope", "aria-label": "\u8655\u7406\u7BC4\u570D", value: scope, onChange: (e) => onScope(e.target.value) }, /* @__PURE__ */ import_react8.default.createElement("option", { value: "chapter" }, "\u76EE\u524D\u7AE0\u7BC0 \xB7 ", chapterTitle || "\u8ACB\u5F9E\u5DE6\u5074\u9078\u64C7"), /* @__PURE__ */ import_react8.default.createElement("option", { value: "book" }, "\u6574\u672C\u66F8"), /* @__PURE__ */ import_react8.default.createElement("option", { value: "selected", disabled: !active }, "\u76EE\u524D\u5340\u584A", active ? " \xB7 " + (active.ordinal + 1) : "\uFF08\u5148\u5230\u6821\u95B1\u9078\u64C7\uFF09")), /* @__PURE__ */ import_react8.default.createElement("label", { className: "checkbox" }, /* @__PURE__ */ import_react8.default.createElement("input", { type: "checkbox", checked: onlyMissing, onChange: (e) => onOnlyMissing(e.target.checked) }), "\u53EA\u8655\u7406\u5C1A\u672A\u7FFB\u8B6F\u7684\u5340\u584A"), /* @__PURE__ */ import_react8.default.createElement("p", { className: "muted" }, context.active ? "\u5C07\u8B80\u53D6\u76F8\u61C9\u7AE0\u7BC0\u7684\u6838\u51C6\u5927\u7DB1\u8207\u76F8\u95DC\u8A5E\u5EAB\u3002" : "\u5C1A\u672A\u555F\u7528\u5927\u7DB1\uFF0C\u4F7F\u7528\u539F\u6587\u524D\u5F8C\u6587\u8207\u6838\u51C6\u8A5E\u5EAB\u3002", " \u5DF2\u6709\u7684\u4EBA\u5DE5\u8B6F\u7A3F\u6703\u4FDD\u7559\uFF0C\u65B0\u7D50\u679C\u5B58\u70BA\u5019\u9078\u3002"), /* @__PURE__ */ import_react8.default.createElement("div", { className: "workflow-actions" }, /* @__PURE__ */ import_react8.default.createElement("button", { className: "primary", disabled: busy || ongoing || scope === "selected" && !active || config.backend !== "convert" && !config.model, onClick: onStart }, ongoing ? "\u6B63\u5728\u8655\u7406\u2026" : config.backend === "convert" ? "\u958B\u59CB\u8F49\u63DB" : config.task === "proofread" ? "\u958B\u59CB\u6821\u5C0D" : "\u958B\u59CB\u7FFB\u8B6F"), /* @__PURE__ */ import_react8.default.createElement("button", { onClick: onCheck }, "\u521D\u8B6F\u5B8C\u6210\uFF0C\u6838\u5C0D\u6574\u7AE0 \u2192"), /* @__PURE__ */ import_react8.default.createElement("button", { onClick: onReview }, "\u624B\u52D5\u6821\u95B1")), job && /* @__PURE__ */ import_react8.default.createElement("section", { className: "translation-job", "aria-label": "\u6700\u8FD1\u521D\u8B6F\u5DE5\u4F5C" }, /* @__PURE__ */ import_react8.default.createElement("b", null, job.scope === "chapter" ? chapters.find((c) => c.id === job.chapter)?.title || "\u7AE0\u7BC0\u5DE5\u4F5C" : job.scope === "selected" ? "\u55AE\u4E00\u5340\u584A\u5DE5\u4F5C" : job.scope === "book" ? "\u5168\u66F8\u5DE5\u4F5C" : "\u6700\u8FD1\u7FFB\u8B6F\u5DE5\u4F5C", " \xB7 ", statusLabel(job.state)), /* @__PURE__ */ import_react8.default.createElement("p", null, "\u672C\u6B21\u5DF2\u4FDD\u5B58 ", job.done, " / ", job.total, " \u5340\u584A \xB7 \u5C1A\u672A\u5B8C\u6210 ", Math.max(0, job.total - job.done), " \u5340\u584A"), /* @__PURE__ */ import_react8.default.createElement("progress", { max: Math.max(1, job.total), value: job.done }), ["failed", "cancelled", "interrupted"].includes(job.state) && /* @__PURE__ */ import_react8.default.createElement(import_react8.default.Fragment, null, /* @__PURE__ */ import_react8.default.createElement("p", { role: "alert" }, job.error || "\u5DE5\u4F5C\u4E2D\u65B7\uFF0C\u5DF2\u4FDD\u5B58\u5167\u5BB9\u4FDD\u7559\u3002"), /* @__PURE__ */ import_react8.default.createElement("p", null, "\u5DF2\u4FDD\u5B58\u7684\u521D\u7A3F\u4ECD\u4FDD\u7559\u3002\u78BA\u8A8D\u4E0A\u65B9\u8655\u7406\u7BC4\u570D\u4E26\u52FE\u9078\u300C\u53EA\u8655\u7406\u5C1A\u672A\u7FFB\u8B6F\u7684\u5340\u584A\u300D\uFF0C\u518D\u958B\u59CB\u5373\u53EF\u7E8C\u7FFB\u3002"))), /* @__PURE__ */ import_react8.default.createElement("div", { className: "translation-completion" }, /* @__PURE__ */ import_react8.default.createElement("div", null, /* @__PURE__ */ import_react8.default.createElement("span", null, scope === "book" ? "\u5168\u66F8" : scope === "selected" ? "\u76EE\u524D\u5340\u584A" : chapterTitle || "\u672C\u7AE0", " \xB7 \u5DF2\u6709\u521D\u7A3F"), /* @__PURE__ */ import_react8.default.createElement("b", null, progress.done, " / ", progress.total, " \u5340\u584A")), /* @__PURE__ */ import_react8.default.createElement("progress", { max: Math.max(1, progress.total), value: progress.done }), /* @__PURE__ */ import_react8.default.createElement("small", null, "\u5DF2\u6709\u521D\u7A3F\u4E0D\u4EE3\u8868\u5DF2\u6838\u5C0D\u3002\u5B8C\u6210\u4E00\u7AE0\u5F8C\uFF0C\u9032\u5165\u5168\u7AE0\u6838\u5C0D\u518D\u78BA\u8A8D\u4FEE\u6B63\u3002")));
+  function TranslationPanel({ api: api5, book, chapter, config, context, scope, onScope, onlyMissing, onOnlyMissing, busy, ongoing, active, chapterTitle, onStart, onSettings, onReview, onCheck, progress, job, chapters }) {
+    const [counts, setCounts] = (0, import_react14.useState)(null), [previewError, setPreviewError] = (0, import_react14.useState)("");
+    (0, import_react14.useEffect)(() => {
+      let live = true;
+      setCounts(null);
+      setPreviewError("");
+      api5(`/books/${book.id}/translation-preview`, { scope, chapter, unit: active?.id, draft_policy: onlyMissing ? "reuse" : "retranslate" }).then((r) => {
+        if (live) setCounts(r);
+      }).catch((e) => {
+        if (live) setPreviewError(e.message);
+      });
+      return () => {
+        live = false;
+      };
+    }, [book.id, scope, chapter, active?.id, active?.version, onlyMissing, job?.done, job?.state]);
+    return /* @__PURE__ */ import_react14.default.createElement("section", { className: "workflow-panel translate-panel" }, /* @__PURE__ */ import_react14.default.createElement("div", { className: "eyebrow" }, "\u9078\u597D\u7BC4\u570D\uFF0C\u5C31\u80FD\u958B\u59CB"), /* @__PURE__ */ import_react14.default.createElement("h2", null, config.backend === "convert" ? "\u5C07\u5167\u5BB9\u8F49\u6210\u81FA\u7063\u7E41\u9AD4\u4E2D\u6587" : "\u958B\u59CB\u7FFB\u8B6F\u9019\u672C\u66F8"), /* @__PURE__ */ import_react14.default.createElement("div", { className: "translation-model" }, /* @__PURE__ */ import_react14.default.createElement("div", null, /* @__PURE__ */ import_react14.default.createElement("small", null, "\u5C0F\u6BB5\u7FFB\u8B6F\u6A21\u578B"), /* @__PURE__ */ import_react14.default.createElement("b", null, config.backend === "convert" ? "\u672C\u6A5F\u7C21\u7E41\u8F49\u63DB" : config.model || "\u5C1A\u672A\u9078\u64C7\u6A21\u578B")), /* @__PURE__ */ import_react14.default.createElement("button", { onClick: onSettings }, "\u66F4\u63DB\u6A21\u578B")), /* @__PURE__ */ import_react14.default.createElement("label", { className: "field-label", htmlFor: "translation-scope" }, "\u9019\u6B21\u8981\u8655\u7406\u591A\u5C11\u5167\u5BB9\uFF1F"), /* @__PURE__ */ import_react14.default.createElement("select", { id: "translation-scope", "aria-label": "\u8655\u7406\u7BC4\u570D", value: scope, onChange: (e) => onScope(e.target.value) }, /* @__PURE__ */ import_react14.default.createElement("option", { value: "chapter" }, "\u76EE\u524D\u7AE0\u7BC0 \xB7 ", chapterTitle || "\u8ACB\u5F9E\u5DE6\u5074\u9078\u64C7"), /* @__PURE__ */ import_react14.default.createElement("option", { value: "book" }, "\u6574\u672C\u66F8"), /* @__PURE__ */ import_react14.default.createElement("option", { value: "selected", disabled: !active }, "\u76EE\u524D\u5340\u584A", active ? " \xB7 " + (active.ordinal + 1) : "\uFF08\u5148\u9078\u53D6\u5340\u584A\uFF09")), /* @__PURE__ */ import_react14.default.createElement("label", null, "\u5DF2\u6709\u8B6F\u7A3F\u600E\u9EBC\u8655\u7406\uFF1F", /* @__PURE__ */ import_react14.default.createElement("select", { "aria-label": "\u53EA\u7FFB\u8B6F\u7684\u521D\u7A3F\u8655\u7406\u65B9\u5F0F", value: onlyMissing ? "reuse" : "retranslate", onChange: (e) => onOnlyMissing(e.target.value === "reuse") }, /* @__PURE__ */ import_react14.default.createElement("option", { value: "reuse" }, "\u6CBF\u7528\u5DF2\u6709\u521D\u7A3F"), /* @__PURE__ */ import_react14.default.createElement("option", { value: "retranslate" }, "\u5168\u90E8\u91CD\u65B0\u7FFB\u8B6F"))), /* @__PURE__ */ import_react14.default.createElement("p", null, "\u4EBA\u5DE5\u9396\u5B9A\u7A3F\u8207\u672A\u4FDD\u5B58\u7DE8\u8F2F\u4FDD\u7559\uFF1B\u65B0\u521D\u7A3F\u6210\u70BA\u76EE\u524D\u7248\u672C\uFF0C\u820A\u7248\u672C\u53EF\u5728\u7248\u672C\u7D00\u9304\u67E5\u770B\u3002"), /* @__PURE__ */ import_react14.default.createElement("p", { className: "muted" }, context.active ? "\u5C07\u8B80\u53D6\u76F8\u61C9\u7AE0\u7BC0\u7684\u6838\u51C6\u5927\u7DB1\u8207\u76F8\u95DC\u8A5E\u5EAB\u3002" : "\u5C1A\u672A\u555F\u7528\u5927\u7DB1\uFF0C\u4F7F\u7528\u539F\u6587\u524D\u5F8C\u6587\u8207\u6838\u51C6\u8A5E\u5EAB\u3002", " \u5DF2\u6709\u7684\u4EBA\u5DE5\u8B6F\u7A3F\u6703\u4FDD\u7559\uFF0C\u65B0\u7D50\u679C\u5B58\u70BA\u5019\u9078\u3002"), counts && config.task !== "proofread" && /* @__PURE__ */ import_react14.default.createElement("p", { role: "status" }, "\u6CBF\u7528 ", counts.reuse, " \u6BB5 \xB7 \u65B0\u7FFB\u8B6F ", counts.translate, " \u6BB5 \xB7 \u4FDD\u7559\u4EBA\u5DE5\u7A3F\uFF0F\u7DE8\u8F2F ", counts.protected, " \u6BB5"), previewError && /* @__PURE__ */ import_react14.default.createElement("p", { role: "alert" }, previewError), /* @__PURE__ */ import_react14.default.createElement("div", { className: "workflow-actions" }, /* @__PURE__ */ import_react14.default.createElement("button", { className: "primary", disabled: busy || ongoing || config.task !== "proofread" && (!counts || !counts.translate) || scope === "selected" && !active || config.backend !== "convert" && !config.model, onClick: onStart }, ongoing ? "\u6B63\u5728\u8655\u7406\u2026" : config.backend === "convert" ? "\u958B\u59CB\u8F49\u63DB" : config.task === "proofread" ? "\u958B\u59CB\u6821\u5C0D" : "\u958B\u59CB\u7FFB\u8B6F"), /* @__PURE__ */ import_react14.default.createElement("button", { onClick: onCheck }, "\u6539\u70BA\u9577\u7BC7\u6838\u5C0D"), /* @__PURE__ */ import_react14.default.createElement("button", { onClick: onReview }, "\u6536\u8D77\u9078\u9805\uFF0C\u8FD4\u56DE\u6B63\u6587")), job && /* @__PURE__ */ import_react14.default.createElement("section", { className: "translation-job", "aria-label": "\u6700\u8FD1\u521D\u8B6F\u5DE5\u4F5C" }, /* @__PURE__ */ import_react14.default.createElement("b", null, job.scope === "chapter" ? chapters.find((c) => c.id === job.chapter)?.title || "\u7AE0\u7BC0\u5DE5\u4F5C" : job.scope === "selected" ? "\u55AE\u4E00\u5340\u584A\u5DE5\u4F5C" : job.scope === "book" ? "\u5168\u66F8\u5DE5\u4F5C" : "\u6700\u8FD1\u7FFB\u8B6F\u5DE5\u4F5C", " \xB7 ", statusLabel(job.state)), /* @__PURE__ */ import_react14.default.createElement("p", null, "\u672C\u6B21\u5DF2\u4FDD\u5B58 ", job.done, " / ", job.total, " \u5340\u584A \xB7 \u5C1A\u672A\u5B8C\u6210 ", Math.max(0, job.total - job.done), " \u5340\u584A"), /* @__PURE__ */ import_react14.default.createElement("progress", { max: Math.max(1, job.total), value: job.done }), ["failed", "cancelled", "interrupted"].includes(job.state) && /* @__PURE__ */ import_react14.default.createElement(import_react14.default.Fragment, null, /* @__PURE__ */ import_react14.default.createElement("p", { role: "alert" }, job.error || "\u5DE5\u4F5C\u4E2D\u65B7\uFF0C\u5DF2\u4FDD\u5B58\u5167\u5BB9\u4FDD\u7559\u3002"), /* @__PURE__ */ import_react14.default.createElement("p", null, "\u5DF2\u4FDD\u5B58\u7684\u521D\u7A3F\u4ECD\u4FDD\u7559\u3002\u78BA\u8A8D\u4E0A\u65B9\u8655\u7406\u7BC4\u570D\u4E26\u9078\u64C7\u300C\u6CBF\u7528\u5DF2\u6709\u521D\u7A3F\u300D\uFF0C\u518D\u958B\u59CB\u5373\u53EF\u7E8C\u7FFB\u3002"))), /* @__PURE__ */ import_react14.default.createElement("div", { className: "translation-completion" }, /* @__PURE__ */ import_react14.default.createElement("div", null, /* @__PURE__ */ import_react14.default.createElement("span", null, scope === "book" ? "\u5168\u66F8" : scope === "selected" ? "\u76EE\u524D\u5340\u584A" : chapterTitle || "\u672C\u7AE0", " \xB7 \u5DF2\u6709\u521D\u7A3F"), /* @__PURE__ */ import_react14.default.createElement("b", null, progress.done, " / ", progress.total, " \u5340\u584A")), /* @__PURE__ */ import_react14.default.createElement("progress", { max: Math.max(1, progress.total), value: progress.done }), /* @__PURE__ */ import_react14.default.createElement("small", null, "\u5DF2\u6709\u521D\u7A3F\u4E0D\u4EE3\u8868\u5DF2\u6838\u5C0D\u3002\u5B8C\u6210\u4E00\u7AE0\u5F8C\uFF0C\u9032\u5165\u5168\u7AE0\u6838\u5C0D\u518D\u78BA\u8A8D\u4FEE\u6B63\u3002")));
   }
 
   // ui/CatalogDiscovery.jsx
   var categories = ["\u4EBA\u7269", "\u5730\u540D", "\u9053\u5177", "\u7D44\u7E54", "\u9B54\u6CD5", "\u5176\u4ED6\u5C08\u540D"];
   var fields = (p) => ({ category: p.category, target: p.target, reason: p.reason });
-  function CatalogDiscovery({ uiState = {}, onState, docked = false, visible = true, book, config, active, chapter, job, ongoing, busy, api: api3, onStart, onReviewed, onClose, onSettings }) {
-    const [scope, setScope] = (0, import_react9.useState)(uiState.scope || (active ? "selected" : "chapter")), [proposals, setProposals] = (0, import_react9.useState)([]), [chosen, setChosen] = (0, import_react9.useState)(uiState.chosen || []), [error, setError] = (0, import_react9.useState)(""), [saving, setSaving] = (0, import_react9.useState)(false);
-    const [editing, setEditing] = (0, import_react9.useState)(uiState.editing || null), [original, setOriginal] = (0, import_react9.useState)(uiState.original || null);
-    (0, import_react9.useEffect)(() => {
+  function CatalogDiscovery({ uiState = {}, onState, docked = false, visible = true, book, config, active, chapter, job, ongoing, busy, api: api5, onStart, onReviewed, onClose, onSettings }) {
+    const [scope, setScope] = (0, import_react15.useState)(uiState.scope || (active ? "selected" : "chapter")), [proposals, setProposals] = (0, import_react15.useState)([]), [chosen, setChosen] = (0, import_react15.useState)(uiState.chosen || []), [error, setError] = (0, import_react15.useState)(""), [saving, setSaving] = (0, import_react15.useState)(false);
+    const [editing, setEditing] = (0, import_react15.useState)(uiState.editing || null), [original, setOriginal] = (0, import_react15.useState)(uiState.original || null);
+    (0, import_react15.useEffect)(() => {
       onState?.({ scope, chosen, editing, original });
     }, [scope, chosen, editing, original]);
-    const refreshSequence = (0, import_react9.useRef)(0);
+    const refreshSequence = (0, import_react15.useRef)(0);
     const dirty = !!editing && JSON.stringify(fields(editing)) !== JSON.stringify(fields(original));
-    (0, import_react9.useEffect)(() => {
+    (0, import_react15.useEffect)(() => {
       if (docked && !visible) return;
       let alive = true;
       async function refresh() {
         const sequence = ++refreshSequence.current;
         try {
-          const rows = await api3(`/books/${book.id}/catalog-proposals`);
+          const rows = await api5(`/books/${book.id}/catalog-proposals`);
           if (alive && sequence === refreshSequence.current) {
             setProposals(rows);
             setChosen((ids) => ids.filter((id) => rows.some((p) => p.id === id)));
@@ -24444,7 +25070,7 @@
       setError("");
       ++refreshSequence.current;
       try {
-        const saved = await api3(`/books/${book.id}/catalog-proposals/${editing.id}/edit`, { ...fields(editing), version: editing.version });
+        const saved = await api5(`/books/${book.id}/catalog-proposals/${editing.id}/edit`, { ...fields(editing), version: editing.version });
         ++refreshSequence.current;
         setProposals((rows) => rows.map((p) => p.id === saved.id ? { ...p, ...saved } : p));
         setEditing(null);
@@ -24460,8 +25086,8 @@
       setError("");
       ++refreshSequence.current;
       try {
-        const result = await api3(`/books/${book.id}/catalog-proposals/review`, { ids: chosen, action });
-        const rows = await api3(`/books/${book.id}/catalog-proposals`);
+        const result = await api5(`/books/${book.id}/catalog-proposals/review`, { ids: chosen, action });
+        const rows = await api5(`/books/${book.id}/catalog-proposals`);
         ++refreshSequence.current;
         setProposals(rows);
         setChosen([]);
@@ -24474,29 +25100,29 @@
     }
     const unavailable = config.backend === "convert" || !config.model;
     const blocked = saving || !!editing;
-    return /* @__PURE__ */ import_react9.default.createElement("div", { className: docked ? "docked-tool" : "overlay" }, /* @__PURE__ */ import_react9.default.createElement("section", { className: "modal catalog-discovery", role: docked ? "region" : "dialog", "aria-modal": docked ? void 0 : true, "aria-labelledby": "discovery-title" }, /* @__PURE__ */ import_react9.default.createElement("div", { className: "discovery-heading" }, /* @__PURE__ */ import_react9.default.createElement(BackButton, { onClick: close, disabled: saving || busy }), /* @__PURE__ */ import_react9.default.createElement("div", null, /* @__PURE__ */ import_react9.default.createElement("div", { className: "eyebrow" }, book.title), /* @__PURE__ */ import_react9.default.createElement("h2", { id: "discovery-title" }, "\u6A21\u578B\u8FA8\u8B58\u4EBA\u7269\u8207\u8853\u8A9E"))), /* @__PURE__ */ import_react9.default.createElement("p", null, "\u6A21\u578B\u63D0\u4F9B\u7684\u5206\u985E\u3001\u8B6F\u540D\u8207\u8AAA\u660E\u53EF\u80FD\u6709\u8AA4\u3002\u53EF\u5148\u7DE8\u8F2F\u518D\u52A0\u5165\u5C0D\u61C9\u8868\uFF1B\u4E0D\u9700\u8981\u7684\u9805\u76EE\u53EF\u52FE\u9078\u7565\u904E\u3002"), /* @__PURE__ */ import_react9.default.createElement("div", { className: "discovery-controls" }, /* @__PURE__ */ import_react9.default.createElement("label", null, "\u8FA8\u8B58\u7BC4\u570D", /* @__PURE__ */ import_react9.default.createElement("select", { "aria-label": "\u8FA8\u8B58\u7BC4\u570D", value: scope, disabled: blocked, onChange: (e) => setScope(e.target.value) }, /* @__PURE__ */ import_react9.default.createElement("option", { value: "selected", disabled: !active }, "\u76EE\u524D\u5340\u584A"), /* @__PURE__ */ import_react9.default.createElement("option", { value: "chapter", disabled: chapter === null }, "\u672C\u7AE0"), /* @__PURE__ */ import_react9.default.createElement("option", { value: "book" }, "\u5168\u66F8"))), /* @__PURE__ */ import_react9.default.createElement("span", null, config.backend, " \xB7 ", config.model || "\u5C1A\u672A\u9078\u6A21\u578B"), /* @__PURE__ */ import_react9.default.createElement("button", { disabled: busy || blocked || ongoing || unavailable || scope === "selected" && !active || scope === "chapter" && chapter === null, onClick: () => onStart(scope) }, "\u958B\u59CB\u8FA8\u8B58"), unavailable && /* @__PURE__ */ import_react9.default.createElement("button", { disabled: blocked, onClick: onSettings }, "\u9078\u64C7\u8FA8\u8B58\u6A21\u578B")), /* @__PURE__ */ import_react9.default.createElement("small", { className: "muted" }, "\u6BCF\u6B21\u4E0A\u9650 20 \u5340\u584A\uFF0F24,000 \u5B57\uFF1B\u4F7F\u7528\u76EE\u524D\u9078\u64C7\u7684\u6A21\u578B\u670D\u52D9\u3002\u8FA8\u8B58\u4E0D\u4FEE\u6539\u8B6F\u7A3F\u3002\u5DF2\u63A1\u7528\u7684\u5167\u5BB9\u53EF\u81F3\u540D\u8A5E\u5C0D\u61C9\u8868\u4FEE\u6539\u3002"), job && /* @__PURE__ */ import_react9.default.createElement("p", { className: "discovery-progress", "data-state": job.state, role: "status" }, job.done, " / ", job.total, " \u5340\u584A \xB7 ", statusLabel(job.state), /* @__PURE__ */ import_react9.default.createElement("br", null), ["queued", "running", "paused"].includes(job.state) ? "\u6A21\u578B\u6B63\u5728\u95B1\u8B80\u8207\u6574\u7406\u6240\u9078\u5167\u5BB9\u3002" : job.error), error && /* @__PURE__ */ import_react9.default.createElement("p", { role: "alert" }, error), /* @__PURE__ */ import_react9.default.createElement("div", { className: "discovery-actions" }, /* @__PURE__ */ import_react9.default.createElement("b", null, "\u5F85\u6838\u5C0D ", proposals.length, " \u9805"), /* @__PURE__ */ import_react9.default.createElement("button", { disabled: !proposals.length || blocked, onClick: () => setChosen(proposals.slice(0, 200).map((p) => p.id)) }, "\u5168\u9078\u672C\u6279"), /* @__PURE__ */ import_react9.default.createElement("button", { disabled: !chosen.length || blocked, onClick: () => setChosen([]) }, "\u53D6\u6D88\u52FE\u9078"), /* @__PURE__ */ import_react9.default.createElement("span", { className: "spacer" }), /* @__PURE__ */ import_react9.default.createElement("button", { disabled: !chosen.length || blocked, onClick: () => review("reject") }, "\u7565\u904E\u52FE\u9078"), /* @__PURE__ */ import_react9.default.createElement("button", { className: "primary", disabled: !chosen.length || blocked, onClick: () => review("accept") }, "\u52A0\u5165\u5C0D\u61C9\u8868\uFF08", chosen.length, "\uFF09")), /* @__PURE__ */ import_react9.default.createElement("div", { className: "discovery-list" }, proposals.map((p) => /* @__PURE__ */ import_react9.default.createElement("article", { className: "discovery-proposal", key: p.id }, /* @__PURE__ */ import_react9.default.createElement("input", { type: "checkbox", "aria-label": "\u63A1\u7528 " + p.source, disabled: blocked || !chosen.includes(p.id) && chosen.length >= 200, checked: chosen.includes(p.id), onChange: (e) => setChosen((ids) => e.target.checked ? [...ids, p.id] : ids.filter((id) => id !== p.id)) }), /* @__PURE__ */ import_react9.default.createElement("div", null, /* @__PURE__ */ import_react9.default.createElement("div", { className: "flex" }, /* @__PURE__ */ import_react9.default.createElement("span", { className: "badge" }, p.category), /* @__PURE__ */ import_react9.default.createElement("b", null, p.source, " \u2192 ", p.target), /* @__PURE__ */ import_react9.default.createElement("small", null, "\u7B2C ", p.chapter + 1, " \u7AE0 \xB7 \u5340\u584A ", p.ordinal + 1), /* @__PURE__ */ import_react9.default.createElement("button", { "aria-label": "\u7DE8\u8F2F\u8FA8\u8B58\u7D50\u679C " + p.source, disabled: blocked, onClick: () => beginEdit(p) }, "\u7DE8\u8F2F")), p.analysis && /* @__PURE__ */ import_react9.default.createElement("small", { className: "muted" }, "\u8DE8\u7AE0\u7406\u89E3 \xB7 ", p.importance, " \xB7 \u539F\u6587\u51FA\u73FE ", p.occurrences, " \u6B21"), /* @__PURE__ */ import_react9.default.createElement("blockquote", { "aria-label": "\u539F\u6587\u4F9D\u64DA" }, p.evidence), editing?.id === p.id ? /* @__PURE__ */ import_react9.default.createElement("form", { className: "proposal-editor", onSubmit: (e) => {
+    return /* @__PURE__ */ import_react15.default.createElement("div", { className: docked ? "docked-tool" : "overlay" }, /* @__PURE__ */ import_react15.default.createElement("section", { className: "modal catalog-discovery", role: docked ? "region" : "dialog", "aria-modal": docked ? void 0 : true, "aria-labelledby": "discovery-title" }, /* @__PURE__ */ import_react15.default.createElement("div", { className: "discovery-heading" }, /* @__PURE__ */ import_react15.default.createElement(BackButton, { onClick: close, disabled: saving || busy }), /* @__PURE__ */ import_react15.default.createElement("div", null, /* @__PURE__ */ import_react15.default.createElement("div", { className: "eyebrow" }, book.title), /* @__PURE__ */ import_react15.default.createElement("h2", { id: "discovery-title" }, "\u6A21\u578B\u8FA8\u8B58\u4EBA\u7269\u8207\u8853\u8A9E"))), /* @__PURE__ */ import_react15.default.createElement("p", null, "\u6A21\u578B\u63D0\u4F9B\u7684\u5206\u985E\u3001\u8B6F\u540D\u8207\u8AAA\u660E\u53EF\u80FD\u6709\u8AA4\u3002\u53EF\u5148\u7DE8\u8F2F\u518D\u52A0\u5165\u5C0D\u61C9\u8868\uFF1B\u4E0D\u9700\u8981\u7684\u9805\u76EE\u53EF\u52FE\u9078\u7565\u904E\u3002"), /* @__PURE__ */ import_react15.default.createElement("div", { className: "discovery-controls" }, /* @__PURE__ */ import_react15.default.createElement("label", null, "\u8FA8\u8B58\u7BC4\u570D", /* @__PURE__ */ import_react15.default.createElement("select", { "aria-label": "\u8FA8\u8B58\u7BC4\u570D", value: scope, disabled: blocked, onChange: (e) => setScope(e.target.value) }, /* @__PURE__ */ import_react15.default.createElement("option", { value: "selected", disabled: !active }, "\u76EE\u524D\u5340\u584A"), /* @__PURE__ */ import_react15.default.createElement("option", { value: "chapter", disabled: chapter === null }, "\u672C\u7AE0"), /* @__PURE__ */ import_react15.default.createElement("option", { value: "book" }, "\u5168\u66F8"))), /* @__PURE__ */ import_react15.default.createElement("span", null, config.backend, " \xB7 ", config.model || "\u5C1A\u672A\u9078\u6A21\u578B"), /* @__PURE__ */ import_react15.default.createElement("button", { disabled: busy || blocked || ongoing || unavailable || scope === "selected" && !active || scope === "chapter" && chapter === null, onClick: () => onStart(scope) }, "\u958B\u59CB\u8FA8\u8B58"), unavailable && /* @__PURE__ */ import_react15.default.createElement("button", { disabled: blocked, onClick: onSettings }, "\u9078\u64C7\u8FA8\u8B58\u6A21\u578B")), /* @__PURE__ */ import_react15.default.createElement("small", { className: "muted" }, "\u6BCF\u6B21\u4E0A\u9650 20 \u5340\u584A\uFF0F24,000 \u5B57\uFF1B\u4F7F\u7528\u76EE\u524D\u9078\u64C7\u7684\u6A21\u578B\u670D\u52D9\u3002\u8FA8\u8B58\u4E0D\u4FEE\u6539\u8B6F\u7A3F\u3002\u5DF2\u63A1\u7528\u7684\u5167\u5BB9\u53EF\u81F3\u540D\u8A5E\u5C0D\u61C9\u8868\u4FEE\u6539\u3002"), job && /* @__PURE__ */ import_react15.default.createElement("p", { className: "discovery-progress", "data-state": job.state, role: "status" }, job.done, " / ", job.total, " \u5340\u584A \xB7 ", statusLabel(job.state), /* @__PURE__ */ import_react15.default.createElement("br", null), ["queued", "running", "paused"].includes(job.state) ? "\u6A21\u578B\u6B63\u5728\u95B1\u8B80\u8207\u6574\u7406\u6240\u9078\u5167\u5BB9\u3002" : job.error), error && /* @__PURE__ */ import_react15.default.createElement("p", { role: "alert" }, error), /* @__PURE__ */ import_react15.default.createElement("div", { className: "discovery-actions" }, /* @__PURE__ */ import_react15.default.createElement("b", null, "\u5F85\u6838\u5C0D ", proposals.length, " \u9805"), /* @__PURE__ */ import_react15.default.createElement("button", { disabled: !proposals.length || blocked, onClick: () => setChosen(proposals.slice(0, 200).map((p) => p.id)) }, "\u5168\u9078\u672C\u6279"), /* @__PURE__ */ import_react15.default.createElement("button", { disabled: !chosen.length || blocked, onClick: () => setChosen([]) }, "\u53D6\u6D88\u52FE\u9078"), /* @__PURE__ */ import_react15.default.createElement("span", { className: "spacer" }), /* @__PURE__ */ import_react15.default.createElement("button", { disabled: !chosen.length || blocked, onClick: () => review("reject") }, "\u7565\u904E\u52FE\u9078"), /* @__PURE__ */ import_react15.default.createElement("button", { className: "primary", disabled: !chosen.length || blocked, onClick: () => review("accept") }, "\u52A0\u5165\u5C0D\u61C9\u8868\uFF08", chosen.length, "\uFF09")), /* @__PURE__ */ import_react15.default.createElement("div", { className: "discovery-list" }, proposals.map((p) => /* @__PURE__ */ import_react15.default.createElement("article", { className: "discovery-proposal", key: p.id }, /* @__PURE__ */ import_react15.default.createElement("input", { type: "checkbox", "aria-label": "\u63A1\u7528 " + p.source, disabled: blocked || !chosen.includes(p.id) && chosen.length >= 200, checked: chosen.includes(p.id), onChange: (e) => setChosen((ids) => e.target.checked ? [...ids, p.id] : ids.filter((id) => id !== p.id)) }), /* @__PURE__ */ import_react15.default.createElement("div", null, /* @__PURE__ */ import_react15.default.createElement("div", { className: "flex" }, /* @__PURE__ */ import_react15.default.createElement("span", { className: "badge" }, p.category), /* @__PURE__ */ import_react15.default.createElement("b", null, p.source, " \u2192 ", p.target), /* @__PURE__ */ import_react15.default.createElement("small", null, "\u7B2C ", p.chapter + 1, " \u7AE0 \xB7 \u5340\u584A ", p.ordinal + 1), /* @__PURE__ */ import_react15.default.createElement("button", { "aria-label": "\u7DE8\u8F2F\u8FA8\u8B58\u7D50\u679C " + p.source, disabled: blocked, onClick: () => beginEdit(p) }, "\u7DE8\u8F2F")), p.analysis && /* @__PURE__ */ import_react15.default.createElement("small", { className: "muted" }, "\u8DE8\u7AE0\u7406\u89E3 \xB7 ", p.importance, " \xB7 \u539F\u6587\u51FA\u73FE ", p.occurrences, " \u6B21"), /* @__PURE__ */ import_react15.default.createElement("blockquote", { "aria-label": "\u539F\u6587\u4F9D\u64DA" }, p.evidence), editing?.id === p.id ? /* @__PURE__ */ import_react15.default.createElement("form", { className: "proposal-editor", onSubmit: (e) => {
       e.preventDefault();
       if (!saving && dirty && editing.target.trim()) saveEdit();
-    } }, /* @__PURE__ */ import_react9.default.createElement("div", { className: "proposal-edit-fields" }, /* @__PURE__ */ import_react9.default.createElement("label", null, "\u5206\u985E", /* @__PURE__ */ import_react9.default.createElement("select", { "aria-label": "\u5019\u9078\u5206\u985E", disabled: saving, value: editing.category, onChange: (e) => setEditing({ ...editing, category: e.target.value }) }, categories.map((c) => /* @__PURE__ */ import_react9.default.createElement("option", { key: c }, c)))), /* @__PURE__ */ import_react9.default.createElement("label", null, "\u5EFA\u8B70\u8B6F\u540D", /* @__PURE__ */ import_react9.default.createElement("input", { autoFocus: true, "aria-label": "\u5019\u9078\u8B6F\u540D", disabled: saving, maxLength: 100, required: true, value: editing.target, onChange: (e) => setEditing({ ...editing, target: e.target.value }) }))), /* @__PURE__ */ import_react9.default.createElement("label", null, "\u8FA8\u8B58\u8AAA\u660E\uFF0F\u8A5E\u689D\u5099\u8A3B", /* @__PURE__ */ import_react9.default.createElement("textarea", { "aria-label": "\u5019\u9078\u8AAA\u660E", disabled: saving, maxLength: 500, value: editing.reason, placeholder: "\u53EA\u8A18\u9304\u5DF2\u78BA\u8A8D\u7684\u8CC7\u8A0A\uFF0C\u4E0D\u78BA\u5B9A\u53EF\u7559\u7A7A", onChange: (e) => setEditing({ ...editing, reason: e.target.value }) })), /* @__PURE__ */ import_react9.default.createElement("small", { className: "muted" }, "\u539F\u6587\u5F15\u53E5\u4FDD\u7559\u4F9B\u6838\u5C0D\u3002\u5132\u5B58\u53EA\u66F4\u65B0\u5019\u9078\uFF0C\u52A0\u5165\u5C0D\u61C9\u8868\u5F8C\u624D\u6703\u7528\u65BC\u5F8C\u7E8C\u7FFB\u8B6F\u3002"), /* @__PURE__ */ import_react9.default.createElement("div", { className: "proposal-edit-actions" }, /* @__PURE__ */ import_react9.default.createElement("small", { role: "status" }, dirty ? "\u5C1A\u672A\u5132\u5B58" : "\u5C1A\u672A\u4FEE\u6539"), /* @__PURE__ */ import_react9.default.createElement("button", { type: "button", disabled: saving, onClick: () => {
+    } }, /* @__PURE__ */ import_react15.default.createElement("div", { className: "proposal-edit-fields" }, /* @__PURE__ */ import_react15.default.createElement("label", null, "\u5206\u985E", /* @__PURE__ */ import_react15.default.createElement("select", { "aria-label": "\u5019\u9078\u5206\u985E", disabled: saving, value: editing.category, onChange: (e) => setEditing({ ...editing, category: e.target.value }) }, categories.map((c) => /* @__PURE__ */ import_react15.default.createElement("option", { key: c }, c)))), /* @__PURE__ */ import_react15.default.createElement("label", null, "\u5EFA\u8B70\u8B6F\u540D", /* @__PURE__ */ import_react15.default.createElement("input", { autoFocus: true, "aria-label": "\u5019\u9078\u8B6F\u540D", disabled: saving, maxLength: 100, required: true, value: editing.target, onChange: (e) => setEditing({ ...editing, target: e.target.value }) }))), /* @__PURE__ */ import_react15.default.createElement("label", null, "\u8FA8\u8B58\u8AAA\u660E\uFF0F\u8A5E\u689D\u5099\u8A3B", /* @__PURE__ */ import_react15.default.createElement("textarea", { "aria-label": "\u5019\u9078\u8AAA\u660E", disabled: saving, maxLength: 500, value: editing.reason, placeholder: "\u53EA\u8A18\u9304\u5DF2\u78BA\u8A8D\u7684\u8CC7\u8A0A\uFF0C\u4E0D\u78BA\u5B9A\u53EF\u7559\u7A7A", onChange: (e) => setEditing({ ...editing, reason: e.target.value }) })), /* @__PURE__ */ import_react15.default.createElement("small", { className: "muted" }, "\u539F\u6587\u5F15\u53E5\u4FDD\u7559\u4F9B\u6838\u5C0D\u3002\u5132\u5B58\u53EA\u66F4\u65B0\u5019\u9078\uFF0C\u52A0\u5165\u5C0D\u61C9\u8868\u5F8C\u624D\u6703\u7528\u65BC\u5F8C\u7E8C\u7FFB\u8B6F\u3002"), /* @__PURE__ */ import_react15.default.createElement("div", { className: "proposal-edit-actions" }, /* @__PURE__ */ import_react15.default.createElement("small", { role: "status" }, dirty ? "\u5C1A\u672A\u5132\u5B58" : "\u5C1A\u672A\u4FEE\u6539"), /* @__PURE__ */ import_react15.default.createElement("button", { type: "button", disabled: saving, onClick: () => {
       discard();
-    } }, "\u53D6\u6D88\u7DE8\u8F2F"), /* @__PURE__ */ import_react9.default.createElement("button", { className: "primary", type: "submit", disabled: saving || !dirty || !editing.target.trim() }, "\u5132\u5B58\u4FEE\u6539"))) : /* @__PURE__ */ import_react9.default.createElement(import_react9.default.Fragment, null, /* @__PURE__ */ import_react9.default.createElement("small", { className: "muted" }, p.edited ? "\u5DF2\u4EBA\u5DE5\u4FEE\u6B63" : "\u6A21\u578B\u8AAA\u660E \xB7 \u5F85\u6838\u5C0D"), /* @__PURE__ */ import_react9.default.createElement("p", { className: "proposal-reason" }, p.reason || "\u672A\u586B\u5BEB\u8AAA\u660E")), p.aliases.length > 0 && /* @__PURE__ */ import_react9.default.createElement("small", null, "\u5225\u540D\uFF1A", p.aliases.join("\u3001"))))), !proposals.length && /* @__PURE__ */ import_react9.default.createElement("p", { className: "muted" }, "\u5C1A\u7121\u5F85\u6838\u5C0D\u7D50\u679C\u3002\u9078\u64C7\u6A21\u578B\u5F8C\u958B\u59CB\u8FA8\u8B58\uFF1B\u6A21\u578B\u6C92\u6709\u627E\u5230\u5C08\u540D\u6642\u4E5F\u6703\u4FDD\u6301\u7A7A\u767D\u3002"))));
+    } }, "\u53D6\u6D88\u7DE8\u8F2F"), /* @__PURE__ */ import_react15.default.createElement("button", { className: "primary", type: "submit", disabled: saving || !dirty || !editing.target.trim() }, "\u5132\u5B58\u4FEE\u6539"))) : /* @__PURE__ */ import_react15.default.createElement(import_react15.default.Fragment, null, /* @__PURE__ */ import_react15.default.createElement("small", { className: "muted" }, p.edited ? "\u5DF2\u4EBA\u5DE5\u4FEE\u6B63" : "\u6A21\u578B\u8AAA\u660E \xB7 \u5F85\u6838\u5C0D"), /* @__PURE__ */ import_react15.default.createElement("p", { className: "proposal-reason" }, p.reason || "\u672A\u586B\u5BEB\u8AAA\u660E")), p.aliases.length > 0 && /* @__PURE__ */ import_react15.default.createElement("small", null, "\u5225\u540D\uFF1A", p.aliases.join("\u3001"))))), !proposals.length && /* @__PURE__ */ import_react15.default.createElement("p", { className: "muted" }, "\u5C1A\u7121\u5F85\u6838\u5C0D\u7D50\u679C\u3002\u9078\u64C7\u6A21\u578B\u5F8C\u958B\u59CB\u8FA8\u8B58\uFF1B\u6A21\u578B\u6C92\u6709\u627E\u5230\u5C08\u540D\u6642\u4E5F\u6703\u4FDD\u6301\u7A7A\u767D\u3002"))));
   }
 
   // ui/Understanding.jsx
-  var import_react10 = __toESM(require_react());
-  function Understanding({ uiState = {}, onState, docked = false, visible = true, book, chapter, config, api: api3, job, ongoing, onClose, onSettings, onStarted, onTerms }) {
-    const [index, setIndex] = (0, import_react10.useState)([]), [selected, setSelected] = (0, import_react10.useState)(uiState.selected || []), [results, setResults] = (0, import_react10.useState)([]), [error, setError] = (0, import_react10.useState)(""), [busy, setBusy] = (0, import_react10.useState)(false), [editing, setEditing] = (0, import_react10.useState)(uiState.editing || null), [draft, setDraft] = (0, import_react10.useState)(uiState.draft || null);
-    (0, import_react10.useEffect)(() => {
+  var import_react16 = __toESM(require_react());
+  function Understanding({ uiState = {}, onState, docked = false, visible = true, book, chapter, config, api: api5, job, ongoing, onClose, onSettings, onStarted, onTerms }) {
+    const [index, setIndex] = (0, import_react16.useState)([]), [selected, setSelected] = (0, import_react16.useState)(uiState.selected || []), [results, setResults] = (0, import_react16.useState)([]), [error, setError] = (0, import_react16.useState)(""), [busy, setBusy] = (0, import_react16.useState)(false), [editing, setEditing] = (0, import_react16.useState)(uiState.editing || null), [draft, setDraft] = (0, import_react16.useState)(uiState.draft || null);
+    (0, import_react16.useEffect)(() => {
       onState?.({ selected, editing, draft });
     }, [selected, editing, draft]);
     const titles = Object.fromEntries(index.map((c) => [c.id, c.title]));
-    const count = index.filter((c) => selected.includes(c.id)).reduce((s, c) => s + c.chars, 0);
+    const count2 = index.filter((c) => selected.includes(c.id)).reduce((s, c) => s + c.chars, 0);
     async function refresh() {
-      setResults(await api3(`/books/${book.id}/understandings`));
+      setResults(await api5(`/books/${book.id}/understandings`));
     }
-    (0, import_react10.useEffect)(() => {
+    (0, import_react16.useEffect)(() => {
       let alive = true;
-      api3(`/books/${book.id}/understanding-chapters`).then((rows) => {
+      api5(`/books/${book.id}/understanding-chapters`).then((rows) => {
         if (alive) {
           setIndex(rows);
           setSelected((ids) => uiState.selected ? ids.filter((id) => rows.some((c) => c.id === id && c.units)) : rows.some((c) => c.id === chapter && c.units) ? [chapter] : []);
@@ -24506,9 +25132,9 @@
         alive = false;
       };
     }, [book.id]);
-    (0, import_react10.useEffect)(() => {
+    (0, import_react16.useEffect)(() => {
       let alive = true;
-      api3(`/books/${book.id}/understandings`).then((rows) => {
+      api5(`/books/${book.id}/understandings`).then((rows) => {
         if (alive) setResults(rows);
       }).catch((e) => {
         if (alive) setError(e.message);
@@ -24538,85 +25164,162 @@
     }
     async function start() {
       if (!confirm(`\u5C07\u6240\u9078 ${selected.length} \u7AE0\u7684\u5B8C\u6574\u539F\u6587\u3001\u76F8\u95DC\u6838\u51C6\u8A5E\u689D\u8207\u8A18\u61B6\u9001\u81F3\u9577\u7BC7\u7406\u89E3\u6A21\u578B ${config.backend} / ${config.model}\u3002\u78BA\u5B9A\u958B\u59CB\uFF1F`)) return;
-      await api3("/jobs", { book: book.id, chapters: selected, config: { ...config, task: "understand_chapters" } });
+      await api5("/jobs", { book: book.id, chapters: selected, config: { ...config, task: "understand_chapters" } });
       await onStarted();
     }
     async function review(row, action) {
-      await api3(`/books/${book.id}/understandings/${row.id}/review`, { version: row.version, action });
+      await api5(`/books/${book.id}/understandings/${row.id}/review`, { version: row.version, action });
       await refresh();
     }
     async function save() {
-      await api3(`/books/${book.id}/understandings/${editing.id}/review`, { version: editing.version, action: "edit", content: draft });
+      await api5(`/books/${book.id}/understandings/${editing.id}/review`, { version: editing.version, action: "edit", content: draft });
       setEditing(null);
       setDraft(null);
       await refresh();
     }
-    return /* @__PURE__ */ import_react10.default.createElement("div", { className: docked ? "docked-tool" : "overlay" }, /* @__PURE__ */ import_react10.default.createElement("section", { className: "modal understanding-modal", role: docked ? "region" : "dialog", "aria-modal": docked ? void 0 : true, "aria-labelledby": "understanding-title" }, /* @__PURE__ */ import_react10.default.createElement("div", { className: "discovery-heading" }, /* @__PURE__ */ import_react10.default.createElement(BackButton, { onClick: close, disabled: busy }), /* @__PURE__ */ import_react10.default.createElement("div", null, /* @__PURE__ */ import_react10.default.createElement("div", { className: "eyebrow" }, book.title), /* @__PURE__ */ import_react10.default.createElement("h2", { id: "understanding-title" }, "\u9577\u7BC7\u7406\u89E3\u8207\u5927\u7DB1"))), /* @__PURE__ */ import_react10.default.createElement("p", null, "\u4E00\u8D77\u95B1\u8B80\u4E00\u7AE0\u6216\u591A\u7AE0\uFF0C\u627E\u51FA\u60C5\u7BC0\u8108\u7D61\u8207\u91CD\u8981\u5C08\u540D\u3002\u6838\u51C6\u7684\u5927\u7DB1\u6703\u63D0\u4F9B\u7D66\u6DB5\u84CB\u7AE0\u7BC0\u7684\u5C0F\u6BB5\u7FFB\u8B6F\uFF1B\u591A\u7AE0\u5927\u7DB1\u53EF\u80FD\u5305\u542B\u5F8C\u7E8C\u60C5\u7BC0\u3002"), /* @__PURE__ */ import_react10.default.createElement("div", { className: "flex" }, /* @__PURE__ */ import_react10.default.createElement("b", null, "\u9577\u7BC7\u7406\u89E3\u6A21\u578B"), /* @__PURE__ */ import_react10.default.createElement("span", null, config.backend, " \xB7 ", config.model || "\u5C1A\u672A\u8A2D\u5B9A"), /* @__PURE__ */ import_react10.default.createElement("button", { disabled: busy || !!editing, onClick: onSettings }, "\u8A2D\u5B9A\u9577\u7BC7\u7406\u89E3\u6A21\u578B")), /* @__PURE__ */ import_react10.default.createElement("div", { className: "chapter-picks", "aria-label": "\u7406\u89E3\u7AE0\u7BC0" }, index.map((c) => /* @__PURE__ */ import_react10.default.createElement("label", { key: c.id }, /* @__PURE__ */ import_react10.default.createElement("input", { type: "checkbox", "aria-label": "\u7406\u89E3\u7B2C " + (c.id + 1) + " \u7AE0", disabled: busy || !!editing || !c.units, checked: selected.includes(c.id), onChange: (e) => setSelected((ids) => e.target.checked ? [...ids, c.id] : ids.filter((i) => i !== c.id)) }), /* @__PURE__ */ import_react10.default.createElement("span", null, c.id + 1, ". ", c.title, /* @__PURE__ */ import_react10.default.createElement("small", null, c.chars.toLocaleString(), " \u5B57\u5143 \xB7 ", c.units, " \u5340\u584A"))))), /* @__PURE__ */ import_react10.default.createElement("div", { className: "flex" }, /* @__PURE__ */ import_react10.default.createElement("span", null, "\u5DF2\u9078 ", selected.length, " \u7AE0 \xB7 \u7D04 ", count.toLocaleString(), " \u5B57\u5143"), /* @__PURE__ */ import_react10.default.createElement("span", null, "\u55AE\u6B21\u4E0A\u9650 ", Number(config.max_source_chars || 8e4).toLocaleString(), " \u5B57\u5143"), /* @__PURE__ */ import_react10.default.createElement("button", { className: "primary", disabled: busy || ongoing || !!editing || !selected.length || !config.model || config.backend === "convert", onClick: () => run(start) }, "\u7406\u89E3\u6240\u9078\u7AE0\u7BC0")), /* @__PURE__ */ import_react10.default.createElement("small", { className: "muted" }, "\u5B57\u5143\u4F30\u7B97\u5305\u542B\u6392\u7248\u6A19\u8A18\uFF0C\u9001\u51FA\u6642\u4EE5\u5B8C\u6574\u53EF\u8B80\u539F\u6587\u6AA2\u67E5\u3002\u8D85\u9650\u6703\u505C\u6B62\uFF0C\u4E0D\u622A\u65B7\u7AE0\u7BC0\u3002\u6A21\u578B\u672C\u8EAB\u7684\u4E0A\u4E0B\u6587\u5BB9\u91CF\u4ECD\u4EE5\u670D\u52D9\u8A2D\u5B9A\u70BA\u6E96\u3002"), job && /* @__PURE__ */ import_react10.default.createElement("p", { role: "status", className: "understanding-progress", "data-state": job.state }, statusLabel(job.state), " \xB7 ", job.done, "/", job.total, " \u4EFD\u7406\u89E3\u5DE5\u4F5C", /* @__PURE__ */ import_react10.default.createElement("br", null), ["queued", "running", "paused"].includes(job.state) ? "\u6A21\u578B\u6B63\u5728\u95B1\u8B80\u8207\u6574\u7406\u6240\u9078\u5167\u5BB9\u3002" : job.error), error && /* @__PURE__ */ import_react10.default.createElement("p", { role: "alert" }, error), /* @__PURE__ */ import_react10.default.createElement("div", { className: "flex understanding-result-heading" }, /* @__PURE__ */ import_react10.default.createElement("h3", null, "\u5927\u7DB1\u8207\u4EBA\u7269\u95DC\u4FC2"), /* @__PURE__ */ import_react10.default.createElement("button", { disabled: busy || !!editing, onClick: onTerms }, "\u6838\u5C0D\u91CD\u8981\u8A5E\u8A9E \u2197")), /* @__PURE__ */ import_react10.default.createElement("p", { className: "muted" }, "\u5927\u7DB1\u8207\u8A5E\u8A9E\u5206\u5225\u6838\u51C6\u3002\u4FEE\u6539\u5DF2\u6838\u51C6\u5927\u7DB1\u5F8C\uFF0C\u9700\u91CD\u65B0\u555F\u7528\uFF1B\u65E2\u6709\u8B6F\u7A3F\u4E0D\u6703\u81EA\u52D5\u6539\u5BEB\u3002"), /* @__PURE__ */ import_react10.default.createElement("div", { className: "understanding-results" }, results.map((row) => {
+    return /* @__PURE__ */ import_react16.default.createElement("div", { className: docked ? "docked-tool" : "overlay" }, /* @__PURE__ */ import_react16.default.createElement("section", { className: "modal understanding-modal", role: docked ? "region" : "dialog", "aria-modal": docked ? void 0 : true, "aria-labelledby": "understanding-title" }, /* @__PURE__ */ import_react16.default.createElement("div", { className: "discovery-heading" }, /* @__PURE__ */ import_react16.default.createElement(BackButton, { onClick: close, disabled: busy }), /* @__PURE__ */ import_react16.default.createElement("div", null, /* @__PURE__ */ import_react16.default.createElement("div", { className: "eyebrow" }, book.title), /* @__PURE__ */ import_react16.default.createElement("h2", { id: "understanding-title" }, "\u9577\u7BC7\u7406\u89E3\u8207\u5927\u7DB1"))), /* @__PURE__ */ import_react16.default.createElement("p", null, "\u4E00\u8D77\u95B1\u8B80\u4E00\u7AE0\u6216\u591A\u7AE0\uFF0C\u627E\u51FA\u60C5\u7BC0\u8108\u7D61\u8207\u91CD\u8981\u5C08\u540D\u3002\u6838\u51C6\u7684\u5927\u7DB1\u6703\u63D0\u4F9B\u7D66\u6DB5\u84CB\u7AE0\u7BC0\u7684\u5C0F\u6BB5\u7FFB\u8B6F\uFF1B\u591A\u7AE0\u5927\u7DB1\u53EF\u80FD\u5305\u542B\u5F8C\u7E8C\u60C5\u7BC0\u3002"), /* @__PURE__ */ import_react16.default.createElement("div", { className: "flex" }, /* @__PURE__ */ import_react16.default.createElement("b", null, "\u9577\u7BC7\u7406\u89E3\u6A21\u578B"), /* @__PURE__ */ import_react16.default.createElement("span", null, config.backend, " \xB7 ", config.model || "\u5C1A\u672A\u8A2D\u5B9A"), /* @__PURE__ */ import_react16.default.createElement("button", { disabled: busy || !!editing, onClick: onSettings }, "\u8A2D\u5B9A\u9577\u7BC7\u7406\u89E3\u6A21\u578B")), /* @__PURE__ */ import_react16.default.createElement("div", { className: "chapter-picks", "aria-label": "\u7406\u89E3\u7AE0\u7BC0" }, index.map((c) => /* @__PURE__ */ import_react16.default.createElement("label", { key: c.id }, /* @__PURE__ */ import_react16.default.createElement("input", { type: "checkbox", "aria-label": "\u7406\u89E3\u7B2C " + (c.id + 1) + " \u7AE0", disabled: busy || !!editing || !c.units, checked: selected.includes(c.id), onChange: (e) => setSelected((ids) => e.target.checked ? [...ids, c.id] : ids.filter((i) => i !== c.id)) }), /* @__PURE__ */ import_react16.default.createElement("span", null, c.id + 1, ". ", c.title, /* @__PURE__ */ import_react16.default.createElement("small", null, c.chars.toLocaleString(), " \u5B57\u5143 \xB7 ", c.units, " \u5340\u584A"))))), /* @__PURE__ */ import_react16.default.createElement("div", { className: "flex" }, /* @__PURE__ */ import_react16.default.createElement("span", null, "\u5DF2\u9078 ", selected.length, " \u7AE0 \xB7 \u7D04 ", count2.toLocaleString(), " \u5B57\u5143"), /* @__PURE__ */ import_react16.default.createElement("span", null, "\u55AE\u6B21\u4E0A\u9650 ", Number(config.max_source_chars || 8e4).toLocaleString(), " \u5B57\u5143"), /* @__PURE__ */ import_react16.default.createElement("button", { className: "primary", disabled: busy || ongoing || !!editing || !selected.length || !config.model || config.backend === "convert", onClick: () => run(start) }, "\u7406\u89E3\u6240\u9078\u7AE0\u7BC0")), /* @__PURE__ */ import_react16.default.createElement("small", { className: "muted" }, "\u5B57\u5143\u4F30\u7B97\u5305\u542B\u6392\u7248\u6A19\u8A18\uFF0C\u9001\u51FA\u6642\u4EE5\u5B8C\u6574\u53EF\u8B80\u539F\u6587\u6AA2\u67E5\u3002\u8D85\u9650\u6703\u505C\u6B62\uFF0C\u4E0D\u622A\u65B7\u7AE0\u7BC0\u3002\u6A21\u578B\u672C\u8EAB\u7684\u4E0A\u4E0B\u6587\u5BB9\u91CF\u4ECD\u4EE5\u670D\u52D9\u8A2D\u5B9A\u70BA\u6E96\u3002"), job && /* @__PURE__ */ import_react16.default.createElement("p", { role: "status", className: "understanding-progress", "data-state": job.state }, statusLabel(job.state), " \xB7 ", job.done, "/", job.total, " \u4EFD\u7406\u89E3\u5DE5\u4F5C", /* @__PURE__ */ import_react16.default.createElement("br", null), ["queued", "running", "paused"].includes(job.state) ? "\u6A21\u578B\u6B63\u5728\u95B1\u8B80\u8207\u6574\u7406\u6240\u9078\u5167\u5BB9\u3002" : job.error), error && /* @__PURE__ */ import_react16.default.createElement("p", { role: "alert" }, error), /* @__PURE__ */ import_react16.default.createElement("div", { className: "flex understanding-result-heading" }, /* @__PURE__ */ import_react16.default.createElement("h3", null, "\u5927\u7DB1\u8207\u4EBA\u7269\u95DC\u4FC2"), /* @__PURE__ */ import_react16.default.createElement("button", { disabled: busy || !!editing, onClick: onTerms }, "\u6838\u5C0D\u91CD\u8981\u8A5E\u8A9E \u2197")), /* @__PURE__ */ import_react16.default.createElement("p", { className: "muted" }, "\u5927\u7DB1\u8207\u8A5E\u8A9E\u5206\u5225\u6838\u51C6\u3002\u4FEE\u6539\u5DF2\u6838\u51C6\u5927\u7DB1\u5F8C\uFF0C\u9700\u91CD\u65B0\u555F\u7528\uFF1B\u65E2\u6709\u8B6F\u7A3F\u4E0D\u6703\u81EA\u52D5\u6539\u5BEB\u3002"), /* @__PURE__ */ import_react16.default.createElement("div", { className: "understanding-results" }, results.map((row) => {
       const editingThis = editing?.id === row.id, value = editingThis ? draft : row.content;
-      return /* @__PURE__ */ import_react10.default.createElement("article", { className: "understanding-result", key: row.id }, /* @__PURE__ */ import_react10.default.createElement("div", { className: "flex" }, /* @__PURE__ */ import_react10.default.createElement("b", null, "\u7B2C ", row.chapters.map((c) => c + 1).join("\u3001"), " \u7AE0"), /* @__PURE__ */ import_react10.default.createElement("span", { className: "badge" }, row.active_chapters.length ? "\u5DF2\u7528\u65BC\u7B2C " + row.active_chapters.map((c) => c + 1).join("\u3001") + " \u7AE0" : row.state === "rejected" ? "\u5DF2\u7565\u904E" : "\u5F85\u6838\u5C0D\uFF0F\u672A\u555F\u7528"), /* @__PURE__ */ import_react10.default.createElement("small", null, row.model.backend, " \xB7 ", row.model.model)), /* @__PURE__ */ import_react10.default.createElement("label", { className: "field-label" }, "\u6574\u9AD4\u5927\u7DB1"), editingThis ? /* @__PURE__ */ import_react10.default.createElement("textarea", { disabled: busy, "aria-label": "\u7DE8\u8F2F\u6574\u9AD4\u5927\u7DB1", maxLength: 6e3, value: value.overview, onChange: (e) => setDraft({ ...draft, overview: e.target.value }) }) : /* @__PURE__ */ import_react10.default.createElement("p", { className: "outline-text" }, value.overview), value.chapters.map((c, i) => /* @__PURE__ */ import_react10.default.createElement("section", { key: c.chapter }, /* @__PURE__ */ import_react10.default.createElement("b", null, c.chapter + 1, ". ", titles[c.chapter]), editingThis ? /* @__PURE__ */ import_react10.default.createElement("textarea", { disabled: busy, "aria-label": "\u7DE8\u8F2F\u7B2C " + (c.chapter + 1) + " \u7AE0\u6458\u8981", maxLength: 4e3, value: c.summary, onChange: (e) => setDraft({ ...draft, chapters: draft.chapters.map((v, n) => n === i ? { ...v, summary: e.target.value } : v) }) }) : /* @__PURE__ */ import_react10.default.createElement("p", { className: "outline-text" }, c.summary))), !!value.relationships.length && /* @__PURE__ */ import_react10.default.createElement("h4", null, "\u4EBA\u7269\u95DC\u4FC2"), value.relationships.map((r, i) => /* @__PURE__ */ import_react10.default.createElement("section", { className: "understanding-relation", key: i }, editingThis ? /* @__PURE__ */ import_react10.default.createElement("input", { disabled: busy, "aria-label": "\u7DE8\u8F2F\u4EBA\u7269\u95DC\u4FC2 " + (i + 1), maxLength: 500, value: r.description, onChange: (e) => setDraft({ ...draft, relationships: draft.relationships.map((v, n) => n === i ? { ...v, description: e.target.value } : v) }) }) : /* @__PURE__ */ import_react10.default.createElement("p", null, r.description), /* @__PURE__ */ import_react10.default.createElement("blockquote", null, r.evidence), editingThis && /* @__PURE__ */ import_react10.default.createElement("button", { onClick: () => setDraft({ ...draft, relationships: draft.relationships.filter((_, n) => n !== i) }) }, "\u79FB\u9664\u6B64\u95DC\u4FC2"))), /* @__PURE__ */ import_react10.default.createElement("label", { className: "field-label" }, "\u5F85\u91D0\u6E05\u4E8B\u9805"), editingThis ? /* @__PURE__ */ import_react10.default.createElement("textarea", { disabled: busy, "aria-label": "\u7DE8\u8F2F\u5F85\u91D0\u6E05\u4E8B\u9805", maxLength: 3e3, value: value.uncertainties, onChange: (e) => setDraft({ ...draft, uncertainties: e.target.value }) }) : /* @__PURE__ */ import_react10.default.createElement("p", { className: "outline-text" }, value.uncertainties || "\u672A\u5217\u51FA"), /* @__PURE__ */ import_react10.default.createElement("div", { className: "flex" }, editingThis ? /* @__PURE__ */ import_react10.default.createElement(import_react10.default.Fragment, null, /* @__PURE__ */ import_react10.default.createElement("button", { disabled: busy, onClick: () => {
+      return /* @__PURE__ */ import_react16.default.createElement("article", { className: "understanding-result", key: row.id }, /* @__PURE__ */ import_react16.default.createElement("div", { className: "flex" }, /* @__PURE__ */ import_react16.default.createElement("b", null, "\u7B2C ", row.chapters.map((c) => c + 1).join("\u3001"), " \u7AE0"), /* @__PURE__ */ import_react16.default.createElement("span", { className: "badge" }, row.active_chapters.length ? "\u5DF2\u7528\u65BC\u7B2C " + row.active_chapters.map((c) => c + 1).join("\u3001") + " \u7AE0" : row.state === "rejected" ? "\u5DF2\u7565\u904E" : "\u5F85\u6838\u5C0D\uFF0F\u672A\u555F\u7528"), /* @__PURE__ */ import_react16.default.createElement("small", null, row.model.backend, " \xB7 ", row.model.model)), /* @__PURE__ */ import_react16.default.createElement("label", { className: "field-label" }, "\u6574\u9AD4\u5927\u7DB1"), editingThis ? /* @__PURE__ */ import_react16.default.createElement("textarea", { disabled: busy, "aria-label": "\u7DE8\u8F2F\u6574\u9AD4\u5927\u7DB1", maxLength: 6e3, value: value.overview, onChange: (e) => setDraft({ ...draft, overview: e.target.value }) }) : /* @__PURE__ */ import_react16.default.createElement("p", { className: "outline-text" }, value.overview), value.chapters.map((c, i) => /* @__PURE__ */ import_react16.default.createElement("section", { key: c.chapter }, /* @__PURE__ */ import_react16.default.createElement("b", null, c.chapter + 1, ". ", titles[c.chapter]), editingThis ? /* @__PURE__ */ import_react16.default.createElement("textarea", { disabled: busy, "aria-label": "\u7DE8\u8F2F\u7B2C " + (c.chapter + 1) + " \u7AE0\u6458\u8981", maxLength: 4e3, value: c.summary, onChange: (e) => setDraft({ ...draft, chapters: draft.chapters.map((v, n) => n === i ? { ...v, summary: e.target.value } : v) }) }) : /* @__PURE__ */ import_react16.default.createElement("p", { className: "outline-text" }, c.summary))), !!value.relationships.length && /* @__PURE__ */ import_react16.default.createElement("h4", null, "\u4EBA\u7269\u95DC\u4FC2"), value.relationships.map((r, i) => /* @__PURE__ */ import_react16.default.createElement("section", { className: "understanding-relation", key: i }, editingThis ? /* @__PURE__ */ import_react16.default.createElement("input", { disabled: busy, "aria-label": "\u7DE8\u8F2F\u4EBA\u7269\u95DC\u4FC2 " + (i + 1), maxLength: 500, value: r.description, onChange: (e) => setDraft({ ...draft, relationships: draft.relationships.map((v, n) => n === i ? { ...v, description: e.target.value } : v) }) }) : /* @__PURE__ */ import_react16.default.createElement("p", null, r.description), /* @__PURE__ */ import_react16.default.createElement("blockquote", null, r.evidence), editingThis && /* @__PURE__ */ import_react16.default.createElement("button", { onClick: () => setDraft({ ...draft, relationships: draft.relationships.filter((_, n) => n !== i) }) }, "\u79FB\u9664\u6B64\u95DC\u4FC2"))), /* @__PURE__ */ import_react16.default.createElement("label", { className: "field-label" }, "\u5F85\u91D0\u6E05\u4E8B\u9805"), editingThis ? /* @__PURE__ */ import_react16.default.createElement("textarea", { disabled: busy, "aria-label": "\u7DE8\u8F2F\u5F85\u91D0\u6E05\u4E8B\u9805", maxLength: 3e3, value: value.uncertainties, onChange: (e) => setDraft({ ...draft, uncertainties: e.target.value }) }) : /* @__PURE__ */ import_react16.default.createElement("p", { className: "outline-text" }, value.uncertainties || "\u672A\u5217\u51FA"), /* @__PURE__ */ import_react16.default.createElement("div", { className: "flex" }, editingThis ? /* @__PURE__ */ import_react16.default.createElement(import_react16.default.Fragment, null, /* @__PURE__ */ import_react16.default.createElement("button", { disabled: busy, onClick: () => {
         if (confirm("\u653E\u68C4\u5C1A\u672A\u5132\u5B58\u7684\u5927\u7DB1\u4FEE\u6539\uFF1F")) {
           setEditing(null);
           setDraft(null);
         }
-      } }, "\u53D6\u6D88\u7DE8\u8F2F\u5927\u7DB1"), /* @__PURE__ */ import_react10.default.createElement("button", { disabled: busy, className: "primary", onClick: () => run(save) }, "\u5132\u5B58\u5927\u7DB1\u4FEE\u6539")) : /* @__PURE__ */ import_react10.default.createElement(import_react10.default.Fragment, null, /* @__PURE__ */ import_react10.default.createElement("button", { disabled: busy || !!editing, onClick: () => {
+      } }, "\u53D6\u6D88\u7DE8\u8F2F\u5927\u7DB1"), /* @__PURE__ */ import_react16.default.createElement("button", { disabled: busy, className: "primary", onClick: () => run(save) }, "\u5132\u5B58\u5927\u7DB1\u4FEE\u6539")) : /* @__PURE__ */ import_react16.default.createElement(import_react16.default.Fragment, null, /* @__PURE__ */ import_react16.default.createElement("button", { disabled: busy || !!editing, onClick: () => {
         setEditing(row);
         setDraft(structuredClone(row.content));
-      } }, "\u7DE8\u8F2F\u5927\u7DB1"), /* @__PURE__ */ import_react10.default.createElement("button", { disabled: busy || !!editing, className: "primary", onClick: () => run(() => review(row, "accept")) }, "\u6838\u51C6\u4E26\u7528\u65BC\u7FFB\u8B6F"), !!row.active_chapters.length && /* @__PURE__ */ import_react10.default.createElement("button", { disabled: busy || !!editing, onClick: () => run(() => review(row, "disable")) }, "\u505C\u7528\u5927\u7DB1"), !row.active_chapters.length && /* @__PURE__ */ import_react10.default.createElement("button", { disabled: busy || !!editing, onClick: () => run(() => review(row, "reject")) }, "\u7565\u904E\u5927\u7DB1"))));
-    }), !results.length && /* @__PURE__ */ import_react10.default.createElement("p", { className: "muted" }, "\u5C1A\u7121\u5927\u7DB1\u3002\u9078\u53D6\u7AE0\u7BC0\u5F8C\uFF0C\u4EE5\u9577\u7BC7\u7406\u89E3\u6A21\u578B\u5EFA\u7ACB\u7B2C\u4E00\u4EFD\u7D50\u679C\u3002"))));
+      } }, "\u7DE8\u8F2F\u5927\u7DB1"), /* @__PURE__ */ import_react16.default.createElement("button", { disabled: busy || !!editing, className: "primary", onClick: () => run(() => review(row, "accept")) }, "\u6838\u51C6\u4E26\u7528\u65BC\u7FFB\u8B6F"), !!row.active_chapters.length && /* @__PURE__ */ import_react16.default.createElement("button", { disabled: busy || !!editing, onClick: () => run(() => review(row, "disable")) }, "\u505C\u7528\u5927\u7DB1"), !row.active_chapters.length && /* @__PURE__ */ import_react16.default.createElement("button", { disabled: busy || !!editing, onClick: () => run(() => review(row, "reject")) }, "\u7565\u904E\u5927\u7DB1"))));
+    }), !results.length && /* @__PURE__ */ import_react16.default.createElement("p", { className: "muted" }, "\u5C1A\u7121\u5927\u7DB1\u3002\u9078\u53D6\u7AE0\u7BC0\u5F8C\uFF0C\u4EE5\u9577\u7BC7\u7406\u89E3\u6A21\u578B\u5EFA\u7ACB\u7B2C\u4E00\u4EFD\u7D50\u679C\u3002"))));
   }
 
   // ui/ChapterReview.jsx
-  var import_react13 = __toESM(require_react());
+  var import_react21 = __toESM(require_react());
 
   // ui/TermAnalysis.jsx
-  var import_react11 = __toESM(require_react());
-  function TermAnalysis({ row, book, api: api3, onOpenUnit }) {
-    const [uses, setUses] = (0, import_react11.useState)(null), [error, setError] = (0, import_react11.useState)("");
+  var import_react17 = __toESM(require_react());
+  function TermAnalysis({ row, book, api: api5, onOpenUnit }) {
+    const [uses, setUses] = (0, import_react17.useState)(null), [error, setError] = (0, import_react17.useState)("");
     const analysis = row.term_candidates;
     if (!analysis) return null;
     const decisions = new Map((row.data.candidate_review?.decisions || []).filter((d) => d.candidate_id).map((d) => [d.candidate_id, d]));
     async function load(c, offset = 0) {
       setError("");
       try {
-        const r = await api3(`/books/${book.id}/chapter-reviews/${row.id}/occurrences/${c.id}?offset=${offset}`);
+        const r = await api5(`/books/${book.id}/chapter-reviews/${row.id}/occurrences/${c.id}?offset=${offset}`);
         setUses({ candidate: c, ...r });
       } catch (e) {
         setError(e.message);
       }
     }
-    return /* @__PURE__ */ import_react11.default.createElement("details", { className: "term-analysis" }, /* @__PURE__ */ import_react11.default.createElement("summary", null, "\u8A5E\u8A9E\u5206\u6790\u7DDA\u7D22 \xB7 ", analysis.included, " \u500B\u5019\u9078", analysis.omitted ? ` \xB7 \u5C1A\u6709 ${analysis.omitted} \u500B\u672A\u9001\u5165` : ""), /* @__PURE__ */ import_react11.default.createElement("p", { className: "muted" }, analysis.counting_note), /* @__PURE__ */ import_react11.default.createElement("table", null, /* @__PURE__ */ import_react11.default.createElement("thead", null, /* @__PURE__ */ import_react11.default.createElement("tr", null, /* @__PURE__ */ import_react11.default.createElement("th", null, "\u539F\u6587"), /* @__PURE__ */ import_react11.default.createElement("th", null, "\u5B57\u9762\u6B21\u6578\uFF0F\u7AE0\u7BC0"), /* @__PURE__ */ import_react11.default.createElement("th", null, "\u521D\u8B6F\u5EFA\u8B70\uFF08\u672A\u5C0D\u9F4A\uFF09"), /* @__PURE__ */ import_react11.default.createElement("th", null, "\u6A21\u578B\u5224\u65B7"), /* @__PURE__ */ import_react11.default.createElement("th", null, "\u7528\u4F8B"))), /* @__PURE__ */ import_react11.default.createElement("tbody", null, analysis.items.map((c) => {
+    return /* @__PURE__ */ import_react17.default.createElement("details", { className: "term-analysis" }, /* @__PURE__ */ import_react17.default.createElement("summary", null, "\u8A5E\u8A9E\u5206\u6790\u7DDA\u7D22 \xB7 ", analysis.included, " \u500B\u5019\u9078", analysis.omitted ? ` \xB7 \u5C1A\u6709 ${analysis.omitted} \u500B\u672A\u9001\u5165` : ""), /* @__PURE__ */ import_react17.default.createElement("p", { className: "muted" }, analysis.counting_note), /* @__PURE__ */ import_react17.default.createElement("table", null, /* @__PURE__ */ import_react17.default.createElement("thead", null, /* @__PURE__ */ import_react17.default.createElement("tr", null, /* @__PURE__ */ import_react17.default.createElement("th", null, "\u539F\u6587"), /* @__PURE__ */ import_react17.default.createElement("th", null, "\u5B57\u9762\u6B21\u6578\uFF0F\u7AE0\u7BC0"), /* @__PURE__ */ import_react17.default.createElement("th", null, "\u521D\u8B6F\u5EFA\u8B70\uFF08\u672A\u5C0D\u9F4A\uFF09"), /* @__PURE__ */ import_react17.default.createElement("th", null, "\u6A21\u578B\u5224\u65B7"), /* @__PURE__ */ import_react17.default.createElement("th", null, "\u7528\u4F8B"))), /* @__PURE__ */ import_react17.default.createElement("tbody", null, analysis.items.map((c) => {
       const d = decisions.get(c.id);
-      return /* @__PURE__ */ import_react11.default.createElement("tr", { key: c.id }, /* @__PURE__ */ import_react11.default.createElement("td", null, c.source), /* @__PURE__ */ import_react11.default.createElement("td", null, c.occurrences, "\uFF0F", c.chapter_count), /* @__PURE__ */ import_react11.default.createElement("td", null, [...new Set(c.proposed_translations.map((n) => n.target))].join("\u3001"), c.possible_translation_variation && /* @__PURE__ */ import_react11.default.createElement("small", null, "\u7591\u4F3C\u8B6F\u540D\u5206\u6B67\uFF0C\u5C1A\u9700\u6838\u5C0D")), /* @__PURE__ */ import_react11.default.createElement("td", null, { propose_term: "\u5EFA\u8B70\u6536\u9304\uFF0C\u5F85\u4EBA\u5DE5\u6838\u51C6", common_usage: "\u5EFA\u8B70\u8996\u70BA\u666E\u901A\u7528\u8A9E", defer: "\u5F85\u78BA\u8A8D" }[d?.decision] || "\u672A\u5224\u65B7", /* @__PURE__ */ import_react11.default.createElement("small", null, d?.reason)), /* @__PURE__ */ import_react11.default.createElement("td", null, /* @__PURE__ */ import_react11.default.createElement("button", { onClick: () => load(c) }, "\u67E5\u770B\u7528\u4F8B")));
-    }))), row.data.candidate_review?.coverage.needs_more_candidates && /* @__PURE__ */ import_react11.default.createElement("p", null, "\u4ECD\u6709\u5019\u9078\u9700\u8981\u5F8C\u7E8C\u6838\u5C0D\uFF1B\u672C\u6B21\u7D50\u679C\u4E0D\u4EE3\u8868\u5168\u90E8\u8A5E\u8A9E\u90FD\u5DF2\u78BA\u8A8D\u3002"), error && /* @__PURE__ */ import_react11.default.createElement("p", { role: "alert" }, error), uses && /* @__PURE__ */ import_react11.default.createElement("section", { "aria-label": "\u5019\u9078\u539F\u6587\u7528\u4F8B" }, /* @__PURE__ */ import_react11.default.createElement("div", { className: "flex" }, /* @__PURE__ */ import_react11.default.createElement("h3", null, uses.candidate.source, " \xB7 \u672C\u6B21\u6838\u5C0D\u6642\u7684\u539F\u6587"), /* @__PURE__ */ import_react11.default.createElement("button", { onClick: () => setUses(null) }, "\u6536\u8D77\u7528\u4F8B")), uses.occurrences.map((u, i) => /* @__PURE__ */ import_react11.default.createElement("article", { key: i }, /* @__PURE__ */ import_react11.default.createElement("small", null, "\u7B2C ", u.chapter + 1, " \u7AE0 \xB7 \u5B57\u5143 ", u.start_cp, "\u2013", u.end_cp), /* @__PURE__ */ import_react11.default.createElement("blockquote", null, u.source_text), /* @__PURE__ */ import_react11.default.createElement("button", { onClick: () => onOpenUnit(u.unit_id) }, "\u958B\u555F\u539F\u6587\u5340\u584A"))), uses.next_offset !== null && /* @__PURE__ */ import_react11.default.createElement("button", { onClick: () => load(uses.candidate, uses.next_offset) }, "\u4E0B\u4E00\u9801\u7528\u4F8B")));
+      return /* @__PURE__ */ import_react17.default.createElement("tr", { key: c.id }, /* @__PURE__ */ import_react17.default.createElement("td", null, c.source), /* @__PURE__ */ import_react17.default.createElement("td", null, c.occurrences, "\uFF0F", c.chapter_count), /* @__PURE__ */ import_react17.default.createElement("td", null, [...new Set(c.proposed_translations.map((n) => n.target))].join("\u3001"), c.possible_translation_variation && /* @__PURE__ */ import_react17.default.createElement("small", null, "\u7591\u4F3C\u8B6F\u540D\u5206\u6B67\uFF0C\u5C1A\u9700\u6838\u5C0D")), /* @__PURE__ */ import_react17.default.createElement("td", null, { propose_term: "\u5EFA\u8B70\u6536\u9304\uFF0C\u5F85\u4EBA\u5DE5\u6838\u51C6", common_usage: "\u5EFA\u8B70\u8996\u70BA\u666E\u901A\u7528\u8A9E", defer: "\u5F85\u78BA\u8A8D" }[d?.decision] || "\u672A\u5224\u65B7", /* @__PURE__ */ import_react17.default.createElement("small", null, d?.reason)), /* @__PURE__ */ import_react17.default.createElement("td", null, /* @__PURE__ */ import_react17.default.createElement("button", { onClick: () => load(c) }, "\u67E5\u770B\u7528\u4F8B")));
+    }))), row.data.candidate_review?.coverage.needs_more_candidates && /* @__PURE__ */ import_react17.default.createElement("p", null, "\u4ECD\u6709\u5019\u9078\u9700\u8981\u5F8C\u7E8C\u6838\u5C0D\uFF1B\u672C\u6B21\u7D50\u679C\u4E0D\u4EE3\u8868\u5168\u90E8\u8A5E\u8A9E\u90FD\u5DF2\u78BA\u8A8D\u3002"), error && /* @__PURE__ */ import_react17.default.createElement("p", { role: "alert" }, error), uses && /* @__PURE__ */ import_react17.default.createElement("section", { "aria-label": "\u5019\u9078\u539F\u6587\u7528\u4F8B" }, /* @__PURE__ */ import_react17.default.createElement("div", { className: "flex" }, /* @__PURE__ */ import_react17.default.createElement("h3", null, uses.candidate.source, " \xB7 \u672C\u6B21\u6838\u5C0D\u6642\u7684\u539F\u6587"), /* @__PURE__ */ import_react17.default.createElement("button", { onClick: () => setUses(null) }, "\u6536\u8D77\u7528\u4F8B")), uses.occurrences.map((u, i) => /* @__PURE__ */ import_react17.default.createElement("article", { key: i }, /* @__PURE__ */ import_react17.default.createElement("small", null, "\u7B2C ", u.chapter + 1, " \u7AE0 \xB7 \u5B57\u5143 ", u.start_cp, "\u2013", u.end_cp), /* @__PURE__ */ import_react17.default.createElement("blockquote", null, u.source_text), /* @__PURE__ */ import_react17.default.createElement("button", { onClick: () => onOpenUnit(u.unit_id) }, "\u958B\u555F\u539F\u6587\u5340\u584A"))), uses.next_offset !== null && /* @__PURE__ */ import_react17.default.createElement("button", { onClick: () => load(uses.candidate, uses.next_offset) }, "\u4E0B\u4E00\u9801\u7528\u4F8B")));
   }
 
   // ui/EntityGraph.jsx
-  var import_react12 = __toESM(require_react());
+  var import_react19 = __toESM(require_react());
+
+  // ui/PersonEvidence.jsx
+  var import_react18 = __toESM(require_react());
+  function PersonEvidence({ entity, graph, facts, approved = [], locations = {}, lookup, decide, onOpen }) {
+    const [page, setPage] = (0, import_react18.useState)(null), [loading, setLoading] = (0, import_react18.useState)(false), [error, setError] = (0, import_react18.useState)("");
+    async function search() {
+      setLoading(true);
+      setError("");
+      try {
+        const next = await lookup(entity.id, page?.next || {});
+        setPage({ next: next.next, items: [...page?.items || [], ...next.items] });
+      } catch (e) {
+        setError(e.message);
+      } finally {
+        setLoading(false);
+      }
+    }
+    async function choose(hit, action, override) {
+      setLoading(true);
+      setError("");
+      try {
+        const change = await decide(entity.id, hit, action, override);
+        setEditing(null);
+        setPage((p) => ({ ...p, items: p.items.map((r) => r === hit ? { ...r, ...change } : r) }));
+      } catch (e) {
+        setError(e.message);
+      } finally {
+        setLoading(false);
+      }
+    }
+    const [editing, setEditing] = (0, import_react18.useState)(null), [target, setTarget] = (0, import_react18.useState)("");
+    const aliases = (graph.aliases || []).filter((a) => a.entity_id === entity.id);
+    const refs = /* @__PURE__ */ new Set([...facts?.entity_dependencies?.[entity.id] || [], ...aliases.map((a) => facts?.alias_bindings ? facts.alias_bindings.find((r) => r.entity_id === a.entity_id && r.source === a.source)?.claim_ref : facts?.alias_claims?.[a.source]).filter(Boolean)]);
+    const claims = (facts?.claims || []).filter((c) => refs.has(c.id) || c.subject === entity.id || c.object === entity.id);
+    const evidenceRefs = new Set(claims.flatMap((c) => c.evidence_refs || []));
+    const evidence = (facts?.evidence || []).filter((e) => evidenceRefs.has(e.id));
+    const legacy = [entity.evidence, ...aliases.map((a) => a.evidence)].filter(Boolean);
+    const rows = evidence.length ? evidence : legacy;
+    const position = (e) => {
+      const loc = locations[e.unit_id];
+      return loc ? `\u7B2C ${loc.chapter + 1} \u7AE0 \xB7 \u7576\u6B21\u7BC4\u570D\u7B2C ${loc.ordinal + 1} \u5340\u584A` : "\u6B77\u53F2\u5340\u584A\u4F4D\u7F6E\u672A\u8A18\u9304";
+    };
+    return /* @__PURE__ */ import_react18.default.createElement("div", null, /* @__PURE__ */ import_react18.default.createElement("h3", null, "\u8EAB\u5206"), /* @__PURE__ */ import_react18.default.createElement("p", null, entity.canonical_source, " \u2192 ", entity.target), /* @__PURE__ */ import_react18.default.createElement("p", null, entity.description), /* @__PURE__ */ import_react18.default.createElement("p", { className: "muted" }, "\u9019\u662F\u7576\u6B21\u6A21\u578B\u63D0\u51FA\u7684\u8EAB\u5206\u63CF\u8FF0\u3002\u4E3B\u5F35\u662F\u5426\u6838\u51C6\u8ACB\u898B\u4E0B\u65B9\uFF1B\u6838\u51C6\u4E3B\u5F35\u4E0D\u4EE3\u8868\u5168\u66F8\u5404\u8655\u90FD\u9069\u7528\u3002"), /* @__PURE__ */ import_react18.default.createElement("h3", null, "\u7A31\u547C"), /* @__PURE__ */ import_react18.default.createElement("ul", null, /* @__PURE__ */ import_react18.default.createElement("li", null, "\u4E3B\u8981\u8868\u8A18\uFF1A", entity.canonical_source, " \u2192 ", entity.target), aliases.map((a, i) => /* @__PURE__ */ import_react18.default.createElement("li", { key: i }, a.source, " \u2192 ", a.target, " ", /* @__PURE__ */ import_react18.default.createElement("small", null, "\uFF08", { full_name: "\u5168\u540D", short_name: "\u7C21\u7A31", nickname: "\u5C0F\u540D", public_name: "\u516C\u958B\u6D3B\u52D5\u540D", title: "\u7A31\u865F" }[a.form_type] || a.form_type, "\uFF1B", a.scope === "chapter" ? "\u672C\u7AE0\u7BC4\u570D" : "\u4F9D\u539F\u8B49\u64DA\u7BC4\u570D", "\uFF09")))), /* @__PURE__ */ import_react18.default.createElement("h3", null, "\u51FA\u73FE\u4F4D\u7F6E"), /* @__PURE__ */ import_react18.default.createElement("p", { className: "muted" }, "\u50C5\u5217\u9019\u6B21\u4E3B\u5F35\u5F15\u7528\u7684\u4F4D\u7F6E\uFF0C\u4E0D\u662F\u5168\u66F8\u641C\u5C0B\u7D50\u679C\uFF1B\u958B\u555F\u5F8C\u986F\u793A\u76EE\u524D\u5340\u584A\u3002"), rows.map((e, i) => /* @__PURE__ */ import_react18.default.createElement("p", { key: e.id || i }, position(e), Number.isInteger(e.start_cp) && Number.isInteger(e.end_cp) && /* @__PURE__ */ import_react18.default.createElement(import_react18.default.Fragment, null, " \xB7 \u539F\u6587\u7B2C ", e.start_cp + 1, "\u2013", e.end_cp, " \u5B57\u5143"), " ", /* @__PURE__ */ import_react18.default.createElement("button", { onClick: () => onOpen(e.unit_id) }, "\u958B\u555F\u539F\u6587\u5340\u584A"))), lookup && /* @__PURE__ */ import_react18.default.createElement("section", null, /* @__PURE__ */ import_react18.default.createElement("h4", null, "\u5168\u66F8\u76F8\u540C\u8868\u8A18"), page && /* @__PURE__ */ import_react18.default.createElement(import_react18.default.Fragment, null, /* @__PURE__ */ import_react18.default.createElement("p", null, "\u627E\u5230 ", page.items.length, " \u8655", page.next ? "\u4EE5\u4E0A" : "", "\u3002\u540C\u540D\u4F4D\u7F6E\u4ECD\u9808\u4F9D\u539F\u53E5\u5224\u65B7\u8EAB\u5206\u3002"), page.items.map((hit) => /* @__PURE__ */ import_react18.default.createElement("p", { key: hit.unit_id + ":" + hit.start_cp }, /* @__PURE__ */ import_react18.default.createElement("button", { onClick: () => onOpen(hit.unit_id) }, "\u7B2C ", hit.chapter + 1, " \u7AE0 \xB7 \u958B\u555F\u539F\u6587"), " ", hit.before, /* @__PURE__ */ import_react18.default.createElement("mark", null, hit.source), hit.after, " ", hit.choice && /* @__PURE__ */ import_react18.default.createElement("small", null, "\u5DF2\u78BA\u8A8D\u6B64\u8655\u8B6F\u4F5C\u300C", hit.choice.target, "\u300D"), decide && (editing === hit ? /* @__PURE__ */ import_react18.default.createElement(import_react18.default.Fragment, null, /* @__PURE__ */ import_react18.default.createElement("small", null, hit.protected ? "\u9019\u6BB5\u5DF2\u53D7\u4EBA\u5DE5\u4FDD\u8B77\u3002\u8B8A\u66F4\u6B64\u8655\u7A31\u547C\u5F8C\u9808\u91CD\u65B0\u78BA\u8A8D\uFF0C\u73FE\u7A3F\u6703\u4FDD\u7559\u3002" : "\u53EA\u5F71\u97FF\u6B64\u6BB5\u4E0B\u6B21\u7FFB\u8B6F\u8207\u6838\u5C0D\uFF0C\u5176\u4ED6\u540C\u540D\u4F4D\u7F6E\u5404\u81EA\u4FDD\u7559\u539F\u5224\u5B9A\u3002"), /* @__PURE__ */ import_react18.default.createElement("label", null, "\u6B64\u8655\u7684\u8B6F\u540D", /* @__PURE__ */ import_react18.default.createElement("input", { autoFocus: true, maxLength: 200, value: target, onChange: (e) => setTarget(e.target.value) })), /* @__PURE__ */ import_react18.default.createElement("button", { disabled: loading || !target.trim(), onClick: () => choose(hit, "confirm", target) }, "\u5132\u5B58\u6B64\u8655\u7A31\u547C"), /* @__PURE__ */ import_react18.default.createElement("button", { disabled: loading, onClick: () => setEditing(null) }, "\u53D6\u6D88")) : /* @__PURE__ */ import_react18.default.createElement("button", { disabled: loading, onClick: () => {
+      setTarget(hit.choice?.entity === entity.id && hit.choice.target || aliases.find((a) => a.source === hit.source)?.target || entity.target);
+      setEditing(hit);
+    } }, hit.choice ? "\u7DE8\u8F2F\u6B64\u8655\u7A31\u547C" : "\u78BA\u8A8D\u6B64\u8655\u8EAB\u5206\u8207\u7A31\u547C")), decide && hit.choice && /* @__PURE__ */ import_react18.default.createElement("button", { disabled: loading, onClick: () => choose(hit, "clear") }, "\u64A4\u56DE\u6B64\u8655\u5224\u5B9A")))), (!page || page.next) && /* @__PURE__ */ import_react18.default.createElement("button", { disabled: loading, onClick: search }, loading ? "\u67E5\u627E\u4E2D\u2026" : page ? "\u986F\u793A\u66F4\u591A\u4F4D\u7F6E" : "\u5728\u5168\u66F8\u67E5\u627E\u9019\u4E9B\u7A31\u547C"), error && /* @__PURE__ */ import_react18.default.createElement("p", { role: "alert" }, error)), /* @__PURE__ */ import_react18.default.createElement("h3", null, "\u8B49\u64DA"), claims.map((c) => /* @__PURE__ */ import_react18.default.createElement("article", { className: "review-finding", key: c.id }, /* @__PURE__ */ import_react18.default.createElement("p", null, /* @__PURE__ */ import_react18.default.createElement("span", { className: "badge" }, approved.includes(c.id) ? "\u6B64\u4E3B\u5F35\u5DF2\u6838\u51C6" : "\u672A\u5217\u5165\u76EE\u524D\u6838\u51C6\u4E3B\u5F35"), " ", c.statement), /* @__PURE__ */ import_react18.default.createElement("small", null, c.certainty === "explicit" ? "\u6A21\u578B\u6A19\u8A18\uFF1A\u539F\u6587\u660E\u793A" : c.certainty === "hypothesis" ? "\u6A21\u578B\u6A19\u8A18\uFF1A\u5047\u8A2D" : "\u6A21\u578B\u6A19\u8A18\uFF1A\u4E0A\u4E0B\u6587\u63A8\u8AD6"), (c.evidence_refs || []).map((ref) => {
+      const e = evidence.find((e2) => e2.id === ref);
+      return e ? /* @__PURE__ */ import_react18.default.createElement("blockquote", { key: ref }, e.quote) : /* @__PURE__ */ import_react18.default.createElement("p", { key: ref }, "\u6B64\u7B46\u8B49\u64DA\u672A\u96A8\u7D00\u9304\u63D0\u4F9B\uFF0C\u4E0D\u80FD\u8996\u70BA\u5DF2\u78BA\u8A8D\u3002");
+    }))), !claims.length && /* @__PURE__ */ import_react18.default.createElement(import_react18.default.Fragment, null, /* @__PURE__ */ import_react18.default.createElement("p", null, "\u820A\u7D00\u9304\u672A\u4FDD\u5B58\u9010\u9805\u4E3B\u5F35\u8207\u6838\u51C6\u4F9D\u64DA\uFF0C\u4EE5\u4E0B\u50C5\u70BA\u7576\u6642\u5F15\u7528\u3002"), legacy.map((e, i) => /* @__PURE__ */ import_react18.default.createElement("blockquote", { key: i }, e.quote))));
+  }
+
+  // ui/EntityGraph.jsx
   var kinds = { person: "\u4EBA\u7269", place: "\u5730\u540D", item: "\u9053\u5177", organization: "\u7D44\u7E54", concept: "\u8A2D\u5B9A" };
   var forms = { full_name: "\u5168\u540D", short_name: "\u7C21\u7A31", nickname: "\u5C0F\u540D", public_name: "\u516C\u958B\u6D3B\u52D5\u540D", title: "\u7A31\u865F" };
   var predicates = { parent_of: "\u662F\u5176\u7236\u6BCD", child_of: "\u662F\u5176\u5B50\u5973", sibling_of: "\u662F\u5176\u624B\u8DB3", spouse_of: "\u662F\u5176\u914D\u5076", teacher_of: "\u662F\u5176\u8001\u5E2B", student_of: "\u662F\u5176\u5B78\u751F", ally_of: "\u662F\u5176\u76DF\u53CB", enemy_of: "\u662F\u5176\u6575\u4EBA" };
-  function EntityGraph({ graph, onOpen }) {
+  function EntityGraph({ graph, facts, approved, locations, lookup, decide, onOpen }) {
+    const [selected, setSelected] = (0, import_react19.useState)(null), dialog = (0, import_react19.useRef)(null);
+    (0, import_react19.useEffect)(() => {
+      if (selected) {
+        dialog.current?.showModal();
+        return () => dialog.current?.close();
+      }
+    }, [selected]);
     if (!graph) return null;
     const name = (id) => graph.entities.find((e) => e.id === id)?.canonical_source || id;
-    const evidence = (e) => /* @__PURE__ */ import_react12.default.createElement("details", null, /* @__PURE__ */ import_react12.default.createElement("summary", null, "\u67E5\u770B\u539F\u6587\u8B49\u64DA"), /* @__PURE__ */ import_react12.default.createElement("blockquote", null, e.quote), /* @__PURE__ */ import_react12.default.createElement("button", { onClick: () => onOpen(e.unit_id) }, "\u958B\u555F\u539F\u6587\u5340\u584A"));
-    return /* @__PURE__ */ import_react12.default.createElement("section", { "aria-label": "\u4EBA\u7269\u5225\u540D\u8207\u95DC\u4FC2\u5019\u9078" }, /* @__PURE__ */ import_react12.default.createElement("h3", null, "\u4EBA\u7269\u3001\u5225\u540D\u8207\u95DC\u4FC2\uFF08\u5F85\u4EBA\u5DE5\u6838\u5C0D\uFF09"), /* @__PURE__ */ import_react12.default.createElement("p", { className: "muted" }, "\u4EE5\u4E0B\u662F\u6A21\u578B\u5019\u9078\uFF0C\u5C1A\u672A\u5BEB\u5165\u540D\u8A5E\u5C0D\u61C9\u8868\uFF0C\u4E5F\u4E0D\u6703\u81EA\u52D5\u7528\u65BC\u5F8C\u7E8C\u7FFB\u8B6F\u3002\u539F\u6587\u5F15\u53E5\u5B58\u5728\u4E0D\u4EE3\u8868\u63A8\u8AD6\u5FC5\u7136\u6B63\u78BA\uFF1B\u8ACB\u7279\u5225\u6AA2\u67E5\u8EAB\u5206\u3001\u5BB6\u65CF\u8207\u95DC\u4FC2\u3002\u5168\u540D\u8207\u5C0F\u540D\u4FDD\u7559\u5404\u81EA\u8B6F\u540D\u3002"), graph.entities.map((e) => /* @__PURE__ */ import_react12.default.createElement("article", { className: "review-finding", key: e.id }, /* @__PURE__ */ import_react12.default.createElement("b", null, e.canonical_source, " \u2192 ", e.target), " ", /* @__PURE__ */ import_react12.default.createElement("span", { className: "badge" }, kinds[e.kind]), /* @__PURE__ */ import_react12.default.createElement("p", null, e.description), evidence(e.evidence), graph.aliases.filter((a) => a.entity_id === e.id).map((a) => /* @__PURE__ */ import_react12.default.createElement("div", { key: a.source }, /* @__PURE__ */ import_react12.default.createElement("p", null, forms[a.form_type], "\uFF1A", a.source, " \u2192 ", a.target, "\uFF08\u50C5\u672C\u6B21\u7AE0\u7BC0\uFF09"), evidence(a.evidence))))), graph.relations.map((r, i) => /* @__PURE__ */ import_react12.default.createElement("article", { className: "review-finding", key: i }, /* @__PURE__ */ import_react12.default.createElement("b", null, name(r.subject_id), " \u2192 ", predicates[r.predicate], " \u2192 ", name(r.object_id)), /* @__PURE__ */ import_react12.default.createElement("p", { className: "badge" }, r.certainty === "explicit" ? "\u6A21\u578B\u6A19\u70BA\u539F\u6587\u660E\u793A\uFF0C\u4ECD\u5F85\u6838\u5C0D" : "\u4E0A\u4E0B\u6587\u63A8\u6E2C\uFF0C\u5C1A\u672A\u8B49\u5BE6"), evidence(r.evidence))), !graph.entities.length && !graph.relations.length && /* @__PURE__ */ import_react12.default.createElement("p", null, "\u672C\u6B21\u672A\u63D0\u51FA\u6709\u8DB3\u5920\u8B49\u64DA\u7684\u5C08\u540D\u8207\u95DC\u4FC2\u3002"));
+    const evidence = (e) => /* @__PURE__ */ import_react19.default.createElement("details", null, /* @__PURE__ */ import_react19.default.createElement("summary", null, "\u67E5\u770B\u539F\u6587\u8B49\u64DA"), /* @__PURE__ */ import_react19.default.createElement("blockquote", null, e.quote), /* @__PURE__ */ import_react19.default.createElement("button", { onClick: () => onOpen(e.unit_id) }, "\u958B\u555F\u539F\u6587\u5340\u584A"));
+    return /* @__PURE__ */ import_react19.default.createElement("section", { "aria-label": "\u4EBA\u7269\u5225\u540D\u8207\u95DC\u4FC2\u5019\u9078" }, /* @__PURE__ */ import_react19.default.createElement("h3", null, "\u4EBA\u7269\u3001\u7A31\u547C\u8207\u95DC\u4FC2\u7D00\u9304"), /* @__PURE__ */ import_react19.default.createElement("p", { className: "muted" }, "\u4EE5\u4E0B\u4FDD\u7559\u7576\u6B21\u6A21\u578B\u63D0\u6848\uFF1B\u958B\u555F\u660E\u7D30\u53EF\u67E5\u770B\u4E3B\u5F35\u7684\u76EE\u524D\u6838\u51C6\u72C0\u614B\u8207\u539F\u6587\u8B49\u64DA\u3002\u5168\u540D\u3001\u7C21\u7A31\u8207\u5C0F\u540D\u4FDD\u7559\u5404\u81EA\u8B6F\u540D\uFF0C\u4E0D\u80FD\u53EA\u6191\u5171\u73FE\u8A8D\u5B9A\u540C\u4E00\u4EBA\u3002"), graph.entities.map((e) => /* @__PURE__ */ import_react19.default.createElement("article", { className: "review-finding", key: e.id }, /* @__PURE__ */ import_react19.default.createElement("b", null, e.canonical_source, " \u2192 ", e.target), " ", /* @__PURE__ */ import_react19.default.createElement("span", { className: "badge" }, kinds[e.kind]), /* @__PURE__ */ import_react19.default.createElement("p", null, e.description), /* @__PURE__ */ import_react19.default.createElement("button", { onClick: () => setSelected(e) }, "\u67E5\u770B\u8EAB\u5206\u3001\u7A31\u547C\u8207\u8B49\u64DA"), evidence(e.evidence), graph.aliases.filter((a) => a.entity_id === e.id).map((a) => /* @__PURE__ */ import_react19.default.createElement("div", { key: a.source }, /* @__PURE__ */ import_react19.default.createElement("p", null, forms[a.form_type], "\uFF1A", a.source, " \u2192 ", a.target, "\uFF08\u50C5\u672C\u6B21\u7AE0\u7BC0\uFF09"), evidence(a.evidence))))), graph.relations.map((r, i) => /* @__PURE__ */ import_react19.default.createElement("article", { className: "review-finding", key: i }, /* @__PURE__ */ import_react19.default.createElement("b", null, name(r.subject_id), " \u2192 ", predicates[r.predicate], " \u2192 ", name(r.object_id)), /* @__PURE__ */ import_react19.default.createElement("p", { className: "badge" }, r.certainty === "explicit" ? "\u6A21\u578B\u6A19\u70BA\u539F\u6587\u660E\u793A\uFF0C\u4ECD\u5F85\u6838\u5C0D" : "\u4E0A\u4E0B\u6587\u63A8\u6E2C\uFF0C\u5C1A\u672A\u8B49\u5BE6"), evidence(r.evidence))), !graph.entities.length && !graph.relations.length && /* @__PURE__ */ import_react19.default.createElement("p", null, "\u672C\u6B21\u672A\u63D0\u51FA\u6709\u8DB3\u5920\u8B49\u64DA\u7684\u5C08\u540D\u8207\u95DC\u4FC2\u3002"), selected && /* @__PURE__ */ import_react19.default.createElement("dialog", { className: "modal wide person-evidence-dialog", ref: dialog, "aria-label": "\u8EAB\u5206\u3001\u7A31\u547C\u3001\u51FA\u73FE\u4F4D\u7F6E\u8207\u8B49\u64DA", onCancel: () => setSelected(null), onClose: () => setSelected(null) }, /* @__PURE__ */ import_react19.default.createElement("button", { className: "close", "aria-label": "\u95DC\u9589\u4EBA\u7269\u660E\u7D30", onClick: () => setSelected(null) }, "\xD7"), /* @__PURE__ */ import_react19.default.createElement("h2", null, selected.canonical_source), /* @__PURE__ */ import_react19.default.createElement(PersonEvidence, { key: selected.id, decide, lookup, entity: selected, graph, facts, approved, locations, onOpen: (id) => {
+      setSelected(null);
+      onOpen(id);
+    } })));
+  }
+
+  // ui/McpUsage.jsx
+  var import_react20 = __toESM(require_react());
+  function McpUsage({ rows }) {
+    const unique = new Map(rows.filter((r) => r.request && r.mcp_delivery?.recorded).map((r) => [r.request, r.mcp_delivery]));
+    if (!unique.size) return null;
+    const tools = /* @__PURE__ */ new Map();
+    for (const record of unique.values()) for (const row of record.tools) {
+      const total = tools.get(row.tool) || { calls: 0, response_bytes: 0, repeated_calls: 0, repeated_bytes: 0 };
+      for (const key of Object.keys(total)) total[key] += row[key];
+      tools.set(row.tool, total);
+    }
+    const names3 = { epub_get_assignment: "\u53D6\u5F97\u4EFB\u52D9", epub_get_context: "\u53D6\u5F97\u80CC\u666F", epub_get_review_text: "\u95B1\u8B80\u6B63\u6587", epub_review_source: "\u88DC\u8B80\u539F\u6587", epub_review_search: "\u641C\u5C0B\u539F\u6587", epub_review_memory: "\u88DC\u8B80\u8DE8\u7AE0\u8A18\u61B6", epub_get_tool_page: "\u5927\u578B\u7D50\u679C\u5206\u9801", epub_get_job_status: "\u78BA\u8A8D\u4FDD\u5B58\u72C0\u614B" };
+    return /* @__PURE__ */ import_react20.default.createElement("details", null, /* @__PURE__ */ import_react20.default.createElement("summary", null, "\u5DE5\u5177\u8F38\u5165\u8207\u91CD\u8907\u8B80\u53D6\uFF08", unique.size, " \u500B\u5DE5\u4F5C\u8ACB\u6C42\uFF09"), /* @__PURE__ */ import_react20.default.createElement("p", { className: "muted" }, "\u9019\u662F\u7A0B\u5F0F\u53EF\u89C0\u6E2C\u7684\u5DE5\u5177\u5C01\u88DD\u5927\u5C0F\u4F30\u7B97\uFF08\u63A1\u4FDD\u5B88\u5C01\u88DD\u8A08\u7B97\uFF09\uFF0C\u4E0D\u662F Token \u6216\u8CBB\u7528\uFF1B\u4E0D\u542B\u670D\u52D9\u7AEF\u96B1\u85CF\u4E0A\u4E0B\u6587\u3002\u91CD\u8907\u8B80\u53D6\u8868\u793A\u76F8\u540C\u5DE5\u5177\u3001\u53C3\u6578\u8207\u56DE\u8986\u518D\u6B21\u4EA4\u4ED8\u3002\u820A\u7D00\u9304\u6C92\u6709\u6B64\u8CC7\u6599\uFF0C\u4E0D\u4EE3\u8868\u96F6\u7528\u91CF\u3002"), /* @__PURE__ */ import_react20.default.createElement("table", null, /* @__PURE__ */ import_react20.default.createElement("thead", null, /* @__PURE__ */ import_react20.default.createElement("tr", null, /* @__PURE__ */ import_react20.default.createElement("th", null, "\u5DE5\u5177"), /* @__PURE__ */ import_react20.default.createElement("th", null, "\u4EA4\u4ED8\u6B21\u6578"), /* @__PURE__ */ import_react20.default.createElement("th", null, "\u56DE\u8986 KB"), /* @__PURE__ */ import_react20.default.createElement("th", null, "\u91CD\u8907\u6B21\u6578"), /* @__PURE__ */ import_react20.default.createElement("th", null, "\u91CD\u8907\u4EA4\u4ED8 KB"))), /* @__PURE__ */ import_react20.default.createElement("tbody", null, [...tools].map(([tool, total]) => /* @__PURE__ */ import_react20.default.createElement("tr", { key: tool }, /* @__PURE__ */ import_react20.default.createElement("td", null, names3[tool] || tool), /* @__PURE__ */ import_react20.default.createElement("td", null, total.calls), /* @__PURE__ */ import_react20.default.createElement("td", null, (total.response_bytes / 1024).toFixed(1)), /* @__PURE__ */ import_react20.default.createElement("td", null, total.repeated_calls), /* @__PURE__ */ import_react20.default.createElement("td", null, (total.repeated_bytes / 1024).toFixed(1)))))));
   }
 
   // ui/ChapterReview.jsx
   var findingState = (f) => f.selected ? "\u5DF2\u63A1\u7528\u4FEE\u6B63\u5019\u9078" : f.stale ? "\u8B6F\u7A3F\u5DF2\u8B8A\u66F4" : { pending: "\u5F85\u78BA\u8A8D", accepted: "\u5DF2\u78BA\u8A8D\uFF0C\u5F85\u4FEE\u6B63", repairing: "\u6B63\u5728\u7522\u751F\u5019\u9078", generated: "\u5019\u9078\u5F85\u6BD4\u8F03", rejected: "\u5DF2\u7565\u904E" }[f.state] || f.state;
   function Finding({ finding: f, selected, onSelect, disabled, onAction, onCompare, onOpen }) {
-    const [instruction, setInstruction] = (0, import_react13.useState)(f.data.instruction), [editing, setEditing] = (0, import_react13.useState)(false);
-    (0, import_react13.useEffect)(() => {
+    const [instruction, setInstruction] = (0, import_react21.useState)(f.data.instruction), [editing, setEditing] = (0, import_react21.useState)(false);
+    (0, import_react21.useEffect)(() => {
       setInstruction(f.data.instruction);
       setEditing(false);
     }, [f.id, f.version]);
     const unavailable = disabled || f.stale || f.selected || f.state === "repairing";
-    return /* @__PURE__ */ import_react13.default.createElement("article", { className: "review-finding", "data-finding-id": f.id }, /* @__PURE__ */ import_react13.default.createElement("div", { className: "flex" }, /* @__PURE__ */ import_react13.default.createElement("label", { className: "checkbox" }, /* @__PURE__ */ import_react13.default.createElement("input", { type: "checkbox", "aria-label": "\u9078\u64C7\u4FEE\u6B63 " + f.id, checked: selected, disabled: unavailable || f.state === "generated" || f.state === "rejected", onChange: (e) => onSelect(e.target.checked) }), f.data.kind), /* @__PURE__ */ import_react13.default.createElement("span", { className: "badge" }, findingState(f)), /* @__PURE__ */ import_react13.default.createElement("button", { onClick: onOpen }, "\u958B\u555F\u5340\u584A")), /* @__PURE__ */ import_react13.default.createElement("div", { className: "review-evidence" }, /* @__PURE__ */ import_react13.default.createElement("section", null, /* @__PURE__ */ import_react13.default.createElement("small", null, "\u539F\u6587\u4F9D\u64DA"), /* @__PURE__ */ import_react13.default.createElement("blockquote", null, f.data.evidence)), /* @__PURE__ */ import_react13.default.createElement("section", null, /* @__PURE__ */ import_react13.default.createElement("small", null, "\u521D\u7A3F\u554F\u984C\u4F4D\u7F6E"), /* @__PURE__ */ import_react13.default.createElement("blockquote", null, f.data.before))), editing ? /* @__PURE__ */ import_react13.default.createElement("label", null, "\u4FEE\u6B63\u8981\u6C42", /* @__PURE__ */ import_react13.default.createElement("textarea", { "aria-label": "\u7DE8\u8F2F\u4FEE\u6B63\u8981\u6C42", value: instruction, maxLength: 2e3, onChange: (e) => setInstruction(e.target.value) })) : /* @__PURE__ */ import_react13.default.createElement("p", { className: "outline-text" }, f.data.instruction), /* @__PURE__ */ import_react13.default.createElement("div", { className: "flex" }, editing ? /* @__PURE__ */ import_react13.default.createElement(import_react13.default.Fragment, null, /* @__PURE__ */ import_react13.default.createElement("button", { disabled, onClick: () => setEditing(false) }, "\u53D6\u6D88\u7DE8\u8F2F"), /* @__PURE__ */ import_react13.default.createElement("button", { disabled: disabled || !instruction.trim(), onClick: () => onAction("edit", instruction) }, "\u5132\u5B58\u4FEE\u6B63\u8981\u6C42")) : /* @__PURE__ */ import_react13.default.createElement(import_react13.default.Fragment, null, /* @__PURE__ */ import_react13.default.createElement("button", { disabled: unavailable, onClick: () => setEditing(true) }, "\u7DE8\u8F2F\u8981\u6C42"), /* @__PURE__ */ import_react13.default.createElement("button", { disabled: unavailable, onClick: () => onAction(f.state === "rejected" ? "defer" : "reject") }, f.state === "rejected" ? "\u6062\u5FA9\u5F85\u78BA\u8A8D" : "\u7565\u904E\u554F\u984C"), f.candidate && /* @__PURE__ */ import_react13.default.createElement("button", { disabled, className: "primary", onClick: onCompare }, "\u6BD4\u8F03\u4FEE\u6B63\u5019\u9078"))));
+    return /* @__PURE__ */ import_react21.default.createElement("article", { className: "review-finding", "data-finding-id": f.id }, /* @__PURE__ */ import_react21.default.createElement("div", { className: "flex" }, /* @__PURE__ */ import_react21.default.createElement("label", { className: "checkbox" }, /* @__PURE__ */ import_react21.default.createElement("input", { type: "checkbox", "aria-label": "\u9078\u64C7\u4FEE\u6B63 " + f.id, checked: selected, disabled: unavailable || f.state === "generated" || f.state === "rejected", onChange: (e) => onSelect(e.target.checked) }), f.data.kind), /* @__PURE__ */ import_react21.default.createElement("span", { className: "badge" }, findingState(f)), /* @__PURE__ */ import_react21.default.createElement("button", { onClick: onOpen }, "\u958B\u555F\u5340\u584A")), /* @__PURE__ */ import_react21.default.createElement("div", { className: "review-evidence" }, /* @__PURE__ */ import_react21.default.createElement("section", null, /* @__PURE__ */ import_react21.default.createElement("small", null, "\u539F\u6587\u4F9D\u64DA"), /* @__PURE__ */ import_react21.default.createElement("blockquote", null, f.data.evidence)), /* @__PURE__ */ import_react21.default.createElement("section", null, /* @__PURE__ */ import_react21.default.createElement("small", null, "\u521D\u7A3F\u554F\u984C\u4F4D\u7F6E"), /* @__PURE__ */ import_react21.default.createElement("blockquote", null, f.data.before))), editing ? /* @__PURE__ */ import_react21.default.createElement("label", null, "\u4FEE\u6B63\u8981\u6C42", /* @__PURE__ */ import_react21.default.createElement("textarea", { "aria-label": "\u7DE8\u8F2F\u4FEE\u6B63\u8981\u6C42", value: instruction, maxLength: 2e3, onChange: (e) => setInstruction(e.target.value) })) : /* @__PURE__ */ import_react21.default.createElement("p", { className: "outline-text" }, f.data.instruction), /* @__PURE__ */ import_react21.default.createElement("div", { className: "flex" }, editing ? /* @__PURE__ */ import_react21.default.createElement(import_react21.default.Fragment, null, /* @__PURE__ */ import_react21.default.createElement("button", { disabled, onClick: () => setEditing(false) }, "\u53D6\u6D88\u7DE8\u8F2F"), /* @__PURE__ */ import_react21.default.createElement("button", { disabled: disabled || !instruction.trim(), onClick: () => onAction("edit", instruction) }, "\u5132\u5B58\u4FEE\u6B63\u8981\u6C42")) : /* @__PURE__ */ import_react21.default.createElement(import_react21.default.Fragment, null, /* @__PURE__ */ import_react21.default.createElement("button", { disabled: unavailable, onClick: () => setEditing(true) }, "\u7DE8\u8F2F\u8981\u6C42"), /* @__PURE__ */ import_react21.default.createElement("button", { disabled: unavailable, onClick: () => onAction(f.state === "rejected" ? "defer" : "reject") }, f.state === "rejected" ? "\u6062\u5FA9\u5F85\u78BA\u8A8D" : "\u7565\u904E\u554F\u984C"), f.candidate && /* @__PURE__ */ import_react21.default.createElement("button", { disabled, className: "primary", onClick: onCompare }, "\u6BD4\u8F03\u4FEE\u6B63\u5019\u9078"))));
   }
   function UsageSummary({ rows }) {
-    const labels = { translate: "\u521D\u8B6F", proofread: "\u6821\u5C0D", repair_review: "\u5C40\u90E8\u4FEE\u6B63", repair_terms: "\u8A5E\u689D\u5C40\u90E8\u4FEE\u6B63", review_chapters: "\u5168\u7AE0\u6838\u5C0D", chapter_review: "\u5168\u7AE0\u6838\u5C0D\uFF0F\u56DE\u67E5", understand_chapters: "\u539F\u6587\u7406\u89E3", rewrite_selection: "\u9078\u6BB5\u91CD\u5BEB", extract_catalog: "\u5C08\u540D\u8FA8\u8B58" };
+    const labels3 = { translate: "\u521D\u8B6F", proofread: "\u6821\u5C0D", repair_review: "\u5C40\u90E8\u4FEE\u6B63", repair_terms: "\u8A5E\u689D\u5C40\u90E8\u4FEE\u6B63", review_chapters: "\u5168\u7AE0\u6838\u5C0D", chapter_review: "\u5168\u7AE0\u6838\u5C0D\uFF0F\u56DE\u67E5", understand_chapters: "\u539F\u6587\u7406\u89E3", rewrite_selection: "\u9078\u6BB5\u91CD\u5BEB", extract_catalog: "\u5C08\u540D\u8FA8\u8B58" };
     const groups = Object.entries(rows.reduce((all, row) => {
-      const name = labels[row.stage] || row.stage, g = all[name] ??= { input: 0, output: 0, unknown: 0, calls: 0 };
+      const name = labels3[row.stage] || row.stage, g = all[name] ??= { input: 0, output: 0, unknown: 0, calls: 0 };
       g.calls++;
       if (row.data.known) {
         g.input += row.data.input_tokens;
@@ -24624,13 +25327,16 @@
       } else g.unknown++;
       return all;
     }, {}));
-    return /* @__PURE__ */ import_react13.default.createElement("details", { className: "review-usage" }, /* @__PURE__ */ import_react13.default.createElement("summary", null, "\u67E5\u770B\u672C\u66F8\u6A21\u578B\u7528\u91CF"), groups.length ? /* @__PURE__ */ import_react13.default.createElement("table", null, /* @__PURE__ */ import_react13.default.createElement("thead", null, /* @__PURE__ */ import_react13.default.createElement("tr", null, /* @__PURE__ */ import_react13.default.createElement("th", null, "\u5DE5\u4F5C"), /* @__PURE__ */ import_react13.default.createElement("th", null, "\u7D00\u9304\u6578"), /* @__PURE__ */ import_react13.default.createElement("th", null, "\u5DF2\u77E5\u8F38\u5165 token"), /* @__PURE__ */ import_react13.default.createElement("th", null, "\u5DF2\u77E5\u8F38\u51FA token"), /* @__PURE__ */ import_react13.default.createElement("th", null, "\u7528\u91CF\u672A\u77E5"))), /* @__PURE__ */ import_react13.default.createElement("tbody", null, groups.map(([name, g]) => /* @__PURE__ */ import_react13.default.createElement("tr", { key: name }, /* @__PURE__ */ import_react13.default.createElement("td", null, name), /* @__PURE__ */ import_react13.default.createElement("td", null, g.calls), /* @__PURE__ */ import_react13.default.createElement("td", null, g.input.toLocaleString()), /* @__PURE__ */ import_react13.default.createElement("td", null, g.output.toLocaleString()), /* @__PURE__ */ import_react13.default.createElement("td", null, g.unknown))))) : /* @__PURE__ */ import_react13.default.createElement("p", null, "\u5C1A\u7121\u7528\u91CF\u7D00\u9304\u3002"), rows.length > 0 && /* @__PURE__ */ import_react13.default.createElement("details", null, /* @__PURE__ */ import_react13.default.createElement("summary", null, "\u5FEB\u53D6\u8207\u63A8\u7406\u660E\u7D30\uFF08\u670D\u52D9\u6709\u56DE\u5831\u6642\uFF09"), /* @__PURE__ */ import_react13.default.createElement("table", null, /* @__PURE__ */ import_react13.default.createElement("thead", null, /* @__PURE__ */ import_react13.default.createElement("tr", null, /* @__PURE__ */ import_react13.default.createElement("th", null, "\u5DE5\u4F5C"), /* @__PURE__ */ import_react13.default.createElement("th", null, "\u5FEB\u53D6\u8F38\u5165"), /* @__PURE__ */ import_react13.default.createElement("th", null, "\u63A8\u7406\u8F38\u51FA"))), /* @__PURE__ */ import_react13.default.createElement("tbody", null, rows.map((r, i) => /* @__PURE__ */ import_react13.default.createElement("tr", { key: i }, /* @__PURE__ */ import_react13.default.createElement("td", null, labels[r.stage] || r.stage, " #", i + 1), /* @__PURE__ */ import_react13.default.createElement("td", null, r.data.cached_input_tokens ?? "\u672A\u56DE\u5831"), /* @__PURE__ */ import_react13.default.createElement("td", null, r.data.reasoning_output_tokens ?? "\u672A\u56DE\u5831"))))), /* @__PURE__ */ import_react13.default.createElement("small", null, "\u5FEB\u53D6\u5305\u542B\u65BC\u8F38\u5165\u3001\u63A8\u7406\u5305\u542B\u65BC\u8F38\u51FA\uFF0C\u4E0D\u53EF\u518D\u52A0\u7E3D\u3002\u820A\u7D00\u9304\u7121\u6CD5\u56DE\u88DC\uFF0C\u4E0D\u4EE3\u8868\u96F6\u7528\u91CF\u3002")), /* @__PURE__ */ import_react13.default.createElement("small", null, "\u53EA\u52A0\u7E3D\u670D\u52D9\u56DE\u5831\u7684\u7528\u91CF\u3002\u672A\u77E5\u7D00\u9304\u4E0D\u4EE3\u8868\u96F6\u7528\u91CF\uFF1B\u56DE\u67E5\u6703\u589E\u52A0\u8F38\u5165\uFF0C\u5C1A\u672A\u4FDD\u8B49\u6B64\u6D41\u7A0B\u4E00\u5B9A\u6BD4\u8F03\u7701\u3002"));
+    return /* @__PURE__ */ import_react21.default.createElement("details", { className: "review-usage" }, /* @__PURE__ */ import_react21.default.createElement("summary", null, "\u67E5\u770B\u672C\u66F8\u6A21\u578B\u7528\u91CF"), groups.length ? /* @__PURE__ */ import_react21.default.createElement("table", null, /* @__PURE__ */ import_react21.default.createElement("thead", null, /* @__PURE__ */ import_react21.default.createElement("tr", null, /* @__PURE__ */ import_react21.default.createElement("th", null, "\u5DE5\u4F5C"), /* @__PURE__ */ import_react21.default.createElement("th", null, "\u7D00\u9304\u6578"), /* @__PURE__ */ import_react21.default.createElement("th", null, "\u5DF2\u77E5\u8F38\u5165 token"), /* @__PURE__ */ import_react21.default.createElement("th", null, "\u5DF2\u77E5\u8F38\u51FA token"), /* @__PURE__ */ import_react21.default.createElement("th", null, "\u7528\u91CF\u672A\u77E5"))), /* @__PURE__ */ import_react21.default.createElement("tbody", null, groups.map(([name, g]) => /* @__PURE__ */ import_react21.default.createElement("tr", { key: name }, /* @__PURE__ */ import_react21.default.createElement("td", null, name), /* @__PURE__ */ import_react21.default.createElement("td", null, g.calls), /* @__PURE__ */ import_react21.default.createElement("td", null, g.input.toLocaleString()), /* @__PURE__ */ import_react21.default.createElement("td", null, g.output.toLocaleString()), /* @__PURE__ */ import_react21.default.createElement("td", null, g.unknown))))) : /* @__PURE__ */ import_react21.default.createElement("p", null, "\u5C1A\u7121\u7528\u91CF\u7D00\u9304\u3002"), rows.length > 0 && /* @__PURE__ */ import_react21.default.createElement("details", null, /* @__PURE__ */ import_react21.default.createElement("summary", null, "\u5FEB\u53D6\u8207\u63A8\u7406\u660E\u7D30\uFF08\u670D\u52D9\u6709\u56DE\u5831\u6642\uFF09"), /* @__PURE__ */ import_react21.default.createElement("table", null, /* @__PURE__ */ import_react21.default.createElement("thead", null, /* @__PURE__ */ import_react21.default.createElement("tr", null, /* @__PURE__ */ import_react21.default.createElement("th", null, "\u5DE5\u4F5C"), /* @__PURE__ */ import_react21.default.createElement("th", null, "\u5FEB\u53D6\u8F38\u5165"), /* @__PURE__ */ import_react21.default.createElement("th", null, "\u63A8\u7406\u8F38\u51FA"))), /* @__PURE__ */ import_react21.default.createElement("tbody", null, rows.map((r, i) => /* @__PURE__ */ import_react21.default.createElement("tr", { key: i }, /* @__PURE__ */ import_react21.default.createElement("td", null, labels3[r.stage] || r.stage, " #", i + 1), /* @__PURE__ */ import_react21.default.createElement("td", null, r.data.cached_input_tokens ?? "\u672A\u56DE\u5831"), /* @__PURE__ */ import_react21.default.createElement("td", null, r.data.reasoning_output_tokens ?? "\u672A\u56DE\u5831"))))), /* @__PURE__ */ import_react21.default.createElement("small", null, "\u5FEB\u53D6\u5305\u542B\u65BC\u8F38\u5165\u3001\u63A8\u7406\u5305\u542B\u65BC\u8F38\u51FA\uFF0C\u4E0D\u53EF\u518D\u52A0\u7E3D\u3002\u820A\u7D00\u9304\u7121\u6CD5\u56DE\u88DC\uFF0C\u4E0D\u4EE3\u8868\u96F6\u7528\u91CF\u3002")), /* @__PURE__ */ import_react21.default.createElement(McpUsage, { rows }), /* @__PURE__ */ import_react21.default.createElement("small", null, "\u53EA\u52A0\u7E3D\u670D\u52D9\u56DE\u5831\u7684\u7528\u91CF\u3002\u672A\u77E5\u7D00\u9304\u4E0D\u4EE3\u8868\u96F6\u7528\u91CF\uFF1B\u56DE\u67E5\u6703\u589E\u52A0\u8F38\u5165\uFF0C\u5C1A\u672A\u4FDD\u8B49\u6B64\u6D41\u7A0B\u4E00\u5B9A\u6BD4\u8F03\u7701\u3002"));
   }
-  function ChapterReview({ book, chapter, config, translation, api: api3, job, ongoing, onStarted, onSettings, onOutlines, onTerms, onOpenUnit, onAdopt, onFinish }) {
-    const [index, setIndex] = (0, import_react13.useState)([]), [selected, setSelected] = (0, import_react13.useState)(null), [results, setResults] = (0, import_react13.useState)([]), [usage, setUsage] = (0, import_react13.useState)([]), [mode, setMode] = (0, import_react13.useState)("selective"), [limit, setLimit] = (0, import_react13.useState)(6e4), [chosen, setChosen] = (0, import_react13.useState)([]), [busy, setBusy] = (0, import_react13.useState)(false), [error, setError] = (0, import_react13.useState)(""), [comparison, setComparison] = (0, import_react13.useState)(null), [inputPreview, setInputPreview] = (0, import_react13.useState)(null);
-    const [showSetup, setShowSetup] = (0, import_react13.useState)(false);
-    const resultHeading = (0, import_react13.useRef)(null), lastResult = (0, import_react13.useRef)(null);
-    (0, import_react13.useEffect)(() => {
+  function ChapterReview({ book, chapter, config, translation, api: api5, job, ongoing, onStarted, onSettings, onOutlines, onTerms, onOpenUnit, onAdopt, onFinish }) {
+    const [index, setIndex] = (0, import_react21.useState)([]), [selected, setSelected] = (0, import_react21.useState)(() => readLocal("review-options:" + book.id, {}).selected ?? null), [results, setResults] = (0, import_react21.useState)([]), [usage, setUsage] = (0, import_react21.useState)([]), [mode, setMode] = (0, import_react21.useState)(() => readLocal("review-options:" + book.id, {}).mode || "selective"), [limit, setLimit] = (0, import_react21.useState)(() => readLocal("review-options:" + book.id, {}).limit || 6e4), [chosen, setChosen] = (0, import_react21.useState)([]), [busy, setBusy] = (0, import_react21.useState)(false), [error, setError] = (0, import_react21.useState)(""), [comparison, setComparison] = (0, import_react21.useState)(null), [inputPreview, setInputPreview] = (0, import_react21.useState)(null);
+    (0, import_react21.useEffect)(() => {
+      writeLocal("review-options:" + book.id, { selected, mode, limit });
+    }, [book.id, selected, mode, limit]);
+    const [showSetup, setShowSetup] = (0, import_react21.useState)(false);
+    const resultHeading = (0, import_react21.useRef)(null), lastResult = (0, import_react21.useRef)(null);
+    (0, import_react21.useEffect)(() => {
       if (results.length && lastResult.current !== results[0].id) {
         lastResult.current = results[0].id;
         setShowSetup(false);
@@ -24638,15 +25344,15 @@
       }
     }, [results]);
     async function refresh() {
-      const [i, r, u] = await Promise.all([api3(`/books/${book.id}/review-chapters`), api3(`/books/${book.id}/chapter-reviews`), api3(`/books/${book.id}/model-usage`)]);
+      const [i, r, u] = await Promise.all([api5(`/books/${book.id}/review-chapters`), api5(`/books/${book.id}/chapter-reviews`), api5(`/books/${book.id}/model-usage`)]);
       setIndex(i);
       setResults(r);
       setUsage(u);
       setSelected((s) => s ?? (i.some((c) => c.id === chapter && c.units) ? [chapter] : []));
     }
-    (0, import_react13.useEffect)(() => {
+    (0, import_react21.useEffect)(() => {
       let alive = true;
-      Promise.all([api3(`/books/${book.id}/review-chapters`), api3(`/books/${book.id}/chapter-reviews`), api3(`/books/${book.id}/model-usage`)]).then(([i, r, u]) => {
+      Promise.all([api5(`/books/${book.id}/review-chapters`), api5(`/books/${book.id}/chapter-reviews`), api5(`/books/${book.id}/model-usage`)]).then(([i, r, u]) => {
         if (alive) {
           setIndex(i);
           setResults(r);
@@ -24660,6 +25366,23 @@
         alive = false;
       };
     }, [book.id, job?.id, job?.done, job?.state]);
+    const [windowPreview, setWindowPreview] = (0, import_react21.useState)(null), [windowError, setWindowError] = (0, import_react21.useState)("");
+    const windowIntent = JSON.stringify({ chapters: selected || [], lookup_limit: limit, config: { ...config, task: "review_chapters" } });
+    (0, import_react21.useEffect)(() => {
+      let alive = true;
+      setWindowPreview(null);
+      setWindowError("");
+      if (mode !== "combined" || !selected?.length || !config.model || ongoing) return;
+      const timer = setTimeout(() => api5(`/books/${book.id}/analysis-preview`, JSON.parse(windowIntent)).then((p) => {
+        if (alive) setWindowPreview({ ...p, intent: windowIntent });
+      }).catch((e) => {
+        if (alive) setWindowError(e.message);
+      }), 250);
+      return () => {
+        alive = false;
+        clearTimeout(timer);
+      };
+    }, [book.id, mode, windowIntent, ongoing, job?.state]);
     const ids = selected || [], missing = index.filter((c) => ids.includes(c.id)).reduce((n, c) => n + c.missing, 0), all = results.flatMap((r) => r.findings), chosenRows = all.filter((f) => chosen.includes(f.id) && !f.stale && !f.selected && ["pending", "accepted"].includes(f.state));
     async function run(fn) {
       setBusy(true);
@@ -24673,26 +25396,27 @@
       }
     }
     async function start() {
+      if (mode === "combined" && windowPreview?.intent !== windowIntent) throw Error("\u8ACB\u7B49\u5F85\u76EE\u524D\u7BC4\u570D\u7684\u5206\u7A97\u9810\u89BD\u3002");
       if (!confirm(`\u5C07 ${ids.length} \u7AE0\u5B8C\u6574\u521D\u7A3F\u3001${mode !== "selective" ? "\u5B8C\u6574\u539F\u6587" : "\u539F\u6587\u62BD\u67E5\u8207\u6309\u9700\u56DE\u67E5\u5167\u5BB9"}\u3001\u76F8\u95DC\u8A5E\u5EAB\u9001\u81F3\u9577\u7BC7\u6A21\u578B ${config.backend} / ${config.model}\u3002\u78BA\u5B9A\u958B\u59CB\u6838\u5C0D\uFF1F`)) return;
-      await api3("/jobs", { book: book.id, chapters: ids, review_mode: mode, lookup_limit: limit, config: { ...config, task: "review_chapters" } });
+      await api5("/jobs", { book: book.id, chapters: ids, review_mode: mode, lookup_limit: limit, preview_revision: mode === "combined" ? windowPreview.preview_revision : void 0, config: { ...config, task: "review_chapters" } });
       await onStarted();
       await refresh();
     }
     async function act(f, action, instruction) {
-      await api3(`/books/${book.id}/review-findings/${f.id}`, { version: f.version, action, instruction });
+      await api5(`/books/${book.id}/review-findings/${f.id}`, { version: f.version, action, instruction });
       setChosen((c) => c.filter((id) => id !== f.id));
       await refresh();
     }
     async function repair() {
       if (!confirm(`\u5C07 ${chosenRows.length} \u500B\u554F\u984C\u5C0D\u61C9\u7684\u539F\u6587\u8207\u521D\u7A3F\u9001\u81F3\u5C0F\u6BB5\u6A21\u578B ${translation.backend} / ${translation.model}\uFF0C\u53EA\u7522\u751F\u4FEE\u6B63\u5019\u9078\u3002\u78BA\u5B9A\u7E7C\u7E8C\uFF1F`)) return;
-      for (const f of chosenRows) if (f.state !== "accepted") await api3(`/books/${book.id}/review-findings/${f.id}`, { version: f.version, action: "accept" });
-      await api3(`/books/${book.id}/repair-findings`, { ids: chosenRows.map((f) => f.id), config: translation });
+      for (const f of chosenRows) if (f.state !== "accepted") await api5(`/books/${book.id}/review-findings/${f.id}`, { version: f.version, action: "accept" });
+      await api5(`/books/${book.id}/repair-findings`, { ids: chosenRows.map((f) => f.id), config: translation });
       setChosen([]);
       await onStarted();
       await refresh();
     }
     async function compare(f) {
-      const [unit, revisions] = await Promise.all([api3("/units/" + f.unit), api3(`/units/${f.unit}/revisions`)]);
+      const [unit, revisions] = await Promise.all([api5("/units/" + f.unit), api5(`/units/${f.unit}/revisions`)]);
       const candidate = revisions.find((r) => r.id === f.candidate);
       if (!candidate) throw Error("\u4FEE\u6B63\u5019\u9078\u5DF2\u4E0D\u5B58\u5728");
       setComparison({ finding: f, unit, candidate });
@@ -24702,24 +25426,103 @@
       setComparison(null);
       await refresh();
     }
-    return /* @__PURE__ */ import_react13.default.createElement("section", { className: "chapter-review-panel", "aria-label": "\u5168\u7AE0\u6838\u5C0D\u5DE5\u4F5C\u53F0" }, results.length > 0 && /* @__PURE__ */ import_react13.default.createElement("div", { className: "review-next" }, /* @__PURE__ */ import_react13.default.createElement("b", null, "\u6838\u5C0D\u5DF2\u5B8C\u6210\uFF0C\u63A5\u8457\u78BA\u8A8D\u5EFA\u8B70"), /* @__PURE__ */ import_react13.default.createElement("button", { onClick: () => setShowSetup((v) => !v) }, showSetup ? "\u6536\u8D77\u6838\u5C0D\u8A2D\u5B9A" : "\u91CD\u65B0\u6838\u5C0D\uFF0F\u8ABF\u6574\u7BC4\u570D"), /* @__PURE__ */ import_react13.default.createElement("button", { onClick: onFinish }, "\u524D\u5F80\u4EBA\u5DE5\u6821\u95B1\u8207\u532F\u51FA \u2192")), /* @__PURE__ */ import_react13.default.createElement("div", { hidden: results.length > 0 && !showSetup, className: "workflow-panel" }, /* @__PURE__ */ import_react13.default.createElement("div", { className: "eyebrow" }, "\u521D\u7A3F\u5B8C\u6210\u5F8C\uFF0C\u518D\u7406\u89E3\u6574\u7AE0"), /* @__PURE__ */ import_react13.default.createElement("h2", null, "\u627E\u51FA\u95DC\u4FC2\uFF0C\u53EA\u4FEE\u6709\u554F\u984C\u7684\u5730\u65B9"), /* @__PURE__ */ import_react13.default.createElement("p", null, "\u9577\u7BC7\u6A21\u578B\u8B80\u53D6\u5B8C\u6574\u521D\u7A3F\uFF0C\u9047\u5230\u7591\u9EDE\u56DE\u67E5\u539F\u6587\u3002\u95DC\u4FC2\u8207\u4FEE\u6B63\u5EFA\u8B70\u9644\u539F\u6587\u4F9D\u64DA\uFF0C\u4ECD\u7531\u4F60\u78BA\u8A8D\u3002"), /* @__PURE__ */ import_react13.default.createElement("div", { className: "translation-model" }, /* @__PURE__ */ import_react13.default.createElement("div", null, /* @__PURE__ */ import_react13.default.createElement("small", null, "\u9577\u7BC7\u7406\u89E3\u6A21\u578B"), /* @__PURE__ */ import_react13.default.createElement("b", null, config.model || "\u5C1A\u672A\u8A2D\u5B9A")), /* @__PURE__ */ import_react13.default.createElement("button", { onClick: () => onSettings("understanding") }, "\u8A2D\u5B9A\u9577\u7BC7\u6A21\u578B")), /* @__PURE__ */ import_react13.default.createElement("div", { className: "chapter-picks", "aria-label": "\u6838\u5C0D\u7AE0\u7BC0" }, index.map((c) => /* @__PURE__ */ import_react13.default.createElement("label", { key: c.id }, /* @__PURE__ */ import_react13.default.createElement("input", { type: "checkbox", "aria-label": "\u6838\u5C0D\u7B2C " + (c.id + 1) + " \u7AE0", checked: ids.includes(c.id), disabled: busy || ongoing || !c.units, onChange: (e) => setSelected(e.target.checked ? [...ids, c.id] : ids.filter((id) => id !== c.id)) }), /* @__PURE__ */ import_react13.default.createElement("span", null, c.id + 1, ". ", c.title, /* @__PURE__ */ import_react13.default.createElement("small", null, "\u521D\u8B6F ", c.translated, "/", c.units, " \u5340\u584A \xB7 ", c.review_status))))), /* @__PURE__ */ import_react13.default.createElement("div", { className: "review-controls" }, /* @__PURE__ */ import_react13.default.createElement("label", null, "\u6838\u5C0D\u65B9\u5F0F", /* @__PURE__ */ import_react13.default.createElement("select", { "aria-label": "\u6838\u5C0D\u65B9\u5F0F", value: mode, disabled: busy || ongoing, onChange: (e) => setMode(e.target.value) }, /* @__PURE__ */ import_react13.default.createElement("option", { value: "selective" }, "\u521D\u7A3F\uFF0B\u539F\u6587\u62BD\u67E5\uFF0F\u6309\u9700\u56DE\u67E5"), /* @__PURE__ */ import_react13.default.createElement("option", { value: "full" }, "\u5B8C\u6574\u539F\u6587\u5C0D\u7167\uFF08\u5217\u51FA\u554F\u984C\uFF09"), /* @__PURE__ */ import_react13.default.createElement("option", { value: "combined" }, "\u9577\u7BC7\u5408\u4F75\u6821\u5C0D\uFF08\u76F4\u63A5\u7522\u751F\u4FEE\u6B63\u5019\u9078\uFF09"))), /* @__PURE__ */ import_react13.default.createElement("details", null, /* @__PURE__ */ import_react13.default.createElement("summary", null, "\u56DE\u67E5\u8207\u9577\u5EA6\u8A2D\u5B9A"), /* @__PURE__ */ import_react13.default.createElement("label", null, "\u539F\u6587\u56DE\u67E5\u5B57\u5143\u4E0A\u9650", /* @__PURE__ */ import_react13.default.createElement("input", { "aria-label": "\u539F\u6587\u56DE\u67E5\u4E0A\u9650", type: "number", min: 5e3, max: 4e5, step: 5e3, value: limit, onChange: (e) => setLimit(Number(e.target.value)) })), /* @__PURE__ */ import_react13.default.createElement("p", null, "\u6838\u5C0D\u521D\u7A3F\u8207\u9644\u5E36\u539F\u6587\u4E0A\u9650\uFF1A", Number(config.max_source_chars || 8e4).toLocaleString(), " \u5B57\u5143\u3002\u8D85\u9650\u6703\u505C\u6B62\uFF0C\u8ACB\u7E2E\u5C0F\u7AE0\u7BC0\uFF1B\u4E0D\u622A\u65B7\u5F8C\u6587\u3002"))), mode === "combined" && /* @__PURE__ */ import_react13.default.createElement("p", { className: "callout" }, "\u9577\u7BC7\u6A21\u578B\u4E00\u8D77\u6838\u5C0D\u8A9E\u610F\u3001\u7E41\u9AD4\u4E2D\u6587\u3001\u4EBA\u7269\u5225\u540D\u8207\u95DC\u4FC2\uFF0C\u76F4\u63A5\u7522\u751F\u5019\u9078\uFF0C\u7121\u9808\u518D\u547C\u53EB\u5C0F\u6BB5\u6A21\u578B\u3002\u8F38\u5165\u4F7F\u7528\u5B8C\u6574 JSON\uFF08\u542B\u53D7\u4FDD\u8B77\u683C\u5F0F\uFF09\uFF0C\u6B64\u6A21\u5F0F\u4E0D\u4F7F\u7528\u8A5E\u983B\u5019\u9078\u7BE9\u9078\u3002\u8B49\u64DA\u8207\u8B6F\u7A3F\u4ECD\u9700\u4EBA\u5DE5\u78BA\u8A8D\u3002"), /* @__PURE__ */ import_react13.default.createElement("p", { className: "muted" }, mode === "selective" ? "\u6BCF\u7AE0\u7368\u7ACB\u62BD\u67E5\u958B\u982D\u3001\u4E2D\u9593\u53CA\u7D50\u5C3E\u7684\u5340\u584A\uFF1B\u62BD\u67E5\u901A\u904E\u4E0D\u4EE3\u8868\u5168\u6587\u6C92\u6709\u8AA4\u8B6F\u3002\u56DE\u67E5\u4E5F\u6703\u589E\u52A0\u7528\u91CF\uFF0C\u77ED\u7AE0\u7BC0\u53EF\u8003\u616E\u5B8C\u6574\u539F\u6587\u5C0D\u7167\u3002" : "\u5C07\u5B8C\u6574\u521D\u7A3F\u8207\u5B8C\u6574\u539F\u6587\u4E00\u8D77\u4EA4\u7D66\u9577\u7BC7\u6A21\u578B\uFF0C\u6E1B\u5C11\u4F86\u56DE\u67E5\u8A62\uFF1B\u7E3D\u7528\u91CF\u4F9D\u7BC7\u5E45\u8207\u670D\u52D9\u800C\u7570\u3002", " \u65B0\u7D50\u679C\u4E0D\u6703\u76F4\u63A5\u6539\u5BEB\u8B6F\u7A3F\u3002"), missing > 0 && /* @__PURE__ */ import_react13.default.createElement("p", { role: "status" }, "\u9078\u53D6\u7AE0\u7BC0\u9084\u6709 ", missing, " \u500B\u5340\u584A\u672A\u5B8C\u6210\u521D\u8B6F\uFF0C\u8ACB\u5148\u56DE\u5230\u7B2C\u4E00\u6B65\u5B8C\u6210\u3002"), /* @__PURE__ */ import_react13.default.createElement("div", { className: "workflow-actions" }, /* @__PURE__ */ import_react13.default.createElement("button", { className: "primary", disabled: busy || ongoing || !ids.length || !!missing || !config.model || config.backend === "convert", onClick: () => run(start) }, "\u958B\u59CB\u5168\u7AE0\u6838\u5C0D"), /* @__PURE__ */ import_react13.default.createElement("button", { onClick: onFinish }, "\u524D\u5F80\u4EBA\u5DE5\u6821\u95B1\u8207\u532F\u51FA \u2192"))), error && /* @__PURE__ */ import_react13.default.createElement("p", { className: "callout", role: "alert" }, error), job && ["review_chapters", "repair_review"].includes(job.task) && /* @__PURE__ */ import_react13.default.createElement("p", { role: "status", className: "review-progress", "data-state": job.state }, statusLabel(job.state), " \xB7 ", job.done, "/", job.total, /* @__PURE__ */ import_react13.default.createElement("span", null, " \xB7 ", ["queued", "running", "paused"].includes(job.state) ? job.task === "review_chapters" ? "\u6B63\u5728\u95B1\u8B80\u521D\u7A3F\u8207\u6838\u5C0D\u539F\u6587\u2026" : "\u6B63\u5728\u7522\u751F\u5C40\u90E8\u4FEE\u6B63\u5019\u9078\u2026" : job.state === "completed" ? job.task === "review_chapters" ? "\u6838\u5C0D\u7D50\u679C\u5DF2\u4FDD\u5B58\uFF0C\u8ACB\u78BA\u8A8D\u554F\u984C\u8207\u95DC\u4FC2\u3002" : "\u4FEE\u6B63\u5019\u9078\u5DF2\u4FDD\u5B58\uFF0C\u8ACB\u6BD4\u8F03\u5F8C\u63A1\u7528\u3002" : job.error)), /* @__PURE__ */ import_react13.default.createElement("div", { ref: resultHeading, tabIndex: -1, className: "review-results-heading" }, /* @__PURE__ */ import_react13.default.createElement("h2", null, "\u6838\u5C0D\u7D50\u679C\u8207\u4FEE\u6B63\u5EFA\u8B70"), /* @__PURE__ */ import_react13.default.createElement("div", { className: "flex" }, /* @__PURE__ */ import_react13.default.createElement("button", { onClick: onOutlines }, "\u5927\u7DB1\u8207\u4EBA\u7269\u95DC\u4FC2"), /* @__PURE__ */ import_react13.default.createElement("button", { onClick: onTerms }, "\u6838\u5C0D\u91CD\u8981\u8A5E\u8A9E"))), /* @__PURE__ */ import_react13.default.createElement("p", { className: "muted" }, "\u539F\u6709\u6838\u5C0D\uFF1A\u52FE\u9078\u554F\u984C\uFF0C\u4EA4\u7D66\u5C0F\u6BB5\u6A21\u578B\u4FEE\u6B63\u3002\u5408\u4F75\u6821\u5C0D\uFF1A\u76F4\u63A5\u6BD4\u8F03\u9577\u7BC7\u6A21\u578B\u7522\u751F\u7684\u5019\u9078\u3002\u5169\u8005\u90FD\u5728\u63A1\u7528\u5F8C\u624D\u6539\u8B8A\u9078\u7A3F\uFF1B\u4EBA\u7269\u95DC\u4FC2\u5019\u9078\u53E6\u9644\u8B49\u64DA\u4F9B\u6838\u5C0D\u3002"), (!results.length || results.some((r) => r.mode !== "combined") || chosenRows.length > 0) && /* @__PURE__ */ import_react13.default.createElement("div", { className: "review-repair-bar" }, /* @__PURE__ */ import_react13.default.createElement("div", null, /* @__PURE__ */ import_react13.default.createElement("small", null, "\u5C40\u90E8\u4FEE\u6B63\u6A21\u578B"), /* @__PURE__ */ import_react13.default.createElement("b", null, translation.backend === "convert" ? "\u8ACB\u5207\u63DB\u6A21\u578B\u5F8C\u7AEF" : translation.model || "\u5C1A\u672A\u8A2D\u5B9A")), /* @__PURE__ */ import_react13.default.createElement("button", { onClick: () => onSettings("translation") }, "\u66F4\u63DB\u5C0F\u6BB5\u6A21\u578B"), /* @__PURE__ */ import_react13.default.createElement("button", { className: "primary", disabled: busy || ongoing || !chosenRows.length || !translation.model || translation.backend === "convert", onClick: () => run(repair) }, "\u78BA\u8A8D\u4E26\u4FEE\u6B63\u52FE\u9078\u554F\u984C\uFF08", chosenRows.length, "\uFF09")), results.map((row, i) => /* @__PURE__ */ import_react13.default.createElement("details", { className: "chapter-review-result", key: row.id, open: i === 0 }, /* @__PURE__ */ import_react13.default.createElement("summary", null, "\u7B2C ", row.chapters.map((c) => c + 1).join("\u3001"), " \u7AE0 \xB7 ", row.mode === "combined" ? "\u9577\u7BC7\u5408\u4F75\u6821\u5C0D" : row.mode === "full" ? "\u5B8C\u6574\u539F\u6587\u5C0D\u7167" : "\u62BD\u67E5\uFF0F\u56DE\u67E5", " \xB7 ", row.findings.length, " \u500B\u5EFA\u8B70 ", row.stale ? "\xB7 \u57FA\u6E96\u5DF2\u6709\u8B8A\u66F4" : ""), /* @__PURE__ */ import_react13.default.createElement("p", { role: "status" }, "\u5DF2\u63A1\u7528 ", row.findings.filter((f) => f.selected).length, " \u9805 \xB7 \u5DF2\u7565\u904E ", row.findings.filter((f) => f.state === "rejected").length, " \u9805 \xB7 \u5C1A\u5F85\u8655\u7406 ", row.findings.filter((f) => !f.selected && f.state !== "rejected").length, " \u9805", row.stale ? "\u3002\u8B6F\u7A3F\u57FA\u6E96\u5DF2\u8B8A\u66F4\uFF0C\u5DF2\u63A1\u7528\u4FEE\u6B63\u4ECD\u4FDD\u7559\uFF1B\u53EF\u4F9D\u9700\u8981\u91CD\u65B0\u6838\u5C0D\u3002" : ""), /* @__PURE__ */ import_react13.default.createElement("p", { className: "outline-text" }, row.data.context.overview), /* @__PURE__ */ import_react13.default.createElement("p", { className: "muted" }, "\u8F38\u5165\uFF1A", row.mode === "combined" ? "\u5B8C\u6574 JSON" : row.presentation?.presentation === "markdown" ? "Markdown" : row.presentation?.presentation === "json" ? "JSON" : "\u820A\u7248 JSON", " \xB7 \u8F38\u51FA\uFF1AJSON ", /* @__PURE__ */ import_react13.default.createElement("button", { onClick: () => run(async () => setInputPreview(await api3(`/books/${book.id}/chapter-reviews/${row.id}/input`))) }, "\u67E5\u770B\u9001\u51FA\u5167\u5BB9")), /* @__PURE__ */ import_react13.default.createElement("small", null, "\u521D\u59CB\u539F\u6587\u5C0D\u7167 ", row.sample.unit_ids.length, "/", row.sample.total_units, " \u5340\u584A\uFF1B\u53E6\u4F9D\u554F\u984C\u56DE\u67E5\u539F\u6587\u3002"), row.data.expand_check && /* @__PURE__ */ import_react13.default.createElement("p", { className: "callout" }, "\u6A21\u578B\u5EFA\u8B70\u64F4\u5927\u6838\u5C0D\u7BC4\u570D\u3002\u53EF\u5728\u4E0A\u65B9\u6539\u7528\u300C\u5B8C\u6574\u539F\u6587\u5C0D\u7167\u300D\u5F8C\u91CD\u65B0\u958B\u59CB\uFF0C\u4E0D\u6703\u81EA\u52D5\u52A0\u9001\u539F\u6587\u3002"), row.data.context.uncertainties && /* @__PURE__ */ import_react13.default.createElement("p", null, "\u5F85\u91D0\u6E05\uFF1A", row.data.context.uncertainties), /* @__PURE__ */ import_react13.default.createElement(EntityGraph, { graph: row.data.entity_graph, onOpen: (id) => run(() => onOpenUnit(id)) }), /* @__PURE__ */ import_react13.default.createElement(TermAnalysis, { row, book, api: api3, onOpenUnit: (id) => run(() => onOpenUnit(id)) }), row.findings.map((f) => /* @__PURE__ */ import_react13.default.createElement(Finding, { key: f.id, finding: f, selected: chosen.includes(f.id), onSelect: (checked) => setChosen((c) => checked ? [...c, f.id] : c.filter((id) => id !== f.id)), disabled: busy || ongoing, onAction: (action, text) => run(() => act(f, action, text)), onCompare: () => run(() => compare(f)), onOpen: () => run(() => onOpenUnit(f.unit)) })), !row.findings.length && /* @__PURE__ */ import_react13.default.createElement("p", null, "\u9019\u6B21\u672A\u63D0\u51FA\u4FEE\u6B63\u5EFA\u8B70\uFF1B\u4ECD\u53EF\u5C0D\u7167\u539F\u6587\u4EBA\u5DE5\u6AA2\u67E5\u3002"))), !results.length && /* @__PURE__ */ import_react13.default.createElement("p", { className: "muted" }, "\u5C1A\u7121\u5168\u7AE0\u6838\u5C0D\u7D50\u679C\u3002\u5148\u5B8C\u6210\u521D\u8B6F\uFF0C\u518D\u9078\u53D6\u7AE0\u7BC0\u958B\u59CB\u3002"), /* @__PURE__ */ import_react13.default.createElement(UsageSummary, { rows: usage }), inputPreview && /* @__PURE__ */ import_react13.default.createElement("div", { className: "overlay" }, /* @__PURE__ */ import_react13.default.createElement("section", { className: "modal wide", role: "dialog", "aria-label": "\u6A21\u578B\u8F38\u5165\u5167\u5BB9" }, /* @__PURE__ */ import_react13.default.createElement("button", { className: "close", "aria-label": "\u95DC\u9589\u6A21\u578B\u8F38\u5165", onClick: () => setInputPreview(null) }, "\xD7"), /* @__PURE__ */ import_react13.default.createElement("h2", null, "\u672C\u6B21\u521D\u59CB\u8F38\u5165\u8CC7\u6599"), /* @__PURE__ */ import_react13.default.createElement("p", null, "\u5305\u542B\u66F8\u7C4D\u6587\u5B57\u3002\u6B64\u8655\u986F\u793A\u5BE6\u969B\u4FDD\u5B58\u7684\u8CC7\u6599\u9801\uFF1B\u898F\u5247\u8A0A\u606F\u8207\u5F8C\u7E8C\u56DE\u67E5\u53E6\u5916\u50B3\u9001\u3002"), /* @__PURE__ */ import_react13.default.createElement("div", { style: { maxHeight: "65vh", overflow: "auto" } }, inputPreview.pages.map((p) => /* @__PURE__ */ import_react13.default.createElement("details", { key: p.page }, /* @__PURE__ */ import_react13.default.createElement("summary", null, "\u7B2C ", p.page + 1, " \u9801"), /* @__PURE__ */ import_react13.default.createElement("pre", { style: { whiteSpace: "pre-wrap", overflowWrap: "anywhere" } }, p.text)))))), comparison && /* @__PURE__ */ import_react13.default.createElement("div", { className: "overlay" }, /* @__PURE__ */ import_react13.default.createElement("section", { className: "modal review-compare-modal", role: "dialog", "aria-modal": "true", "aria-label": "\u6BD4\u8F03\u4FEE\u6B63\u5019\u9078" }, /* @__PURE__ */ import_react13.default.createElement("button", { className: "close", "aria-label": "\u95DC\u9589\u5019\u9078\u6BD4\u8F03", disabled: busy, onClick: () => setComparison(null) }, "\xD7"), /* @__PURE__ */ import_react13.default.createElement("h2", null, "\u5C0D\u7167\u539F\u6587\uFF0C\u78BA\u8A8D\u9019\u6B21\u4FEE\u6B63"), /* @__PURE__ */ import_react13.default.createElement("p", null, comparison.finding.data.instruction), /* @__PURE__ */ import_react13.default.createElement(CandidateComparison, { unit: comparison.unit, candidate: comparison.candidate }), /* @__PURE__ */ import_react13.default.createElement("p", null, "\u8ACB\u6838\u5C0D\u554F\u984C\u662F\u5426\u4FEE\u597D\u53CA\u5176\u4ED6\u5167\u5BB9\u662F\u5426\u4FDD\u7559\u3002\u63A1\u7528\u6703\u4FDD\u7559\u820A\u7248\u672C\uFF1B\u4E0D\u4EE3\u8868\u5168\u6587\u5DF2\u5B8C\u6210\u6838\u5C0D\u3002"), error && /* @__PURE__ */ import_react13.default.createElement("p", { role: "alert" }, error), /* @__PURE__ */ import_react13.default.createElement("div", { className: "flex" }, /* @__PURE__ */ import_react13.default.createElement("button", { disabled: busy, onClick: () => setComparison(null) }, "\u4FDD\u7559\u76EE\u524D\u9078\u7A3F"), /* @__PURE__ */ import_react13.default.createElement("button", { className: "primary", disabled: busy || comparison.finding.stale || comparison.finding.selected, onClick: () => run(adopt) }, "\u78BA\u8A8D\u4E26\u63A1\u7528\u4FEE\u6B63\u5019\u9078")))));
+    return /* @__PURE__ */ import_react21.default.createElement("section", { className: "chapter-review-panel", "aria-label": "\u5168\u7AE0\u6838\u5C0D\u5DE5\u4F5C\u53F0" }, results.length > 0 && /* @__PURE__ */ import_react21.default.createElement("div", { className: "review-next" }, /* @__PURE__ */ import_react21.default.createElement("b", null, "\u6838\u5C0D\u5DF2\u5B8C\u6210\uFF0C\u63A5\u8457\u78BA\u8A8D\u5EFA\u8B70"), /* @__PURE__ */ import_react21.default.createElement("button", { onClick: () => setShowSetup((v) => !v) }, showSetup ? "\u6536\u8D77\u6838\u5C0D\u8A2D\u5B9A" : "\u91CD\u65B0\u6838\u5C0D\uFF0F\u8ABF\u6574\u7BC4\u570D"), /* @__PURE__ */ import_react21.default.createElement("button", { onClick: onFinish }, "\u6536\u8D77\u6838\u5C0D\uFF0C\u8FD4\u56DE\u6B63\u6587")), /* @__PURE__ */ import_react21.default.createElement("div", { hidden: results.length > 0 && !showSetup, className: "workflow-panel" }, /* @__PURE__ */ import_react21.default.createElement("div", { className: "eyebrow" }, "\u521D\u7A3F\u5B8C\u6210\u5F8C\uFF0C\u518D\u7406\u89E3\u6574\u7AE0"), /* @__PURE__ */ import_react21.default.createElement("h2", null, "\u627E\u51FA\u95DC\u4FC2\uFF0C\u53EA\u4FEE\u6709\u554F\u984C\u7684\u5730\u65B9"), /* @__PURE__ */ import_react21.default.createElement("p", null, "\u9577\u7BC7\u6A21\u578B\u8B80\u53D6\u5B8C\u6574\u521D\u7A3F\uFF0C\u9047\u5230\u7591\u9EDE\u56DE\u67E5\u539F\u6587\u3002\u95DC\u4FC2\u8207\u4FEE\u6B63\u5EFA\u8B70\u9644\u539F\u6587\u4F9D\u64DA\uFF0C\u4ECD\u7531\u4F60\u78BA\u8A8D\u3002"), /* @__PURE__ */ import_react21.default.createElement("div", { className: "translation-model" }, /* @__PURE__ */ import_react21.default.createElement("div", null, /* @__PURE__ */ import_react21.default.createElement("small", null, "\u9577\u7BC7\u7406\u89E3\u6A21\u578B"), /* @__PURE__ */ import_react21.default.createElement("b", null, config.model || "\u5C1A\u672A\u8A2D\u5B9A")), /* @__PURE__ */ import_react21.default.createElement("button", { onClick: () => onSettings("understanding") }, "\u8A2D\u5B9A\u9577\u7BC7\u6A21\u578B")), /* @__PURE__ */ import_react21.default.createElement("div", { className: "chapter-picks", "aria-label": "\u6838\u5C0D\u7AE0\u7BC0" }, index.map((c) => /* @__PURE__ */ import_react21.default.createElement("label", { key: c.id }, /* @__PURE__ */ import_react21.default.createElement("input", { type: "checkbox", "aria-label": "\u6838\u5C0D\u7B2C " + (c.id + 1) + " \u7AE0", checked: ids.includes(c.id), disabled: busy || ongoing || !c.units, onChange: (e) => setSelected(e.target.checked ? [...ids, c.id] : ids.filter((id) => id !== c.id)) }), /* @__PURE__ */ import_react21.default.createElement("span", null, c.id + 1, ". ", c.title, /* @__PURE__ */ import_react21.default.createElement("small", null, "\u521D\u8B6F ", c.translated, "/", c.units, " \u5340\u584A \xB7 ", c.review_status))))), /* @__PURE__ */ import_react21.default.createElement("div", { className: "review-controls" }, /* @__PURE__ */ import_react21.default.createElement("label", null, "\u6838\u5C0D\u65B9\u5F0F", /* @__PURE__ */ import_react21.default.createElement("select", { "aria-label": "\u6838\u5C0D\u65B9\u5F0F", value: mode, disabled: busy || ongoing, onChange: (e) => setMode(e.target.value) }, /* @__PURE__ */ import_react21.default.createElement("option", { value: "selective" }, "\u521D\u7A3F\uFF0B\u539F\u6587\u62BD\u67E5\uFF0F\u6309\u9700\u56DE\u67E5"), /* @__PURE__ */ import_react21.default.createElement("option", { value: "full" }, "\u5B8C\u6574\u539F\u6587\u5C0D\u7167\uFF08\u5217\u51FA\u554F\u984C\uFF09"), /* @__PURE__ */ import_react21.default.createElement("option", { value: "combined" }, "\u9577\u7BC7\u5408\u4F75\u6821\u5C0D\uFF08\u76F4\u63A5\u7522\u751F\u4FEE\u6B63\u5019\u9078\uFF09"))), /* @__PURE__ */ import_react21.default.createElement("details", null, /* @__PURE__ */ import_react21.default.createElement("summary", null, "\u56DE\u67E5\u8207\u9577\u5EA6\u8A2D\u5B9A"), /* @__PURE__ */ import_react21.default.createElement("label", null, "\u539F\u6587\u56DE\u67E5\u5B57\u5143\u4E0A\u9650", /* @__PURE__ */ import_react21.default.createElement("input", { "aria-label": "\u539F\u6587\u56DE\u67E5\u4E0A\u9650", type: "number", min: 5e3, max: 4e5, step: 5e3, value: limit, onChange: (e) => setLimit(Number(e.target.value)) })), /* @__PURE__ */ import_react21.default.createElement("p", null, "\u6838\u5C0D\u521D\u7A3F\u8207\u9644\u5E36\u539F\u6587\u4E0A\u9650\uFF1A", Number(config.max_source_chars || 8e4).toLocaleString(), " \u5B57\u5143\u3002", mode === "combined" ? "\u8D85\u51FA\u55AE\u6B21\u9810\u7B97\u6703\u6309\u5B8C\u6574\u5340\u584A\u5206\u7A97\uFF1B\u5FC5\u8981\u8CC7\u6599\u4ECD\u904E\u5927\u6642\u6703\u505C\u6B62\u4E26\u4FDD\u7559\u9032\u5EA6\u3002" : "\u8D85\u9650\u6703\u505C\u6B62\uFF0C\u8ACB\u7E2E\u5C0F\u7AE0\u7BC0\uFF1B\u4E0D\u622A\u65B7\u5F8C\u6587\u3002"))), mode === "combined" && /* @__PURE__ */ import_react21.default.createElement("p", { className: "callout" }, "\u9577\u7BC7\u6A21\u578B\u4E00\u8D77\u6838\u5C0D\u8A9E\u610F\u3001\u7E41\u9AD4\u4E2D\u6587\u3001\u4EBA\u7269\u5225\u540D\u8207\u95DC\u4FC2\uFF0C\u76F4\u63A5\u7522\u751F\u5019\u9078\uFF0C\u7121\u9808\u518D\u547C\u53EB\u5C0F\u6BB5\u6A21\u578B\u3002\u4F9D\u6A21\u578B\u8A2D\u5B9A\u63D0\u4F9B\u7D50\u69CB\u5316\u8CC7\u6599\u6216 Markdown\uFF0C\u4FDD\u7559\u53D7\u4FDD\u8B77\u683C\u5F0F\uFF1B\u5206\u7A97\u5B8C\u6210\u5F8C\u518D\u6574\u5408\u4EBA\u7269\u8207\u95DC\u4FC2\u3002\u8B49\u64DA\u8207\u8B6F\u7A3F\u4ECD\u9700\u4EBA\u5DE5\u78BA\u8A8D\u3002"), /* @__PURE__ */ import_react21.default.createElement("p", { className: "muted" }, mode === "selective" ? "\u6BCF\u7AE0\u7368\u7ACB\u62BD\u67E5\u958B\u982D\u3001\u4E2D\u9593\u53CA\u7D50\u5C3E\u7684\u5340\u584A\uFF1B\u62BD\u67E5\u901A\u904E\u4E0D\u4EE3\u8868\u5168\u6587\u6C92\u6709\u8AA4\u8B6F\u3002\u56DE\u67E5\u4E5F\u6703\u589E\u52A0\u7528\u91CF\uFF0C\u77ED\u7AE0\u7BC0\u53EF\u8003\u616E\u5B8C\u6574\u539F\u6587\u5C0D\u7167\u3002" : "\u5C07\u5B8C\u6574\u521D\u7A3F\u8207\u5B8C\u6574\u539F\u6587\u4E00\u8D77\u4EA4\u7D66\u9577\u7BC7\u6A21\u578B\uFF0C\u6E1B\u5C11\u4F86\u56DE\u67E5\u8A62\uFF1B\u7E3D\u7528\u91CF\u4F9D\u7BC7\u5E45\u8207\u670D\u52D9\u800C\u7570\u3002", " \u65B0\u7D50\u679C\u4E0D\u6703\u76F4\u63A5\u6539\u5BEB\u8B6F\u7A3F\u3002"), missing > 0 && /* @__PURE__ */ import_react21.default.createElement("p", { role: "status" }, "\u9078\u53D6\u7AE0\u7BC0\u9084\u6709 ", missing, " \u500B\u5340\u584A\u672A\u5B8C\u6210\u521D\u8B6F\uFF0C\u8ACB\u5148\u9078\u300C\u55AE\u7368\u521D\u8B6F\u300D\u88DC\u9F4A\u7F3A\u7A3F\u3002"), mode === "combined" && /* @__PURE__ */ import_react21.default.createElement("div", { role: "status" }, windowError || (windowPreview ? `\u9810\u8A08 ${windowPreview.source_windows} \u500B\u4F86\u6E90\u7A97\u53E3 \xB7 ${windowPreview.units} \u5340\u584A${windowPreview.needs_synthesis ? "\uFF1B\u5B8C\u6210\u5F8C\u53E6\u884C\u6574\u5408" : ""}\u3002\u6574\u5408\u53CA\u5FC5\u8981\u63A5\u7E8C\u6B21\u6578\u4F9D\u8F38\u51FA\u6C7A\u5B9A\u3002` : "\u6B63\u5728\u898F\u5283\u7A97\u53E3\u2026")), /* @__PURE__ */ import_react21.default.createElement("div", { className: "workflow-actions" }, /* @__PURE__ */ import_react21.default.createElement("button", { className: "primary", disabled: busy || ongoing || !ids.length || !!missing || !config.model || config.backend === "convert" || mode === "combined" && windowPreview?.intent !== windowIntent, onClick: () => run(start) }, "\u958B\u59CB\u5168\u7AE0\u6838\u5C0D"), /* @__PURE__ */ import_react21.default.createElement("button", { onClick: onFinish }, "\u6536\u8D77\u6838\u5C0D\uFF0C\u8FD4\u56DE\u6B63\u6587"))), error && /* @__PURE__ */ import_react21.default.createElement("p", { className: "callout", role: "alert" }, error), job && ["review_chapters", "repair_review"].includes(job.task) && /* @__PURE__ */ import_react21.default.createElement("p", { role: "status", className: "review-progress", "data-state": job.state }, statusLabel(job.state), " \xB7 ", job.done, "/", job.total, job.manual_windows ? " \u7A97\u53E3\uFF08\u5305\u542B\u6574\u5408\uFF09" : "", /* @__PURE__ */ import_react21.default.createElement("span", null, " \xB7 ", ["queued", "running", "paused"].includes(job.state) ? job.task === "review_chapters" ? "\u6B63\u5728\u95B1\u8B80\u521D\u7A3F\u8207\u6838\u5C0D\u539F\u6587\u2026" : "\u6B63\u5728\u7522\u751F\u5C40\u90E8\u4FEE\u6B63\u5019\u9078\u2026" : job.state === "completed" ? job.task === "review_chapters" ? "\u6838\u5C0D\u7D50\u679C\u5DF2\u4FDD\u5B58\uFF0C\u8ACB\u78BA\u8A8D\u554F\u984C\u8207\u95DC\u4FC2\u3002" : "\u4FEE\u6B63\u5019\u9078\u5DF2\u4FDD\u5B58\uFF0C\u8ACB\u6BD4\u8F03\u5F8C\u63A1\u7528\u3002" : job.error)), /* @__PURE__ */ import_react21.default.createElement("div", { ref: resultHeading, tabIndex: -1, className: "review-results-heading" }, /* @__PURE__ */ import_react21.default.createElement("h2", null, "\u6838\u5C0D\u7D50\u679C\u8207\u4FEE\u6B63\u5EFA\u8B70"), /* @__PURE__ */ import_react21.default.createElement("div", { className: "flex" }, /* @__PURE__ */ import_react21.default.createElement("button", { onClick: onOutlines }, "\u5927\u7DB1\u8207\u4EBA\u7269\u95DC\u4FC2"), /* @__PURE__ */ import_react21.default.createElement("button", { onClick: onTerms }, "\u6838\u5C0D\u91CD\u8981\u8A5E\u8A9E"))), /* @__PURE__ */ import_react21.default.createElement("p", { className: "muted" }, "\u539F\u6709\u6838\u5C0D\uFF1A\u52FE\u9078\u554F\u984C\uFF0C\u4EA4\u7D66\u5C0F\u6BB5\u6A21\u578B\u4FEE\u6B63\u3002\u5408\u4F75\u6821\u5C0D\uFF1A\u76F4\u63A5\u6BD4\u8F03\u9577\u7BC7\u6A21\u578B\u7522\u751F\u7684\u5019\u9078\u3002\u5169\u8005\u90FD\u5728\u63A1\u7528\u5F8C\u624D\u6539\u8B8A\u9078\u7A3F\uFF1B\u4EBA\u7269\u95DC\u4FC2\u5019\u9078\u53E6\u9644\u8B49\u64DA\u4F9B\u6838\u5C0D\u3002"), (!results.length || results.some((r) => r.mode !== "combined") || chosenRows.length > 0) && /* @__PURE__ */ import_react21.default.createElement("div", { className: "review-repair-bar" }, /* @__PURE__ */ import_react21.default.createElement("div", null, /* @__PURE__ */ import_react21.default.createElement("small", null, "\u5C40\u90E8\u4FEE\u6B63\u6A21\u578B"), /* @__PURE__ */ import_react21.default.createElement("b", null, translation.backend === "convert" ? "\u8ACB\u5207\u63DB\u6A21\u578B\u5F8C\u7AEF" : translation.model || "\u5C1A\u672A\u8A2D\u5B9A")), /* @__PURE__ */ import_react21.default.createElement("button", { onClick: () => onSettings("translation") }, "\u66F4\u63DB\u5C0F\u6BB5\u6A21\u578B"), /* @__PURE__ */ import_react21.default.createElement("button", { className: "primary", disabled: busy || ongoing || !chosenRows.length || !translation.model || translation.backend === "convert", onClick: () => run(repair) }, "\u78BA\u8A8D\u4E26\u4FEE\u6B63\u52FE\u9078\u554F\u984C\uFF08", chosenRows.length, "\uFF09")), results.map((row, i) => /* @__PURE__ */ import_react21.default.createElement("details", { className: "chapter-review-result", key: row.id, open: i === 0 }, /* @__PURE__ */ import_react21.default.createElement("summary", null, "\u7B2C ", row.chapters.map((c) => c + 1).join("\u3001"), " \u7AE0 \xB7 ", row.mode === "combined" ? "\u9577\u7BC7\u5408\u4F75\u6821\u5C0D" : row.mode === "full" ? "\u5B8C\u6574\u539F\u6587\u5C0D\u7167" : "\u62BD\u67E5\uFF0F\u56DE\u67E5", " \xB7 ", row.findings.length, " \u500B\u5EFA\u8B70 ", row.stale ? "\xB7 \u57FA\u6E96\u5DF2\u6709\u8B8A\u66F4" : ""), /* @__PURE__ */ import_react21.default.createElement("p", { role: "status" }, "\u5DF2\u63A1\u7528 ", row.findings.filter((f) => f.selected).length, " \u9805 \xB7 \u5DF2\u7565\u904E ", row.findings.filter((f) => f.state === "rejected").length, " \u9805 \xB7 \u5C1A\u5F85\u8655\u7406 ", row.findings.filter((f) => !f.selected && f.state !== "rejected").length, " \u9805", row.stale ? "\u3002\u8B6F\u7A3F\u57FA\u6E96\u5DF2\u8B8A\u66F4\uFF0C\u5DF2\u63A1\u7528\u4FEE\u6B63\u4ECD\u4FDD\u7559\uFF1B\u53EF\u4F9D\u9700\u8981\u91CD\u65B0\u6838\u5C0D\u3002" : ""), /* @__PURE__ */ import_react21.default.createElement("p", { className: "outline-text" }, row.data.context.overview), /* @__PURE__ */ import_react21.default.createElement("p", { className: "muted" }, "\u8F38\u5165\uFF1A", row.presentation?.presentation === "markdown" ? "Markdown" : row.presentation?.presentation === "json" ? "JSON" : "\u820A\u7248 JSON", " \xB7 \u8F38\u51FA\uFF1AJSON ", /* @__PURE__ */ import_react21.default.createElement("button", { onClick: () => run(async () => setInputPreview(await api5(`/books/${book.id}/chapter-reviews/${row.id}/input`))) }, "\u67E5\u770B\u9001\u51FA\u5167\u5BB9")), /* @__PURE__ */ import_react21.default.createElement("small", null, "\u521D\u59CB\u539F\u6587\u5C0D\u7167 ", row.sample.unit_ids.length, "/", row.sample.total_units, " \u5340\u584A\uFF1B\u53E6\u4F9D\u554F\u984C\u56DE\u67E5\u539F\u6587\u3002"), row.data.expand_check && /* @__PURE__ */ import_react21.default.createElement("p", { className: "callout" }, "\u6A21\u578B\u5EFA\u8B70\u64F4\u5927\u6838\u5C0D\u7BC4\u570D\u3002\u53EF\u5728\u4E0A\u65B9\u6539\u7528\u300C\u5B8C\u6574\u539F\u6587\u5C0D\u7167\u300D\u5F8C\u91CD\u65B0\u958B\u59CB\uFF0C\u4E0D\u6703\u81EA\u52D5\u52A0\u9001\u539F\u6587\u3002"), row.data.context.uncertainties && /* @__PURE__ */ import_react21.default.createElement("p", null, "\u5F85\u91D0\u6E05\uFF1A", row.data.context.uncertainties), /* @__PURE__ */ import_react21.default.createElement(EntityGraph, { decide: (entity, hit, action, target) => api5(`/books/${book.id}/chapter-reviews/${row.id}/person-occurrences`, { entity, action, target, unit_id: hit.unit_id, start_cp: hit.start_cp, end_cp: hit.end_cp, revision: hit.revision, view_hash: hit.view_hash }), lookup: (entity, cursor) => api5(`/books/${book.id}/chapter-reviews/${row.id}/person-occurrences?${new URLSearchParams({ entity, ...cursor })}`), facts: row.data.fact_graph, approved: row.approved_claim_ids, locations: row.evidence_locations, graph: row.data.entity_graph, onOpen: (id) => run(() => onOpenUnit(id)) }), /* @__PURE__ */ import_react21.default.createElement(TermAnalysis, { row, book, api: api5, onOpenUnit: (id) => run(() => onOpenUnit(id)) }), row.findings.map((f) => /* @__PURE__ */ import_react21.default.createElement(Finding, { key: f.id, finding: f, selected: chosen.includes(f.id), onSelect: (checked) => setChosen((c) => checked ? [...c, f.id] : c.filter((id) => id !== f.id)), disabled: busy || ongoing, onAction: (action, text) => run(() => act(f, action, text)), onCompare: () => run(() => compare(f)), onOpen: () => run(() => onOpenUnit(f.unit)) })), !row.findings.length && /* @__PURE__ */ import_react21.default.createElement("p", null, "\u9019\u6B21\u672A\u63D0\u51FA\u4FEE\u6B63\u5EFA\u8B70\uFF1B\u4ECD\u53EF\u5C0D\u7167\u539F\u6587\u4EBA\u5DE5\u6AA2\u67E5\u3002"))), !results.length && /* @__PURE__ */ import_react21.default.createElement("p", { className: "muted" }, "\u5C1A\u7121\u5168\u7AE0\u6838\u5C0D\u7D50\u679C\u3002\u5148\u5B8C\u6210\u521D\u8B6F\uFF0C\u518D\u9078\u53D6\u7AE0\u7BC0\u958B\u59CB\u3002"), /* @__PURE__ */ import_react21.default.createElement(UsageSummary, { rows: usage }), inputPreview && /* @__PURE__ */ import_react21.default.createElement("div", { className: "overlay" }, /* @__PURE__ */ import_react21.default.createElement("section", { className: "modal wide", role: "dialog", "aria-label": "\u6A21\u578B\u8F38\u5165\u5167\u5BB9" }, /* @__PURE__ */ import_react21.default.createElement("button", { className: "close", "aria-label": "\u95DC\u9589\u6A21\u578B\u8F38\u5165", onClick: () => setInputPreview(null) }, "\xD7"), /* @__PURE__ */ import_react21.default.createElement("h2", null, "\u672C\u6B21\u521D\u59CB\u8F38\u5165\u8CC7\u6599"), /* @__PURE__ */ import_react21.default.createElement("p", null, "\u5305\u542B\u66F8\u7C4D\u6587\u5B57\u3002\u6B64\u8655\u986F\u793A\u5BE6\u969B\u4FDD\u5B58\u7684\u8CC7\u6599\u9801\uFF1B\u898F\u5247\u8A0A\u606F\u8207\u5F8C\u7E8C\u56DE\u67E5\u53E6\u5916\u50B3\u9001\u3002"), /* @__PURE__ */ import_react21.default.createElement("div", { style: { maxHeight: "65vh", overflow: "auto" } }, inputPreview.pages.map((p) => /* @__PURE__ */ import_react21.default.createElement("details", { key: p.page }, /* @__PURE__ */ import_react21.default.createElement("summary", null, "\u7B2C ", p.page + 1, " \u9801"), /* @__PURE__ */ import_react21.default.createElement("pre", { style: { whiteSpace: "pre-wrap", overflowWrap: "anywhere" } }, p.text)))))), comparison && /* @__PURE__ */ import_react21.default.createElement("div", { className: "overlay" }, /* @__PURE__ */ import_react21.default.createElement("section", { className: "modal review-compare-modal", role: "dialog", "aria-modal": "true", "aria-label": "\u6BD4\u8F03\u4FEE\u6B63\u5019\u9078" }, /* @__PURE__ */ import_react21.default.createElement("button", { className: "close", "aria-label": "\u95DC\u9589\u5019\u9078\u6BD4\u8F03", disabled: busy, onClick: () => setComparison(null) }, "\xD7"), /* @__PURE__ */ import_react21.default.createElement("h2", null, "\u5C0D\u7167\u539F\u6587\uFF0C\u78BA\u8A8D\u9019\u6B21\u4FEE\u6B63"), /* @__PURE__ */ import_react21.default.createElement("p", null, comparison.finding.data.instruction), /* @__PURE__ */ import_react21.default.createElement(CandidateComparison, { unit: comparison.unit, candidate: comparison.candidate }), /* @__PURE__ */ import_react21.default.createElement("p", null, "\u8ACB\u6838\u5C0D\u554F\u984C\u662F\u5426\u4FEE\u597D\u53CA\u5176\u4ED6\u5167\u5BB9\u662F\u5426\u4FDD\u7559\u3002\u63A1\u7528\u6703\u4FDD\u7559\u820A\u7248\u672C\uFF1B\u4E0D\u4EE3\u8868\u5168\u6587\u5DF2\u5B8C\u6210\u6838\u5C0D\u3002"), error && /* @__PURE__ */ import_react21.default.createElement("p", { role: "alert" }, error), /* @__PURE__ */ import_react21.default.createElement("div", { className: "flex" }, /* @__PURE__ */ import_react21.default.createElement("button", { disabled: busy, onClick: () => setComparison(null) }, "\u4FDD\u7559\u76EE\u524D\u9078\u7A3F"), /* @__PURE__ */ import_react21.default.createElement("button", { className: "primary", disabled: busy || comparison.finding.stale || comparison.finding.selected, onClick: () => run(adopt) }, "\u78BA\u8A8D\u4E26\u63A1\u7528\u4FEE\u6B63\u5019\u9078")))));
   }
 
   // ui/BookPipeline.jsx
-  var import_react14 = __toESM(require_react());
-  var stageName = { translate: "\u521D\u8B6F", understand: "\u9577\u7BC7\u7406\u89E3", audit: "\u5BE9\u6838", recheck: "\u8907\u67E5", apply: "\u63A1\u7528", done: "\u5B8C\u6210" };
-  var states2 = { running: "\u8655\u7406\u4E2D", pausing: "\u672C\u968E\u6BB5\u5B8C\u6210\u5F8C\u66AB\u505C", paused: "\u5DF2\u66AB\u505C\uFF0C\u53EF\u7E8C\u8DD1", completed: "\u5168\u90E8\u7AE0\u7BC0\u901A\u904E", completed_with_issues: "\u5DF2\u8D70\u5B8C\u7BC4\u570D\uFF0C\u4ECD\u6709\u5F85\u8655\u7406\u4E8B\u9805", cancelled: "\u5DF2\u53D6\u6D88", pending: "\u7B49\u5F85\u63A5\u7E8C", needs_attention: "\u5F85\u4EBA\u5DE5\u8655\u7406", failed: "\u672A\u5B8C\u6210" };
-  function BookPipeline({ book, chapter, translation, understanding, api: api3, onSettings, onOpenUnit, expanded = false }) {
-    const [runs, setRuns] = (0, import_react14.useState)([]), [scope, setScope] = (0, import_react14.useState)("chapter"), [error, setError] = (0, import_react14.useState)(""), [busy, setBusy] = (0, import_react14.useState)(false), [detail, setDetail] = (0, import_react14.useState)(null);
+  var import_react24 = __toESM(require_react());
+
+  // ui/workRequestState.mjs
+  function resumeProfiles(saved, current) {
+    return Object.fromEntries(Object.entries(saved).map(([role, profile]) => {
+      const now = current[role] || {};
+      const sameConnection = ["backend", "model", "base_url"].every((k) => (profile[k] || "") === (now[k] || ""));
+      return [role, { ...profile, ...sameConnection && now.api_key ? { api_key: now.api_key } : {} }];
+    }));
+  }
+
+  // ui/AuditDecision.jsx
+  var import_react23 = __toESM(require_react());
+
+  // ui/RevisionDiff.jsx
+  var import_react22 = __toESM(require_react());
+  function RevisionDiff({ before, after, side }) {
+    const parts = (0, import_react22.useMemo)(() => textDiff(before, after), [before, after]);
+    return /* @__PURE__ */ import_react22.default.createElement("pre", null, parts.filter((p) => p.kind !== (side === "before" ? "add" : "remove")).map((p, i) => p.kind === "same" ? p.text : side === "before" ? /* @__PURE__ */ import_react22.default.createElement("del", { key: i }, p.text) : /* @__PURE__ */ import_react22.default.createElement("ins", { key: i }, p.text)));
+  }
+
+  // ui/AuditDecision.jsx
+  var labels = { canonical_source: "\u539F\u6587\u540D\u7A31", source: "\u539F\u6587\u8868\u8A18", target: "\u5EFA\u8B70\u8B6F\u540D", description: "\u8AAA\u660E", kind: "\u7A2E\u985E", relation: "\u95DC\u4FC2", predicate: "\u95DC\u4FC2", reason: "\u7406\u7531" };
+  function AuditDecision({ decision: d, stage, onOpen }) {
+    const c = d.comparison || {}, unit = c.kind === "unit";
+    const title = unit ? c.title : { entities: "\u4EBA\u7269\uFF0F\u5C08\u540D\u5019\u9078", aliases: "\u5225\u540D\u5019\u9078", relations: "\u95DC\u4FC2\u5019\u9078" }[c.kind] || "\u5BE9\u6838\u9805\u76EE";
+    return /* @__PURE__ */ import_react23.default.createElement("article", { className: "review-finding audit-decision" }, /* @__PURE__ */ import_react23.default.createElement("h3", null, title, " \xB7 ", { approved: "\u6A21\u578B\u6AA2\u67E5\u901A\u904E", rejected: "\u672A\u901A\u904E", uncertain: "\u4ECD\u6709\u7591\u9EDE" }[d.verdict]), !c.available ? /* @__PURE__ */ import_react23.default.createElement("p", { className: "callout" }, "\u7F3A\u5C11\u7576\u6B21\u5BE9\u6838\u5FEB\u7167\uFF0C\u7121\u6CD5\u9084\u539F\u4FEE\u6539\u524D\u5F8C\uFF1B\u4E0D\u4EE5\u76EE\u524D\u7A3F\u4EF6\u4EE3\u66FF\u3002") : unit ? /* @__PURE__ */ import_react23.default.createElement(import_react23.default.Fragment, null, c.changed ? /* @__PURE__ */ import_react23.default.createElement(import_react23.default.Fragment, null, /* @__PURE__ */ import_react23.default.createElement("p", null, stage === "audit" ? "\u9577\u7BC7\u6A21\u578B\u63D0\u51FA\u7684\u4FEE\u6539" : "\u672C\u6B21\u8907\u67E5\u5BE6\u969B\u6AA2\u67E5\u7684\u7248\u672C", "\uFF0C\u4EE5\u4E0B\u6A19\u51FA\u522A\u9664\u8207\u65B0\u589E\u7684\u6587\u5B57\u3002", d.verdict !== "approved" ? "\u9019\u4EFD\u5167\u5BB9\u672A\u7372\u901A\u904E\uFF0C\u4E0D\u4EE3\u8868\u5DF2\u63A1\u7528\u3002" : "\u6AA2\u67E5\u901A\u904E\u4E0D\u7B49\u65BC\u5DF2\u63A1\u7528\uFF1B\u4ECD\u4EE5\u7AE0\u7BC0\u63A1\u7528\u7D50\u679C\u70BA\u6E96\u3002"), /* @__PURE__ */ import_react23.default.createElement("div", { className: "audit-text-pair" }, /* @__PURE__ */ import_react23.default.createElement("section", null, /* @__PURE__ */ import_react23.default.createElement("h4", null, "\u4FEE\u6539\u524D \xB7 \u7576\u6642\u521D\u7A3F"), /* @__PURE__ */ import_react23.default.createElement(RevisionDiff, { before: c.before, after: c.after, side: "before" })), /* @__PURE__ */ import_react23.default.createElement("section", null, /* @__PURE__ */ import_react23.default.createElement("h4", null, stage === "audit" ? "\u5EFA\u8B70\u4FEE\u6539\u5F8C" : "\u9001\u4EA4\u8907\u67E5\u7684\u8B6F\u6587"), /* @__PURE__ */ import_react23.default.createElement(RevisionDiff, { before: c.before, after: c.after, side: "after" })))) : /* @__PURE__ */ import_react23.default.createElement(import_react23.default.Fragment, null, /* @__PURE__ */ import_react23.default.createElement("p", null, /* @__PURE__ */ import_react23.default.createElement("b", null, "\u672C\u6B21\u672A\u4FEE\u6539\u521D\u7A3F"), " \xB7 \u672C\u6B21\u6AA2\u67E5\u7684\u662F\u539F\u6709\u8B6F\u6587\u3002", d.verdict !== "approved" ? "\u6A21\u578B\u6307\u51FA\u554F\u984C\uFF0C\u4F46\u672A\u63D0\u4F9B\u66FF\u63DB\u7A3F\u3002" : ""), /* @__PURE__ */ import_react23.default.createElement("h4", null, "\u7576\u6642\u9001\u5BE9\u8B6F\u6587"), /* @__PURE__ */ import_react23.default.createElement("pre", null, c.after)), /* @__PURE__ */ import_react23.default.createElement("details", null, /* @__PURE__ */ import_react23.default.createElement("summary", null, "\u67E5\u770B\u5B8C\u6574\u539F\u6587"), /* @__PURE__ */ import_react23.default.createElement("pre", null, c.source))) : /* @__PURE__ */ import_react23.default.createElement(import_react23.default.Fragment, null, /* @__PURE__ */ import_react23.default.createElement("p", null, "\u672C\u9805\u5BE9\u67E5\u4EBA\u7269\u3001\u5225\u540D\u6216\u95DC\u4FC2\u5019\u9078\uFF0C\u6C92\u6709\u6B63\u6587\u66FF\u63DB\u7A3F\u3002"), /* @__PURE__ */ import_react23.default.createElement("dl", null, Object.entries(c.value || {}).filter(([k, v]) => labels[k] && typeof v === "string").map(([k, v]) => /* @__PURE__ */ import_react23.default.createElement(import_react23.default.Fragment, { key: k }, /* @__PURE__ */ import_react23.default.createElement("dt", null, labels[k]), /* @__PURE__ */ import_react23.default.createElement("dd", null, v))))), d.fragment_decisions?.length > 0 && /* @__PURE__ */ import_react23.default.createElement("details", null, /* @__PURE__ */ import_react23.default.createElement("summary", null, "\u67E5\u770B\u5206\u7247\u5224\u5B9A\uFF08", d.fragment_decisions.filter((p) => p.verdict === "approved").length, "\uFF0F", d.fragment_decisions.length, " \u7247\u901A\u904E\uFF09"), /* @__PURE__ */ import_react23.default.createElement("ol", null, d.fragment_decisions.map((p) => /* @__PURE__ */ import_react23.default.createElement("li", { key: p.id }, /* @__PURE__ */ import_react23.default.createElement("b", null, { approved: "\u901A\u904E", uncertain: "\u4ECD\u6709\u7591\u9EDE", rejected: "\u672A\u901A\u904E" }[p.verdict]), /* @__PURE__ */ import_react23.default.createElement("p", null, p.reason), /* @__PURE__ */ import_react23.default.createElement("blockquote", null, p.evidence.quote))))), /* @__PURE__ */ import_react23.default.createElement("h4", null, "\u5224\u65B7\u7406\u7531"), /* @__PURE__ */ import_react23.default.createElement("p", null, d.reason), /* @__PURE__ */ import_react23.default.createElement("h4", null, "\u5F15\u7528\u539F\u6587"), /* @__PURE__ */ import_react23.default.createElement("blockquote", null, d.evidence.quote), /* @__PURE__ */ import_react23.default.createElement("button", { onClick: onOpen }, "\u958B\u555F\u76EE\u524D\u5340\u584A"));
+  }
+
+  // ui/reviewPolicy.mjs
+  function reviewPolicy(value = {}) {
+    return { audit: true, recheck: true, adoption: "automatic", manual_scope: "changes_and_issues", review_mode: "human", max_repair_rounds: 1, retry_unresolved: false, ...value };
+  }
+  function confirmationScope(value) {
+    const p = reviewPolicy(value);
+    return p.adoption === "automatic" ? "issues" : p.manual_scope === "all_units" ? "all" : "changes";
+  }
+  function chooseReviewMode(value, mode) {
+    return { ...reviewPolicy(value), review_mode: mode, ...mode === "machine" ? { adoption: "automatic", manual_scope: "changes_and_issues" } : {} };
+  }
+  function chooseConfirmationScope(value, scope) {
+    return { ...reviewPolicy(value), review_mode: "human", adoption: scope === "issues" ? "automatic" : "manual", manual_scope: scope === "all" ? "all_units" : "changes_and_issues" };
+  }
+  function reviewPolicyLabel(value) {
+    const p = reviewPolicy(value);
+    return p.review_mode === "machine" ? "\u4EA4\u7531\u6A5F\u5668\u8655\u7406" : `\u7531\u6211\u78BA\u8A8D \xB7 ${{ issues: "\u53EA\u78BA\u8A8D\u7591\u9EDE", changes: "\u6240\u6709\u4FEE\u6539\u5EFA\u8B70", all: "\u6BCF\u4E00\u6BB5" }[confirmationScope(p)]}`;
+  }
+
+  // ui/pipelineProgress.mjs
+  var names = { translate: "\u521D\u8B6F", understand: "\u9577\u7BC7\u7406\u89E3", audit: "\u5BE9\u6838", recheck: "\u8907\u67E5", resolve: "\u81EA\u52D5\u8655\u7406\u7591\u9EDE", apply: "\u7B49\u5F85\u5957\u7528\u6821\u5C0D\u7A3F", done: "\u8655\u7406\u7D50\u675F" };
+  function outcomeText(chapter) {
+    const p = chapter.progress;
+    if (!p) return "";
+    const parts = [`\u5DF2\u5957\u7528 ${p.applied} \u6BB5`, `\u6CBF\u7528 ${p.reused} \u6BB5${p.human_reused ? `\uFF08\u4EBA\u5DE5\u78BA\u8A8D\uFF0F\u8655\u7F6E ${p.human_reused} \u6BB5\uFF09` : ""}`, `\u672A\u901A\u904E ${p.not_passed} \u6BB5`];
+    if (p.unchanged_passed) parts.push(`\u672C\u6B21\u901A\u904E\u3001\u4E0D\u9700\u4FEE\u6539 ${p.unchanged_passed} \u6BB5`);
+    if (p.protected) parts.push(`\u4EBA\u5DE5\u7A3F\uFF0F\u7DE8\u8F2F\u4FDD\u7559 ${p.protected} \u6BB5`);
+    if (p.pending_units > p.not_passed) parts.push(`\u8B6F\u7A3F\u5F85\u8655\u7406\u5171 ${p.pending_units} \u6BB5`);
+    if (p.pending_relationships) parts.push(`${p.review_mode === "machine" ? "\u4FDD\u7559\u95DC\u4FC2\u7591\u9EDE" : "\u95DC\u4FC2\u5F85\u78BA\u8A8D"} ${p.pending_relationships} \u9805`);
+    if (p.machine_warnings) parts.push(`\u6A5F\u5668\u4FDD\u7559\u7591\u9EDE ${p.machine_warnings} \u6BB5\uFF08\u4E0D\u963B\u64CB\u63A5\u7E8C\uFF09`);
+    return parts.join(" \xB7 ");
+  }
+  function pipelineProgress(chapter) {
+    if (!chapter) return "\u4F9D\u4FDD\u5B58\u9032\u5EA6\u63A5\u7E8C";
+    const name = names[chapter.stage] || chapter.stage;
+    if (chapter.stage === "apply" && chapter.progress?.review_mode === "human" && chapter.progress?.adoption === "manual") return `\u6574\u7406\u4EBA\u5DE5\u78BA\u8A8D\u9805\u76EE \xB7 ${outcomeText(chapter)}`;
+    if (chapter.stage === "apply") return chapter.progress ? `\u7B49\u5F85\u5957\u7528\u6821\u5C0D\u7A3F ${chapter.progress.waiting_apply} \u6BB5 \xB7 ${outcomeText(chapter)}` : name;
+    if (chapter.stage === "done" && chapter.state === "completed_with_warnings") return `\u81EA\u52D5\u8655\u7406\u5B8C\u6210\uFF0C\u5C1A\u6709\u7591\u9EDE \xB7 ${outcomeText(chapter)}`;
+    if (chapter.stage === "done") return `${chapter.state === "completed" ? chapter.progress?.human_reused ? "\u672C\u7AE0\u5DF2\u5B8C\u6210\uFF0C\u542B\u4EBA\u5DE5\u8655\u7F6E" : chapter.progress?.check_count === 0 ? "\u4F9D\u8A2D\u5B9A\u5B8C\u6210\uFF0C\u672A\u7D93\u6A21\u578B\u6AA2\u67E5" : "\u672C\u7AE0\u6240\u9078\u6A21\u578B\u6AA2\u67E5\u901A\u904E" : "\u672C\u7AE0\u4ECD\u5F85\u8655\u7406"}${chapter.progress ? " \xB7 " + outcomeText(chapter) : ""}`;
+    const scope = chapter.review_scope;
+    const windows = chapter.progress?.windows;
+    if (windows?.check_total != null) return `${name} \xB7 \u5DF2\u5224\u5B9A ${windows.check_completed}/${windows.check_total} \u9805${windows.check_remaining ? ` \xB7 \u5C1A\u6709 ${windows.check_remaining} \u9805\u672A\u5B8C\u6210` : " \xB7 \u6B63\u5728\u6574\u5408\u672C\u968E\u6BB5\u5224\u5B9A"}${windows.replanned ? ` \xB7 ${windows.replanned} \u500B\u8F38\u51FA\u7A97\u53E3\u5DF2\u91CD\u65B0\u5206\u5C0F` : ""}`;
+    if (windows?.total > 1) return `${name} \xB7 \u5DF2\u4FDD\u5B58 ${windows.completed}/${windows.total} \u500B\u7A97\u53E3${windows.remaining ? ` \xB7 \u5C1A\u6709 ${windows.remaining} \u500B\u672A\u5B8C\u6210` : " \xB7 \u6B63\u5728\u6574\u5408\u672C\u968E\u6BB5\u5224\u5B9A"}`;
+    if (!scope || !["understand", "audit", "recheck", "apply"].includes(chapter.stage)) return name;
+    return `${scope.reused ? "\u5C40\u90E8" : ""}${name} \xB7 \u8655\u7406 ${scope.processing} \u6BB5\u3001\u6CBF\u7528 ${scope.reused} \u6BB5${chapter.progress?.not_passed ? " \xB7 \u76EE\u524D\u672A\u901A\u904E " + chapter.progress.not_passed + " \u6BB5" : ""}`;
+  }
+
+  // ui/BookPipeline.jsx
+  var stageName = { translate: "\u521D\u8B6F", understand: "\u9577\u7BC7\u7406\u89E3", audit: "\u5BE9\u6838", recheck: "\u8907\u67E5", resolve: "\u81EA\u52D5\u8655\u7406\u7591\u9EDE", resolve_judge: "\u5206\u6B67\u5224\u65B7", resolve_repair: "\u5C40\u90E8\u4FEE\u6B63", resolve_verify: "\u5C40\u90E8\u9A57\u8B49", resolve_graph: "\u4EBA\u7269\u95DC\u4FC2\u5224\u65B7", apply: "\u5957\u7528\u6821\u5C0D\u7A3F", done: "\u8655\u7406\u7D50\u675F" };
+  var states2 = { running: "\u8655\u7406\u4E2D", pausing: "\u672C\u968E\u6BB5\u5B8C\u6210\u5F8C\u66AB\u505C", paused: "\u5DF2\u66AB\u505C\uFF0C\u53EF\u7E8C\u8DD1", completed: "\u4F9D\u8A2D\u5B9A\u5B8C\u6210", completed_with_warnings: "\u81EA\u52D5\u8655\u7406\u5B8C\u6210\uFF0C\u5C1A\u6709\u7591\u9EDE", completed_with_issues: "\u5DF2\u8D70\u5B8C\u7BC4\u570D\uFF0C\u4ECD\u6709\u5F85\u8655\u7406\u4E8B\u9805", cancelled: "\u5DF2\u53D6\u6D88", pending: "\u7B49\u5F85\u63A5\u7E8C", needs_attention: "\u5F85\u4EBA\u5DE5\u8655\u7406", failed: "\u672A\u5B8C\u6210" };
+  function BookPipeline({ book, chapter, translation, understanding, audit, api: api5, onSettings, onOpenUnit, expanded = false, managed = false }) {
+    const [runs, setRuns] = (0, import_react24.useState)([]), [scope, setScope] = (0, import_react24.useState)("chapter"), [error, setError] = (0, import_react24.useState)(""), [pollError, setPollError] = (0, import_react24.useState)(""), [busy, setBusy] = (0, import_react24.useState)(false), [detail, setDetail] = (0, import_react24.useState)(null);
     async function refresh() {
-      setRuns(await api3(`/books/${book.id}/pipeline`));
+      setRuns(await api5(`/books/${book.id}/pipeline`));
     }
-    (0, import_react14.useEffect)(() => {
+    (0, import_react24.useEffect)(() => {
       let live = true;
-      const poll = () => api3(`/books/${book.id}/pipeline`).then((r) => {
-        if (live) setRuns(r);
+      const poll = () => api5(`/books/${book.id}/pipeline`).then((r) => {
+        if (live) {
+          setRuns(r);
+          setPollError("");
+        }
       }).catch((e) => {
-        if (live) setError(e.message);
+        if (live) setPollError(e.message);
       });
       poll();
       const timer = setInterval(poll, 2e3);
@@ -24740,10 +25543,10 @@
         setBusy(false);
       }
     }
-    const run = runs[0], active = run && ["running", "pausing", "paused"].includes(run.state), profiles = { translation, understanding }, shown = active ? run.config : profiles;
+    const run = runs[0], active = run && ["running", "pausing", "paused"].includes(run.state), profiles = { translation, understanding, audit: audit || understanding }, shown = run?.config || profiles;
     async function start() {
-      if (!confirm(`\u5C07${scope === "book" ? "\u6574\u672C\u66F8" : "\u76EE\u524D\u7AE0\u7BC0"}\u4F9D\u5E8F\u9001\u81F3\u5C0F\u6BB5\u6A21\u578B ${translation.backend}/${translation.model || "\u672C\u6A5F\u8F49\u63DB"} \u521D\u8B6F\uFF0C\u518D\u9001\u81F3 ${understanding.backend}/${understanding.model} \u5206\u5225\u9577\u7BC7\u7406\u89E3\u3001\u5BE9\u6838\u3001\u8907\u67E5\uFF08\u6BCF\u7AE0\u901A\u5E38\u81F3\u5C11\u4E09\u6B21\u9577\u7BC7\u5DE5\u4F5C\uFF09\u3002\u901A\u904E\u5169\u6B21\u6AA2\u67E5\u7684\u6821\u5C0D\u7A3F\u6703\u81EA\u52D5\u63A1\u7528\uFF0C\u4EBA\u5DE5\u9396\u5B9A\u7A3F\u4FDD\u7559\uFF1B\u722D\u8B70\u95DC\u4FC2\u4E0D\u81EA\u52D5\u5E36\u5165\u5F8C\u7E8C\u7FFB\u8B6F\u3002\u78BA\u5B9A\u958B\u59CB\uFF1F`)) return;
-      await api3(`/books/${book.id}/pipeline`, { profiles, ...scope === "chapter" ? { chapters: [chapter] } : {} });
+      if (!confirm(`\u5C07${scope === "book" ? "\u6574\u672C\u66F8" : "\u76EE\u524D\u7AE0\u7BC0"}\u4F9D\u5E8F\u9001\u81F3\u5C0F\u6BB5\u6A21\u578B ${translation.backend}/${translation.model || "\u672C\u6A5F\u8F49\u63DB"} \u521D\u8B6F\uFF0C\u518D\u9001\u81F3 ${understanding.backend}/${understanding.model} \u9577\u7BC7\u7406\u89E3\u8207\u8907\u67E5\uFF0C\u5BE9\u6838\u4F7F\u7528 ${(audit || understanding).backend}/${(audit || understanding).model}\uFF08\u6BCF\u7AE0\u901A\u5E38\u81F3\u5C11\u4E09\u6B21\u9577\u7BC7\u5DE5\u4F5C\uFF09\u3002\u901A\u904E\u5169\u6B21\u6AA2\u67E5\u7684\u6821\u5C0D\u7A3F\u6703\u81EA\u52D5\u63A1\u7528\uFF0C\u4EBA\u5DE5\u9396\u5B9A\u7A3F\u4FDD\u7559\uFF1B\u722D\u8B70\u95DC\u4FC2\u4E0D\u81EA\u52D5\u5E36\u5165\u5F8C\u7E8C\u7FFB\u8B6F\u3002\u78BA\u5B9A\u958B\u59CB\uFF1F`)) return;
+      await api5(`/books/${book.id}/pipeline`, { profiles, ...scope === "chapter" ? { chapters: [chapter] } : {} });
     }
     const usage = {};
     for (const u of run?.usage || []) {
@@ -24759,21 +25562,863 @@
         g.cached += d.cached_input_tokens || 0;
       } else g.unknown++;
     }
-    return /* @__PURE__ */ import_react14.default.createElement("details", { open: expanded || void 0, className: "workflow-panel", "aria-label": "\u56DB\u968E\u6BB5\u81EA\u52D5\u7FFB\u8B6F" }, /* @__PURE__ */ import_react14.default.createElement("summary", null, /* @__PURE__ */ import_react14.default.createElement("b", null, "\u81EA\u52D5\u63A5\u7E8C\uFF1A\u521D\u8B6F \u2192 \u9577\u7BC7\u7406\u89E3 \u2192 \u5BE9\u6838 \u2192 \u8907\u67E5"), run && ` \xB7 ${states2[run.state] || run.state}`), /* @__PURE__ */ import_react14.default.createElement("p", null, "\u9010\u7AE0\u5B8C\u6210\u56DB\u500B\u968E\u6BB5\u3002\u5BE9\u6838\u8207\u8907\u67E5\u662F\u5169\u6B21\u7368\u7ACB\u6A21\u578B\u5DE5\u4F5C\uFF1B\u901A\u904E\u624D\u81EA\u52D5\u63A1\u7528\u3002\u722D\u8B70\u95DC\u4FC2\u8207\u672A\u901A\u904E\u7684\u8B6F\u7A3F\u4FDD\u7559\u5F85\u8655\u7406\uFF0C\u4E0D\u8996\u70BA\u5B8C\u6210\u6821\u5C0D\u3002"), /* @__PURE__ */ import_react14.default.createElement("div", { className: "flex" }, /* @__PURE__ */ import_react14.default.createElement("span", null, "\u521D\u8B6F\uFF1A", shown.translation.model || shown.translation.backend), /* @__PURE__ */ import_react14.default.createElement("button", { onClick: () => onSettings("translation") }, "\u8A2D\u5B9A\u5C0F\u6BB5\u6A21\u578B"), /* @__PURE__ */ import_react14.default.createElement("span", null, "\u7406\u89E3\uFF0F\u5BE9\u6838\uFF0F\u8907\u67E5\uFF1A", shown.understanding.model || "\u5C1A\u672A\u8A2D\u5B9A"), /* @__PURE__ */ import_react14.default.createElement("button", { onClick: () => onSettings("understanding") }, "\u8A2D\u5B9A\u9577\u7BC7\u6A21\u578B")), active && /* @__PURE__ */ import_react14.default.createElement("small", null, "\u4E0A\u65B9\u986F\u793A\u6B64\u6D41\u7A0B\u4FDD\u5B58\u7684\u6A21\u578B\u3002\u7E8C\u8DD1\u9700\u7DAD\u6301\u539F\u6A21\u578B\u8207\u9023\u7DDA\u8A2D\u5B9A\uFF1BAPI \u91D1\u9470\u8ACB\u91CD\u65B0\u586B\u5165\u3002\u95DC\u9589\u7A0B\u5F0F\u5F8C\u4E0D\u6703\u80CC\u666F\u57F7\u884C\uFF0C\u91CD\u958B\u5F8C\u53EF\u7E8C\u8DD1\u3002"), !active && /* @__PURE__ */ import_react14.default.createElement("div", { className: "flex" }, /* @__PURE__ */ import_react14.default.createElement("label", null, "\u81EA\u52D5\u6D41\u7A0B\u7BC4\u570D", /* @__PURE__ */ import_react14.default.createElement("select", { "aria-label": "\u81EA\u52D5\u6D41\u7A0B\u7BC4\u570D", value: scope, onChange: (e) => setScope(e.target.value) }, /* @__PURE__ */ import_react14.default.createElement("option", { value: "chapter" }, "\u76EE\u524D\u7AE0\u7BC0\uFF08\u5148\u8A66\u8DD1\uFF09"), /* @__PURE__ */ import_react14.default.createElement("option", { value: "book" }, "\u6574\u672C\u66F8\u9010\u7AE0\u63A5\u7E8C"))), /* @__PURE__ */ import_react14.default.createElement("button", { disabled: busy || !understanding.model || !translation.model && translation.backend !== "convert", onClick: () => act(start) }, "\u958B\u59CB\u56DB\u968E\u6BB5\u6D41\u7A0B")), run && /* @__PURE__ */ import_react14.default.createElement(import_react14.default.Fragment, null, /* @__PURE__ */ import_react14.default.createElement("p", { role: "status" }, states2[run.state] || run.state, " \xB7 \u5DF2\u8655\u7406 ", run.chapters.filter((c) => c.stage === "done").length, "/", run.chapters.length, " \u7AE0 \xB7 \u901A\u904E ", run.chapters.filter((c) => c.state === "completed").length, " \u7AE0 \xB7 \u5F85\u8655\u7406 ", run.chapters.filter((c) => c.state === "needs_attention" || c.state === "failed").length, " \u7AE0"), run.error && /* @__PURE__ */ import_react14.default.createElement("p", { className: "callout" }, run.error), /* @__PURE__ */ import_react14.default.createElement("div", { className: "flex" }, run.state === "running" && /* @__PURE__ */ import_react14.default.createElement("button", { disabled: busy, onClick: () => act(() => api3(`/books/${book.id}/pipeline/${run.id}/action`, { action: "pause" })) }, "\u672C\u968E\u6BB5\u5B8C\u6210\u5F8C\u66AB\u505C"), run.state === "paused" && /* @__PURE__ */ import_react14.default.createElement(import_react14.default.Fragment, null, /* @__PURE__ */ import_react14.default.createElement("button", { disabled: busy, onClick: () => act(() => api3(`/books/${book.id}/pipeline/${run.id}/action`, { action: "resume", profiles })) }, "\u5F9E\u4FDD\u5B58\u9032\u5EA6\u7E8C\u8DD1"), /* @__PURE__ */ import_react14.default.createElement("button", { disabled: busy, onClick: () => act(() => api3(`/books/${book.id}/pipeline/${run.id}/action`, { action: "skip" })) }, "\u7565\u904E\u76EE\u524D\u7AE0\u7BC0\u4E26\u6A19\u8A18\u5F85\u8655\u7406"), /* @__PURE__ */ import_react14.default.createElement("button", { disabled: busy, onClick: () => act(() => api3(`/books/${book.id}/pipeline/${run.id}/action`, { action: "cancel" })) }, "\u7D50\u675F\u6B64\u6D41\u7A0B\uFF0C\u4FDD\u7559\u5DF2\u4FDD\u5B58\u7A3F"))), /* @__PURE__ */ import_react14.default.createElement("div", { style: { maxHeight: 320, overflow: "auto" } }, /* @__PURE__ */ import_react14.default.createElement("table", null, /* @__PURE__ */ import_react14.default.createElement("thead", null, /* @__PURE__ */ import_react14.default.createElement("tr", null, /* @__PURE__ */ import_react14.default.createElement("th", null, "\u7AE0\u7BC0"), /* @__PURE__ */ import_react14.default.createElement("th", null, "\u968E\u6BB5"), /* @__PURE__ */ import_react14.default.createElement("th", null, "\u72C0\u614B"), /* @__PURE__ */ import_react14.default.createElement("th", null, "\u7D50\u679C"))), /* @__PURE__ */ import_react14.default.createElement("tbody", null, run.chapters.map((c) => /* @__PURE__ */ import_react14.default.createElement("tr", { key: c.chapter }, /* @__PURE__ */ import_react14.default.createElement("td", null, c.chapter + 1), /* @__PURE__ */ import_react14.default.createElement("td", null, stageName[c.stage]), /* @__PURE__ */ import_react14.default.createElement("td", null, states2[c.state] || c.state), /* @__PURE__ */ import_react14.default.createElement("td", null, c.error || "", /* @__PURE__ */ import_react14.default.createElement("button", { onClick: () => act(async () => setDetail(await api3(`/books/${book.id}/pipeline/${run.id}/chapters/${c.chapter}`))) }, "\u67E5\u770B\u5BE9\u6838\u7D00\u9304"))))))), /* @__PURE__ */ import_react14.default.createElement("details", null, /* @__PURE__ */ import_react14.default.createElement("summary", null, "\u5404\u968E\u6BB5\u6642\u9593\u8207 Token"), /* @__PURE__ */ import_react14.default.createElement("table", null, /* @__PURE__ */ import_react14.default.createElement("thead", null, /* @__PURE__ */ import_react14.default.createElement("tr", null, /* @__PURE__ */ import_react14.default.createElement("th", null, "\u968E\u6BB5"), /* @__PURE__ */ import_react14.default.createElement("th", null, "\u5DE5\u4F5C\u6578"), /* @__PURE__ */ import_react14.default.createElement("th", null, "\u5DF2\u8A18\u9304\u79D2\u6578"), /* @__PURE__ */ import_react14.default.createElement("th", null, "\u8F38\u5165"), /* @__PURE__ */ import_react14.default.createElement("th", null, "\u8F38\u51FA"), /* @__PURE__ */ import_react14.default.createElement("th", null, "\u5DF2\u77E5\u5FEB\u53D6\u8F38\u5165"), /* @__PURE__ */ import_react14.default.createElement("th", null, "\u7528\u91CF\u672A\u77E5\u7D00\u9304"))), /* @__PURE__ */ import_react14.default.createElement("tbody", null, Object.entries(usage).map(([k, u]) => /* @__PURE__ */ import_react14.default.createElement("tr", { key: k }, /* @__PURE__ */ import_react14.default.createElement("td", null, stageName[k]), /* @__PURE__ */ import_react14.default.createElement("td", null, u.jobs.size), /* @__PURE__ */ import_react14.default.createElement("td", null, u.seconds.toFixed(1)), /* @__PURE__ */ import_react14.default.createElement("td", null, u.input), /* @__PURE__ */ import_react14.default.createElement("td", null, u.output), /* @__PURE__ */ import_react14.default.createElement("td", null, u.cached), /* @__PURE__ */ import_react14.default.createElement("td", null, u.unknown))))), /* @__PURE__ */ import_react14.default.createElement("small", null, "\u5FEB\u53D6\u5DF2\u5305\u542B\u65BC\u8F38\u5165\u3002\u672A\u77E5\u4E0D\u4EE3\u8868\u96F6\uFF0C\u9032\u884C\u4E2D\u7684\u5DE5\u4F5C\u6642\u9593\u5C1A\u672A\u7D50\u7B97\u3002"))), error && /* @__PURE__ */ import_react14.default.createElement("p", { role: "alert", className: "callout" }, error), detail && /* @__PURE__ */ import_react14.default.createElement("div", { className: "overlay" }, /* @__PURE__ */ import_react14.default.createElement("section", { className: "modal wide", role: "dialog", "aria-label": "\u56DB\u968E\u6BB5\u5BE9\u6838\u7D00\u9304" }, /* @__PURE__ */ import_react14.default.createElement("button", { className: "close", "aria-label": "\u95DC\u9589\u5BE9\u6838\u7D00\u9304", onClick: () => setDetail(null) }, "\xD7"), /* @__PURE__ */ import_react14.default.createElement("h2", null, "\u7B2C ", detail.chapter + 1, " \u7AE0\u5BE9\u6838\u7D00\u9304"), /* @__PURE__ */ import_react14.default.createElement("p", null, detail.error), detail.result && /* @__PURE__ */ import_react14.default.createElement("p", null, "\u63A1\u7528 ", detail.result.applied.length, " \u5340\u584A \xB7 \u8B6F\u7A3F\u5F85\u78BA\u8A8D ", detail.result.pending_units.length, " \xB7 \u4EBA\u5DE5\u9396\u5B9A\u4FDD\u7559 ", detail.result.locked.length, " \xB7 \u95DC\u4FC2\u5019\u9078\u5F85\u78BA\u8A8D ", detail.result.pending_relationships.length), ["audit", "recheck"].map((k) => /* @__PURE__ */ import_react14.default.createElement("details", { key: k, open: true }, /* @__PURE__ */ import_react14.default.createElement("summary", null, stageName[k]), detail[k]?.decisions.map((d) => /* @__PURE__ */ import_react14.default.createElement("article", { className: "review-finding", key: d.id }, /* @__PURE__ */ import_react14.default.createElement("b", null, d.id, " \xB7 ", { approved: "\u6A21\u578B\u6AA2\u67E5\u901A\u904E", rejected: "\u672A\u901A\u904E", uncertain: "\u4ECD\u6709\u7591\u9EDE" }[d.verdict]), /* @__PURE__ */ import_react14.default.createElement("p", null, d.reason), /* @__PURE__ */ import_react14.default.createElement("blockquote", null, d.evidence.quote), /* @__PURE__ */ import_react14.default.createElement("button", { onClick: () => {
+    return /* @__PURE__ */ import_react24.default.createElement("details", { open: expanded || void 0, className: "workflow-panel", "aria-label": "\u56DB\u968E\u6BB5\u81EA\u52D5\u7FFB\u8B6F" }, /* @__PURE__ */ import_react24.default.createElement("summary", null, /* @__PURE__ */ import_react24.default.createElement("b", null, "\u7FFB\u8B6F\u8655\u7406\u9032\u5EA6"), run && ` \xB7 ${states2[run.state] || run.state}`), /* @__PURE__ */ import_react24.default.createElement("p", null, reviewPolicyLabel(shown.workflow), "\u3002\u6309\u672C\u6B21\u8A2D\u5B9A\u9010\u7AE0\u8655\u7406\uFF0C\u4EBA\u5DE5\u5B9A\u6848\u5167\u5BB9\u4FDD\u7559\u3002\u6A5F\u5668\u4FDD\u7559\u7684\u7591\u9EDE\u4E0D\u4EE3\u8868\u6A21\u578B\u6AA2\u67E5\u901A\u904E\u3002"), /* @__PURE__ */ import_react24.default.createElement("p", null, run ? "\u672C\u6B21\u5DE5\u4F5C\u4F7F\u7528\u7684\u6A21\u578B" : "\u65B0\u5DE5\u4F5C\u6A21\u578B"), /* @__PURE__ */ import_react24.default.createElement("div", { className: "flex" }, /* @__PURE__ */ import_react24.default.createElement("span", null, "\u521D\u8B6F\uFF1A", shown.translation.model || shown.translation.backend), /* @__PURE__ */ import_react24.default.createElement("span", null, "\u7406\u89E3\uFF0F\u8907\u67E5\uFF1A", shown.understanding.model || "\u5C1A\u672A\u8A2D\u5B9A"), /* @__PURE__ */ import_react24.default.createElement("span", null, "\u5BE9\u6838\uFF1A", (shown.audit || shown.understanding).model || "\u5C1A\u672A\u8A2D\u5B9A")), active && /* @__PURE__ */ import_react24.default.createElement("small", null, "\u4E0A\u65B9\u986F\u793A\u6B64\u6D41\u7A0B\u4FDD\u5B58\u7684\u6A21\u578B\u3002\u7E8C\u8DD1\u9700\u7DAD\u6301\u539F\u6A21\u578B\u8207\u9023\u7DDA\u8A2D\u5B9A\uFF1BAPI \u91D1\u9470\u8ACB\u91CD\u65B0\u586B\u5165\u3002\u95DC\u9589\u7A0B\u5F0F\u5F8C\u4E0D\u6703\u80CC\u666F\u57F7\u884C\uFF0C\u91CD\u958B\u5F8C\u53EF\u7E8C\u8DD1\u3002"), !active && !managed && /* @__PURE__ */ import_react24.default.createElement("div", { className: "flex" }, /* @__PURE__ */ import_react24.default.createElement("label", null, "\u81EA\u52D5\u6D41\u7A0B\u7BC4\u570D", /* @__PURE__ */ import_react24.default.createElement("select", { "aria-label": "\u81EA\u52D5\u6D41\u7A0B\u7BC4\u570D", value: scope, onChange: (e) => setScope(e.target.value) }, /* @__PURE__ */ import_react24.default.createElement("option", { value: "chapter" }, "\u76EE\u524D\u7AE0\u7BC0\uFF08\u5148\u8A66\u8DD1\uFF09"), /* @__PURE__ */ import_react24.default.createElement("option", { value: "book" }, "\u6574\u672C\u66F8\u9010\u7AE0\u63A5\u7E8C"))), /* @__PURE__ */ import_react24.default.createElement("button", { disabled: busy || !understanding.model || !translation.model && translation.backend !== "convert", onClick: () => act(start) }, "\u958B\u59CB\u56DB\u968E\u6BB5\u6D41\u7A0B")), run && /* @__PURE__ */ import_react24.default.createElement(import_react24.default.Fragment, null, /* @__PURE__ */ import_react24.default.createElement("p", { role: "status" }, states2[run.state] || run.state, " \xB7 \u5DF2\u8655\u7406 ", run.chapters.filter((c) => c.stage === "done").length, "/", run.chapters.length, " \u7AE0 \xB7 \u901A\u904E ", run.chapters.filter((c) => c.state === "completed").length, " \u7AE0 \xB7 \u5F85\u8655\u7406 ", run.chapters.filter((c) => c.state === "needs_attention" || c.state === "failed").length, " \u7AE0"), run.error && /* @__PURE__ */ import_react24.default.createElement("p", { className: "callout" }, run.error), /* @__PURE__ */ import_react24.default.createElement("div", { className: "flex" }, run.state === "running" && /* @__PURE__ */ import_react24.default.createElement("button", { disabled: busy, onClick: () => act(() => api5(`/books/${book.id}/pipeline/${run.id}/action`, { action: "pause" })) }, "\u672C\u968E\u6BB5\u5B8C\u6210\u5F8C\u66AB\u505C"), run.state === "paused" && run.can_resume !== false && /* @__PURE__ */ import_react24.default.createElement(import_react24.default.Fragment, null, /* @__PURE__ */ import_react24.default.createElement("button", { disabled: busy, onClick: () => act(() => api5(`/books/${book.id}/pipeline/${run.id}/action`, { action: "resume", profiles: resumeProfiles(run.config, profiles) })) }, run.chapters.some((c) => c.dispatch_state === "delivery_unknown") ? "\u91CD\u65B0\u78BA\u8A8D\u4FDD\u5B58\u56DE\u57F7" : "\u5F9E\u4FDD\u5B58\u9032\u5EA6\u7E8C\u8DD1"), /* @__PURE__ */ import_react24.default.createElement("button", { disabled: busy, onClick: () => act(() => api5(`/books/${book.id}/pipeline/${run.id}/action`, { action: "skip" })) }, "\u7565\u904E\u76EE\u524D\u7AE0\u7BC0\u4E26\u6A19\u8A18\u5F85\u8655\u7406"), /* @__PURE__ */ import_react24.default.createElement("button", { disabled: busy, onClick: () => act(() => api5(`/books/${book.id}/pipeline/${run.id}/action`, { action: "cancel" })) }, "\u7D50\u675F\u6B64\u6D41\u7A0B\uFF0C\u4FDD\u7559\u5DF2\u4FDD\u5B58\u7A3F"))), /* @__PURE__ */ import_react24.default.createElement("div", { style: { maxHeight: 320, overflow: "auto" } }, /* @__PURE__ */ import_react24.default.createElement("table", null, /* @__PURE__ */ import_react24.default.createElement("thead", null, /* @__PURE__ */ import_react24.default.createElement("tr", null, /* @__PURE__ */ import_react24.default.createElement("th", null, "\u7AE0\u7BC0"), /* @__PURE__ */ import_react24.default.createElement("th", null, "\u968E\u6BB5"), /* @__PURE__ */ import_react24.default.createElement("th", null, "\u72C0\u614B"), /* @__PURE__ */ import_react24.default.createElement("th", null, "\u7D50\u679C"))), /* @__PURE__ */ import_react24.default.createElement("tbody", null, run.chapters.map((c) => /* @__PURE__ */ import_react24.default.createElement("tr", { key: c.chapter }, /* @__PURE__ */ import_react24.default.createElement("td", null, c.chapter + 1), /* @__PURE__ */ import_react24.default.createElement("td", null, pipelineProgress(c)), /* @__PURE__ */ import_react24.default.createElement("td", null, c.dispatch_state === "delivery_unknown" ? "\u6D3E\u9001\u7D50\u679C\u672A\u77E5\uFF0C\u5DF2\u505C\u6B62\u91CD\u9001" : c.check_state === "blocked_input" ? "\u8F38\u5165\u8CC7\u6599\u4E0D\u8DB3\uFF0C\u5C1A\u672A\u5B8C\u6210\u6AA2\u67E5" : states2[c.state] || c.state), /* @__PURE__ */ import_react24.default.createElement("td", null, c.error || "", /* @__PURE__ */ import_react24.default.createElement("button", { onClick: () => act(async () => setDetail(await api5(`/books/${book.id}/pipeline/${run.id}/chapters/${c.chapter}`))) }, "\u67E5\u770B\u5BE9\u6838\u7D00\u9304"))))))), /* @__PURE__ */ import_react24.default.createElement("details", null, /* @__PURE__ */ import_react24.default.createElement("summary", null, "\u5404\u968E\u6BB5\u6642\u9593\u8207 Token"), /* @__PURE__ */ import_react24.default.createElement("table", null, /* @__PURE__ */ import_react24.default.createElement("thead", null, /* @__PURE__ */ import_react24.default.createElement("tr", null, /* @__PURE__ */ import_react24.default.createElement("th", null, "\u968E\u6BB5"), /* @__PURE__ */ import_react24.default.createElement("th", null, "\u5DE5\u4F5C\u6578"), /* @__PURE__ */ import_react24.default.createElement("th", null, "\u5DF2\u8A18\u9304\u79D2\u6578"), /* @__PURE__ */ import_react24.default.createElement("th", null, "\u8F38\u5165"), /* @__PURE__ */ import_react24.default.createElement("th", null, "\u8F38\u51FA"), /* @__PURE__ */ import_react24.default.createElement("th", null, "\u5DF2\u77E5\u5FEB\u53D6\u8F38\u5165"), /* @__PURE__ */ import_react24.default.createElement("th", null, "\u7528\u91CF\u672A\u77E5\u7D00\u9304"))), /* @__PURE__ */ import_react24.default.createElement("tbody", null, Object.entries(usage).map(([k, u]) => /* @__PURE__ */ import_react24.default.createElement("tr", { key: k }, /* @__PURE__ */ import_react24.default.createElement("td", null, stageName[k]), /* @__PURE__ */ import_react24.default.createElement("td", null, u.jobs.size), /* @__PURE__ */ import_react24.default.createElement("td", null, u.seconds.toFixed(1)), /* @__PURE__ */ import_react24.default.createElement("td", null, u.input), /* @__PURE__ */ import_react24.default.createElement("td", null, u.output), /* @__PURE__ */ import_react24.default.createElement("td", null, u.cached), /* @__PURE__ */ import_react24.default.createElement("td", null, u.unknown))))), /* @__PURE__ */ import_react24.default.createElement("small", null, "\u5FEB\u53D6\u5DF2\u5305\u542B\u65BC\u8F38\u5165\u3002\u672A\u77E5\u4E0D\u4EE3\u8868\u96F6\uFF0C\u9032\u884C\u4E2D\u7684\u5DE5\u4F5C\u6642\u9593\u5C1A\u672A\u7D50\u7B97\u3002"))), pollError && /* @__PURE__ */ import_react24.default.createElement("p", { role: "alert" }, "\u9023\u7DDA\u66AB\u6642\u4E2D\u65B7\uFF0C\u6B63\u5728\u91CD\u8A66\uFF1A", pollError), error && /* @__PURE__ */ import_react24.default.createElement("p", { role: "alert", className: "callout" }, error), detail && /* @__PURE__ */ import_react24.default.createElement("div", { className: "overlay" }, /* @__PURE__ */ import_react24.default.createElement("section", { className: "modal wide", role: "dialog", "aria-label": "\u56DB\u968E\u6BB5\u5BE9\u6838\u7D00\u9304" }, /* @__PURE__ */ import_react24.default.createElement("button", { className: "close", "aria-label": "\u95DC\u9589\u5BE9\u6838\u7D00\u9304", onClick: () => setDetail(null) }, "\xD7"), /* @__PURE__ */ import_react24.default.createElement("h2", null, "\u7B2C ", detail.chapter + 1, " \u7AE0\u5BE9\u6838\u7D00\u9304"), /* @__PURE__ */ import_react24.default.createElement("p", null, "\u4EE5\u4E0B\u5C0D\u7167\u70BA\u7576\u6B21\u9001\u4EA4\u6A21\u578B\u5BE9\u67E5\u7684\u6B77\u53F2\u7248\u672C\uFF0C\u4E0D\u662F\u76EE\u524D\u7A3F\u4EF6\u3002\u300C\u672A\u901A\u904E\u300D\u4EE3\u8868\u5426\u6C7A\u9019\u4EFD\u8B6F\u6587\uFF0C\u5BE9\u6838\u672C\u8EAB\u4E0D\u6703\u53E6\u5BEB\u4FEE\u6B63\u7A3F\u3002"), /* @__PURE__ */ import_react24.default.createElement("p", null, detail.error), /* @__PURE__ */ import_react24.default.createElement("p", { role: "status" }, pipelineProgress(detail)), detail.machine_resolution?.length > 0 && /* @__PURE__ */ import_react24.default.createElement("details", { open: true }, /* @__PURE__ */ import_react24.default.createElement("summary", null, "\u81EA\u52D5\u8655\u7406\u7D00\u9304"), detail.machine_resolution.map((m, i) => /* @__PURE__ */ import_react24.default.createElement("article", { className: "machine-resolution-record", key: i }, /* @__PURE__ */ import_react24.default.createElement("b", null, m.unit_id === "@graph" ? "\u4EBA\u7269\u8207\u95DC\u4FC2" : "\u5C40\u90E8\u8655\u7406"), /* @__PURE__ */ import_react24.default.createElement("p", null, m.result.status === "approved" ? "\u6A5F\u5668\u9A57\u8B49\u901A\u904E" : m.result.graph ? "\u95DC\u4FC2\u5224\u65B7\u5DF2\u4FDD\u5B58" : "\u4FDD\u7559\u73FE\u7A3F\uFF0C\u5C1A\u6709\u7591\u9EDE", " \xB7 ", m.result.reason), m.before && /* @__PURE__ */ import_react24.default.createElement(import_react24.default.Fragment, null, /* @__PURE__ */ import_react24.default.createElement("h4", null, "\u8655\u7406\u524D"), /* @__PURE__ */ import_react24.default.createElement("pre", null, m.before.replace(/\[\[[a-f0-9]{8}:\d+\]\]/g, "")), /* @__PURE__ */ import_react24.default.createElement("h4", null, "\u8655\u7406\u5F8C"), /* @__PURE__ */ import_react24.default.createElement("pre", null, m.after.replace(/\[\[[a-f0-9]{8}:\d+\]\]/g, ""))), m.result.graph?.map((d) => /* @__PURE__ */ import_react24.default.createElement("p", { key: d.id }, d.id, " \xB7 ", d.verdict, " \xB7 ", d.reason))))), ["audit", "recheck"].map((k) => /* @__PURE__ */ import_react24.default.createElement("details", { key: k, open: true }, /* @__PURE__ */ import_react24.default.createElement("summary", null, stageName[k]), detail[k]?.decisions.map((d) => /* @__PURE__ */ import_react24.default.createElement(AuditDecision, { key: d.id, decision: d, stage: k, onOpen: () => {
       setDetail(null);
       onOpenUnit(d.evidence.unit_id);
-    } }, "\u958B\u555F\u539F\u6587\u5340\u584A"))) || /* @__PURE__ */ import_react14.default.createElement("p", null, "\u5C1A\u672A\u5B8C\u6210\u3002"))))));
+    } })) || /* @__PURE__ */ import_react24.default.createElement("p", null, detail.result?.reused_units?.length ? "\u672C\u6B21\u6CBF\u7528\u5148\u524D\u901A\u904E\u7D50\u679C\uFF0C\u672A\u91CD\u65B0\u57F7\u884C\u6B64\u968E\u6BB5\u3002" : "\u5C1A\u672A\u5B8C\u6210\u3002"))))));
+  }
+
+  // ui/WorkRequestBar.jsx
+  var import_react26 = __toESM(require_react());
+  var import_react_dom4 = __toESM(require_react_dom());
+
+  // ui/ReviewPolicy.jsx
+  var import_react25 = __toESM(require_react());
+  function ReviewPolicy({ value, onChange, disabled = false, checksLocked = false }) {
+    const p = reviewPolicy(value);
+    return /* @__PURE__ */ import_react25.default.createElement("fieldset", { className: "review-policy", disabled }, /* @__PURE__ */ import_react25.default.createElement("legend", null, "\u5BE9\u67E5\u65B9\u5F0F"), /* @__PURE__ */ import_react25.default.createElement("div", { className: "review-mode-options", role: "group", "aria-label": "\u5BE9\u67E5\u65B9\u5F0F" }, /* @__PURE__ */ import_react25.default.createElement("button", { type: "button", "aria-pressed": p.review_mode === "human", onClick: () => onChange(chooseReviewMode(p, "human")) }, /* @__PURE__ */ import_react25.default.createElement("b", null, "\u7531\u6211\u78BA\u8A8D"), /* @__PURE__ */ import_react25.default.createElement("small", null, "\u9078\u64C7\u8981\u89AA\u81EA\u78BA\u8A8D\u54EA\u4E9B\u5167\u5BB9")), /* @__PURE__ */ import_react25.default.createElement("button", { type: "button", "aria-pressed": p.review_mode === "machine", onClick: () => onChange(chooseReviewMode(p, "machine")) }, /* @__PURE__ */ import_react25.default.createElement("b", null, "\u4EA4\u7531\u6A5F\u5668\u8655\u7406"), /* @__PURE__ */ import_react25.default.createElement("small", null, "\u81EA\u52D5\u5224\u65B7\u3001\u5C40\u90E8\u4FEE\u6B63\u8207\u63A1\u7528"))), p.review_mode === "human" ? /* @__PURE__ */ import_react25.default.createElement("label", null, "\u4EBA\u5DE5\u78BA\u8A8D\u7BC4\u570D", /* @__PURE__ */ import_react25.default.createElement("select", { "aria-label": "\u4EBA\u5DE5\u78BA\u8A8D\u7BC4\u570D", value: confirmationScope(p), onChange: (e) => onChange(chooseConfirmationScope(p, e.target.value)) }, /* @__PURE__ */ import_react25.default.createElement("option", { value: "issues" }, "\u53EA\u78BA\u8A8D\u6709\u7591\u9EDE\u7684\u90E8\u5206"), /* @__PURE__ */ import_react25.default.createElement("option", { value: "changes" }, "\u78BA\u8A8D\u6240\u6709\u4FEE\u6539\u5EFA\u8B70"), /* @__PURE__ */ import_react25.default.createElement("option", { value: "all" }, "\u6BCF\u4E00\u6BB5\u90FD\u78BA\u8A8D"))) : /* @__PURE__ */ import_react25.default.createElement("p", null, "\u53EA\u4F7F\u7528\u5DF2\u555F\u7528\u7684\u5BE9\u6838\uFF0F\u8907\u67E5\u968E\u6BB5\u5224\u65B7\u7591\u9EDE\uFF0C\u7406\u89E3\u6A21\u578B\u8CA0\u8CAC\u5C40\u90E8\u4FEE\u6B63\u3002\u6539\u7A3F\u9808\u901A\u904E\u5DF2\u555F\u7528\u968E\u6BB5\u7684\u9A57\u8B49\uFF1B\u7121\u6CD5\u89E3\u6C7A\u5C31\u4FDD\u7559\u73FE\u7A3F\u8207\u7591\u9EDE\uFF0C\u7E7C\u7E8C\u4E0B\u4E00\u7AE0\u3002\u5169\u9805\u90FD\u95DC\u9589\u6642\uFF0C\u4E0D\u53E6\u547C\u53EB\u6A21\u578B\u5224\u65B7\u6216\u4FEE\u6B63\u7591\u9EDE\u3002"), /* @__PURE__ */ import_react25.default.createElement("small", null, "\u5DF2\u4EBA\u5DE5\u5B9A\u6848\u7684\u5167\u5BB9\u4FDD\u7559\uFF1B\u5207\u63DB\u5BE9\u67E5\u65B9\u5F0F\u4E0D\u6703\u91CD\u65B0\u7FFB\u8B6F\u3002"), /* @__PURE__ */ import_react25.default.createElement("details", null, /* @__PURE__ */ import_react25.default.createElement("summary", null, "\u9032\u968E\u6AA2\u67E5\u8A2D\u5B9A"), /* @__PURE__ */ import_react25.default.createElement("label", { className: "checkbox" }, /* @__PURE__ */ import_react25.default.createElement("input", { type: "checkbox", checked: p.audit, disabled: checksLocked, onChange: (e) => onChange({ ...p, audit: e.target.checked }) }), "\u6A21\u578B\u5BE9\u6838"), /* @__PURE__ */ import_react25.default.createElement("label", { className: "checkbox" }, /* @__PURE__ */ import_react25.default.createElement("input", { type: "checkbox", checked: p.recheck, disabled: checksLocked, onChange: (e) => onChange({ ...p, recheck: e.target.checked }) }), "\u6A21\u578B\u8907\u67E5"), /* @__PURE__ */ import_react25.default.createElement("small", null, checksLocked ? "\u65E2\u6709\u5DE5\u4F5C\u7684\u6AA2\u67E5\u968E\u6BB5\u4FDD\u7559\uFF1B\u9019\u88E1\u53EA\u8B8A\u66F4\u5BE9\u67E5\u65B9\u5F0F\u3002" : "\u95DC\u9589\u6AA2\u67E5\u4E0D\u7B49\u65BC\u901A\u904E\u6AA2\u67E5\uFF1B\u505C\u7528\u7684\u968E\u6BB5\u4E0D\u6703\u5728\u80CC\u666F\u88AB\u547C\u53EB\u3002"), p.review_mode === "machine" && /* @__PURE__ */ import_react25.default.createElement(import_react25.default.Fragment, null, /* @__PURE__ */ import_react25.default.createElement("label", null, "\u6BCF\u6BB5\u81EA\u52D5\u4FEE\u6B63\u4E0A\u9650", /* @__PURE__ */ import_react25.default.createElement("select", { "aria-label": "\u81EA\u52D5\u4FEE\u6B63\u4E0A\u9650", value: p.max_repair_rounds, onChange: (e) => onChange({ ...p, max_repair_rounds: Number(e.target.value) }) }, /* @__PURE__ */ import_react25.default.createElement("option", { value: 1 }, "\u6700\u591A 1 \u8F2A"), /* @__PURE__ */ import_react25.default.createElement("option", { value: 2 }, "\u6700\u591A 2 \u8F2A"))), /* @__PURE__ */ import_react25.default.createElement("label", { className: "checkbox" }, /* @__PURE__ */ import_react25.default.createElement("input", { type: "checkbox", checked: p.retry_unresolved, onChange: (e) => onChange({ ...p, retry_unresolved: e.target.checked }) }), "\u91CD\u8A66\u5148\u524D\u672A\u89E3\u6C7A\u7684\u7591\u9EDE"), /* @__PURE__ */ import_react25.default.createElement("small", null, "\u9810\u8A2D\u6CBF\u7528\u5148\u524D\u7684\u8655\u7406\u7D50\u679C\uFF1B\u52FE\u9078\u5F8C\u624D\u6703\u91CD\u65B0\u547C\u53EB\u6A21\u578B\u5617\u8A66\u7591\u9EDE\u3002"))));
+  }
+
+  // ui/WorkRequestBar.jsx
+  var phase = { translate: "\u521D\u8B6F", understand: "\u9577\u7BC7\u7406\u89E3", audit: "\u5BE9\u6838", recheck: "\u8907\u67E5", resolve: "\u81EA\u52D5\u8655\u7406\u7591\u9EDE", apply: "\u6574\u7406\u63A1\u7528\u8207\u5F85\u78BA\u8A8D\u7D50\u679C", done: "\u8655\u7406\u7D50\u675F" };
+  var names2 = { running: "\u8655\u7406\u4E2D", pausing: "\u672C\u968E\u6BB5\u5B8C\u6210\u5F8C\u66AB\u505C", paused: "\u5DF2\u66AB\u505C", completed: "\u6240\u9078\u7BC4\u570D\u5DF2\u5B8C\u6210", completed_with_warnings: "\u81EA\u52D5\u8655\u7406\u5B8C\u6210\uFF0C\u5C1A\u6709\u7591\u9EDE", completed_with_issues: "\u7BC4\u570D\u5DF2\u8655\u7406\uFF0C\u4ECD\u6709\u5F85\u78BA\u8A8D\u9805\u76EE", cancelled: "\u5DF2\u7D50\u675F\uFF0C\u5DF2\u4FDD\u5B58\u7A3F\u4FDD\u7559" };
+  var destination = (p) => p.backend === "antigravity" ? "Antigravity ACP \u81EA\u52D5\u6D3E\u9001" : p.backend === "external" ? "Antigravity\uFF0F\u5916\u90E8 MCP\uFF08\u6A21\u578B\u5728\u5916\u90E8\u9078\u64C7\uFF09" : p.backend === "codex" ? "Codex \u9060\u7AEF" : p.backend === "convert" ? "\u96E2\u7DDA\u7C21\u7E41\u8F49\u63DB" : p.base_url || "\u5C1A\u672A\u8A2D\u5B9A\u670D\u52D9\u7DB2\u5740";
+  function WorkRequestBar({ volumes = [], book, chapter, chapters, profiles, onDraftPolicy, api: api5, runs, jobs, onSettings, onDetails, workMode, onWorkMode, customContent, onStarted, ready }) {
+    const client = sessionClient(api5, `/books/${book.id}/session/setup`);
+    const [scope, setScope] = (0, import_react26.useState)("chapter"), [chosen, setChosen] = (0, import_react26.useState)([]), [loaded, setLoaded] = (0, import_react26.useState)(false), [expanded, setExpanded] = (0, import_react26.useState)(false), [preview, setPreview] = (0, import_react26.useState)(null), [error, setError] = (0, import_react26.useState)(""), [busy, setBusy] = (0, import_react26.useState)(false);
+    const [workflow, setWorkflow] = (0, import_react26.useState)(reviewPolicy());
+    const [policyDraft, setPolicyDraft] = (0, import_react26.useState)(null), [policyPreview, setPolicyPreview] = (0, import_react26.useState)(null), [policyError, setPolicyError] = (0, import_react26.useState)("");
+    const [retry, setRetry] = (0, import_react26.useState)(0), [showRange, setShowRange] = (0, import_react26.useState)(false);
+    const [loadError, setLoadError] = (0, import_react26.useState)(""), [loadRetry, setLoadRetry] = (0, import_react26.useState)(0);
+    const intent = (0, import_react26.useRef)(""), key = (0, import_react26.useRef)(crypto.randomUUID()), sending = (0, import_react26.useRef)(false);
+    const active = runs.find((r) => ["running", "pausing", "paused"].includes(r.state)), other = jobs.find((j) => j.book === book.id && ["queued", "running", "paused"].includes(j.state));
+    (0, import_react26.useEffect)(() => {
+      let live = true;
+      setLoaded(false);
+      setLoadError("");
+      client.load().then((s) => {
+        if (!live) return;
+        setWorkflow(reviewPolicy(s.data.workflow));
+        setScope(s.data.scope || "chapter");
+        setChosen(s.data.chapters || []);
+        setExpanded(workMode !== "auto" || readLocal("work-options:" + book.id, false));
+        setLoaded(true);
+      }).catch((e) => {
+        if (live) setLoadError(e.message);
+      });
+      return () => {
+        live = false;
+      };
+    }, [book.id, loadRetry]);
+    (0, import_react26.useEffect)(() => {
+      if (!policyDraft) return;
+      const close = (e) => {
+        if (e.key === "Escape" && !busy) {
+          e.stopImmediatePropagation();
+          setPolicyDraft(null);
+        }
+      };
+      document.addEventListener("keydown", close, true);
+      return () => document.removeEventListener("keydown", close, true);
+    }, [!!policyDraft, busy]);
+    const previousMode = (0, import_react26.useRef)(workMode);
+    (0, import_react26.useEffect)(() => {
+      if (previousMode.current !== workMode) {
+        setExpanded(workMode !== "auto");
+        writeLocal("work-options:" + book.id, workMode !== "auto");
+        previousMode.current = workMode;
+      }
+    }, [workMode, book.id]);
+    const modelReady = (profiles.translation.backend === "convert" || profiles.translation.model) && profiles.understanding.model && (!workflow.audit || (profiles.audit || profiles.understanding).model);
+    const selected = scope === "chapter" ? [chapter] : chosen;
+    const request = JSON.stringify({ profiles, workflow, scope, ...["chapter", "selected"].includes(scope) ? { chapters: selected } : {} });
+    (0, import_react26.useEffect)(() => {
+      if (!loaded || !ready || active || !modelReady || workMode !== "auto") {
+        setPreview(null);
+        setError("");
+        return;
+      }
+      let live = true;
+      setPreview(null);
+      setError("");
+      key.current = crypto.randomUUID();
+      intent.current = request;
+      const timer = setTimeout(() => {
+        const body = JSON.parse(request);
+        if ((body.chapters || []).some((c) => c == null) || scope === "selected" && !chosen.length) return;
+        api5(`/books/${book.id}/pipeline/preview`, body).then((p) => {
+          if (live && intent.current === request) setPreview({ ...p, intent: request });
+        }).catch((e) => {
+          if (live) setError(e.message);
+        });
+      }, 200);
+      return () => {
+        live = false;
+        clearTimeout(timer);
+      };
+    }, [request, loaded, ready, !!active, !!modelReady, workMode, retry]);
+    async function persist(nextScope = scope, nextChosen = chosen) {
+      return client.patch({ scope: nextScope, chapters: nextChosen, workflow });
+    }
+    const matchVolume = scope === "selected" && volumes.length > 1 && volumes.find((v) => v.chapters.length === chosen.length && v.chapters.every((id, i) => chosen[i] === id));
+    function chooseScope(value) {
+      const v = volumes.find((vol) => vol.id === value);
+      if (v) {
+        setScope("selected");
+        setChosen(v.chapters);
+        persist("selected", v.chapters).catch((e) => setError(e.message));
+        return;
+      }
+      if (value === "selected" && matchVolume) {
+        setChosen([]);
+        setScope("selected");
+        persist("selected", []).catch((e) => setError(e.message));
+        return;
+      }
+      setScope(value);
+      persist(value).catch((e) => setError(e.message));
+    }
+    function chooseChapters(value) {
+      setChosen(value);
+      persist(scope, value).catch((e) => setError(e.message));
+    }
+    async function start() {
+      if (sending.current || active || other) return;
+      sending.current = true;
+      setBusy(true);
+      setError("");
+      try {
+        if (!preview || preview.intent !== request) throw Error("\u8655\u7406\u7BC4\u570D\u5DF2\u8B8A\u66F4\uFF0C\u8ACB\u7B49\u5F85\u65B0\u9810\u89BD\u3002");
+        if (book.language === "ja" && profiles.translation.backend === "convert") throw Error("\u65E5\u6587\u9700\u8981\u7FFB\u8B6F\u6A21\u578B\uFF0C\u4E0D\u80FD\u4F7F\u7528\u7C21\u7E41\u8F49\u63DB\u3002");
+        await persist();
+        await api5(`/books/${book.id}/pipeline`, { ...JSON.parse(request), request_key: key.current, preview_revision: preview.preview_revision });
+        await onStarted();
+      } catch (e) {
+        setError(e.message);
+      } finally {
+        sending.current = false;
+        setBusy(false);
+      }
+    }
+    async function action(value) {
+      if (sending.current) return;
+      sending.current = true;
+      setBusy(true);
+      setError("");
+      try {
+        await api5(`/books/${book.id}/pipeline/${active.id}/action`, { action: value, ...value === "resume" ? { profiles: resumeProfiles(active.config, profiles) } : {} });
+        await onStarted();
+      } catch (e) {
+        setError(e.message);
+      } finally {
+        sending.current = false;
+        setBusy(false);
+      }
+    }
+    async function reselect() {
+      if (sending.current || active?.state !== "paused") return;
+      if (!confirm("\u7D50\u675F\u9019\u500B\u66AB\u505C\u5DE5\u4F5C\u4E26\u91CD\u65B0\u9078\u64C7\u7BC4\u570D\uFF1F\u5DF2\u4FDD\u5B58\u8B6F\u7A3F\u3001\u4EBA\u5DE5\u9396\u5B9A\u7A3F\u53CA\u5DE5\u4F5C\u7D00\u9304\u90FD\u6703\u4FDD\u7559\u3002\u4E0B\u4E00\u6B65\u53EF\u9078\u7AE0\u7BC0\u8207\u6A21\u578B\uFF1B\u6309\u300C\u958B\u59CB\u7FFB\u8B6F\u300D\u624D\u6703\u547C\u53EB\u6A21\u578B\u3002")) return;
+      sending.current = true;
+      setBusy(true);
+      setError("");
+      try {
+        const ids = active.chapters.map((c) => c.chapter);
+        await api5(`/books/${book.id}/pipeline/${active.id}/action`, { action: "cancel" });
+        setScope("selected");
+        setChosen(ids);
+        setExpanded(true);
+        setShowRange(false);
+        onWorkMode("auto");
+        await persist("selected", ids);
+        await onStarted();
+      } catch (e) {
+        setError(e.message);
+        await onStarted();
+      } finally {
+        sending.current = false;
+        setBusy(false);
+      }
+    }
+    const current = active?.chapters.find((c) => c.state === "running") || active?.chapters.find((c) => c.stage !== "done");
+    const shown = active?.config || profiles;
+    const shownWorkflow = reviewPolicy(active?.config.workflow || workflow);
+    function changeWorkflow(change) {
+      const next = { ...workflow, ...change };
+      setWorkflow(next);
+      client.patch({ workflow: next }).catch((e) => setError(e.message));
+    }
+    async function previewPolicy() {
+      setBusy(true);
+      setPolicyError("");
+      try {
+        setPolicyPreview(await api5(`/books/${book.id}/pipeline/${active.id}/policy`, { workflow: policyDraft }));
+      } catch (e) {
+        setPolicyError(e.message);
+      } finally {
+        setBusy(false);
+      }
+    }
+    async function savePolicy() {
+      if (!policyPreview || sending.current) return;
+      sending.current = true;
+      setBusy(true);
+      setPolicyError("");
+      try {
+        await api5(`/books/${book.id}/pipeline/${active.id}/policy`, { workflow: policyDraft, preview_revision: policyPreview.preview_revision, apply: true });
+        setWorkflow(policyDraft);
+        await client.patch({ workflow: policyDraft });
+        setPolicyDraft(null);
+        setPolicyPreview(null);
+        await onStarted();
+      } catch (e) {
+        setPolicyError(e.message);
+        setPolicyPreview(null);
+      } finally {
+        sending.current = false;
+        setBusy(false);
+      }
+    }
+    return /* @__PURE__ */ import_react26.default.createElement("section", { className: "work-request-bar", "data-active": !!active, "aria-label": "\u7FFB\u8B6F\u63A7\u5236" }, !active && /* @__PURE__ */ import_react26.default.createElement("label", null, "\u9019\u6B21\u8981\u505A\u4EC0\u9EBC\uFF1F", /* @__PURE__ */ import_react26.default.createElement("select", { "aria-label": "\u7FFB\u8B6F\u8655\u7406\u65B9\u5F0F", value: workMode, onChange: (e) => onWorkMode(e.target.value) }, /* @__PURE__ */ import_react26.default.createElement("option", { value: "auto" }, "\u7FFB\u8B6F\u4E26\u6821\u5C0D"), /* @__PURE__ */ import_react26.default.createElement("option", { value: "translate" }, "\u53EA\u7FFB\u8B6F"), /* @__PURE__ */ import_react26.default.createElement("option", { value: "check" }, "\u6821\u5C0D\u73FE\u6709\u8B6F\u7A3F"))), /* @__PURE__ */ import_react26.default.createElement("div", { className: "work-request-main" }, active ? /* @__PURE__ */ import_react26.default.createElement(import_react26.default.Fragment, null, /* @__PURE__ */ import_react26.default.createElement("div", null, /* @__PURE__ */ import_react26.default.createElement("b", null, names2[active.state] || active.state), /* @__PURE__ */ import_react26.default.createElement("p", null, current ? `\u672C\u6B21\u7B2C ${active.chapters.indexOf(current) + 1}\uFF0F${active.chapters.length} \u7AE0 \xB7 ${chapters.find((c) => c.id === current.chapter)?.title || "\u7B2C " + (current.chapter + 1) + " \u7AE0"} \xB7 ${pipelineProgress(current)}` : "\u6B63\u5728\u6574\u7406\u7D50\u679C")), /* @__PURE__ */ import_react26.default.createElement("div", { className: "flex" }, active.state === "running" && /* @__PURE__ */ import_react26.default.createElement("button", { disabled: busy, onClick: () => action("pause") }, "\u672C\u968E\u6BB5\u5B8C\u6210\u5F8C\u66AB\u505C"), active.state === "paused" && /* @__PURE__ */ import_react26.default.createElement("button", { className: "primary", disabled: busy || active.can_resume === false, onClick: () => action("resume") }, "\u4F9D\u539F\u8A2D\u5B9A\u7E7C\u7E8C"), /* @__PURE__ */ import_react26.default.createElement("button", { "aria-expanded": showRange, onClick: () => setShowRange((v) => !v) }, showRange ? "\u6536\u8D77\u539F\u7BC4\u570D" : "\u67E5\u770B\u539F\u7BC4\u570D"), active.state === "paused" && /* @__PURE__ */ import_react26.default.createElement("button", { disabled: busy || active.worker_active, onClick: () => {
+      setPolicyDraft(reviewPolicy(active.config.workflow));
+      setPolicyPreview(null);
+      setPolicyError("");
+    } }, "\u8B8A\u66F4\u5BE9\u67E5\u65B9\u5F0F"), active.state === "paused" && /* @__PURE__ */ import_react26.default.createElement("button", { disabled: busy || active.worker_active, onClick: reselect }, "\u7D50\u675F\u6B64\u5DE5\u4F5C\u4E26\u91CD\u9078\u7BC4\u570D"), active.state === "paused" && active.error && /* @__PURE__ */ import_react26.default.createElement("button", { disabled: busy, onClick: async () => {
+      setBusy(true);
+      setError("");
+      try {
+        const r = await api5(`/books/${book.id}/pipeline/${active.id}/recover`, {});
+        setError(r.jobs.flatMap((j) => j.results).filter((x) => x.state !== "recovered").map((x) => x.reason).join("\uFF1B"));
+        await onStarted();
+      } catch (e) {
+        setError(e.message);
+      } finally {
+        setBusy(false);
+      }
+    } }, "\u67E5\u56DE\u539F\u5DE5\u4F5C\u7D50\u679C"), /* @__PURE__ */ import_react26.default.createElement("button", { onClick: onDetails }, "\u672C\u6B21\u9032\u5EA6"))) : workMode !== "auto" ? /* @__PURE__ */ import_react26.default.createElement("div", null, /* @__PURE__ */ import_react26.default.createElement("b", null, workMode === "translate" ? "\u53EA\u7FFB\u8B6F" : "\u6821\u5C0D\u73FE\u6709\u8B6F\u7A3F"), /* @__PURE__ */ import_react26.default.createElement("button", { onClick: () => onWorkMode("auto") }, "\u8FD4\u56DE\u7FFB\u8B6F\u4E26\u6821\u5C0D")) : /* @__PURE__ */ import_react26.default.createElement(import_react26.default.Fragment, null, /* @__PURE__ */ import_react26.default.createElement("label", null, "\u7FFB\u8B6F\u7BC4\u570D", /* @__PURE__ */ import_react26.default.createElement("select", { "aria-label": "\u7FFB\u8B6F\u5DE5\u4F5C\u7BC4\u570D", value: matchVolume?.id || scope, disabled: !loaded || busy, onChange: (e) => chooseScope(e.target.value) }, /* @__PURE__ */ import_react26.default.createElement("option", { value: "chapter" }, "\u76EE\u524D\u7AE0\u7BC0 \xB7 ", chapters.find((c) => c.id === chapter)?.title || "\u5148\u9078\u7AE0\u7BC0"), /* @__PURE__ */ import_react26.default.createElement("option", { value: "selected" }, "\u6307\u5B9A\u7AE0\u7BC0"), volumes.length > 1 && /* @__PURE__ */ import_react26.default.createElement("optgroup", { label: "\u4F9D\u5377\u9078\u64C7" }, volumes.map((v) => /* @__PURE__ */ import_react26.default.createElement("option", { key: v.id, value: v.id }, v.title, " \xB7 ", v.chapters.length, " \u7AE0"))), /* @__PURE__ */ import_react26.default.createElement("option", { value: "remaining" }, "\u5176\u9918\u672A\u5B8C\u6210\u7AE0\u7BC0"), /* @__PURE__ */ import_react26.default.createElement("option", { value: "book" }, "\u6574\u672C\u66F8\uFF08\u4F9D\u6CBF\u7528\u8A2D\u5B9A\u8655\u7406\uFF09"))), /* @__PURE__ */ import_react26.default.createElement("button", { className: "primary", disabled: !ready || busy || !modelReady || !preview?.chapters.length || preview.intent !== request || !!other, onClick: start }, busy ? "\u6B63\u5728\u5EFA\u7ACB\u5DE5\u4F5C\u2026" : `\u958B\u59CB\u7FFB\u8B6F${preview?.chapters.length ? " " + preview.chapters.length + " \u7AE0" : ""}`))), (active || workMode === "auto") && /* @__PURE__ */ import_react26.default.createElement(import_react26.default.Fragment, null, !active && /* @__PURE__ */ import_react26.default.createElement("b", null, "\u4E0B\u4E00\u500B\u5DE5\u4F5C\u7684\u6A21\u578B\u8A2D\u5B9A"), /* @__PURE__ */ import_react26.default.createElement("div", { className: "work-model-summary" }, /* @__PURE__ */ import_react26.default.createElement("span", null, "\u521D\u8B6F\uFF1A", shown.translation.model || (shown.translation.backend === "convert" ? "\u672C\u6A5F\u7C21\u7E41\u8F49\u63DB" : "\u5C1A\u672A\u9078\u6A21\u578B")), /* @__PURE__ */ import_react26.default.createElement("span", null, "\u7406\u89E3\uFF0F\u8907\u67E5\uFF1A", shown.understanding.model || "\u5C1A\u672A\u9078\u6A21\u578B"), shownWorkflow.audit && /* @__PURE__ */ import_react26.default.createElement("span", null, "\u5BE9\u6838\uFF1A", (shown.audit || shown.understanding).model || "\u5C1A\u672A\u9078\u6A21\u578B"), !active && /* @__PURE__ */ import_react26.default.createElement("button", { onClick: () => onSettings("translation") }, "\u6A21\u578B\u8A2D\u5B9A")), /* @__PURE__ */ import_react26.default.createElement("p", null, /* @__PURE__ */ import_react26.default.createElement("b", null, reviewPolicyLabel(shownWorkflow))), /* @__PURE__ */ import_react26.default.createElement("small", null, ["\u521D\u8B6F", "\u9577\u7BC7\u7406\u89E3", ...shownWorkflow.audit ? ["\u5BE9\u6838"] : [], ...shownWorkflow.recheck ? ["\u8907\u67E5"] : [], shownWorkflow.review_mode === "machine" ? shownWorkflow.audit || shownWorkflow.recheck ? "\u81EA\u52D5\u8655\u7406\u7591\u9EDE\u4E26\u63A1\u7528" : "\u4F9D\u9577\u7BC7\u7D50\u679C\u63A1\u7528\uFF0C\u672A\u505A\u7368\u7ACB\u8A9E\u610F\u6AA2\u67E5" : shownWorkflow.adoption === "manual" ? "\u7B49\u5F85\u4EBA\u5DE5\u78BA\u8A8D" : "\u7591\u9EDE\u7531\u6211\u78BA\u8A8D\uFF0C\u5176\u9918\u81EA\u52D5\u63A1\u7528"].join(" \u2192 ")), /* @__PURE__ */ import_react26.default.createElement("p", { className: "work-destination" }, "\u521D\u8B6F\uFF1A", destination(shown.translation), " \xB7 \u7406\u89E3\uFF0F\u8907\u67E5\uFF1A", destination(shown.understanding), shownWorkflow.audit && /* @__PURE__ */ import_react26.default.createElement(import_react26.default.Fragment, null, " \xB7 \u5BE9\u6838\uFF1A", destination(shown.audit || shown.understanding)))), active && /* @__PURE__ */ import_react26.default.createElement(import_react26.default.Fragment, null, /* @__PURE__ */ import_react26.default.createElement("p", { className: "muted" }, "\u7E8C\u8DD1\u4F7F\u7528\u4E0A\u65B9\u7684\u539F\u6A21\u578B\u8207\u539F\u7BC4\u570D\uFF08", active.config.translation.draft_policy === "retranslate" ? "\u91CD\u65B0\u5B8C\u6574\u7FFB\u8B6F" : active.config.translation.draft_policy === "reunderstand" ? "\u91CD\u65B0\u7406\u89E3" : "\u6CBF\u7528\u5DF2\u5B8C\u6210", "\uFF09\u3002\u82E5\u8981\u63DB\u6A21\u578B\u6216\u7AE0\u7BC0\uFF0C\u8ACB", active.state === "paused" ? "\u6309\u300C\u7D50\u675F\u6B64\u5DE5\u4F5C\u4E26\u91CD\u9078\u7BC4\u570D\u300D\u3002" : "\u5148\u66AB\u505C\uFF0C\u5F85\u672C\u968E\u6BB5\u5B8C\u6210\u5F8C\u518D\u91CD\u9078\u7BC4\u570D\u3002"), showRange && /* @__PURE__ */ import_react26.default.createElement("section", { className: "work-range-details", "aria-label": "\u539F\u5DE5\u4F5C\u7BC4\u570D" }, /* @__PURE__ */ import_react26.default.createElement("h3", null, "\u539F\u5DE5\u4F5C\u7BC4\u570D \xB7 ", active.chapters.length, " \u7AE0"), active.chapters.map((c) => /* @__PURE__ */ import_react26.default.createElement("p", { key: c.chapter }, /* @__PURE__ */ import_react26.default.createElement("b", null, chapters.find((x) => x.id === c.chapter)?.title || `\u7B2C ${c.chapter + 1} \u7AE0`), " \xB7 ", pipelineProgress(c), " \xB7 ", { pending: "\u5C1A\u672A\u8655\u7406", running: "\u8655\u7406\u4E2D", failed: "\u5931\u6557\u5F85\u8655\u7406", completed: "\u4F9D\u672C\u6B21\u8A2D\u5B9A\u5B8C\u6210", needs_attention: "\u5F85\u78BA\u8A8D", paused: "\u66AB\u505C" }[c.state] || c.state, c.error && /* @__PURE__ */ import_react26.default.createElement("small", null, " \u2014 ", c.error))))), !active && workMode === "auto" && /* @__PURE__ */ import_react26.default.createElement(ReviewPolicy, { value: workflow, onChange: changeWorkflow, disabled: busy }), !active && workMode === "auto" && /* @__PURE__ */ import_react26.default.createElement("label", null, "\u6CBF\u7528\u7A0B\u5EA6", /* @__PURE__ */ import_react26.default.createElement("select", { "aria-label": "\u5DF2\u6709\u8B6F\u7A3F\u8655\u7406\u65B9\u5F0F", value: profiles.translation.draft_policy || "reuse", disabled: busy, onChange: (e) => onDraftPolicy(e.target.value) }, /* @__PURE__ */ import_react26.default.createElement("option", { value: "retranslate" }, "\u91CD\u65B0\u5B8C\u6574\u7FFB\u8B6F"), /* @__PURE__ */ import_react26.default.createElement("option", { value: "reunderstand" }, "\u91CD\u65B0\u7406\u89E3"), /* @__PURE__ */ import_react26.default.createElement("option", { value: "reuse" }, "\u6CBF\u7528\u5DF2\u5B8C\u6210")), /* @__PURE__ */ import_react26.default.createElement("small", null, profiles.translation.draft_policy === "retranslate" ? "\u6240\u9078\u7BC4\u570D\u91CD\u65B0\u7522\u751F\u521D\u7A3F\uFF0C\u518D\u63A5\u7E8C\u6821\u5C0D\u3002\u820A\u7248\u672C\u4FDD\u7559\u3002" : profiles.translation.draft_policy === "reunderstand" ? "\u4FDD\u7559\u73FE\u7A3F\uFF0C\u7F3A\u7A3F\u5148\u88DC\u9F4A\uFF1B\u91CD\u65B0\u7406\u89E3\u3001\u5BE9\u6838\u8207\u8907\u67E5\u3002" : "\u53EA\u7FFB\u8B6F\u7F3A\u7A3F\u90E8\u5206\uFF1B\u6709\u6548\u7684\u6A21\u578B\u6AA2\u67E5\u3001\u4EBA\u5DE5\u78BA\u8A8D\u8207\u5DF2\u8655\u7406\u554F\u984C\u6703\u6CBF\u7528\uFF1B\u53EA\u63A5\u7E8C\u7F3A\u5C11\u6216\u5931\u6548\u7684\u968E\u6BB5\u3002", " \u4EBA\u5DE5\u9396\u5B9A\u7A3F\u8207\u672A\u4FDD\u5B58\u7684\u7DE8\u8F2F\u4FDD\u7559\u3002"), preview?.execution_plan && /* @__PURE__ */ import_react26.default.createElement("p", { role: "status" }, "\u6AA2\u67E5\u6210\u679C\u6CBF\u7528 ", preview.execution_plan.reduce((n, p) => n + p.reused_units, 0), " \u6BB5\uFF08\u4EBA\u5DE5\u78BA\u8A8D\uFF0F\u8655\u7F6E ", preview.execution_plan.reduce((n, p) => n + p.human_reused, 0), " \u6BB5\uFF09\uFF1B\u9577\u7BC7\u7406\u89E3\uFF0F\u5BE9\u6838\uFF0F\u8907\u67E5\u81F3\u5C11 ", preview.long_calls_minimum, " \u6B21\uFF1B\u5206\u7A97\u8207\u63A5\u7E8C\u53EF\u80FD\u589E\u52A0\u547C\u53EB\u3002"), preview?.draft_counts && /* @__PURE__ */ import_react26.default.createElement("p", { role: "status" }, "\u521D\u7A3F\u6CBF\u7528 ", preview.draft_counts.reuse, " \u6BB5 \xB7 \u65B0\u7FFB\u8B6F ", preview.draft_counts.translate, " \u6BB5 \xB7 \u4FDD\u7559\u4EBA\u5DE5\u7A3F\uFF0F\u7DE8\u8F2F ", preview.draft_counts.protected, " \u6BB5")), !active && /* @__PURE__ */ import_react26.default.createElement(import_react26.default.Fragment, null, workMode === "auto" && !modelReady && /* @__PURE__ */ import_react26.default.createElement("p", null, "\u8ACB\u5148\u9078\u64C7\u6A21\u578B\uFF0C\u6216\u5C55\u958B\u9078\u9805\u55AE\u7368\u521D\u8B6F\u3002"), other && /* @__PURE__ */ import_react26.default.createElement("p", null, "\u5DF2\u6709\u6A21\u578B\u5DE5\u4F5C\u57F7\u884C\u6216\u66AB\u505C\u4E2D\uFF0C\u8ACB\u5148\u5728\u5DE5\u4F5C\u7D00\u9304\u8655\u7406\u3002"), runs[0] && /* @__PURE__ */ import_react26.default.createElement("p", { role: "status" }, "\u6700\u8FD1\u4E00\u6B21\u81EA\u52D5\u6D41\u7A0B\uFF1A", names2[runs[0].state] || runs[0].state, "\uFF08", runs[0].chapters.length, " \u7AE0\uFF09", /* @__PURE__ */ import_react26.default.createElement("button", { onClick: onDetails }, "\u67E5\u770B\u672C\u6B21\u7D50\u679C")), workMode === "auto" && scope === "selected" && !matchVolume && /* @__PURE__ */ import_react26.default.createElement("div", { className: "chapter-checks" }, chapters.map((c) => /* @__PURE__ */ import_react26.default.createElement("label", { className: "checkbox", key: c.id }, /* @__PURE__ */ import_react26.default.createElement("input", { type: "checkbox", checked: chosen.includes(c.id), onChange: (e) => chooseChapters(e.target.checked ? [...chosen, c.id] : chosen.filter((x) => x !== c.id)) }), c.title))), /* @__PURE__ */ import_react26.default.createElement("details", { open: expanded, onToggle: (e) => {
+      setExpanded(e.currentTarget.open);
+      writeLocal("work-options:" + book.id, e.currentTarget.open);
+    } }, /* @__PURE__ */ import_react26.default.createElement("summary", null, "\u5DE5\u4F5C\u9078\u9805\u8207\u7BC4\u570D\u660E\u7D30"), /* @__PURE__ */ import_react26.default.createElement("p", null, "\u4EBA\u5DE5\u5B9A\u6848\u8207\u9396\u5B9A\u7A3F\u4FDD\u7559\uFF1B\u7591\u9EDE\u4F9D\u4E0A\u65B9\u5BE9\u67E5\u65B9\u5F0F\u8655\u7406\u3002"), customContent, workMode !== "auto" ? null : preview ? /* @__PURE__ */ import_react26.default.createElement(import_react26.default.Fragment, null, /* @__PURE__ */ import_react26.default.createElement("p", null, "\u8655\u7406 ", preview.chapters.length, " \u7AE0 \xB7 \u6CBF\u7528 ", preview.excluded.length, " \u7AE0 \xB7 \u7F3A\u5C11\u521D\u7A3F ", preview.missing_units, " \u5340\u584A"), preview.execution_plan?.filter((p) => p.analysis_windows).map((p) => /* @__PURE__ */ import_react26.default.createElement("p", { key: "window:" + p.chapter }, "\u7B2C ", p.chapter + 1, " \u7AE0\uFF1A", p.analysis_windows.status === "ready" ? `${p.analysis_windows.source_windows} \u500B\u9577\u7BC7\u4F86\u6E90\u7A97\u53E3${p.analysis_windows.needs_synthesis ? "\uFF0C\u53E6\u9700\u6574\u5408" : ""}` : p.analysis_windows.note)), preview.included.map((c) => /* @__PURE__ */ import_react26.default.createElement("p", { key: c.id }, "\u8655\u7406\uFF1A", c.title)), preview.excluded.map((c) => /* @__PURE__ */ import_react26.default.createElement("p", { key: c.id }, "\u6CBF\u7528\uFF1A", c.title, " \xB7 ", c.reason))) : /* @__PURE__ */ import_react26.default.createElement("p", null, !modelReady ? "\u9078\u64C7\u6A21\u578B\u5F8C\u5373\u53EF\u9810\u89BD\u7BC4\u570D\u3002" : scope === "selected" && !chosen.length ? "\u8ACB\u52FE\u9078\u7AE0\u7BC0\u3002" : "\u6B63\u5728\u6AA2\u67E5\u8655\u7406\u7BC4\u570D\u2026"))), loadError && /* @__PURE__ */ import_react26.default.createElement("p", { role: "alert", className: "callout" }, "\u5DE5\u4F5C\u8A2D\u5B9A\u8F09\u5165\u5931\u6557\uFF1A", loadError, /* @__PURE__ */ import_react26.default.createElement("button", { onClick: () => setLoadRetry((n) => n + 1) }, "\u91CD\u65B0\u8F09\u5165\u5DE5\u4F5C\u8A2D\u5B9A")), active?.worker_active && active.state === "paused" && /* @__PURE__ */ import_react26.default.createElement("p", { role: "status" }, "\u76EE\u524D\u968E\u6BB5\u4ECD\u5728\u6536\u5C3E\uFF0C\u5B8C\u6210\u5F8C\u624D\u53EF\u7E8C\u8DD1\u3002"), active?.error && !active.worker_active && /* @__PURE__ */ import_react26.default.createElement("p", { role: "alert" }, active.error), error && /* @__PURE__ */ import_react26.default.createElement("p", { role: "alert", className: "callout" }, error, !busy && /* @__PURE__ */ import_react26.default.createElement("button", { onClick: () => {
+      if (active) setShowRange(true);
+      else {
+        setExpanded(true);
+        setRetry((n) => n + 1);
+      }
+    } }, active ? "\u67E5\u770B\u539F\u7BC4\u570D" : "\u91CD\u65B0\u6AA2\u67E5\u7BC4\u570D")), policyDraft && (0, import_react_dom4.createPortal)(/* @__PURE__ */ import_react26.default.createElement("div", { className: "overlay" }, /* @__PURE__ */ import_react26.default.createElement("section", { className: "modal review-policy-modal", role: "dialog", "aria-modal": "true", "aria-label": "\u8B8A\u66F4\u5BE9\u67E5\u65B9\u5F0F" }, /* @__PURE__ */ import_react26.default.createElement("button", { className: "close", "aria-label": "\u95DC\u9589\u5BE9\u67E5\u8A2D\u5B9A", disabled: busy, onClick: () => setPolicyDraft(null) }, "\xD7"), /* @__PURE__ */ import_react26.default.createElement("h2", null, "\u8B8A\u66F4\u5BE9\u67E5\u65B9\u5F0F"), /* @__PURE__ */ import_react26.default.createElement("p", null, "\u4FDD\u7559\u521D\u7A3F\u3001\u5DF2\u5B8C\u6210\u7684\u6AA2\u67E5\u8207\u4EBA\u5DE5\u5B9A\u6848\u3002\u5132\u5B58\u5F8C\u4FDD\u6301\u66AB\u505C\u3002"), /* @__PURE__ */ import_react26.default.createElement(ReviewPolicy, { value: policyDraft, onChange: (p) => {
+      setPolicyDraft(p);
+      setPolicyPreview(null);
+    }, disabled: busy, checksLocked: true }), policyError && /* @__PURE__ */ import_react26.default.createElement("p", { role: "alert" }, policyError), policyPreview && /* @__PURE__ */ import_react26.default.createElement("section", { role: "status" }, /* @__PURE__ */ import_react26.default.createElement("h3", null, "\u8B8A\u66F4\u5F8C\u7684\u8655\u7406\u7BC4\u570D"), policyPreview.chapters.map((c) => /* @__PURE__ */ import_react26.default.createElement("p", { key: c.chapter }, "\u7B2C ", c.chapter + 1, " \u7AE0\uFF1A\u6CBF\u7528 ", c.reused_units, " \u6BB5\uFF0C\u8655\u7406 ", c.processing_units, " \u6BB5 \xB7 ", phase[c.next_stage] || c.next_stage)), /* @__PURE__ */ import_react26.default.createElement("p", null, policyPreview.message)), /* @__PURE__ */ import_react26.default.createElement("div", { className: "review-policy-actions" }, /* @__PURE__ */ import_react26.default.createElement("button", { disabled: busy, onClick: () => setPolicyDraft(null) }, "\u53D6\u6D88"), policyPreview ? /* @__PURE__ */ import_react26.default.createElement("button", { className: "primary", disabled: busy, onClick: savePolicy }, "\u5132\u5B58\u5BE9\u67E5\u65B9\u5F0F") : /* @__PURE__ */ import_react26.default.createElement("button", { className: "primary", disabled: busy, onClick: previewPolicy }, "\u9810\u89BD\u8B8A\u66F4\u5F71\u97FF")))), document.body));
+  }
+
+  // ui/SeriesWorkshop.jsx
+  var import_react28 = __toESM(require_react());
+
+  // ui/Formatter.jsx
+  var import_react27 = __toESM(require_react());
+  var import_react_dom5 = __toESM(require_react_dom());
+  var count = (n) => n.toLocaleString("zh-TW");
+  var excluded = (group, settings) => settings.clean_extras && !settings.keep_groups?.includes(group.id);
+  var location2 = (group) => {
+    const lines = group.items.map((r) => r.line).filter(Boolean);
+    return lines.length ? "\u7B2C " + lines[0] + (lines.length > 1 ? "\u2013" + lines.at(-1) : "") + " \u884C" : group.path;
+  };
+  function autoHidden(scan, settings, doc, node) {
+    return scan.formatter?.groups.find((g) => g.document === doc && excluded(g, settings) && (g.whole || node != null && g.items.some((i) => i.node === node)));
+  }
+  function Comparison({ info, settings, onChange, close }) {
+    const dialog = (0, import_react27.useRef)(null);
+    const [draft, setDraft] = (0, import_react27.useState)(settings);
+    const [spaces, mark] = (0, import_react27.useState)(!!info.dense);
+    const [selection, pick] = (0, import_react27.useState)(0);
+    const [tab, selectTab] = (0, import_react27.useState)(info.groups.length ? "text" : "space");
+    const restored = draft.keep_groups || [];
+    const group = info.groups[selection];
+    const kept = group && !excluded(group, draft);
+    const apply = (update) => setDraft((old) => ({ ...old, ...update }));
+    (0, import_react27.useEffect)(() => {
+      const node = dialog.current;
+      node.showModal();
+      return () => node.close();
+    }, []);
+    const show = (text) => spaces ? text.replaceAll(" ", "\xB7").replaceAll("	", "\u21E5").replaceAll("\n", "\u21B5\n") : text;
+    const alreadyHidden = group && (draft.hidden_documents.includes(group.document) || draft.hidden_paragraphs?.[group.document]?.some((n) => group.items.some((i) => i.node === n)));
+    return /* @__PURE__ */ import_react27.default.createElement(
+      "dialog",
+      {
+        className: "fmt-dialog",
+        "aria-label": "\u6E05\u7406\u524D\u5F8C\u5C0D\u7167",
+        ref: dialog,
+        onCancel: (e) => {
+          e.preventDefault();
+          close();
+        },
+        onKeyDown: (e) => e.stopPropagation()
+      },
+      /* @__PURE__ */ import_react27.default.createElement("div", { className: "fmt-header" }, /* @__PURE__ */ import_react27.default.createElement("div", null, /* @__PURE__ */ import_react27.default.createElement("h2", null, "\u6E05\u7406\u524D\u5F8C\u5C0D\u7167"), /* @__PURE__ */ import_react27.default.createElement("p", null, "\u539F\u6A94\u5B8C\u6574\u4FDD\u7559\u3002\u9019\u88E1\u7684\u8B8A\u66F4\u6703\u5728\u5EFA\u7ACB\u5C08\u6848\u6216\u767C\u5E03\u6574\u7406\u6642\u751F\u6548\u3002")), /* @__PURE__ */ import_react27.default.createElement("button", { "aria-label": "\u95DC\u9589\u6E05\u7406\u5C0D\u7167", onClick: close }, "\xD7")),
+      /* @__PURE__ */ import_react27.default.createElement("nav", { className: "fmt-tabs" }, info.groups.length > 0 && /* @__PURE__ */ import_react27.default.createElement("button", { "aria-pressed": tab === "text", onClick: () => selectTab("text") }, "\u4F86\u6E90\u8CC7\u8A0A \xB7 ", info.groups.length, " \u7D44"), (info.padding > 0 || info.spacers > 0) && /* @__PURE__ */ import_react27.default.createElement("button", { "aria-pressed": tab === "space", onClick: () => selectTab("space") }, "\u63DB\u884C\u8207\u7E2E\u6392")),
+      tab === "text" && group ? /* @__PURE__ */ import_react27.default.createElement("div", { className: "fmt-pane" }, /* @__PURE__ */ import_react27.default.createElement("label", null, /* @__PURE__ */ import_react27.default.createElement("input", { type: "checkbox", checked: !!draft.clean_extras, onChange: (e) => apply({ clean_extras: e.target.checked }) }), " \u81EA\u52D5\u6392\u9664\u7AD9\u53F0\u5EE3\u544A\u548C\u8F49\u8F09\u540D\u55AE"), /* @__PURE__ */ import_react27.default.createElement("div", { className: "fmt-columns" }, /* @__PURE__ */ import_react27.default.createElement("div", { className: "fmt-items", "aria-label": "\u5075\u6E2C\u5230\u7684\u4F86\u6E90\u8CC7\u8A0A" }, info.groups.map((g, i) => /* @__PURE__ */ import_react27.default.createElement("button", { key: g.id, "aria-pressed": i === selection, onClick: () => pick(i) }, /* @__PURE__ */ import_react27.default.createElement("b", null, excluded(g, draft) ? "\u6392\u9664" : "\u4FDD\u7559", " \xB7 ", g.label), /* @__PURE__ */ import_react27.default.createElement("small", null, location2(g))))), /* @__PURE__ */ import_react27.default.createElement("section", { className: "fmt-decision" }, /* @__PURE__ */ import_react27.default.createElement("div", null, /* @__PURE__ */ import_react27.default.createElement("small", null, location2(group)), /* @__PURE__ */ import_react27.default.createElement("h3", null, group.label)), /* @__PURE__ */ import_react27.default.createElement("div", { className: "fmt-pair" }, /* @__PURE__ */ import_react27.default.createElement("div", null, /* @__PURE__ */ import_react27.default.createElement("h4", null, "\u6E05\u7406\u524D"), /* @__PURE__ */ import_react27.default.createElement("pre", null, group.items.map((r) => r.text).join("\n"))), /* @__PURE__ */ import_react27.default.createElement("div", null, /* @__PURE__ */ import_react27.default.createElement("h4", null, "\u6574\u7406\u5F8C"), kept ? /* @__PURE__ */ import_react27.default.createElement("pre", null, group.items.map((r) => r.text).join("\n")) : /* @__PURE__ */ import_react27.default.createElement("p", null, "\u5F9E\u5DE5\u4F5C\u6B63\u6587\u53CA\u95B1\u8B80\u6B63\u6587\u6392\u9664\uFF0C\u4ECD\u53EF\u5728\u9019\u88E1\u67E5\u770B\u539F\u59CB\u51FA\u8655\u3002"))), group.context?.length > 0 && /* @__PURE__ */ import_react27.default.createElement("section", { className: "fmt-context" }, /* @__PURE__ */ import_react27.default.createElement("h4", null, "\u4F86\u6E90\u4E2D\u7DCA\u63A5\u7684\u6587\u5B57"), group.context.map((r) => /* @__PURE__ */ import_react27.default.createElement("p", { key: r.node }, r.text))), alreadyHidden && /* @__PURE__ */ import_react27.default.createElement("p", null, "\u9019\u7D44\u53E6\u6709\u624B\u52D5\u96B1\u85CF\u8A2D\u5B9A\u3002\u82E5\u8981\u5B8C\u6574\u6062\u5FA9\uFF0C\u8ACB\u5230\u7AE0\u7BC0\u53D6\u6D88\u624B\u52D5\u96B1\u85CF\u3002"), /* @__PURE__ */ import_react27.default.createElement("button", { disabled: !draft.clean_extras, onClick: () => apply({ keep_groups: kept ? restored.filter((id) => id !== group.id) : [...restored, group.id] }) }, !draft.clean_extras ? "\u5DF2\u5168\u90E8\u4FDD\u7559" : kept ? "\u91CD\u65B0\u6392\u9664\u9019\u7D44" : "\u4FDD\u7559\u9019\u7D44")))) : /* @__PURE__ */ import_react27.default.createElement("div", { className: "fmt-pane" }, /* @__PURE__ */ import_react27.default.createElement("div", { className: "workshop-actions" }, /* @__PURE__ */ import_react27.default.createElement("label", null, /* @__PURE__ */ import_react27.default.createElement("input", { type: "checkbox", checked: !!draft.clean_spacing, onChange: (e) => apply({ clean_spacing: e.target.checked }) }), " \u6574\u7406\u591A\u9918\u63DB\u884C\u8207\u7E2E\u6392"), /* @__PURE__ */ import_react27.default.createElement("label", null, /* @__PURE__ */ import_react27.default.createElement("input", { type: "checkbox", checked: spaces, onChange: (e) => mark(e.target.checked) }), " \u986F\u793A\u7A7A\u767D\u7B26\u865F")), /* @__PURE__ */ import_react27.default.createElement("p", null, info.dense ? "\u5075\u6E2C\u5230\u898F\u5F8B\u7A7A\u884C\uFF0C\u79FB\u9664\u6BCF\u6BB5\u5F8C\u7B2C\u4E00\u500B\u7A7A\u884C\u3002\u984D\u5916\u7559\u767D\u548C\u5834\u666F\u7B26\u865F\u4FDD\u7559\u3002" + (info.indent ? "\u540C\u6642\u79FB\u9664\u56FA\u5B9A\u7684\u56DB\u683C\u534A\u5F62\u7E2E\u6392\u3002" : "") : "\u53EA\u6E05\u7406\u6BB5\u843D\u5169\u7AEF\u7684\u7DB2\u9801\u6392\u7248\u7A7A\u767D\uFF0C\u4FDD\u7559\u53E5\u5167\u7A7A\u683C\u3001\u5168\u5F62\u7E2E\u6392\u53CA\u5716\u6587\u6A19\u8A18\u3002"), spaces && /* @__PURE__ */ import_react27.default.createElement("p", null, "\xB7 \u4EE3\u8868\u534A\u5F62\u7A7A\u683C\uFF0C\u21E5 \u4EE3\u8868\u5B9A\u4F4D\u5B57\u5143\uFF0C\u21B5 \u4EE3\u8868\u63DB\u884C\u3002\u6BB5\u843D\u9593\u4ECD\u6703\u5206\u884C\u3002"), /* @__PURE__ */ import_react27.default.createElement("div", { className: "fmt-examples" }, info.samples.map((r, i) => /* @__PURE__ */ import_react27.default.createElement("section", { key: i }, /* @__PURE__ */ import_react27.default.createElement("small", null, r.line ? "\u7B2C " + r.line + " \u884C" : r.path + " \xB7 \u7BC0\u9EDE " + r.node), /* @__PURE__ */ import_react27.default.createElement("div", { className: "fmt-pair" }, /* @__PURE__ */ import_react27.default.createElement("div", null, /* @__PURE__ */ import_react27.default.createElement("h4", null, "\u6E05\u7406\u524D"), /* @__PURE__ */ import_react27.default.createElement("pre", null, show(r.before))), /* @__PURE__ */ import_react27.default.createElement("div", null, /* @__PURE__ */ import_react27.default.createElement("h4", null, "\u6574\u7406\u5F8C"), /* @__PURE__ */ import_react27.default.createElement("pre", null, show(draft.clean_spacing ? r.after : r.before)))))), !info.samples.length && /* @__PURE__ */ import_react27.default.createElement("p", null, "\u9019\u4EFD\u6587\u4EF6\u6C92\u6709\u53EF\u986F\u793A\u7684\u77ED\u6BB5\u843D\uFF0C\u8ACB\u5230\u7AE0\u7BC0\u67E5\u770B\u5B8C\u6574\u5C0D\u7167\u3002"))),
+      /* @__PURE__ */ import_react27.default.createElement("footer", null, /* @__PURE__ */ import_react27.default.createElement("small", null, "\u81EA\u52D5\u6392\u9664 ", info.groups.filter((g) => excluded(g, draft)).length, " \u7D44 \xB7 ", draft.clean_spacing && info.padding ? "\u6574\u7406\u7A7A\u767D" : "\u4FDD\u7559\u6392\u7248"), /* @__PURE__ */ import_react27.default.createElement("button", { onClick: () => apply({ clean_extras: true, clean_spacing: true, keep_groups: [] }) }, "\u6062\u5FA9\u81EA\u52D5\u8A2D\u5B9A"), /* @__PURE__ */ import_react27.default.createElement("button", { onClick: close }, "\u53D6\u6D88"), /* @__PURE__ */ import_react27.default.createElement("button", { className: "primary", onClick: () => {
+        onChange(draft);
+        close();
+      } }, "\u5957\u7528\u5230\u9810\u89BD"))
+    );
+  }
+  function Formatter({ scan, settings, onChange }) {
+    const [open, toggle] = (0, import_react27.useState)(false);
+    const info = scan.formatter;
+    if (!info) return null;
+    const groups = info.groups.filter((g) => excluded(g, settings));
+    const padding = info.padding - groups.reduce((n, g) => n + (g.padding || 0), 0);
+    if (!info.groups.length && !info.padding && !info.spacers)
+      return /* @__PURE__ */ import_react27.default.createElement("p", { className: "fmt-noop" }, "\u5DF2\u6AA2\u67E5\u6392\u7248\u8207\u4F86\u6E90\u8CC7\u8A0A\uFF0C\u6C92\u6709\u7B26\u5408\u81EA\u52D5\u6E05\u7406\u898F\u5247\u7684\u5167\u5BB9\u3002");
+    return /* @__PURE__ */ import_react27.default.createElement("section", { className: "fmt-summary", "aria-label": "\u81EA\u52D5\u6E05\u7406" }, /* @__PURE__ */ import_react27.default.createElement("div", null, /* @__PURE__ */ import_react27.default.createElement("strong", null, "\u81EA\u52D5\u6E05\u7406"), /* @__PURE__ */ import_react27.default.createElement("p", null, groups.length ? "\u6392\u9664 " + groups.length + " \u7D44\u4F86\u6E90\u8CC7\u8A0A" : "\u4FDD\u7559\u5168\u90E8\u4F86\u6E90\u8CC7\u8A0A", settings.clean_spacing && padding > 0 ? " \xB7 \u6574\u7406 " + count(padding) + " \u6BB5\u6392\u7248" : "", settings.clean_spacing && info.spacers > 0 ? " \xB7 \u6E1B\u5C11 " + count(info.spacers) + " \u500B\u898F\u5F8B\u7A7A\u884C" : ""), info.limited > 0 && /* @__PURE__ */ import_react27.default.createElement("small", null, "\u53E6\u6709 ", info.limited, " \u7D44\u8D85\u904E\u81EA\u52D5\u8655\u7406\u4E0A\u9650\uFF0C\u5DF2\u4FDD\u7559\u3002")), /* @__PURE__ */ import_react27.default.createElement("button", { onClick: () => toggle(true) }, "\u67E5\u770B\u6E05\u7406\u5C0D\u7167"), open && (0, import_react_dom5.createPortal)(/* @__PURE__ */ import_react27.default.createElement(Comparison, { info, settings, onChange, close: () => toggle(false) }), document.body));
+  }
+
+  // ui/SeriesWorkshop.jsx
+  var languages = { ja: "\u65E5\u6587", "zh-Hans": "\u7C21\u9AD4\u4E2D\u6587", "zh-Hant": "\u7E41\u9AD4\u4E2D\u6587", mixed: "\u6DF7\u5408\u8A9E\u8A00", und: "\u672A\u78BA\u8A8D" };
+  var roles = { body: "\u6B63\u6587", extra: "\u7279\u5178\uFF0F\u5F8C\u8A18", publication: "\u51FA\u7248\u8CC7\u8A0A", illustration: "\u63D2\u5716\u9801", contents: "\u539F\u7248\u76EE\u9304\u9801", navigation: "\u5C0E\u89BD\u8CC7\u6E90" };
+  var statuses = { queued: "\u7B49\u5F85\u6383\u63CF", scanning: "\u6383\u63CF\u4E2D", ready: "\u6383\u63CF\u5B8C\u6210", failed: "\u9700\u8981\u91CD\u8A66", published: "\u5DF2\u5EFA\u7ACB\u5DE5\u4F5C\u5C08\u6848", cancelled: "\u5DF2\u53D6\u6D88" };
+  var imageActions = { original: "\u7559\u5728\u539F\u4F4D", appendix: "\u79FB\u5230\u63D2\u5716\u9644\u9304", hidden: "\u96B1\u85CF\u6B64\u8655", before: "\u79FB\u5230\u6307\u5B9A\u6BB5\u524D", after: "\u79FB\u5230\u6307\u5B9A\u6BB5\u5F8C" };
+  var encodings = { auto: "\u81EA\u52D5\uFF08UTF-8 \u6216 BOM\uFF09", "utf-8": "UTF-8", "utf-16": "UTF-16\uFF08\u9700 BOM\uFF09", big5: "Big5", gb18030: "GB18030", cp932: "CP932\uFF08\u65E5\u6587\uFF09" };
+  var message = (err) => err.message.replace(/^Error invoking remote method.*?Error: /, "");
+  var noop = () => {
+  };
+  function useResource(api5, url) {
+    const [value, setValue] = (0, import_react28.useState)(null), [error, setError] = (0, import_react28.useState)("");
+    (0, import_react28.useEffect)(() => {
+      if (!url) {
+        setValue(null);
+        return;
+      }
+      let live = true;
+      setValue(null);
+      setError("");
+      api5(url).then((data) => {
+        if (live) setValue(data);
+      }).catch((err) => {
+        if (live) setError(message(err));
+      });
+      return () => {
+        live = false;
+      };
+    }, [url]);
+    return { value, error };
+  }
+  function Notice({ error }) {
+    return error ? /* @__PURE__ */ import_react28.default.createElement("p", { className: "callout", role: "alert" }, error) : null;
+  }
+  function Language({ value, onChange, label = "\u8A9E\u8A00" }) {
+    return /* @__PURE__ */ import_react28.default.createElement("select", { "aria-label": label, value, onChange: (e) => onChange(e.target.value) }, Object.entries(languages).map(([id, title]) => /* @__PURE__ */ import_react28.default.createElement("option", { value: id, key: id }, title)));
+  }
+  function Encoding({ value, onChange, disabled = false, label = "TXT \u7DE8\u78BC" }) {
+    return /* @__PURE__ */ import_react28.default.createElement("select", { "aria-label": label, value, disabled, onChange: (e) => onChange(e.target.value) }, Object.entries(encodings).map(([id, title]) => /* @__PURE__ */ import_react28.default.createElement("option", { value: id, key: id }, title)));
+  }
+  function TextEncodingRetry({ entry, disabled, onRetry }) {
+    const [encoding, setEncoding] = (0, import_react28.useState)(entry.encoding_requested || "auto");
+    return /* @__PURE__ */ import_react28.default.createElement("div", { className: "workshop-actions" }, /* @__PURE__ */ import_react28.default.createElement("label", null, "TXT \u7DE8\u78BC ", /* @__PURE__ */ import_react28.default.createElement(Encoding, { value: encoding, onChange: setEncoding, disabled, label: "TXT \u7DE8\u78BC " + entry.filename })), /* @__PURE__ */ import_react28.default.createElement("button", { disabled, onClick: () => onRetry(entry.id, encoding) }, "\u4F9D\u6B64\u7DE8\u78BC\u91CD\u65B0\u6383\u63CF"));
+  }
+  function WorkshopImport({ go: go2, disabled = false }) {
+    const [pending, setPending] = (0, import_react28.useState)(false), [error, setError] = (0, import_react28.useState)("");
+    const [encoding, setEncoding] = (0, import_react28.useState)("auto");
+    const resume = readLocal("workshop-batch", null);
+    async function start(mode) {
+      setPending(true);
+      setError("");
+      try {
+        const batch = await window.epub.scanEpbooks(mode, encoding);
+        if (batch) {
+          writeLocal("workshop-batch", batch.id);
+          go2("/imports/batches/" + batch.id);
+        }
+      } catch (err) {
+        setError(message(err));
+      } finally {
+        setPending(false);
+      }
+    }
+    return /* @__PURE__ */ import_react28.default.createElement("section", { className: "setup-card workshop-import" }, /* @__PURE__ */ import_react28.default.createElement("h2", null, "\u6383\u63CF EPUB \u6216 TXT"), /* @__PURE__ */ import_react28.default.createElement("p", null, "\u9078\u64C7\u6A94\u6848\u5F8C\u6703\u5728\u672C\u6A5F\u5EFA\u7ACB\u7D50\u69CB\u7A3F\u3002\u81EA\u52D5\u6574\u7406\u6392\u7248\u8207\u4F86\u6E90\u8CC7\u8A0A\uFF0C\u53EF\u5148\u67E5\u770B\u6E05\u7406\u5C0D\u7167\u518D\u5EFA\u7ACB\u5DE5\u4F5C\u5C08\u6848\u3002\u539F\u6A94\u6703\u4FDD\u7559\u3002"), /* @__PURE__ */ import_react28.default.createElement("div", { className: "workshop-actions" }, /* @__PURE__ */ import_react28.default.createElement("button", { className: "primary", disabled: pending || disabled, onClick: () => start("files") }, "\u9078\u64C7 EPUB \u6216 TXT\uFF08\u53EF\u591A\u9078\uFF09"), /* @__PURE__ */ import_react28.default.createElement("button", { disabled: pending || disabled, onClick: () => start("folder") }, "\u9078\u64C7\u8CC7\u6599\u593E"), /* @__PURE__ */ import_react28.default.createElement("label", null, "TXT \u7DE8\u78BC ", /* @__PURE__ */ import_react28.default.createElement(Encoding, { value: encoding, onChange: setEncoding, disabled: pending || disabled })), resume && /* @__PURE__ */ import_react28.default.createElement("button", { disabled: pending || disabled, onClick: () => go2("/imports/batches/" + resume) }, "\u7E7C\u7E8C\u4E0A\u6B21\u6383\u63CF")), pending && /* @__PURE__ */ import_react28.default.createElement("p", { role: "status" }, "\u6B63\u5728\u958B\u555F\u9078\u6A94\u8996\u7A97\u2026"), /* @__PURE__ */ import_react28.default.createElement(Notice, { error }));
+  }
+  function EntryDetails({ api: api5, url, draft, change }) {
+    const { value, error } = useResource(api5, url);
+    if (!value) return /* @__PURE__ */ import_react28.default.createElement(import_react28.default.Fragment, null, /* @__PURE__ */ import_react28.default.createElement(Notice, { error }), !error && /* @__PURE__ */ import_react28.default.createElement("p", { role: "status" }, "\u6B63\u5728\u8F09\u5165\u6383\u63CF\u7D50\u679C\u2026"));
+    return /* @__PURE__ */ import_react28.default.createElement(LayoutControls, { key: value.id, api: api5, result: value, settings: draft || value.settings, onChange: change, url });
+  }
+  function BatchWorkbench({ id, api: api5, go: go2, Frame: Frame2 }) {
+    const base = "/imports/batches/" + id;
+    const draftKey = "workshop-batch-drafts:" + id;
+    const [batch, setBatch] = (0, import_react28.useState)(null), [error, setError] = (0, import_react28.useState)(""), [busy, setBusy] = (0, import_react28.useState)(false);
+    const [active, setActive] = (0, import_react28.useState)(() => readLocal(draftKey, {}).active || ""), [group, setGroup] = (0, import_react28.useState)(() => readLocal(draftKey, {}).group || "");
+    const [name, setName] = (0, import_react28.useState)(""), [edits, setEdits] = (0, import_react28.useState)(() => readLocal(draftKey, {}).edits || {}), [published, setPublished] = (0, import_react28.useState)(null);
+    const [seriesId, setSeriesId] = (0, import_react28.useState)("");
+    const { value: series } = useResource(api5, "/library/series");
+    const lastRequest = (0, import_react28.useRef)(null);
+    const groups = [...new Set((batch?.entries || []).filter((entry) => entry.stage === "ready").map((entry) => entry.group))];
+    const eligible = (batch?.entries || []).filter((entry) => entry.stage === "ready" && (!group || entry.group === group));
+    const selected = eligible.filter((entry) => edits[entry.id]?.selected !== false);
+    const namesKey = "workshop-batch-names:" + id;
+    (0, import_react28.useEffect)(() => {
+      let live = true, timer;
+      async function poll() {
+        try {
+          const data = await api5(base);
+          if (!live) return;
+          setBatch(data);
+          if (["scanning", "publishing", "cancelling"].includes(data.stage)) timer = setTimeout(poll, 450);
+        } catch (err) {
+          if (live) setError(message(err));
+        }
+      }
+      poll();
+      return () => {
+        live = false;
+        clearTimeout(timer);
+      };
+    }, [base, busy]);
+    (0, import_react28.useEffect)(() => {
+      if (group && !groups.includes(group)) setGroup("");
+      if (!group && groups.length > 1) setGroup(groups[0]);
+    }, [group, groups.join("|")]);
+    (0, import_react28.useEffect)(() => {
+      const suggested = group || groups[0] || "";
+      const old = readLocal(namesKey, {});
+      const owner = series?.find((item) => item.id === seriesId);
+      setName(owner?.title || old[suggested] || suggested);
+    }, [group, groups.join("|"), seriesId]);
+    (0, import_react28.useEffect)(() => {
+      if (!eligible.some((entry) => entry.id === active)) setActive(eligible[0]?.id || "");
+    }, [active, eligible.map((entry) => entry.id).join()]);
+    (0, import_react28.useEffect)(() => writeLocal(draftKey, { active, group, edits }), [active, group, edits]);
+    function modify(entry, patch) {
+      lastRequest.current = null;
+      setEdits((old) => ({ ...old, [entry]: { ...old[entry], ...patch } }));
+    }
+    function changeName(value) {
+      setName(value);
+      lastRequest.current = null;
+      writeLocal(namesKey, { ...readLocal(namesKey, {}), [group || groups[0] || ""]: value });
+    }
+    async function action(path, body, onDone = noop) {
+      setBusy(true);
+      setError("");
+      try {
+        const result = await api5(base + path, body);
+        onDone(result);
+      } catch (err) {
+        setError(message(err));
+      } finally {
+        setBusy(false);
+      }
+    }
+    function retryText(entry, encoding) {
+      action("/retry", { entry, encoding }, (result) => {
+        setEdits((old) => ({ ...old, [entry]: { ...old[entry], settings: void 0 } }));
+        lastRequest.current = null;
+        setBatch(result);
+      });
+    }
+    function assemble() {
+      const used = /* @__PURE__ */ new Set();
+      return selected.map((entry, index) => {
+        const update = edits[entry.id] || {};
+        const suggested = entry.kind === "extra" ? 1 + Math.max(0, ...eligible.filter((r) => r.kind !== "extra").map((r) => r.order)) : entry.order || index + 1;
+        let order = update.order ?? suggested;
+        if (update.order === void 0) while (used.has(order)) order++;
+        used.add(order);
+        return { ...update.settings, id: entry.id, order, kind: update.kind || entry.kind, duplicate: update.duplicate || (entry.duplicate && !entry.duplicate.series ? "independent" : "skip") };
+      });
+    }
+    async function publish() {
+      if (!lastRequest.current) lastRequest.current = crypto.randomUUID();
+      await action("/publish", { title: name.trim(), request_key: lastRequest.current, entries: assemble(), ...seriesId ? { series: seriesId } : {} }, (result) => {
+        lastRequest.current = null;
+        setPublished({ ...result, title: name.trim() });
+      });
+    }
+    return /* @__PURE__ */ import_react28.default.createElement(Frame2, { title: "\u532F\u5165\u8207\u6574\u7406\u9810\u89BD", back: "/import", actions: batch && batch.stage !== "cancelled" && /* @__PURE__ */ import_react28.default.createElement("div", { className: "workshop-actions" }, !!groups.length && /* @__PURE__ */ import_react28.default.createElement("button", { className: "primary", disabled: busy || batch.stage !== "ready" || !name.trim() || !selected.length, onClick: publish }, busy ? "\u6B63\u5728\u8655\u7406\u2026" : "\u5EFA\u7ACB\u7CFB\u5217\u5DE5\u4F5C\u5C08\u6848", selected.length ? "\uFF08" + selected.length + " \u672C\uFF09" : ""), /* @__PURE__ */ import_react28.default.createElement("button", { disabled: busy || batch.stage === "cancelling" || batch.stage === "publishing", onClick: () => {
+      if (confirm("\u8981\u53D6\u6D88\u672C\u6279\u672A\u767C\u5E03\u7684\u6383\u63CF\u9805\u76EE\u55CE\uFF1F\u5DF2\u5EFA\u7ACB\u7684\u5DE5\u4F5C\u5C08\u6848\u6703\u4FDD\u7559\u3002")) action("/cancel", {}, setBatch);
+    } }, "\u53D6\u6D88\u672A\u767C\u5E03\u9805\u76EE")) }, /* @__PURE__ */ import_react28.default.createElement(Notice, { error }), !batch && !error && /* @__PURE__ */ import_react28.default.createElement("p", { role: "status" }, "\u6B63\u5728\u8F09\u5165\u6279\u6B21\u2026"), batch && /* @__PURE__ */ import_react28.default.createElement(import_react28.default.Fragment, null, /* @__PURE__ */ import_react28.default.createElement("p", { role: "status" }, batch.entries.length, " \u672C \xB7 ", batch.entries.filter((e) => ["ready", "published"].includes(e.stage)).length, " \u672C\u5DF2\u6383\u63CF", busy && " \xB7 \u6B63\u5728\u8655\u7406", batch.stage === "cancelled" && " \xB7 \u5DF2\u53D6\u6D88"), /* @__PURE__ */ import_react28.default.createElement("details", { open: batch.stage === "scanning" || batch.entries.some((row) => row.stage === "failed") || void 0, className: "setup-card" }, /* @__PURE__ */ import_react28.default.createElement("summary", null, "\u5404\u5377\u6383\u63CF\u9032\u5EA6"), /* @__PURE__ */ import_react28.default.createElement("ul", { className: "workshop-list" }, batch.entries.map((entry) => /* @__PURE__ */ import_react28.default.createElement("li", { key: entry.id }, /* @__PURE__ */ import_react28.default.createElement("strong", null, entry.filename), " ", /* @__PURE__ */ import_react28.default.createElement("span", null, statuses[entry.stage] || entry.stage, entry.total > 0 && " \xB7 " + entry.done + "\uFF0F" + entry.total + " \u4EFD\u6587\u4EF6"), entry.error && /* @__PURE__ */ import_react28.default.createElement("p", null, entry.error), entry.stage === "failed" && (entry.source_format === "txt" ? /* @__PURE__ */ import_react28.default.createElement(TextEncodingRetry, { key: entry.encoding_requested, entry, disabled: busy || batch.stage !== "ready", onRetry: retryText }) : /* @__PURE__ */ import_react28.default.createElement("button", { disabled: busy || batch.stage !== "ready", onClick: () => action("/retry", { entry: entry.id }, setBatch) }, "\u91CD\u8A66\u9019\u4E00\u5377")), entry.book && /* @__PURE__ */ import_react28.default.createElement("button", { onClick: () => go2("/projects/" + entry.book) }, "\u958B\u555F\u5DE5\u4F5C\u5C08\u6848"))))), !!groups.length && batch.stage !== "cancelled" && /* @__PURE__ */ import_react28.default.createElement("section", { className: "setup-card" }, /* @__PURE__ */ import_react28.default.createElement("div", { className: "workshop-actions" }, groups.length > 1 && /* @__PURE__ */ import_react28.default.createElement("label", null, "\u5EFA\u8B70\u7CFB\u5217 ", /* @__PURE__ */ import_react28.default.createElement("select", { value: group, onChange: (e) => {
+      setGroup(e.target.value);
+      setSeriesId("");
+      setPublished(null);
+      lastRequest.current = null;
+    } }, /* @__PURE__ */ import_react28.default.createElement("option", { value: "", disabled: true }, "\u9078\u64C7\u8981\u6574\u7406\u7684\u7CFB\u5217"), groups.map((g) => /* @__PURE__ */ import_react28.default.createElement("option", { value: g, key: g }, g)))), /* @__PURE__ */ import_react28.default.createElement("label", null, "\u52A0\u5165\u66F8\u5EAB ", /* @__PURE__ */ import_react28.default.createElement("select", { value: seriesId, onChange: (e) => {
+      setSeriesId(e.target.value);
+      lastRequest.current = null;
+    } }, /* @__PURE__ */ import_react28.default.createElement("option", { value: "" }, "\u5EFA\u7ACB\u65B0\u7CFB\u5217"), series?.map((item) => /* @__PURE__ */ import_react28.default.createElement("option", { value: item.id, key: item.id }, item.title)))), /* @__PURE__ */ import_react28.default.createElement("label", null, "\u7CFB\u5217\u540D\u7A31 ", /* @__PURE__ */ import_react28.default.createElement("input", { "aria-label": "\u7CFB\u5217\u540D\u7A31", value: name, onChange: (e) => changeName(e.target.value), maxLength: 300, disabled: !!seriesId }))), /* @__PURE__ */ import_react28.default.createElement("div", { className: "workshop-columns" }, /* @__PURE__ */ import_react28.default.createElement("nav", { className: "workshop-volumes", "aria-label": "\u5F85\u6574\u7406\u5377\u518A" }, eligible.map((entry, index) => {
+      const edit = edits[entry.id] || {};
+      const suggested = entry.kind === "extra" ? 1 + Math.max(0, ...eligible.filter((r) => r.kind !== "extra").map((r) => r.order)) : entry.order || index + 1;
+      return /* @__PURE__ */ import_react28.default.createElement("article", { className: entry.id === active ? "active" : "", key: entry.id }, /* @__PURE__ */ import_react28.default.createElement("label", null, /* @__PURE__ */ import_react28.default.createElement("input", { type: "checkbox", checked: edit.selected !== false, onChange: (e) => modify(entry.id, { selected: e.target.checked }) }), " \u52A0\u5165\u7CFB\u5217"), /* @__PURE__ */ import_react28.default.createElement("button", { className: "workshop-volume-title", "aria-current": entry.id === active ? "true" : void 0, onClick: () => setActive(entry.id) }, entry.title || entry.filename), /* @__PURE__ */ import_react28.default.createElement("small", null, languages[edit.settings?.language || entry.language], " \xB7 ", entry.stats?.documents, " \u4EFD\u6587\u4EF6 \xB7 ", entry.stats?.images, " \u8655\u63D2\u5716", entry.language_conflict && " \xB7 \u51FA\u7248\u8A9E\u8A00\u8207\u6B63\u6587\u4E0D\u540C"), entry.source_format === "txt" && /* @__PURE__ */ import_react28.default.createElement(import_react28.default.Fragment, null, /* @__PURE__ */ import_react28.default.createElement("small", null, "TXT \xB7 ", encodings[entry.encoding] || entry.encoding), entry.id === active && /* @__PURE__ */ import_react28.default.createElement(TextEncodingRetry, { key: entry.encoding_requested, entry, disabled: busy || batch.stage !== "ready", onRetry: retryText })), /* @__PURE__ */ import_react28.default.createElement("div", { className: "workshop-actions" }, /* @__PURE__ */ import_react28.default.createElement("label", null, "\u5377\u5E8F ", /* @__PURE__ */ import_react28.default.createElement("input", { type: "number", min: "1", max: "10000", "aria-label": "\u5377\u5E8F " + entry.filename, value: edit.order ?? suggested, onChange: (e) => modify(entry.id, { order: e.target.valueAsNumber }) })), /* @__PURE__ */ import_react28.default.createElement("select", { "aria-label": "\u5377\u5225 " + entry.filename, value: edit.kind || entry.kind, onChange: (e) => modify(entry.id, { kind: e.target.value }) }, /* @__PURE__ */ import_react28.default.createElement("option", { value: "main" }, "\u6B63\u7BC7"), /* @__PURE__ */ import_react28.default.createElement("option", { value: "extra" }, "\u5916\u50B3\uFF0F\u77ED\u7BC7"))), entry.duplicate && /* @__PURE__ */ import_react28.default.createElement("div", { className: "workshop-actions" }, /* @__PURE__ */ import_react28.default.createElement("select", { "aria-label": "\u91CD\u8907\u8655\u7406 " + entry.filename, value: edit.duplicate || (entry.duplicate.series ? "skip" : "independent"), onChange: (e) => modify(entry.id, { duplicate: e.target.value }) }, /* @__PURE__ */ import_react28.default.createElement("option", { value: "skip" }, entry.source_format === "txt" ? "\u7565\u904E\u91CD\u8907\u6587\u5B57" : "\u7565\u904E\u91CD\u8907\u539F\u6A94"), /* @__PURE__ */ import_react28.default.createElement("option", { value: "independent" }, "\u5EFA\u7ACB\u7368\u7ACB\u6574\u7406\u5C08\u6848")), /* @__PURE__ */ import_react28.default.createElement("button", { onClick: () => go2("/projects/" + entry.duplicate.id) }, "\u958B\u555F\u65E2\u6709\u5377\u518A")));
+    })), active && /* @__PURE__ */ import_react28.default.createElement(EntryDetails, { key: active, api: api5, url: base + "/entries/" + active, draft: edits[active]?.settings, change: (settings) => modify(active, { settings }) })))), published && /* @__PURE__ */ import_react28.default.createElement("section", { className: "setup-card" }, /* @__PURE__ */ import_react28.default.createElement("h2", null, published.title, " \xB7 \u767C\u5E03\u7D50\u679C"), /* @__PURE__ */ import_react28.default.createElement("ul", { className: "workshop-list" }, published.entries.map((row) => /* @__PURE__ */ import_react28.default.createElement("li", { key: row.id }, row.filename, " \xB7 ", row.status === "published" ? "\u5DF2\u5EFA\u7ACB" : row.status === "skipped" ? "\u5DF2\u7565\u904E\u91CD\u8907\u4F86\u6E90" : row.error, row.book && /* @__PURE__ */ import_react28.default.createElement("button", { onClick: () => go2("/projects/" + row.book) }, "\u958B\u555F\u5DE5\u4F5C\u5C08\u6848")))), published.entries.some((row) => row.status === "published") && /* @__PURE__ */ import_react28.default.createElement("button", { className: "primary", onClick: () => {
+      writeLocal("workshop-series-origin:" + published.series, base);
+      go2("/series/" + published.series);
+    } }, "\u958B\u555F\u7CFB\u5217")));
+  }
+  function moveContext(image, choice, scan) {
+    const target = scan.chapters.filter((c) => c.document === choice.document && c.node <= choice.node).at(-1);
+    return (target || scan.chapters.find((c) => c.id === image.section) || scan.chapters[0])?.id || "";
+  }
+  function IllustrationDialog({ image, scan, settings, url, api: api5, onChange, onClose }) {
+    const choice = settings.images[image.id] || { placement: "original" };
+    const action = typeof choice === "string" ? choice : choice.placement;
+    const [selected, setSelected] = (0, import_react28.useState)(() => moveContext(image, choice, scan));
+    const [option, setOption] = (0, import_react28.useState)(action), [anchor, setAnchor] = (0, import_react28.useState)(choice.node || ""), [offset, setOffset] = (0, import_react28.useState)(0);
+    const { value: picture, error: pictureError } = useResource(api5, image.missing ? null : url + "/image?occurrence=" + image.id);
+    const movement = option === "before" || option === "after";
+    const { value: paragraphs, error: paragraphError } = useResource(api5, movement ? url + "/paragraphs?" + new URLSearchParams({ section: selected, offset }) : null);
+    const dialog = (0, import_react28.useRef)();
+    (0, import_react28.useEffect)(() => {
+      dialog.current?.showModal();
+    }, []);
+    const matches = scan.images.filter((o) => o.id !== image.id && image.sha256 && o.sha256 === image.sha256);
+    return /* @__PURE__ */ import_react28.default.createElement("dialog", { ref: dialog, className: "workshop-illustration", onCancel: (event) => {
+      event.preventDefault();
+      onClose();
+    } }, /* @__PURE__ */ import_react28.default.createElement("header", { className: "workshop-actions" }, /* @__PURE__ */ import_react28.default.createElement("h2", null, "\u63D2\u5716\u4F4D\u7F6E"), /* @__PURE__ */ import_react28.default.createElement("button", { onClick: onClose }, "\u95DC\u9589")), /* @__PURE__ */ import_react28.default.createElement("p", null, image.path, " \xB7 ", image.inline ? "\u8207\u6587\u5B57\u540C\u9801" : "\u7D14\u5716\u9801", image.dimensions ? " \xB7 " + image.dimensions.join(" \xD7 ") : "", image.cover ? " \xB7 \u5C01\u9762" : "", image.banner ? " \xB7 \u6A6B\u5E45" : ""), picture ? /* @__PURE__ */ import_react28.default.createElement("img", { src: picture.data_url, alt: image.alt }) : /* @__PURE__ */ import_react28.default.createElement("p", null, image.missing ? "\u539F\u59CB\u5716\u6A94\u907A\u5931" : pictureError || "\u8F09\u5165\u63D2\u5716\u2026"), image.before && /* @__PURE__ */ import_react28.default.createElement("p", null, /* @__PURE__ */ import_react28.default.createElement("strong", null, "\u524D\u6BB5"), " ", image.before), image.after && /* @__PURE__ */ import_react28.default.createElement("p", null, /* @__PURE__ */ import_react28.default.createElement("strong", null, "\u5F8C\u6BB5"), " ", image.after), matches.length > 0 && /* @__PURE__ */ import_react28.default.createElement("details", null, /* @__PURE__ */ import_react28.default.createElement("summary", null, "\u540C\u5716\u53E6\u6709 ", matches.length, " \u500B\u4F4D\u7F6E"), /* @__PURE__ */ import_react28.default.createElement("ul", null, matches.map((o) => /* @__PURE__ */ import_react28.default.createElement("li", { key: o.id }, o.path, " \xB7 ", o.before || o.after || "\u7D14\u5716\u9801")))), /* @__PURE__ */ import_react28.default.createElement("label", null, "\u9019\u4E00\u8655\u7684\u6392\u5217 ", /* @__PURE__ */ import_react28.default.createElement("select", { value: option, onChange: (e) => setOption(e.target.value) }, Object.entries(imageActions).map(([key, value]) => /* @__PURE__ */ import_react28.default.createElement("option", { value: key, key }, value)))), movement && /* @__PURE__ */ import_react28.default.createElement(import_react28.default.Fragment, null, /* @__PURE__ */ import_react28.default.createElement("label", null, "\u76EE\u7684\u7AE0\u7BC0 ", /* @__PURE__ */ import_react28.default.createElement("select", { value: selected, onChange: (e) => {
+      setSelected(e.target.value);
+      setAnchor("");
+      setOffset(0);
+    } }, scan.chapters.filter((c) => !settings.hidden_documents.includes(c.document) && !autoHidden(scan, settings, c.document)).map((c) => /* @__PURE__ */ import_react28.default.createElement("option", { value: c.id, key: c.id }, c.title)))), /* @__PURE__ */ import_react28.default.createElement("label", null, "\u76EE\u7684\u6BB5\u843D ", /* @__PURE__ */ import_react28.default.createElement("select", { value: anchor, onChange: (e) => setAnchor(e.target.value) }, /* @__PURE__ */ import_react28.default.createElement("option", { value: "" }, "\u8ACB\u9078\u64C7\u6BB5\u843D"), paragraphs?.items.filter((row) => !settings.hidden_paragraphs?.[paragraphs.document]?.includes(row.node) && !autoHidden(scan, settings, paragraphs.document, row.node)).map((row) => /* @__PURE__ */ import_react28.default.createElement("option", { value: row.node, key: row.node }, row.text.slice(0, 120))))), /* @__PURE__ */ import_react28.default.createElement("div", { className: "workshop-actions" }, /* @__PURE__ */ import_react28.default.createElement("button", { disabled: !offset, onClick: () => {
+      setAnchor("");
+      setOffset(Math.max(0, offset - 40));
+    } }, "\u524D 40 \u6BB5"), /* @__PURE__ */ import_react28.default.createElement("button", { disabled: !paragraphs || offset + 40 >= paragraphs.total, onClick: () => {
+      setAnchor("");
+      setOffset(offset + 40);
+    } }, "\u5F8C 40 \u6BB5")), /* @__PURE__ */ import_react28.default.createElement(Notice, { error: paragraphError })), /* @__PURE__ */ import_react28.default.createElement("button", { className: "primary", disabled: movement && (!anchor || !paragraphs?.items.some((p) => p.node === Number(anchor))), onClick: () => {
+      const next = { ...settings.images };
+      if (option === "original") delete next[image.id];
+      else next[image.id] = movement ? { placement: option, document: paragraphs.document, node: Number(anchor) } : { placement: option };
+      onChange({ ...settings, images: next });
+      onClose();
+    } }, "\u5957\u7528\u6B64\u8655"));
+  }
+  function ParagraphCleanup({ api: api5, url, chapter, settings, onChange, sourceView, scan }) {
+    const [offset, setOffset] = (0, import_react28.useState)(0);
+    const { value, error } = useResource(api5, url + "/paragraphs?" + new URLSearchParams({ section: chapter.id, offset }));
+    const existing = settings.hidden_paragraphs?.[chapter.document] || [];
+    function toggle(node, hidden) {
+      const next = { ...settings.hidden_paragraphs };
+      next[chapter.document] = hidden ? [...existing, node] : existing.filter((item) => item !== node);
+      if (!next[chapter.document].length) delete next[chapter.document];
+      onChange(next);
+    }
+    return /* @__PURE__ */ import_react28.default.createElement(import_react28.default.Fragment, null, /* @__PURE__ */ import_react28.default.createElement("h4", null, "\u9010\u6BB5\u6E05\u7406"), /* @__PURE__ */ import_react28.default.createElement(Notice, { error }), !value && !error && /* @__PURE__ */ import_react28.default.createElement("p", { role: "status" }, "\u8B80\u53D6\u539F\u6587\u6BB5\u843D\u2026"), value && /* @__PURE__ */ import_react28.default.createElement(import_react28.default.Fragment, null, value.items.length === 0 && /* @__PURE__ */ import_react28.default.createElement("p", null, "\u6B64\u8655\u662F\u7D14\u5716\u6216\u6C92\u6709\u53EF\u6E05\u7406\u7684\u6BB5\u843D\u3002"), /* @__PURE__ */ import_react28.default.createElement("ul", { className: "workshop-list workshop-cleanup" }, value.items.map((row) => {
+      const hidden = existing.includes(row.node), automatic = autoHidden(scan, settings, chapter.document, row.node);
+      const isDestination = Object.values(settings.images).some((image) => image.document === chapter.document && image.node === row.node);
+      const origin = row.origin && /* @__PURE__ */ import_react28.default.createElement("small", { title: row.origin.xpath || "" }, row.origin.path ? row.origin.path + " \xB7 \u7BC0\u9EDE " + row.node : "\u539F\u6A94\u7B2C " + row.origin.line + " \u884C");
+      if (sourceView) return /* @__PURE__ */ import_react28.default.createElement("li", { key: row.node }, origin, /* @__PURE__ */ import_react28.default.createElement("span", { className: "fmt-raw" }, row.raw_text ?? row.text));
+      if (automatic) return /* @__PURE__ */ import_react28.default.createElement("li", { key: row.node }, origin, /* @__PURE__ */ import_react28.default.createElement("small", null, "\u81EA\u52D5\u6392\u9664 \xB7 ", automatic.label, "\u3002\u53EF\u5728\u300C\u67E5\u770B\u6E05\u7406\u5C0D\u7167\u300D\u4FDD\u7559\u9019\u7D44\u3002"));
+      return /* @__PURE__ */ import_react28.default.createElement("li", { key: row.node }, origin, /* @__PURE__ */ import_react28.default.createElement("span", { className: "fmt-raw" }, (settings.clean_spacing ? row.clean_text : row.raw_text) ?? row.text), row.protection || isDestination ? /* @__PURE__ */ import_react28.default.createElement("small", null, row.protection || "\u76EE\u524D\u662F\u63D2\u5716\u7684\u6307\u5B9A\u4F4D\u7F6E") : /* @__PURE__ */ import_react28.default.createElement("label", null, /* @__PURE__ */ import_react28.default.createElement("input", { type: "checkbox", checked: hidden, onChange: (e) => toggle(row.node, e.target.checked) }), " \u5F9E\u6574\u7406\u7248\u96B1\u85CF\u6B64\u6BB5"));
+    })), value.total > 40 && /* @__PURE__ */ import_react28.default.createElement("div", { className: "workshop-actions" }, /* @__PURE__ */ import_react28.default.createElement("button", { disabled: !offset, onClick: () => setOffset(Math.max(0, offset - 40)) }, "\u524D 40 \u6BB5"), /* @__PURE__ */ import_react28.default.createElement("span", null, offset + 1, " \u81F3 ", Math.min(value.total, offset + 40), "\uFF0F", value.total, " \u6BB5"), /* @__PURE__ */ import_react28.default.createElement("button", { disabled: offset + 40 >= value.total, onClick: () => setOffset(offset + 40) }, "\u5F8C 40 \u6BB5"))));
+  }
+  function ChapterExcerpt({ api: api5, url, scan, chapter, settings, organized }) {
+    const { value, error } = useResource(api5, url + "/paragraphs?" + new URLSearchParams({ section: chapter.id, offset: 0 }));
+    if (error) return /* @__PURE__ */ import_react28.default.createElement(Notice, { error });
+    if (!value) return /* @__PURE__ */ import_react28.default.createElement("small", null, "\u8B80\u53D6\u6BB5\u843D\u2026");
+    const doc = chapter.document;
+    if (organized && (autoHidden(scan, settings, doc) || settings.hidden_documents.includes(doc)))
+      return /* @__PURE__ */ import_react28.default.createElement("p", null, "\u9019\u4EFD\u6587\u4EF6\u5DF2\u5F9E\u6574\u7406\u7248\u6392\u9664\uFF0C\u5207\u63DB\u300C\u539F\u59CB\u300D\u5373\u53EF\u67E5\u770B\u3002");
+    const visible = value.items.filter((row) => !organized || !settings.hidden_paragraphs?.[doc]?.includes(row.node) && !autoHidden(scan, settings, doc, row.node));
+    return /* @__PURE__ */ import_react28.default.createElement("blockquote", null, visible.length ? visible.slice(0, 4).map(
+      (row) => /* @__PURE__ */ import_react28.default.createElement("p", { key: row.node, className: organized && settings.standard_indent ? "workshop-preview-indent" : "" }, (organized && settings.clean_spacing ? row.clean_text : row.raw_text) ?? row.text)
+    ) : /* @__PURE__ */ import_react28.default.createElement("p", null, value.total > 40 ? "\u524D 40 \u6BB5\u7686\u96B1\u85CF\uFF0C\u53EF\u5C55\u958B\u6BB5\u843D\u67E5\u770B\u5F8C\u6587\u3002" : "\u9019\u500B\u7AE0\u7BC0\u6C92\u6709\u53EF\u62BD\u6A23\u7684\u6B63\u6587\u3002"));
+  }
+  function LayoutControls({ api: api5, result, settings, onChange, url }) {
+    const { scan } = result;
+    const [tab, setTab] = (0, import_react28.useState)("chapters"), [compare, setCompare] = (0, import_react28.useState)("organized"), [search, setSearch] = (0, import_react28.useState)("");
+    const [differences, setDifferences] = (0, import_react28.useState)(false), [limit, setLimit] = (0, import_react28.useState)(28), [image, setImage] = (0, import_react28.useState)(null);
+    const [chapter, setChapter] = (0, import_react28.useState)(null), [error, setError] = (0, import_react28.useState)(""), [summary, setSummary] = (0, import_react28.useState)(null), [checking, setChecking] = (0, import_react28.useState)(false);
+    const [cleanup, setCleanup] = (0, import_react28.useState)(false);
+    const [group, setGroup] = (0, import_react28.useState)("");
+    const groups = [...new Set(scan.chapters.map((c) => c.parents?.join(" \u203A ")).filter(Boolean))];
+    const chapterById = new Map(scan.chapters.map((c) => [c.id, c]));
+    const docById = new Map(scan.documents.map((d) => [d.id, d]));
+    const filteredDocs = new Set((scan.formatter?.groups || []).filter((g) => settings.clean_extras && !settings.keep_groups?.includes(g.id)).map((g) => g.document));
+    const changed = tab === "images" ? (row) => !!settings.images[row.id] || settings.hidden_documents.includes(row.document) : (row) => filteredDocs.has(row.document) || !!settings.chapters[row.id] || settings.hidden_documents.includes(row.document) || settings.hidden_paragraphs?.[row.document]?.length || scan.toc.some((t) => t.section === row.id && t.status === "repaired");
+    const rows = (tab === "images" ? scan.images : scan.chapters).filter((row) => {
+      const chapter2 = tab === "images" ? chapterById.get(row.section) : row;
+      if (group && chapter2?.parents?.join(" \u203A ") !== group) return false;
+      const label = [row.path, chapter2?.title, settings.chapters[chapter2?.id]?.title, row.resource].filter(Boolean).join(" ");
+      return (!differences || changed(row)) && label.toLowerCase().includes(search.toLowerCase().trim());
+    });
+    const update = (patch) => {
+      setSummary(null);
+      onChange({ ...settings, ...patch });
+    };
+    function chapterChange(id, patch) {
+      const previous = settings.chapters[id] || {};
+      update({ chapters: { ...settings.chapters, [id]: { ...previous, ...patch } } });
+    }
+    async function check() {
+      setChecking(true);
+      setError("");
+      try {
+        setSummary((await api5(url + "/preview", result.version ? { ...settings, version: result.version } : settings)).preview);
+      } catch (err) {
+        setError(message(err));
+      } finally {
+        setChecking(false);
+      }
+    }
+    const s = summary || (JSON.stringify(settings) === JSON.stringify(result.settings) ? result.preview : null);
+    const current = chapter ? chapterById.get(chapter) : null;
+    const currentDoc = current ? docById.get(current.document) : null;
+    return /* @__PURE__ */ import_react28.default.createElement("section", { className: "workshop-review" }, /* @__PURE__ */ import_react28.default.createElement("h2", null, scan.title), scan.manuscript ? /* @__PURE__ */ import_react28.default.createElement("p", null, /* @__PURE__ */ import_react28.default.createElement("strong", null, "\u7D50\u69CB\u7A3F"), " \xB7 ", scan.manuscript.groups > 0 && scan.manuscript.groups + " \u500B\u76EE\u9304\u7FA4\u7D44 \xB7 ", "\u767C\u5E03\u5F8C\uFF0C\u5DE5\u4F5C\u5340\u8207\u6210\u54C1\u90FD\u6703\u6392\u9664\u96B1\u85CF\u7684\u6B63\u6587\u3002\u53EA\u6539\u6392\u7248\u4E0D\u6703\u91CD\u8B6F\u3002") : /* @__PURE__ */ import_react28.default.createElement("p", null, "\u820A\u5C08\u6848\u7684\u6574\u7406\u8A2D\u5B9A\u53EA\u5F71\u97FF\u539F\u6587\u6574\u7406\u7248\u3002\u91CD\u65B0\u532F\u5165\u53EF\u5EFA\u7ACB\u5171\u7528\u7D50\u69CB\u7A3F\u3002"), /* @__PURE__ */ import_react28.default.createElement("p", null, scan.stats.documents, " \u4EFD\u95B1\u8B80\u9806\u5E8F\u6587\u4EF6 \xB7 ", scan.stats.chapters, " \u500B\u7AE0\u7BC0 \xB7 ", scan.stats.images, " \u8655\u63D2\u5716\u3001", scan.stats.assets, " \u7A2E\u5716\u6A94"), /* @__PURE__ */ import_react28.default.createElement("p", null, scan.source_format === "txt" ? "TXT \xB7 " + (encodings[scan.encoding] || scan.encoding) : "\u51FA\u7248\u6A19\u8A18 " + (scan.declared_language || "\u672A\u6A19\u8A18"), " \xB7 \u6B63\u6587\u62BD\u6A23 ", languages[scan.language], scan.language_conflict && " \xB7 \u9700\u78BA\u8A8D\u8A9E\u8A00"), /* @__PURE__ */ import_react28.default.createElement(Formatter, { scan, settings, onChange: update }), /* @__PURE__ */ import_react28.default.createElement("div", { className: "workshop-actions" }, /* @__PURE__ */ import_react28.default.createElement("label", null, "\u6574\u7406\u7248\u8A9E\u8A00 ", /* @__PURE__ */ import_react28.default.createElement(Language, { value: settings.language, label: "\u6574\u7406\u7248\u8A9E\u8A00", onChange: (language) => update({ language }) })), /* @__PURE__ */ import_react28.default.createElement("label", null, /* @__PURE__ */ import_react28.default.createElement("input", { type: "checkbox", checked: settings.collapse_spaces, onChange: (e) => update({ collapse_spaces: e.target.checked }) }), " \u6298\u758A\u7A7A\u6BB5"), /* @__PURE__ */ import_react28.default.createElement("label", null, /* @__PURE__ */ import_react28.default.createElement("input", { type: "checkbox", checked: settings.standard_indent, onChange: (e) => update({ standard_indent: e.target.checked }) }), " \u7D71\u4E00\u6B63\u6587\u7E2E\u6392")), /* @__PURE__ */ import_react28.default.createElement("div", { className: "workshop-actions" }, /* @__PURE__ */ import_react28.default.createElement("button", { onClick: () => setCompare("source"), "aria-pressed": compare === "source" }, "\u539F\u59CB"), /* @__PURE__ */ import_react28.default.createElement("button", { onClick: () => setCompare("organized"), "aria-pressed": compare === "organized" }, "\u6574\u7406\u5F8C"), /* @__PURE__ */ import_react28.default.createElement("button", { disabled: checking, onClick: check }, checking ? "\u6AA2\u67E5\u4E2D\u2026" : "\u6AA2\u67E5\u6574\u7406\u9810\u89BD")), /* @__PURE__ */ import_react28.default.createElement(Notice, { error }), s?.scope && /* @__PURE__ */ import_react28.default.createElement("p", { role: "status" }, "\u4FDD\u7559 ", s.scope.included, " \u6BB5 \xB7 \u6392\u9664 ", s.scope.excluded, " \u6BB5", (s.scope.removed > 0 || s.scope.restored > 0) && "\uFF08\u672C\u6B21\u79FB\u9664 " + s.scope.removed + " \u6BB5\u3001\u9084\u539F " + s.scope.restored + " \u6BB5\uFF09", " \xB7 \u4E0D\u8A08\u7A7A\u767D\u884C"), s && /* @__PURE__ */ import_react28.default.createElement("p", { role: "status" }, "\u7AE0\u7BC0\u4FEE\u6539 ", s.chapter_changes, " \xB7 \u6298\u758A\u7A7A\u6BB5 ", s.empty_paragraphs, " \xB7 \u96B1\u85CF\u6BB5\u843D ", s.hidden_paragraphs, " \xB7 \u96B1\u85CF\u6587\u4EF6 ", s.hidden_documents, " \xB7 \u9644\u9304\u63D2\u5716 ", s.images.appendix || 0, " \xB7 \u96B1\u85CF\u63D2\u5716 ", s.images.hidden || 0, " \xB7 \u76EE\u9304\u5F85\u78BA\u8A8D ", s.toc_unresolved, " \xB7 \u7F3A\u6F0F\u5716\u7247 ", s.blockers.length), /* @__PURE__ */ import_react28.default.createElement("nav", { className: "workshop-actions", "aria-label": "\u6574\u7406\u9805\u76EE" }, [["chapters", "\u7AE0\u7BC0"], ["toc", "\u76EE\u9304"], ["images", "\u63D2\u5716"], ["notes", "\u6383\u63CF\u8AAA\u660E"]].map(([id, label]) => /* @__PURE__ */ import_react28.default.createElement("button", { key: id, "aria-pressed": id === tab, onClick: () => {
+      setTab(id);
+      setLimit(28);
+      setSearch("");
+    } }, label))), (tab === "chapters" || tab === "images") && /* @__PURE__ */ import_react28.default.createElement(import_react28.default.Fragment, null, /* @__PURE__ */ import_react28.default.createElement("div", { className: "workshop-actions" }, groups.length > 0 && /* @__PURE__ */ import_react28.default.createElement("select", { "aria-label": "\u7BE9\u9078\u5377\u518A\u6216\u7BC7\u7AE0", style: { maxWidth: "100%" }, value: group, onChange: (e) => {
+      setGroup(e.target.value);
+      setChapter(null);
+      setLimit(28);
+    } }, /* @__PURE__ */ import_react28.default.createElement("option", { value: "" }, "\u5168\u90E8\u5377\u518A\u8207\u7BC7\u7AE0"), groups.map((name) => /* @__PURE__ */ import_react28.default.createElement("option", { key: name, value: name }, name))), /* @__PURE__ */ import_react28.default.createElement("input", { "aria-label": "\u7BE9\u9078\u7AE0\u7BC0\u6216\u63D2\u5716", placeholder: "\u7BE9\u9078\u7AE0\u7BC0\u6216\u63D2\u5716\u2026", value: search, onChange: (e) => {
+      setSearch(e.target.value);
+      setLimit(28);
+    } }), /* @__PURE__ */ import_react28.default.createElement("label", null, /* @__PURE__ */ import_react28.default.createElement("input", { type: "checkbox", checked: differences, onChange: (e) => {
+      setDifferences(e.target.checked);
+      setLimit(28);
+    } }), " \u53EA\u770B\u5DEE\u7570")), tab === "chapters" && current && /* @__PURE__ */ import_react28.default.createElement("section", { className: "workshop-detail" }, /* @__PURE__ */ import_react28.default.createElement("div", { className: "workshop-actions" }, /* @__PURE__ */ import_react28.default.createElement("h3", null, compare === "source" ? current.title : settings.chapters[current.id]?.title || current.title), /* @__PURE__ */ import_react28.default.createElement("button", { onClick: () => {
+      setChapter(null);
+      setCleanup(false);
+    } }, "\u95DC\u9589\u7AE0\u7BC0\u9810\u89BD")), current.parents?.length > 0 && /* @__PURE__ */ import_react28.default.createElement("small", null, current.parents.join(" \u203A ")), /* @__PURE__ */ import_react28.default.createElement("p", null, roles[current.role] || current.role, " \xB7 ", current.path, " \xB7 ", current.paragraphs, " \u6BB5"), !!current.toc_titles.length && /* @__PURE__ */ import_react28.default.createElement("p", null, "\u539F\u76EE\u9304\u540D\u7A31 ", current.toc_titles.join("\u3001")), /* @__PURE__ */ import_react28.default.createElement(ChapterExcerpt, { key: current.id, api: api5, url, scan, settings, chapter: current, organized: compare === "organized" }), /* @__PURE__ */ import_react28.default.createElement("small", null, "\u8A9E\u8A00\u62BD\u6A23 ", languages[current.language], " \xB7 ", current.confidence === "high" ? "\u4FE1\u5FC3\u9AD8" : "\u9700\u78BA\u8A8D"), compare === "organized" && /* @__PURE__ */ import_react28.default.createElement(import_react28.default.Fragment, null, /* @__PURE__ */ import_react28.default.createElement("div", { className: "workshop-actions" }, /* @__PURE__ */ import_react28.default.createElement("label", null, "\u6574\u7406\u7AE0\u540D ", /* @__PURE__ */ import_react28.default.createElement("input", { "aria-label": "\u6574\u7406\u7AE0\u540D", value: settings.chapters[current.id]?.title ?? current.title, onChange: (e) => chapterChange(current.id, { title: e.target.value }), maxLength: 300 })), /* @__PURE__ */ import_react28.default.createElement("label", null, "\u7AE0\u7BC0\u8A9E\u8A00 ", /* @__PURE__ */ import_react28.default.createElement(Language, { label: "\u7AE0\u7BC0\u8A9E\u8A00", value: settings.chapters[current.id]?.language || current.language, onChange: (language) => chapterChange(current.id, { language }) })), /* @__PURE__ */ import_react28.default.createElement("button", { onClick: () => {
+      const next = { ...settings.chapters };
+      delete next[current.id];
+      update({ chapters: next });
+    } }, "\u9084\u539F\u7AE0\u540D\u8207\u8A9E\u8A00")), currentDoc && /* @__PURE__ */ import_react28.default.createElement("label", null, /* @__PURE__ */ import_react28.default.createElement("input", { type: "checkbox", checked: settings.hidden_documents.includes(current.document), onChange: (e) => update({
+      hidden_documents: e.target.checked ? [...settings.hidden_documents, current.document] : settings.hidden_documents.filter((id) => id !== current.document)
+    }) }), " \u5F9E\u6574\u7406\u7248\u96B1\u85CF\u6574\u4EFD\u6587\u4EF6", currentDoc.sections.length > 1 ? "\uFF08\u542B " + currentDoc.sections.length + " \u500B\u7AE0\u7BC0\uFF09" : "")), /* @__PURE__ */ import_react28.default.createElement("div", { className: "workshop-actions" }, /* @__PURE__ */ import_react28.default.createElement("button", { "aria-expanded": cleanup, onClick: () => setCleanup((v) => !v) }, cleanup ? "\u6536\u8D77\u6BB5\u843D" : "\u67E5\u770B\u4E26\u6E05\u7406\u6BB5\u843D")), cleanup && /* @__PURE__ */ import_react28.default.createElement(
+      ParagraphCleanup,
+      {
+        scan,
+        key: current.id,
+        api: api5,
+        url,
+        chapter: current,
+        settings,
+        sourceView: compare === "source",
+        onChange: (hidden_paragraphs) => update({ hidden_paragraphs })
+      }
+    )), /* @__PURE__ */ import_react28.default.createElement("ul", { className: "workshop-list workshop-review-list" }, rows.slice(0, limit).map((row) => /* @__PURE__ */ import_react28.default.createElement("li", { key: row.id }, tab === "chapters" ? /* @__PURE__ */ import_react28.default.createElement(import_react28.default.Fragment, null, /* @__PURE__ */ import_react28.default.createElement("button", { onClick: () => {
+      setChapter(row.id);
+      setCleanup(false);
+    } }, compare === "source" ? row.title : settings.chapters[row.id]?.title || row.title), /* @__PURE__ */ import_react28.default.createElement("small", null, row.parents?.length > 0 && row.parents.join(" \u203A ") + " \xB7 ", roles[row.role], " \xB7 ", languages[compare === "source" ? row.language : settings.chapters[row.id]?.language || row.language], compare === "organized" && (settings.hidden_documents.includes(row.document) ? " \xB7 \u6574\u4EFD\u6587\u4EF6\u5C07\u96B1\u85CF" : autoHidden(scan, settings, row.document) ? " \xB7 \u81EA\u52D5\u6392\u9664\u6574\u9801" : filteredDocs.has(row.document) ? " \xB7 \u5DF2\u6574\u7406\u4F86\u6E90\u8CC7\u8A0A" : ""))) : /* @__PURE__ */ import_react28.default.createElement(import_react28.default.Fragment, null, /* @__PURE__ */ import_react28.default.createElement("button", { onClick: () => setImage(row) }, chapterById.get(row.section)?.title || "\u63D2\u5716", " \xB7 ", row.inline ? "\u540C\u9801" : "\u7D14\u5716", " \xB7 ", row.resource?.split("/").pop() || "\u672A\u627E\u5230\u5716\u7247"), compare === "organized" && /* @__PURE__ */ import_react28.default.createElement("small", null, settings.hidden_documents.includes(row.document) ? "\u6574\u4EFD\u6587\u4EF6\u5C07\u96B1\u85CF" : imageActions[settings.images[row.id]?.placement || settings.images[row.id] || "original"]), row.duplicates > 1 && /* @__PURE__ */ import_react28.default.createElement("small", null, "\u540C\u5716\u7247\u5171 ", row.duplicates, " \u8655"))))), !rows.length && /* @__PURE__ */ import_react28.default.createElement("p", null, "\u6C92\u6709\u7B26\u5408\u689D\u4EF6\u7684\u9805\u76EE\u3002"), rows.length > limit && /* @__PURE__ */ import_react28.default.createElement("button", { onClick: () => setLimit((n) => n + 28) }, "\u518D\u8F09\u5165 28 \u9805\uFF08\u5171 ", rows.length, " \u9805\uFF09")), tab === "toc" && /* @__PURE__ */ import_react28.default.createElement(import_react28.default.Fragment, null, /* @__PURE__ */ import_react28.default.createElement("p", null, scan.stats.toc_repaired, " \u689D\u81EA\u52D5\u4FEE\u5FA9 \xB7 ", scan.stats.toc_unresolved, " \u689D\u4F86\u6E90\u9023\u7D50\u9700\u8981\u78BA\u8A8D"), /* @__PURE__ */ import_react28.default.createElement("ul", { className: "workshop-list" }, scan.toc.filter((row) => !differences || row.status !== "valid" || settings.toc[row.section_key]).slice(0, limit).map((row) => /* @__PURE__ */ import_react28.default.createElement("li", { key: row.section_key }, /* @__PURE__ */ import_react28.default.createElement("strong", null, row.label || row.href), /* @__PURE__ */ import_react28.default.createElement("small", null, compare === "source" ? row.href : row.status === "valid" ? "\u9023\u7D50\u53EF\u7528" : row.status === "repaired" ? "\u5DF2\u5B9A\u4F4D\u81F3\u6B63\u6587" : "\u9700\u8981\u6307\u5B9A\u76EE\u6A19"), compare === "organized" && row.status !== "valid" && /* @__PURE__ */ import_react28.default.createElement(import_react28.default.Fragment, null, /* @__PURE__ */ import_react28.default.createElement("span", null, chapterById.get(settings.toc[row.section_key] || row.section)?.title || "\u5C1A\u672A\u6307\u5B9A"), /* @__PURE__ */ import_react28.default.createElement("select", { "aria-label": "\u76EE\u9304\u76EE\u6A19 " + row.label, value: settings.toc[row.section_key] || "", onChange: (e) => {
+      const toc = { ...settings.toc };
+      if (e.target.value) toc[row.section_key] = e.target.value;
+      else delete toc[row.section_key];
+      update({ toc });
+    } }, /* @__PURE__ */ import_react28.default.createElement("option", { value: "" }, "\u63A1\u7528\u6383\u63CF\u5EFA\u8B70"), scan.chapters.filter((c) => !settings.hidden_documents.includes(c.document) && !autoHidden(scan, settings, c.document)).map((c) => /* @__PURE__ */ import_react28.default.createElement("option", { key: c.id, value: c.id }, c.title))))))), scan.toc.length > limit && /* @__PURE__ */ import_react28.default.createElement("button", { onClick: () => setLimit((n) => n + 28) }, "\u518D\u8F09\u5165\u76EE\u9304\u9805\u76EE"), !scan.toc.length && /* @__PURE__ */ import_react28.default.createElement("p", null, "\u4F86\u6E90\u6C92\u6709\u53EF\u7528\u76EE\u9304\uFF0C\u6574\u7406\u7248\u6703\u4F9D\u95B1\u8B80\u9806\u5E8F\u7522\u751F\u3002")), tab === "notes" && /* @__PURE__ */ import_react28.default.createElement(import_react28.default.Fragment, null, scan.notes.length ? /* @__PURE__ */ import_react28.default.createElement("ul", { className: "workshop-list" }, scan.notes.map((note, i) => /* @__PURE__ */ import_react28.default.createElement("li", { key: i }, note.text, note.path && " \xB7 " + note.path, note.counts && " \xB7 " + Object.entries(note.counts).map(([k, v]) => k + " " + v).join("\u3001")))) : /* @__PURE__ */ import_react28.default.createElement("p", null, "\u6383\u63CF\u6C92\u6709\u767C\u73FE\u5176\u4ED6\u9700\u8981\u78BA\u8A8D\u7684\u9805\u76EE\u3002"), /* @__PURE__ */ import_react28.default.createElement("p", null, "\u7279\u5178\u3001\u5F8C\u8A18\u8207\u7248\u6B0A\u9801\u9810\u8A2D\u4FDD\u7559\u3002\u81EA\u52D5\u6392\u9664\u9805\u76EE\u53EF\u5728\u6E05\u7406\u5C0D\u7167\u9084\u539F\uFF0C\u624B\u52D5\u96B1\u85CF\u9805\u76EE\u53EF\u5230\u7AE0\u7BC0\u53D6\u6D88\u52FE\u9078\u3002")), image && /* @__PURE__ */ import_react28.default.createElement(IllustrationDialog, { key: image.id, image, scan, settings, url, api: api5, onChange, onClose: () => setImage(null) }));
+  }
+  function LayoutWorkbench({ id, api: api5, go: go2, Frame: Frame2 }) {
+    const base = "/books/" + id + "/layout", key = "workshop-layout-draft:" + id;
+    const [record, setRecord] = (0, import_react28.useState)(null), [settings, setSettings] = (0, import_react28.useState)(null), [error, setError] = (0, import_react28.useState)("");
+    const [busy, setBusy] = (0, import_react28.useState)(""), [edition, setEdition] = (0, import_react28.useState)(null), [name, setName] = (0, import_react28.useState)("");
+    const request = (0, import_react28.useRef)(null);
+    (0, import_react28.useEffect)(() => {
+      let live = true;
+      api5(base).then((result) => {
+        if (!live) return;
+        setRecord(result);
+        const draft = readLocal(key, null);
+        setSettings(draft?.version === result.version ? draft.settings : result.settings);
+        if (draft && draft.version !== result.version) setError("\u6574\u7406\u7248\u5DF2\u66F4\u65B0\uFF0C\u5148\u524D\u7248\u672C\u7684\u66AB\u5B58\u8A2D\u5B9A\u5DF2\u4FDD\u7559\uFF0C\u53EF\u91CD\u65B0\u6AA2\u67E5\u5F8C\u8F38\u5165\u3002");
+      }).catch((err) => {
+        if (live) setError(message(err));
+      });
+      return () => {
+        live = false;
+      };
+    }, [base]);
+    function update(value) {
+      setSettings(value);
+      setEdition(null);
+      request.current = null;
+      if (record) writeLocal(key, { version: record.version, settings: value });
+    }
+    const dirty = record && settings && JSON.stringify(settings) !== JSON.stringify(record.settings);
+    async function save() {
+      setBusy("\u5132\u5B58\u6574\u7406\u7248");
+      setError("");
+      try {
+        const result = await api5(base + "/publish", { ...settings, version: record.version });
+        setRecord({ ...record, ...result });
+        setSettings(result.settings);
+        writeLocal(key, null);
+        request.current = null;
+      } catch (err) {
+        setError(message(err));
+      } finally {
+        setBusy("");
+      }
+    }
+    async function publishEdition() {
+      setBusy("\u5EFA\u7ACB\u539F\u6587\u6574\u7406\u7248");
+      setError("");
+      if (!request.current) request.current = crypto.randomUUID();
+      try {
+        const result = await api5(base + "/export", { version: record.version, request_key: request.current, ...name.trim() ? { title: name.trim() } : {} });
+        setEdition(result);
+      } catch (err) {
+        setError(message(err));
+      } finally {
+        setBusy("");
+      }
+    }
+    return /* @__PURE__ */ import_react28.default.createElement(Frame2, { title: "\u66F8\u7C4D\u6574\u7406", back: readLocal("workshop-layout-origin:" + id, record?.series ? "/series/" + record.series : "/projects/" + id), actions: record && settings && /* @__PURE__ */ import_react28.default.createElement("div", { className: "workshop-actions" }, dirty && /* @__PURE__ */ import_react28.default.createElement("button", { disabled: !!busy, onClick: () => {
+      update(record.settings);
+      writeLocal(key, null);
+    } }, "\u9084\u539F\u81F3\u5DF2\u767C\u5E03\u7248\u672C"), /* @__PURE__ */ import_react28.default.createElement("button", { className: "primary", disabled: !!busy, onClick: dirty ? save : publishEdition }, busy ? "\u6B63\u5728" + busy + "\u2026" : dirty ? "\u767C\u5E03\u6B64\u7248\u6574\u7406" : "\u5EFA\u7ACB\u539F\u6587\u6574\u7406\u7248")) }, /* @__PURE__ */ import_react28.default.createElement(Notice, { error }), record && settings ? /* @__PURE__ */ import_react28.default.createElement(import_react28.default.Fragment, null, /* @__PURE__ */ import_react28.default.createElement("section", { className: "setup-card workshop-export", "aria-label": "\u539F\u6587\u6574\u7406\u7248" }, /* @__PURE__ */ import_react28.default.createElement("p", null, "\u6574\u7406\u7248\u7B2C ", record.version, " \u7248 \xB7 \u6210\u54C1\u4FDD\u5B58\u5728\u66F8\u5EAB"), !dirty && /* @__PURE__ */ import_react28.default.createElement("div", { className: "workshop-actions" }, /* @__PURE__ */ import_react28.default.createElement("label", null, "\u6210\u54C1\u540D\u7A31\uFF08\u9078\u586B\uFF09 ", /* @__PURE__ */ import_react28.default.createElement("input", { value: name, maxLength: 300, onChange: (e) => {
+      setName(e.target.value);
+      request.current = null;
+      setEdition(null);
+    } }))), busy && /* @__PURE__ */ import_react28.default.createElement("p", { role: "status" }, "\u6B63\u5728", busy, "\u2026"), edition && /* @__PURE__ */ import_react28.default.createElement("div", { className: "workshop-actions" }, /* @__PURE__ */ import_react28.default.createElement("strong", null, edition.title, " \u5DF2\u5EFA\u7ACB"), /* @__PURE__ */ import_react28.default.createElement("button", { onClick: () => go2("/editions/" + edition.id + "/read") }, "\u95B1\u8B80\u6210\u54C1"), /* @__PURE__ */ import_react28.default.createElement("button", { onClick: () => window.epub.saveEdition(edition.id).catch((err) => setError(message(err))) }, "\u53E6\u5B58 EPUB \u526F\u672C"), edition.source_format === "txt" && /* @__PURE__ */ import_react28.default.createElement("button", { onClick: () => window.epub.saveEdition(edition.id, "txt").catch((err) => setError(message(err))) }, "\u53E6\u5B58\u6574\u7406 TXT\uFF08UTF-8\uFF09")), edition?.layout_summary && /* @__PURE__ */ import_react28.default.createElement("details", null, /* @__PURE__ */ import_react28.default.createElement("summary", null, "\u67E5\u770B\u6210\u54C1\u6838\u5C0D\u6458\u8981"), /* @__PURE__ */ import_react28.default.createElement("p", null, "\u5DF2\u4FEE\u5FA9\u76EE\u9304 ", edition.layout_summary.toc_repaired, " \u9805 \xB7 \u96B1\u85CF\u6587\u4EF6 ", edition.layout_summary.hidden_documents, " \u4EFD \xB7 \u96B1\u85CF\u6BB5\u843D ", edition.layout_summary.hidden_paragraphs, " \u6BB5"), /* @__PURE__ */ import_react28.default.createElement("p", null, "\u63D2\u5716\u9644\u9304 ", edition.layout_summary.images.appendix || 0, " \u8655 \xB7 \u96B1\u85CF\u63D2\u5716 ", edition.layout_summary.images.hidden || 0, " \u8655"), edition.layout_diagnostics?.unresolved_toc?.length > 0 && /* @__PURE__ */ import_react28.default.createElement("p", null, "\u5C1A\u672A\u5B9A\u4F4D\u7684\u539F\u76EE\u9304 ", edition.layout_diagnostics.unresolved_toc.join("\u3001")), edition.layout_diagnostics?.unresolved_links?.length > 0 && /* @__PURE__ */ import_react28.default.createElement("ul", { className: "workshop-list" }, edition.layout_diagnostics.unresolved_links.map((item, i) => /* @__PURE__ */ import_react28.default.createElement("li", { key: i }, "\u672A\u5E36\u5165\u6210\u54C1\u7684\u4F86\u6E90\u9023\u7D50 ", item.path, " \xB7 ", item.href))))), /* @__PURE__ */ import_react28.default.createElement("section", { className: "setup-card" }, /* @__PURE__ */ import_react28.default.createElement(LayoutControls, { key: record.version, api: api5, result: record, settings, onChange: update, url: base }))) : !error && /* @__PURE__ */ import_react28.default.createElement("p", { role: "status" }, "\u8F09\u5165\u6574\u7406\u8CC7\u6599\u2026"));
+  }
+  function SeriesShelf({ api: api5, go: go2, query = "" }) {
+    const { value, error } = useResource(api5, "/library/series");
+    const results = value?.filter((item) => item.title.toLowerCase().includes(query.toLowerCase().trim()));
+    return /* @__PURE__ */ import_react28.default.createElement(import_react28.default.Fragment, null, /* @__PURE__ */ import_react28.default.createElement(Notice, { error }), !!results?.length && /* @__PURE__ */ import_react28.default.createElement("div", { className: "book-grid workshop-series-shelf" }, results.map((item) => /* @__PURE__ */ import_react28.default.createElement("button", { className: "book-card", key: item.id, onClick: () => go2("/series/" + item.id) }, /* @__PURE__ */ import_react28.default.createElement("span", { className: "book-cover", "aria-hidden": "true" }, "\u518A"), /* @__PURE__ */ import_react28.default.createElement("div", null, /* @__PURE__ */ import_react28.default.createElement("h2", null, item.title), /* @__PURE__ */ import_react28.default.createElement("p", null, item.volumes, " \u672C\u5DE5\u4F5C\u5C08\u6848"))))));
+  }
+  function SeriesOverview({ id, api: api5, go: go2, Frame: Frame2 }) {
+    const { value, error } = useResource(api5, "/library/series/" + id);
+    const back = readLocal("workshop-series-origin:" + id, "/library");
+    return /* @__PURE__ */ import_react28.default.createElement(Frame2, { title: value?.title || "\u7CFB\u5217", back, actions: /* @__PURE__ */ import_react28.default.createElement("button", { onClick: () => go2("/import") }, "\u6383\u63CF\u5176\u4ED6\u5377\u518A") }, /* @__PURE__ */ import_react28.default.createElement(Notice, { error }), !value && !error && /* @__PURE__ */ import_react28.default.createElement("p", { role: "status" }, "\u6B63\u5728\u8F09\u5165\u7CFB\u5217\u2026"), value && ["main", "extra"].map((kind) => {
+      const books = value.books.filter((book) => book.kind === kind);
+      return books.length > 0 && /* @__PURE__ */ import_react28.default.createElement("section", { className: "setup-card", key: kind }, /* @__PURE__ */ import_react28.default.createElement("h2", null, kind === "main" ? "\u6B63\u7BC7" : "\u5916\u50B3\u8207\u77ED\u7BC7"), /* @__PURE__ */ import_react28.default.createElement("ol", { className: "workshop-list workshop-series-books" }, books.map((book) => /* @__PURE__ */ import_react28.default.createElement("li", { key: book.id }, /* @__PURE__ */ import_react28.default.createElement("div", null, /* @__PURE__ */ import_react28.default.createElement("strong", null, book.order, " \xB7 ", book.title), /* @__PURE__ */ import_react28.default.createElement("span", null, languages[book.language], " \xB7 \u521D\u7A3F ", book.done || 0, "\uFF0F", book.total, " \u5340\u584A"), book.volumes?.length > 1 && /* @__PURE__ */ import_react28.default.createElement("details", null, /* @__PURE__ */ import_react28.default.createElement("summary", null, "\u5171 ", book.volumes.length, " \u5377"), book.volumes.map((v) => /* @__PURE__ */ import_react28.default.createElement("p", { key: v.id }, v.title, " \xB7 ", v.chapters.length, " \u7AE0")))), /* @__PURE__ */ import_react28.default.createElement("div", { className: "workshop-actions" }, /* @__PURE__ */ import_react28.default.createElement("button", { className: "primary", onClick: () => go2("/projects/" + book.id + "/workspace") }, "\u958B\u555F\u5DE5\u4F5C\u5340"), /* @__PURE__ */ import_react28.default.createElement("button", { onClick: () => go2("/projects/" + book.id) }, book.volumes?.length > 1 ? "\u4F5C\u54C1\u9996\u9801" : "\u55AE\u5377\u9996\u9801"), /* @__PURE__ */ import_react28.default.createElement("button", { onClick: () => go2("/projects/" + book.id + "/layout") }, "\u6574\u7406\u8207\u532F\u51FA"), /* @__PURE__ */ import_react28.default.createElement("button", { onClick: () => go2(book.edition ? "/editions/" + book.edition + "/read" : "/projects/" + book.id + "/reader") }, "\u95B1\u8B80"))))));
+    }));
+  }
+
+  // ui/BuildInfo.jsx
+  var import_react29 = __toESM(require_react());
+  function BuildInfo() {
+    const [build, setBuild] = (0, import_react29.useState)(null), [error, setError] = (0, import_react29.useState)("");
+    async function load(event) {
+      if (!event.currentTarget.open || build) return;
+      try {
+        const result = await window.epub.api("GET", "/health");
+        setBuild(result.build);
+        setError(result.build ? "" : "\u76EE\u524D\u6838\u5FC3\u672A\u63D0\u4F9B\u5EFA\u7F6E\u8CC7\u8A0A\u3002");
+      } catch (e) {
+        setError(e.message);
+      }
+    }
+    return /* @__PURE__ */ import_react29.default.createElement("details", { onToggle: load }, /* @__PURE__ */ import_react29.default.createElement("summary", null, "\u95DC\u65BC\u8B6F\u672C\u5DE5\u623F"), error ? /* @__PURE__ */ import_react29.default.createElement("p", { role: "alert" }, error) : build ? /* @__PURE__ */ import_react29.default.createElement(import_react29.default.Fragment, null, /* @__PURE__ */ import_react29.default.createElement("p", null, "\u7248\u672C ", build.version), /* @__PURE__ */ import_react29.default.createElement("p", null, "\u5EFA\u7F6E\u8B58\u5225 ", /* @__PURE__ */ import_react29.default.createElement("code", null, build.build_id))) : /* @__PURE__ */ import_react29.default.createElement("p", null, "\u8B80\u53D6\u7248\u672C\u4E2D\u2026"));
+  }
+
+  // ui/dialogFocus.mjs
+  function installDialogFocus(doc = document) {
+    const selector = ".overlay .modal", focusable = "button,input,select,textarea,a[href],summary,[tabindex]";
+    const visible = (el) => el.isConnected && !el.closest("[hidden]") && el.getClientRects().length > 0;
+    const controls = (el) => [...el.querySelectorAll(focusable)].filter((n) => visible(n) && !n.disabled && n.tabIndex >= 0);
+    let stack = [];
+    function sync() {
+      const dialogs = [...doc.querySelectorAll(selector)].filter(visible), previous = stack.at(-1);
+      if (previous && !dialogs.includes(previous.node)) {
+        const target = previous.trigger;
+        if (target && visible(target)) target.focus({ preventScroll: true });
+      }
+      stack = dialogs.map((node) => stack.find((s) => s.node === node) || { node, trigger: doc.activeElement });
+      const top = stack.at(-1);
+      if (!top) return;
+      if (!top.node.hasAttribute("role")) top.node.setAttribute("role", "dialog");
+      if (top.node.getAttribute("aria-modal") !== "true") top.node.setAttribute("aria-modal", "true");
+      if (!top.node.hasAttribute("aria-label") && !top.node.hasAttribute("aria-labelledby")) {
+        const title = top.node.querySelector("h1,h2,h3")?.textContent;
+        if (title) top.node.setAttribute("aria-label", title);
+      }
+      if (!top.node.contains(doc.activeElement)) {
+        const first = controls(top.node)[0];
+        if (first) first.focus({ preventScroll: true });
+        else {
+          top.node.tabIndex = -1;
+          top.node.focus({ preventScroll: true });
+        }
+      }
+    }
+    function keydown(e) {
+      if (e.key !== "Tab" || e.isComposing) return;
+      const top = stack.at(-1);
+      if (!top) return;
+      const list = controls(top.node), first = list[0], last = list.at(-1), current = doc.activeElement;
+      if (!list.length) {
+        e.preventDefault();
+        top.node.focus();
+      } else if (e.shiftKey && (current === first || !top.node.contains(current))) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && (current === last || !top.node.contains(current))) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
+    const observer = new MutationObserver(sync);
+    observer.observe(doc.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "class", "style"] });
+    doc.addEventListener("keydown", keydown, true);
+    sync();
+    return () => {
+      observer.disconnect();
+      doc.removeEventListener("keydown", keydown, true);
+      stack = [];
+    };
+  }
+
+  // ui/ExportDrafts.jsx
+  var import_react30 = __toESM(require_react());
+  function ExportDrafts({ bookId, revision, api: api5, onSaved, onBusy }) {
+    const [rows, setRows] = (0, import_react30.useState)([]), [chosen, setChosen] = (0, import_react30.useState)([]), [busy, setBusy] = (0, import_react30.useState)(false), [error, setError] = (0, import_react30.useState)(""), [retry, setRetry] = (0, import_react30.useState)(0);
+    const sending = (0, import_react30.useRef)(false);
+    (0, import_react30.useEffect)(() => {
+      let live = true;
+      api5(`/books/${bookId}/drafts`).then((data) => {
+        if (live) {
+          setRows(data);
+          setChosen((ids) => ids.filter((id) => data.some((r) => r.id === id)));
+        }
+      }).catch((e) => {
+        if (live) setError(e.message);
+      });
+      return () => {
+        live = false;
+      };
+    }, [bookId, revision, retry]);
+    async function save() {
+      if (sending.current) return;
+      sending.current = true;
+      setBusy(true);
+      onBusy(true);
+      setError("");
+      const saved = [];
+      try {
+        for (const row of rows.filter((r) => chosen.includes(r.id))) {
+          await api5(`/units/${row.id}/edit`, { text: row.data.text, version: row.data.version });
+          sessionClient(api5, `/units/${row.id}/draft`).invalidate();
+          const local = readLocal("draft:" + row.id, null);
+          if (local?.text === row.data.text) localStorage.removeItem("draft:" + row.id);
+          saved.push(row.id);
+        }
+      } catch (e) {
+        setError(`\u8349\u7A3F\u5C1A\u672A\u5168\u90E8\u4FDD\u5B58\uFF1A${e.message}\u3002\u5DF2\u4FDD\u5B58\u7684 ${saved.length} \u500B\u5340\u584A\u6703\u4FDD\u7559\uFF1B\u5176\u9918\u5167\u5BB9\u672A\u79FB\u9664\u3002`);
+      } finally {
+        setRows((old) => old.filter((r) => !saved.includes(r.id)));
+        setChosen((old) => old.filter((id) => !saved.includes(id)));
+        try {
+          await onSaved();
+        } finally {
+          sending.current = false;
+          setBusy(false);
+          onBusy(false);
+        }
+      }
+    }
+    return /* @__PURE__ */ import_react30.default.createElement("section", { "aria-label": "\u532F\u51FA\u524D\u4FDD\u5B58\u8349\u7A3F" }, /* @__PURE__ */ import_react30.default.createElement("p", null, "\u52FE\u9078\u8981\u4FDD\u5B58\u70BA\u4EBA\u5DE5\u9078\u7A3F\u7684\u8349\u7A3F\uFF0C\u518D\u5EFA\u7ACB\u95B1\u8B80\u6210\u54C1\uFF1B\u672A\u52FE\u9078\u7684\u8349\u7A3F\u7E7C\u7E8C\u4FDD\u7559\u3002"), rows.map((row) => /* @__PURE__ */ import_react30.default.createElement("label", { className: "checkbox", key: row.id }, /* @__PURE__ */ import_react30.default.createElement("input", { type: "checkbox", disabled: busy, checked: chosen.includes(row.id), onChange: (e) => setChosen((ids) => e.target.checked ? [...ids, row.id] : ids.filter((id) => id !== row.id)) }), "\u7B2C ", row.chapter + 1, " \u7AE0 \xB7 \u5340\u584A ", row.ordinal + 1, /* @__PURE__ */ import_react30.default.createElement("span", null, row.data.text.replace(/\[\[[^\]]+\]\]/g, "").slice(0, 90)))), /* @__PURE__ */ import_react30.default.createElement("button", { disabled: busy || !chosen.length, onClick: save }, busy ? "\u6B63\u5728\u4FDD\u5B58\u8349\u7A3F\u2026" : "\u4FDD\u5B58\u52FE\u9078\u8349\u7A3F\u70BA\u4EBA\u5DE5\u7A3F"), error && /* @__PURE__ */ import_react30.default.createElement("p", { role: "alert" }, error, /* @__PURE__ */ import_react30.default.createElement("button", { disabled: busy, onClick: () => setRetry((n) => n + 1) }, "\u91CD\u65B0\u8B80\u53D6\u8349\u7A3F")));
   }
 
   // ui/AppRouter.jsx
-  var import_react16 = __toESM(require_react());
+  var import_react36 = __toESM(require_react());
 
   // ui/modelProfiles.mjs
   var sessionKeys = {};
-  var translationDefaults = { backend: "codex", model: "", base_url: "http://127.0.0.1:1234/v1", api_key: "", local_only: false, conversion_policy: "taiwan_phrases", task: "translate" };
-  var understandingDefaults = { backend: "codex", model: "", base_url: "http://127.0.0.1:1234/v1", api_key: "", local_only: false, max_source_chars: 8e4, input_presentation: "markdown", instruction_role: "system", term_analysis: true };
+  var translationDefaults = { draft_policy: "reuse", backend: "codex", reasoning_effort: "auto", output_mode: "legacy", model: "", base_url: "http://127.0.0.1:1234/v1", api_key: "", local_only: false, conversion_policy: "taiwan_phrases", task: "translate" };
+  var understandingDefaults = { backend: "codex", reasoning_effort: "auto", output_mode: "legacy", model: "", base_url: "http://127.0.0.1:1234/v1", api_key: "", local_only: false, max_source_chars: 8e4, input_presentation: "markdown", instruction_role: "system", term_analysis: true };
   function loadProfile(role) {
-    const defaults = role === "understanding" ? understandingDefaults : translationDefaults;
+    const defaults = role !== "translation" ? understandingDefaults : translationDefaults;
+    if (role === "audit" && !localStorage.getItem("model-profile:audit")) return { ...loadProfile("understanding") };
     try {
       const saved = JSON.parse(localStorage.getItem("model-profile:" + role) || "{}");
       return { ...defaults, ...Object.fromEntries(Object.keys(defaults).filter((k) => k !== "api_key" && k in saved).map((k) => [k, saved[k]])), api_key: sessionKeys[role] || "" };
@@ -24791,49 +26436,268 @@
     localStorage.setItem("model-profile:" + role, JSON.stringify(safe));
   }
 
+  // ui/AntigravityLogin.jsx
+  var import_react31 = __toESM(require_react());
+  var api = (action, body = {}) => window.epub.api("POST", "/antigravity/login/" + action, body);
+  function AntigravityLogin({ onComplete }) {
+    const [session, setSession] = (0, import_react31.useState)(null), [code, setCode] = (0, import_react31.useState)(""), [error, setError] = (0, import_react31.useState)(""), [busy, setBusy] = (0, import_react31.useState)(false);
+    const active = (0, import_react31.useRef)(null), complete = (0, import_react31.useRef)(onComplete);
+    complete.current = onComplete;
+    (0, import_react31.useEffect)(() => () => {
+      if (active.current) api("cancel", { id: active.current }).catch(() => {
+      });
+      active.current = null;
+    }, []);
+    (0, import_react31.useEffect)(() => {
+      if (!session || !["starting", "code", "verifying"].includes(session.state)) return;
+      let disposed = false;
+      const timer = setInterval(async () => {
+        try {
+          const next = await api("status", { id: session.id });
+          if (disposed) return;
+          setSession(next);
+          if (next.state === "complete") {
+            active.current = null;
+            setCode("");
+            complete.current();
+          }
+          if (next.state === "failed") active.current = null;
+        } catch (e) {
+          if (!disposed) {
+            setError(e.message);
+            setSession(null);
+            active.current = null;
+          }
+        }
+      }, 1e3);
+      return () => {
+        disposed = true;
+        clearInterval(timer);
+      };
+    }, [session?.id, session?.state]);
+    async function start() {
+      setBusy(true);
+      setError("");
+      setCode("");
+      try {
+        const next = await api("start");
+        active.current = next.id;
+        setSession(next);
+      } catch (e) {
+        setError(e.message);
+      } finally {
+        setBusy(false);
+      }
+    }
+    async function submit() {
+      setBusy(true);
+      setError("");
+      try {
+        const next = await api("submit", { id: session.id, code });
+        setCode("");
+        setSession(next);
+      } catch (e) {
+        setError(e.message);
+      } finally {
+        setBusy(false);
+      }
+    }
+    async function cancel() {
+      try {
+        await api("cancel", { id: session.id });
+      } catch {
+      }
+      active.current = null;
+      setSession(null);
+      setCode("");
+      setError("");
+    }
+    const pending = session && ["starting", "code", "verifying"].includes(session.state);
+    return /* @__PURE__ */ import_react31.default.createElement("section", { "aria-label": "Antigravity \u767B\u5165" }, /* @__PURE__ */ import_react31.default.createElement("button", { disabled: busy || pending, onClick: start }, "\u767B\u5165 Antigravity"), session && /* @__PURE__ */ import_react31.default.createElement("p", { role: "status" }, session.message), session?.state === "code" && /* @__PURE__ */ import_react31.default.createElement(import_react31.default.Fragment, null, /* @__PURE__ */ import_react31.default.createElement("label", null, "\u6388\u6B0A\u78BC", /* @__PURE__ */ import_react31.default.createElement("input", { type: "password", autoComplete: "off", spellCheck: false, value: code, placeholder: "\u8CBC\u4E0A auth code \u6216\u767B\u5165\u5F8C\u7684\u5B8C\u6574\u7DB2\u5740", onChange: (e) => setCode(e.target.value), onKeyDown: (e) => {
+      if (e.key === "Enter" && code.trim() && !busy) submit();
+    } })), /* @__PURE__ */ import_react31.default.createElement("small", null, "\u6388\u6B0A\u78BC\u53EA\u4EA4\u7D66\u672C\u6A5F\u5B98\u65B9 CLI\uFF0C\u4E0D\u6703\u5B58\u5165\u5DE5\u4F5C\u6A94\u6216\u7D00\u9304\u3002"), /* @__PURE__ */ import_react31.default.createElement("button", { disabled: busy || !code.trim(), onClick: submit }, "\u78BA\u8A8D\u767B\u5165")), pending && /* @__PURE__ */ import_react31.default.createElement("button", { onClick: cancel }, "\u53D6\u6D88\u767B\u5165"), error && /* @__PURE__ */ import_react31.default.createElement("p", { role: "alert" }, error));
+  }
+
+  // ui/ProfileSettings.jsx
+  var import_react35 = __toESM(require_react());
+
   // ui/ModelPicker.jsx
-  var import_react15 = __toESM(require_react());
+  var import_react32 = __toESM(require_react());
   function ModelPicker({ models, value, onChange }) {
-    const [manual, setManual] = (0, import_react15.useState)(false);
+    const [manual, setManual] = (0, import_react32.useState)(false);
     const unique = [...new Map(models.map((m) => [m.id, m])).values()];
     const custom = manual || !unique.length || !!value && !unique.some((m) => m.id === value);
-    return /* @__PURE__ */ import_react15.default.createElement("div", { className: "model-picker" }, !!unique.length && /* @__PURE__ */ import_react15.default.createElement("label", null, "\u6A21\u578B", /* @__PURE__ */ import_react15.default.createElement("select", { "aria-label": "\u53EF\u7528\u6A21\u578B", value: custom ? "custom" : "model:" + value, onChange: (e) => {
+    return /* @__PURE__ */ import_react32.default.createElement("div", { className: "model-picker" }, !!unique.length && /* @__PURE__ */ import_react32.default.createElement("label", null, "\u6A21\u578B", /* @__PURE__ */ import_react32.default.createElement("select", { "aria-label": "\u53EF\u7528\u6A21\u578B", value: custom ? "custom" : "model:" + value, onChange: (e) => {
       if (e.target.value === "custom") {
         setManual(true);
       } else {
         setManual(false);
         onChange(e.target.value.slice(6));
       }
-    } }, !value && !custom && /* @__PURE__ */ import_react15.default.createElement("option", { value: "model:", disabled: true }, "\u8ACB\u9078\u64C7\u6A21\u578B"), unique.map((m) => /* @__PURE__ */ import_react15.default.createElement("option", { key: m.id, value: "model:" + m.id, "data-model-id": m.id }, m.name && m.name !== m.id ? m.name + " \xB7 " + m.id : m.id)), /* @__PURE__ */ import_react15.default.createElement("option", { value: "custom" }, "\u624B\u52D5\u8F38\u5165\u6A21\u578B ID\u2026"))), custom && /* @__PURE__ */ import_react15.default.createElement("label", null, unique.length ? "\u624B\u52D5\u6A21\u578B ID" : "\u6A21\u578B ID", /* @__PURE__ */ import_react15.default.createElement("input", { "aria-label": "\u6A21\u578B\u540D\u7A31", value, autoComplete: "off", onChange: (e) => onChange(e.target.value), placeholder: "\u8F38\u5165\u6A21\u578B ID\uFF0C\u6216\u5148\u53D6\u5F97\u6A21\u578B\u6E05\u55AE" })), /* @__PURE__ */ import_react15.default.createElement("small", { className: "muted" }, unique.length ? `\u53EF\u7528\u6A21\u578B\uFF1A${unique.length} \u500B` : "\u5C1A\u672A\u53D6\u5F97\u6E05\u55AE\uFF0C\u53EF\u6309\u300C\u91CD\u65B0\u53D6\u5F97\u6A21\u578B\u300D\u6216\u624B\u52D5\u8F38\u5165\u3002"));
+    } }, !value && !custom && /* @__PURE__ */ import_react32.default.createElement("option", { value: "model:", disabled: true }, "\u8ACB\u9078\u64C7\u6A21\u578B"), unique.map((m) => /* @__PURE__ */ import_react32.default.createElement("option", { key: m.id, value: "model:" + m.id, "data-model-id": m.id }, m.name && m.name !== m.id ? m.name + " \xB7 " + m.id : m.id)), /* @__PURE__ */ import_react32.default.createElement("option", { value: "custom" }, "\u624B\u52D5\u8F38\u5165\u6A21\u578B ID\u2026"))), custom && /* @__PURE__ */ import_react32.default.createElement("label", null, unique.length ? "\u624B\u52D5\u6A21\u578B ID" : "\u6A21\u578B ID", /* @__PURE__ */ import_react32.default.createElement("input", { "aria-label": "\u6A21\u578B\u540D\u7A31", value, autoComplete: "off", onChange: (e) => onChange(e.target.value), placeholder: "\u8F38\u5165\u6A21\u578B ID\uFF0C\u6216\u5148\u53D6\u5F97\u6A21\u578B\u6E05\u55AE" })), /* @__PURE__ */ import_react32.default.createElement("small", { className: "muted" }, unique.length ? `\u53EF\u7528\u6A21\u578B\uFF1A${unique.length} \u500B` : "\u5C1A\u672A\u53D6\u5F97\u6E05\u55AE\uFF0C\u53EF\u6309\u300C\u91CD\u65B0\u53D6\u5F97\u6A21\u578B\u300D\u6216\u624B\u52D5\u8F38\u5165\u3002"));
   }
-  function modelCatalogKey(config) {
-    return config.backend === "codex" ? "codex" : JSON.stringify([config.backend, config.base_url?.trim().replace(/\/+$/, ""), config.api_key || "", !!config.local_only]);
+
+  // ui/ReasoningPicker.jsx
+  var import_react33 = __toESM(require_react());
+  var labels2 = { none: "\u4E0D\u555F\u7528", minimal: "\u6700\u4F4E", low: "\u4F4E", medium: "\u4E2D", high: "\u9AD8", xhigh: "\u5F88\u9AD8", max: "\u6700\u9AD8", ultra: "\u6975\u9AD8" };
+  function ReasoningPicker({ value, models, busy, onChange }) {
+    if (value.backend === "convert") return null;
+    if (value.backend === "external") return /* @__PURE__ */ import_react33.default.createElement("p", { className: "muted" }, "\u601D\u8003\u7A0B\u5EA6\u8ACB\u5728 Antigravity \u8A2D\u5B9A\uFF0CMCP \u7121\u6CD5\u4EE3\u70BA\u5207\u63DB\u3002");
+    if (!["codex", "antigravity"].includes(value.backend)) return /* @__PURE__ */ import_react33.default.createElement("p", { className: "muted" }, "\u6B64 API \u9023\u7DDA\u76EE\u524D\u672A\u63D0\u4F9B\u53EF\u9A57\u8B49\u7684\u601D\u8003\u7A0B\u5EA6\u6E05\u55AE\uFF0C\u4FDD\u7559\u65E2\u6709\u63A8\u8AD6\u8A2D\u5B9A\u3002");
+    const model = models.find((m) => m.id === value.model);
+    const options = [...new Set((model?.efforts || []).map((e) => typeof e === "string" ? e : e.reasoningEffort).filter(Boolean))];
+    const selected = value.reasoning_effort || "auto", invalid = selected !== "auto" && !options.includes(selected);
+    return /* @__PURE__ */ import_react33.default.createElement("label", null, "\u601D\u8003\u7A0B\u5EA6", /* @__PURE__ */ import_react33.default.createElement("select", { "aria-label": "\u601D\u8003\u7A0B\u5EA6", value: selected, disabled: busy || !options.length, onChange: (e) => onChange(e.target.value) }, /* @__PURE__ */ import_react33.default.createElement("option", { value: "auto" }, "\u81EA\u52D5\uFF08", model?.default_effort ? `\u6A21\u578B\u9810\u8A2D\uFF1A${labels2[model.default_effort] || model.default_effort}` : "\u4F9D\u6A21\u578B\u80FD\u529B\u9078\u64C7", "\uFF09"), invalid && /* @__PURE__ */ import_react33.default.createElement("option", { value: selected, disabled: true }, selected, "\uFF08\u5C1A\u672A\u9A57\u8B49\u6216\u5DF2\u4E0D\u652F\u63F4\uFF09"), options.map((e) => /* @__PURE__ */ import_react33.default.createElement("option", { key: e, value: e }, labels2[e] || e, " \xB7 ", e))), /* @__PURE__ */ import_react33.default.createElement("small", null, options.length ? "\u9078\u9805\u7531\u76EE\u524D\u6A21\u578B\u56DE\u5831\uFF1B\u521D\u8B6F\u3001\u9577\u7BC7\u7406\u89E3\uFF0F\u8907\u67E5\u8207\u5BE9\u6838\u53EF\u5206\u5225\u8A2D\u5B9A\u3002" : busy ? "\u6B63\u5728\u8B80\u53D6\u6A21\u578B\u80FD\u529B\u2026" : "\u8ACB\u53D6\u5F97\u6A21\u578B\u6E05\u55AE\u4E26\u9078\u64C7\u6A21\u578B\uFF1B\u672A\u56DE\u5831\u80FD\u529B\u6642\u4E0D\u731C\u6E2C\u9078\u9805\u3002"));
+  }
+
+  // ui/ContextBudgetSettings.jsx
+  var import_react34 = __toESM(require_react());
+  var fields2 = [
+    ["input_budget_tokens", "\u55AE\u6B21\u8F38\u5165\u9810\u7B97", "\u4F9D\u5B57\u5143\u4E0A\u9650\u81EA\u52D5\u8A08\u7B97"],
+    ["output_reserve_tokens", "\u9810\u7559\u8F38\u51FA\u984D\u5EA6", "4096"],
+    ["context_window_tokens", "\u6A21\u578B\u4E0A\u4E0B\u6587\u5BB9\u91CF\uFF08\u81EA\u884C\u6307\u5B9A\uFF09", "\u672A\u8A2D\u5B9A\uFF1B\u4E0D\u731C\u6E2C\u6A21\u578B\u5BB9\u91CF"],
+    ["max_total_input_tokens", "\u6BCF\u500B\u6A21\u578B\u4EFB\u52D9\u7D2F\u8A08\u8F38\u5165\u9810\u7B97", "\u4F9D\u7A0B\u5F0F\u9810\u8A2D\u8A08\u7B97"]
+  ];
+  var keys = [...fields2.map(([key]) => key), "max_source_chars", "max_integrity_rounds"];
+  function ContextBudgetSettings({ value, onChange, initial = false }) {
+    const id = (0, import_react34.useId)(), [preview, setPreview] = (0, import_react34.useState)(null), [error, setError] = (0, import_react34.useState)("");
+    let localAdapter;
+    if (initial && value.backend === "chat") {
+      if (["sakura", "galtransl"].includes(value.output_mode)) localAdapter = value.output_mode;
+      else if (value.output_mode === "structured") {
+        try {
+          const url = new URL(value.base_url);
+          if (url.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname) && url.port === "11434" && url.pathname.replace(/\/$/, "") === "/v1") localAdapter = "ollama_structured";
+        } catch {
+        }
+      }
+    }
+    const serialized = JSON.stringify({ ...Object.fromEntries(keys.filter((key) => value[key] !== void 0).map((key) => [key, value[key]])), ...localAdapter ? { local_adapter: localAdapter } : {} });
+    (0, import_react34.useEffect)(() => {
+      let active = true;
+      setPreview(null);
+      setError("");
+      const timer = setTimeout(async () => {
+        try {
+          const result = await window.epub.api("POST", "/context/budget", JSON.parse(serialized));
+          if (active) setPreview(result);
+        } catch (e) {
+          if (active) setError(e.message);
+        }
+      }, 250);
+      return () => {
+        active = false;
+        clearTimeout(timer);
+      };
+    }, [serialized]);
+    function change(key, event) {
+      const next = { ...value };
+      if (event.target.value === "") delete next[key];
+      else {
+        const number2 = event.target.valueAsNumber;
+        if (!Number.isInteger(number2)) return;
+        next[key] = number2;
+      }
+      onChange(next);
+    }
+    return /* @__PURE__ */ import_react34.default.createElement("fieldset", { "aria-describedby": id + "-help" }, /* @__PURE__ */ import_react34.default.createElement("legend", null, "\u4E0A\u4E0B\u6587\u9810\u7B97"), /* @__PURE__ */ import_react34.default.createElement("p", { id: id + "-help", className: "muted" }, "\u7559\u7A7A\u6703\u4F7F\u7528\u7A0B\u5F0F\u9810\u8A2D\u3002\u9810\u7B97\u76EE\u524D\u63A1 UTF-8 \u4F4D\u5143\u7D44\u4F5C\u4FDD\u5B88\u4F30\u7B97\uFF1B\u5BE6\u969B Token \u7528\u91CF\u53E6\u4F9D\u6A21\u578B\u56DE\u5831\u8A18\u9304\u3002"), fields2.map(([key, label, placeholder]) => /* @__PURE__ */ import_react34.default.createElement("label", { key, htmlFor: id + "-" + key }, label, /* @__PURE__ */ import_react34.default.createElement("input", { id: id + "-" + key, type: "number", min: "1", max: "16000000", step: "1", value: value[key] ?? "", placeholder: localAdapter && key === "output_reserve_tokens" ? String({ sakura: 2048, galtransl: 4096, ollama_structured: 1024 }[localAdapter]) : placeholder, onChange: (event) => change(key, event) }))), /* @__PURE__ */ import_react34.default.createElement("small", null, "\u9810\u7559\u8F38\u51FA\u984D\u5EA6\u7528\u65BC\u5B89\u6392\u8F38\u5165\u7A7A\u9593\uFF0C\u672C\u6A5F\u8F49\u63A5\u4E5F\u6703\u7528\u65BC\u8F38\u51FA\u4E0A\u9650\u3002", initial ? "\u7D2F\u8A08\u8F38\u5165\u9810\u7B97\u6DB5\u84CB\u540C\u4E00\u6B21\u5340\u584A\u521D\u8B6F\u7684\u6240\u6709\u7247\u6BB5\u8207\u91CD\u8A66\u3002" : "\u7D2F\u8A08\u8F38\u5165\u9810\u7B97\u6DB5\u84CB\u540C\u4E00\u7A97\u53E3\u7684\u88DC\u8B80\u8207\u91CD\u9001\uFF1B\u6BCF\u500B\u7A97\u53E3\u7368\u7ACB\u8A08\u7B97\u3002"), error ? /* @__PURE__ */ import_react34.default.createElement("p", { role: "alert" }, "\u9810\u7B97\u8A2D\u5B9A\u7121\u6548\uFF1A", error) : preview ? /* @__PURE__ */ import_react34.default.createElement("p", { role: "status" }, "\u6709\u6548\u8F38\u5165\u9810\u7B97\uFF1A", preview.effective_input_budget_tokens.toLocaleString(), "\uFF1B\u7D2F\u8A08\u4E0A\u9650\uFF1A", preview.max_total_input_tokens.toLocaleString(), "\u3002", preview.model_context_tokens === null ? "\u6A21\u578B\u5BB9\u91CF\u672A\u63D0\u4F9B\u3002" : `${preview.local_adapter ? "\u672C\u6A5F\u8F49\u63A5\u5BE6\u969B\u8A2D\u5B9A\u5BB9\u91CF" : "\u81EA\u884C\u6307\u5B9A\u5BB9\u91CF"}\uFF1A${preview.model_context_tokens.toLocaleString()}\u3002`) : /* @__PURE__ */ import_react34.default.createElement("p", { role: "status" }, "\u6B63\u5728\u8A08\u7B97\u6709\u6548\u9810\u7B97\u2026"));
+  }
+
+  // ui/ProfileSettings.jsx
+  var api2 = (path, body) => window.epub.api(body === void 0 ? "GET" : "POST", path, body);
+  function ProfileCard({ role, value, onChange }) {
+    const [models, setModels] = (0, import_react35.useState)([]), [status, setStatus] = (0, import_react35.useState)("\u8A2D\u5B9A\u5C1A\u672A\u9A57\u8B49"), [busy, setBusy] = (0, import_react35.useState)(false);
+    const connectionAttempt = (0, import_react35.useRef)(0);
+    (0, import_react35.useEffect)(() => () => {
+      connectionAttempt.current++;
+    }, []);
+    (0, import_react35.useEffect)(() => {
+      if (["codex", "antigravity"].includes(value.backend)) connect();
+    }, [value.backend, value.backend === "antigravity" ? value.model : null]);
+    function update(p) {
+      connectionAttempt.current++;
+      setBusy(false);
+      onChange({ ...value, ...p, ...p.backend !== void 0 ? { reasoning_effort: "auto" } : {} });
+      setStatus("\u8A2D\u5B9A\u5DF2\u8B8A\u66F4\uFF0C\u5C1A\u672A\u9A57\u8B49");
+      setModels([]);
+    }
+    async function connect(login = false) {
+      const attempt = ++connectionAttempt.current;
+      setBusy(true);
+      try {
+        if (login) {
+          const r2 = await window.epub.login();
+          if (attempt !== connectionAttempt.current) return;
+          if (!r2.logged_in) {
+            setStatus("\u7B49\u5F85\u700F\u89BD\u5668\u767B\u5165\uFF0C\u5B8C\u6210\u5F8C\u6703\u81EA\u52D5\u53D6\u5F97\u6A21\u578B\u3002");
+            const deadline = Date.now() + 6e5;
+            let logged = false;
+            while (Date.now() < deadline && attempt === connectionAttempt.current) {
+              await new Promise((resolve) => setTimeout(resolve, 2e3));
+              if (attempt !== connectionAttempt.current) return;
+              const status2 = await api2("/codex/status");
+              if (status2.logged_in) {
+                logged = true;
+                break;
+              }
+            }
+            if (attempt !== connectionAttempt.current) return;
+            if (!logged) throw Error("\u7B49\u5F85\u767B\u5165\u903E\u6642\uFF0C\u8ACB\u91CD\u65B0\u767B\u5165\u3002");
+          }
+        }
+        const r = await api2("/models", value);
+        if (attempt !== connectionAttempt.current) return;
+        if (value.backend === "codex" && !r.logged_in) throw Error("\u5C1A\u672A\u53D6\u5F97 Codex \u767B\u5165\u72C0\u614B\uFF0C\u8ACB\u91CD\u65B0\u767B\u5165\uFF1B\u82E5\u700F\u89BD\u5668\u5DF2\u6210\u529F\uFF0C\u8ACB\u91CD\u555F\u7A0B\u5F0F\u5F8C\u91CD\u65B0\u53D6\u5F97\u6A21\u578B\u3002");
+        if (value.backend === "antigravity") {
+          setModels(r.models || []);
+          setStatus(r.message || "\u5C1A\u672A\u5C31\u7DD2");
+          return;
+        }
+        setModels(r.models);
+        setStatus(`\u53EF\u53D6\u5F97 ${r.models.length} \u500B\u6A21\u578B\uFF1B\u5C1A\u672A\u9A57\u8B49\u7FFB\u8B6F\u8F38\u51FA\u683C\u5F0F`);
+      } catch (e) {
+        if (attempt === connectionAttempt.current) setStatus("\u9023\u7DDA\u5931\u6557\uFF1A" + e.message);
+      } finally {
+        if (attempt === connectionAttempt.current) setBusy(false);
+      }
+    }
+    return /* @__PURE__ */ import_react35.default.createElement("article", { className: "setup-card" }, /* @__PURE__ */ import_react35.default.createElement("h2", null, role === "translation" ? "\u521D\u8B6F" : role === "audit" ? "\u5BE9\u6838" : "\u9577\u7BC7\u7406\u89E3\uFF0F\u8907\u67E5"), /* @__PURE__ */ import_react35.default.createElement("p", null, role === "translation" ? "\u5148\u9010\u5340\u584A\u7522\u751F\u521D\u7A3F\u3002" : role === "audit" ? "\u7368\u7ACB\u6AA2\u67E5\u5019\u9078\u8B6F\u6587\u3001\u4EBA\u7269\u3001\u5225\u540D\u8207\u95DC\u4FC2\u3002" : "\u95B1\u8B80\u5168\u7AE0\u63D0\u51FA\u4FEE\u6B63\uFF0C\u4E26\u5728\u5BE9\u6838\u5F8C\u8907\u67E5\u6E96\u5099\u63A1\u7528\u7684\u7248\u672C\u3002"), /* @__PURE__ */ import_react35.default.createElement("div", { className: "profile-presets" }, /* @__PURE__ */ import_react35.default.createElement("button", { onClick: () => update({ backend: "codex", model: "", local_only: false }) }, "Codex"), /* @__PURE__ */ import_react35.default.createElement("button", { onClick: () => update({ backend: "chat", model: "", base_url: "http://127.0.0.1:11434/v1", output_mode: "structured", local_only: true, api_key: "" }) }, "Ollama \u672C\u6A5F"), role === "translation" && /* @__PURE__ */ import_react35.default.createElement("button", { onClick: () => update({ backend: "chat", model: "qwen4-mtp:128k", base_url: "http://127.0.0.1:11441/v1", output_mode: "structured", local_only: true, api_key: "", context_window_tokens: 32768, output_reserve_tokens: 2048, input_budget_tokens: void 0, max_total_input_tokens: void 0, task: "translate" }) }, "Basalt Qwen4 \u672C\u6A5F"), role === "translation" && /* @__PURE__ */ import_react35.default.createElement("button", { onClick: () => update({ backend: "chat", model: "galtransl", base_url: "http://127.0.0.1:18081/v1", output_mode: "galtransl", local_only: true, api_key: "", task: "translate", context_window_tokens: 8192, output_reserve_tokens: 4096, input_budget_tokens: void 0, max_total_input_tokens: void 0 }) }, "GalTransl \u672C\u6A5F"), role === "translation" && /* @__PURE__ */ import_react35.default.createElement("button", { onClick: () => update({ backend: "chat", model: "sakura-14b-v2-nvfp4-fp8attn-q8embd.gguf", base_url: "http://127.0.0.1:8080/v1", output_mode: "sakura", local_only: true, api_key: "", context_window_tokens: 4096, output_reserve_tokens: 2048, input_budget_tokens: void 0, max_total_input_tokens: void 0, task: "translate" }) }, "Sakura NVFP4 \u672C\u6A5F")), role === "translation" && value.model === "qwen4-mtp:128k" && /* @__PURE__ */ import_react35.default.createElement("p", { className: "muted" }, "\u4F7F\u7528 C:\\Qwen \u7684\u65E2\u6709\u6A21\u578B\u3002\u521D\u8B6F\u4E0D\u958B\u601D\u8003\uFF0C\u8F38\u51FA\u4E0A\u9650 2,048 Token\u3002\u53EF\u6CBF\u7528\u5DF2\u555F\u52D5\u7684 Basalt\u3002"), role === "translation" && value.model === "sakura-14b-v2-nvfp4-fp8attn-q8embd.gguf" && /* @__PURE__ */ import_react35.default.createElement("p", { className: "muted" }, "\u4F7F\u7528\u672C\u6A5F llama-server\uFF08127.0.0.1:8080\uFF09\u8F09\u5165 NVFP4\uFF0BFP8\uFF0BQ8 \u6A21\u578B\uFF0C\u8D70 Sakura v2 \u5C08\u7528\u8F49\u63A5\u3002"), /* @__PURE__ */ import_react35.default.createElement("label", null, "\u5F8C\u7AEF", /* @__PURE__ */ import_react35.default.createElement("select", { value: value.backend, onChange: (e) => update({ backend: e.target.value, model: e.target.value === "external" ? "antigravity" : "", local_only: ["external", "antigravity"].includes(e.target.value) ? false : value.local_only, output_mode: "legacy" }) }, /* @__PURE__ */ import_react35.default.createElement("option", { value: "codex" }, "Codex \xB7 App Server \uFF0B MCP"), /* @__PURE__ */ import_react35.default.createElement("option", { value: "antigravity" }, "Antigravity \xB7 \u81EA\u52D5\u6D3E\u9001\uFF08ACP \uFF0B MCP\uFF09"), /* @__PURE__ */ import_react35.default.createElement("option", { value: "external" }, "\u5916\u90E8 MCP \xB7 \u624B\u52D5\u9818\u53D6"), /* @__PURE__ */ import_react35.default.createElement("option", { value: "chat" }, "OpenAI \u76F8\u5BB9 Chat Completions"), /* @__PURE__ */ import_react35.default.createElement("option", { value: "responses" }, "OpenAI Responses"), role === "translation" && /* @__PURE__ */ import_react35.default.createElement("option", { value: "convert" }, "\u672C\u6A5F\u7C21\u7E41\u8F49\u63DB\uFF08\u7C21\u4E2D\u5C08\u7528\uFF09"))), !["codex", "convert", "external", "antigravity"].includes(value.backend) && /* @__PURE__ */ import_react35.default.createElement(import_react35.default.Fragment, null, /* @__PURE__ */ import_react35.default.createElement("label", null, "\u670D\u52D9\u7DB2\u5740", /* @__PURE__ */ import_react35.default.createElement("input", { "aria-label": role + " API\u7DB2\u5740", value: value.base_url, onChange: (e) => update({ base_url: e.target.value }) })), /* @__PURE__ */ import_react35.default.createElement("label", null, "API Key\uFF08\u53EA\u7559\u672C\u6B21\u8A18\u61B6\u9AD4\uFF09", /* @__PURE__ */ import_react35.default.createElement("input", { type: "password", autoComplete: "off", value: value.api_key || "", onChange: (e) => update({ api_key: e.target.value }) }))), !["convert", "external"].includes(value.backend) && /* @__PURE__ */ import_react35.default.createElement(import_react35.default.Fragment, null, /* @__PURE__ */ import_react35.default.createElement("div", { className: "flex" }, /* @__PURE__ */ import_react35.default.createElement("button", { disabled: busy, onClick: () => connect() }, "\u91CD\u65B0\u53D6\u5F97\u6A21\u578B"), busy && /* @__PURE__ */ import_react35.default.createElement("button", { onClick: () => {
+      connectionAttempt.current++;
+      setBusy(false);
+      setStatus("\u5DF2\u505C\u6B62\u7B49\u5F85\uFF1B\u82E5\u700F\u89BD\u5668\u986F\u793A\u767B\u5165\u6210\u529F\uFF0C\u8ACB\u6309\u91CD\u65B0\u53D6\u5F97\u6A21\u578B\u3002");
+    } }, "\u505C\u6B62\u7B49\u5F85"), value.backend === "antigravity" && /* @__PURE__ */ import_react35.default.createElement(AntigravityLogin, { onComplete: () => connect() }), value.backend === "codex" && /* @__PURE__ */ import_react35.default.createElement("button", { disabled: busy, onClick: () => connect(true) }, "\u767B\u5165 Codex")), /* @__PURE__ */ import_react35.default.createElement("p", { role: "status" }, status), (value.backend !== "antigravity" || models.length > 0) && /* @__PURE__ */ import_react35.default.createElement(ModelPicker, { models, value: value.model, onChange: (model) => onChange({ ...value, model, reasoning_effort: "auto" }) }), /sakura/i.test(value.model) && /* @__PURE__ */ import_react35.default.createElement("p", { className: "callout" }, "Sakura v2 \u521D\u8B6F\u8ACB\u9078\u300CSakura v2 \u5C08\u7528\u8F49\u63A5\u300D\u3002\u4F7F\u7528\u5B98\u65B9\u7121 system \u63D0\u793A\u8A5E\u53CA\u6838\u51C6\u8A5E\u5EAB\uFF0C\u8F38\u51FA\u8F49\u7E41\u9AD4\uFF1B\u4EBA\u7269\u7A31\u547C\u8207\u81FA\u7063\u7528\u8A5E\u4ECD\u9700\u5F8C\u7E8C\u6838\u5C0D\u3002"), /galtransl/i.test(value.model) && /* @__PURE__ */ import_react35.default.createElement("p", { className: "callout" }, "GalTransl \u521D\u8B6F\u8ACB\u9078\u300CGalTransl \u5C08\u7528\u8F49\u63A5\u300D\u3002\u8F38\u51FA\u6703\u8F49\u70BA\u7E41\u9AD4\u5B57\u5F62\uFF0C\u4EBA\u7269\u95DC\u4FC2\u53CA\u81FA\u7063\u7528\u8A5E\u4ECD\u4EA4\u7531\u9577\u7BC7\u6A21\u578B\u6838\u5C0D\u3002")), /* @__PURE__ */ import_react35.default.createElement(ReasoningPicker, { value, models, busy, onChange: (reasoning_effort) => onChange({ ...value, reasoning_effort }) }), ["chat", "responses"].includes(value.backend) && /* @__PURE__ */ import_react35.default.createElement("label", null, "\u6A21\u578B\u8F38\u51FA\u683C\u5F0F", /* @__PURE__ */ import_react35.default.createElement("select", { value: value.output_mode || "legacy", onChange: (e) => onChange({ ...value, output_mode: e.target.value }) }, /* @__PURE__ */ import_react35.default.createElement("option", { value: "legacy" }, "\u65E2\u6709 JSON \u63D0\u793A\u8A5E\uFF08\u76F8\u5BB9\u820A\u8A2D\u5B9A\uFF09"), /* @__PURE__ */ import_react35.default.createElement("option", { value: "structured" }, "\u7D50\u69CB\u5316 JSON\uFF08\u670D\u52D9\u7AEF\u9650\u5236\uFF09"), role === "translation" && /* @__PURE__ */ import_react35.default.createElement(import_react35.default.Fragment, null, /* @__PURE__ */ import_react35.default.createElement("option", { value: "plain" }, "\u7D14\u6587\u5B57\u521D\u8B6F\uFF08\u9010\u884C\u9A57\u8B49\uFF09"), value.backend === "chat" && /* @__PURE__ */ import_react35.default.createElement(import_react35.default.Fragment, null, /* @__PURE__ */ import_react35.default.createElement("option", { value: "galtransl" }, "GalTransl \u5C08\u7528\u8F49\u63A5\uFF08\u65E5\u6587\u521D\u8B6F\uFF09"), /* @__PURE__ */ import_react35.default.createElement("option", { value: "sakura" }, "Sakura v2 \u5C08\u7528\u8F49\u63A5\uFF08\u672C\u6A5F Ollama\uFF0Fllama-server \u65E5\u6587\u521D\u8B6F\uFF09")))), /* @__PURE__ */ import_react35.default.createElement("small", null, "\u7D14\u6587\u5B57\u53EA\u4F9B\u521D\u8B6F\uFF0C\u4E0D\u7522\u751F\u4EBA\u7269\u8FA8\u8B58\u7DDA\u7D22\uFF1B\u683C\u5F0F\u6216\u884C\u6578\u4E0D\u7B26\u6703\u505C\u6B62\u4E26\u4FDD\u7559\u539F\u7A3F\u3002")), value.backend === "antigravity" && /* @__PURE__ */ import_react35.default.createElement("p", { className: "callout" }, "\u6309\u958B\u59CB\u5F8C\u7531\u7A0B\u5F0F\u6D3E\u9001\u4EFB\u52D9\uFF0C\u4E0D\u9700\u5230\u5916\u90E8\u804A\u5929\u9818\u53D6\u3002\u6A21\u578B\u6E05\u55AE\u9808\u5BE6\u969B\u767B\u5165 ACP \u624D\u80FD\u53D6\u5F97\uFF1B\u6210\u529F\u63D0\u4EA4\u524D\u4E0D\u8996\u70BA\u7FFB\u8B6F\u5B8C\u6210\u3002Token \u7528\u91CF\u5C1A\u7121\u53EF\u9760\u56DE\u5831\u6642\u6A19\u70BA\u672A\u77E5\u3002"), value.backend === "external" && /* @__PURE__ */ import_react35.default.createElement("p", { className: "callout" }, "\u6A21\u578B\u8ACB\u5728 Antigravity \u9078\u64C7\u3002\u958B\u59CB\u5DE5\u4F5C\u5F8C\uFF0C\u5728 Antigravity \u8ACB\u6A21\u578B\u4F7F\u7528 epub_list_assignments \u9818\u53D6\u4EFB\u52D9\u4E26\u4F9D\u5951\u7D04\u63D0\u4EA4\uFF1B\u7A0B\u5F0F\u6703\u7B49\u5F85\u6700\u591A 20 \u5206\u9418\u3002MCP \u4E0D\u6703\u81EA\u884C\u555F\u52D5 Antigravity \u5C0D\u8A71\uFF0CToken \u7528\u91CF\u8A18\u70BA\u672A\u77E5\u3002"), value.backend === "convert" && /* @__PURE__ */ import_react35.default.createElement("label", null, "\u8F49\u63DB\u7B56\u7565", /* @__PURE__ */ import_react35.default.createElement("select", { value: value.conversion_policy || "taiwan_phrases", onChange: (e) => onChange({ ...value, conversion_policy: e.target.value }) }, /* @__PURE__ */ import_react35.default.createElement("option", { value: "taiwan_phrases" }, "\u81FA\u7063\u5B57\u5F62\uFF0B\u81FA\u7063\u7528\u8A5E"), /* @__PURE__ */ import_react35.default.createElement("option", { value: "glyphs" }, "\u53EA\u8F49\u81FA\u7063\u5B57\u5F62"))), role === "translation" && value.backend !== "convert" && /* @__PURE__ */ import_react35.default.createElement("details", null, /* @__PURE__ */ import_react35.default.createElement("summary", null, "\u521D\u8B6F\u9032\u968E\u8A2D\u5B9A"), /* @__PURE__ */ import_react35.default.createElement(ContextBudgetSettings, { value, onChange, initial: true })), role === "translation" ? /* @__PURE__ */ import_react35.default.createElement("label", null, "\u5DE5\u4F5C\u985E\u578B", /* @__PURE__ */ import_react35.default.createElement("select", { value: value.task || "translate", onChange: (e) => onChange({ ...value, task: e.target.value }) }, /* @__PURE__ */ import_react35.default.createElement("option", { value: "translate" }, "\u521D\u8B6F\uFF0F\u91CD\u65B0\u7FFB\u8B6F"), /* @__PURE__ */ import_react35.default.createElement("option", { value: "proofread" }, "\u5C0D\u7167\u4F86\u6E90\u6821\u5C0D\u65E2\u6709\u7A3F\uFF08\u81EA\u8A02\u5DE5\u4F5C\uFF09"))) : /* @__PURE__ */ import_react35.default.createElement("details", null, /* @__PURE__ */ import_react35.default.createElement("summary", null, "\u9032\u968E\u8A2D\u5B9A"), /* @__PURE__ */ import_react35.default.createElement("label", { className: "checkbox" }, /* @__PURE__ */ import_react35.default.createElement("input", { "aria-label": "\u5206\u6790\u8A5E\u8A9E\u5019\u9078", type: "checkbox", checked: value.term_analysis ?? true, onChange: (e) => onChange({ ...value, term_analysis: e.target.checked }) }), "\u6574\u5408\u521D\u8B6F\u540D\u8A5E\u8207\u672C\u6A5F\u8A5E\u983B\u7DDA\u7D22"), /* @__PURE__ */ import_react35.default.createElement("label", null, "\u6BCF\u500B\u6A21\u578B\u7A97\u53E3\u7684\u5B57\u5143\u4E0A\u9650", /* @__PURE__ */ import_react35.default.createElement("input", { type: "number", min: "1000", max: "400000", value: value.max_source_chars, onChange: (e) => onChange({ ...value, max_source_chars: Number(e.target.value) }) })), /* @__PURE__ */ import_react35.default.createElement("label", null, "\u6A21\u578B\u95B1\u8B80\u683C\u5F0F", /* @__PURE__ */ import_react35.default.createElement("select", { value: value.input_presentation, onChange: (e) => onChange({ ...value, input_presentation: e.target.value }) }, /* @__PURE__ */ import_react35.default.createElement("option", { value: "markdown" }, "Markdown"), /* @__PURE__ */ import_react35.default.createElement("option", { value: "json" }, "JSON"))), /* @__PURE__ */ import_react35.default.createElement("small", null, "\u9577\u7BC7\u7406\u89E3\u3001\u5BE9\u6838\u3001\u8907\u67E5\u8207\u5C40\u90E8\u8655\u7406\u6703\u4F7F\u7528\u6240\u9078\u95B1\u8B80\u683C\u5F0F\uFF1B\u8F38\u51FA\u4ECD\u4F9D\u5404\u968E\u6BB5\u5951\u7D04\u9A57\u8B49\u3002"), /* @__PURE__ */ import_react35.default.createElement(ContextBudgetSettings, { value, onChange }), /* @__PURE__ */ import_react35.default.createElement("label", null, "API \u898F\u5247\u8A0A\u606F", /* @__PURE__ */ import_react35.default.createElement("select", { value: value.instruction_role, onChange: (e) => onChange({ ...value, instruction_role: e.target.value }) }, /* @__PURE__ */ import_react35.default.createElement("option", { value: "system" }, "\u7368\u7ACB system \u898F\u5247"), /* @__PURE__ */ import_react35.default.createElement("option", { value: "compat" }, "\u76F8\u5BB9\u6A21\u5F0F")))), /* @__PURE__ */ import_react35.default.createElement("label", { className: "checkbox" }, /* @__PURE__ */ import_react35.default.createElement("input", { type: "checkbox", checked: value.local_only, onChange: (e) => update({ local_only: e.target.checked }) }), "\u50C5\u672C\u6A5F\u7AEF\u9EDE"));
   }
 
   // ui/AppRouter.jsx
-  var api = (path, body) => window.epub.api(body === void 0 ? "GET" : "POST", path, body);
+  var api3 = (path, body) => window.epub.api(body === void 0 ? "GET" : "POST", path, body);
   var go = (path) => {
     const from = location.hash.slice(1);
+    const settings = path.match(/^\/projects\/([a-f0-9]+)\/setup\/2$/);
+    if (settings && !from.includes("/setup/")) writeLocal("settings-origin:" + settings[1], from || "/projects/" + settings[1]);
     if (path === "/import") writeLocal("import-origin", from === "/library" ? "/library" : "/home");
+    const exporting = path.match(/^\/projects\/([a-f0-9]+)\/export$/);
+    if (exporting && from !== path) writeLocal("export-origin:" + exporting[1], from || "/projects/" + exporting[1]);
+    const layout = path.match(/^\/projects\/([a-f0-9]+)\/layout$/);
+    if (layout && from !== path) writeLocal("workshop-layout-origin:" + layout[1], from || "/projects/" + layout[1]);
     const edition = path.match(/^\/editions\/([a-f0-9]+)\/read$/);
     if (edition) {
       const project = from.match(/^\/projects\/([a-f0-9]+)(?:\/|$)/);
-      writeLocal("edition-origin:" + edition[1], project ? "/projects/" + project[1] : "/library");
+      writeLocal("edition-origin:" + edition[1], from.match(/^\/(?:series\/[a-f0-9]+|projects\/[a-f0-9]+(?:\/layout)?)$/) ? from : project ? "/projects/" + project[1] : "/library");
     }
     window.location.hash = path;
   };
   var safeProfiles = (p) => Object.fromEntries(Object.entries(p).map(([k, { api_key, ...v }]) => [k, v]));
   function Frame({ title, subtitle, back = "/home", children, actions, navigate = go }) {
-    return /* @__PURE__ */ import_react16.default.createElement("div", { className: "page-shell" }, /* @__PURE__ */ import_react16.default.createElement("header", { className: "page-header" }, /* @__PURE__ */ import_react16.default.createElement(BackButton, { onClick: () => navigate(back) }), /* @__PURE__ */ import_react16.default.createElement("button", { className: "page-brand", onClick: () => navigate("/home") }, "\u8B6F\u672C\u5DE5\u623F"), /* @__PURE__ */ import_react16.default.createElement("button", { onClick: () => navigate("/library") }, "\u66F8\u5EAB")), /* @__PURE__ */ import_react16.default.createElement("main", { className: "page-content" }, /* @__PURE__ */ import_react16.default.createElement("div", { className: "page-title" }, /* @__PURE__ */ import_react16.default.createElement("div", null, /* @__PURE__ */ import_react16.default.createElement("h1", null, title), subtitle && /* @__PURE__ */ import_react16.default.createElement("p", null, subtitle)), actions), children));
+    return /* @__PURE__ */ import_react36.default.createElement("div", { className: "page-shell" }, /* @__PURE__ */ import_react36.default.createElement("header", { className: "page-header" }, back && /* @__PURE__ */ import_react36.default.createElement(BackButton, { onClick: () => navigate(back) }), /* @__PURE__ */ import_react36.default.createElement("button", { className: "page-brand", onClick: () => navigate("/home") }, "\u8B6F\u672C\u5DE5\u623F"), /* @__PURE__ */ import_react36.default.createElement("button", { onClick: () => navigate("/library") }, "\u66F8\u5EAB")), /* @__PURE__ */ import_react36.default.createElement("main", { className: "page-content" }, /* @__PURE__ */ import_react36.default.createElement("div", { className: "page-title" }, /* @__PURE__ */ import_react36.default.createElement("div", null, /* @__PURE__ */ import_react36.default.createElement("h1", null, title), subtitle && /* @__PURE__ */ import_react36.default.createElement("p", null, subtitle)), actions), children));
   }
   function ErrorBox({ error }) {
-    return error ? /* @__PURE__ */ import_react16.default.createElement("p", { className: "callout", role: "alert" }, error) : null;
+    return error ? /* @__PURE__ */ import_react36.default.createElement("p", { className: "callout", role: "alert" }, error) : null;
   }
   function useBooks(summary = false) {
-    const [books, setBooks] = (0, import_react16.useState)(null), [error, setError] = (0, import_react16.useState)("");
-    (0, import_react16.useEffect)(() => {
+    const [books, setBooks] = (0, import_react36.useState)(null), [error, setError] = (0, import_react36.useState)("");
+    (0, import_react36.useEffect)(() => {
       let live = true;
-      api(summary ? "/books?summary=true" : "/books").then((v) => {
+      api3(summary ? "/books?summary=true" : "/books").then((v) => {
         if (live) setBooks(v);
       }).catch((e) => {
         if (live) setError(e.message);
@@ -24847,12 +26711,12 @@
   function Home() {
     const { books, error } = useBooks();
     const recent = readLocal("recent-project", null), book = books?.find((b) => b.id === recent) || books?.[0];
-    return /* @__PURE__ */ import_react16.default.createElement(Frame, { title: "\u4ECA\u5929\u60F3\u8655\u7406\u54EA\u4E00\u672C\u66F8\uFF1F", subtitle: "\u5F9E\u7FFB\u8B6F\u5DE5\u4F5C\u5230\u6C89\u6D78\u95B1\u8B80\uFF0C\u4E00\u6B21\u5C08\u5FC3\u505A\u4E00\u4EF6\u4E8B\u3002" }, /* @__PURE__ */ import_react16.default.createElement(ErrorBox, { error }), /* @__PURE__ */ import_react16.default.createElement("section", { className: "home-actions" }, /* @__PURE__ */ import_react16.default.createElement("article", null, /* @__PURE__ */ import_react16.default.createElement("span", { className: "eyebrow" }, "\u5DE5\u4F5C\u5165\u53E3"), /* @__PURE__ */ import_react16.default.createElement("h2", null, book ? "\u63A5\u7E8C\u4F60\u7684\u5DE5\u4F5C" : "\u5F9E\u7B2C\u4E00\u672C\u66F8\u958B\u59CB"), /* @__PURE__ */ import_react16.default.createElement("p", null, book ? book.title : "\u532F\u5165 EPUB\uFF0C\u539F\u59CB\u6A94\u6848\u6703\u4FDD\u7559\u3002"), /* @__PURE__ */ import_react16.default.createElement("button", { className: "primary", onClick: () => go(book ? `/projects/${book.id}` : "/import") }, book ? "\u56DE\u5230\u4E0A\u6B21\u5C08\u6848" : "\u532F\u5165 EPUB"), /* @__PURE__ */ import_react16.default.createElement("small", null, "\u6253\u958B\u5C08\u6848\u4E0D\u6703\u81EA\u52D5\u547C\u53EB\u6A21\u578B\u3002")), /* @__PURE__ */ import_react16.default.createElement("article", null, /* @__PURE__ */ import_react16.default.createElement("h2", null, "\u6211\u7684\u66F8\u5EAB"), /* @__PURE__ */ import_react16.default.createElement("p", null, "\u5DE5\u4F5C\u5C08\u6848\u8207\u95B1\u8B80\u6210\u54C1\u5206\u958B\u7BA1\u7406\u3002"), /* @__PURE__ */ import_react16.default.createElement("button", { onClick: () => go("/library") }, "\u958B\u555F\u66F8\u5EAB"), book && /* @__PURE__ */ import_react16.default.createElement("button", { onClick: () => go("/import") }, "\u532F\u5165\u65B0\u66F8"), readLocal("recent-edition", null) && /* @__PURE__ */ import_react16.default.createElement(import_react16.default.Fragment, null, /* @__PURE__ */ import_react16.default.createElement("h3", null, "\u7E7C\u7E8C\u95B1\u8B80"), /* @__PURE__ */ import_react16.default.createElement("p", null, readLocal("recent-edition", {}).title), /* @__PURE__ */ import_react16.default.createElement("button", { onClick: () => go(`/editions/${readLocal("recent-edition", {}).id}/read`) }, "\u56DE\u5230\u4E0A\u6B21\u95B1\u8B80")))));
+    return /* @__PURE__ */ import_react36.default.createElement(Frame, { back: null, title: "\u4ECA\u5929\u60F3\u8655\u7406\u54EA\u4E00\u672C\u66F8\uFF1F", subtitle: "\u5F9E\u7FFB\u8B6F\u5DE5\u4F5C\u5230\u6C89\u6D78\u95B1\u8B80\uFF0C\u4E00\u6B21\u5C08\u5FC3\u505A\u4E00\u4EF6\u4E8B\u3002" }, /* @__PURE__ */ import_react36.default.createElement(ErrorBox, { error }), /* @__PURE__ */ import_react36.default.createElement("section", { className: "home-actions" }, /* @__PURE__ */ import_react36.default.createElement("article", null, /* @__PURE__ */ import_react36.default.createElement("span", { className: "eyebrow" }, "\u5DE5\u4F5C\u5165\u53E3"), /* @__PURE__ */ import_react36.default.createElement("h2", null, book ? "\u63A5\u7E8C\u4F60\u7684\u5DE5\u4F5C" : "\u5F9E\u7B2C\u4E00\u672C\u66F8\u958B\u59CB"), /* @__PURE__ */ import_react36.default.createElement("p", null, book ? book.title : "\u532F\u5165 EPUB \u6216 TXT\uFF0C\u539F\u59CB\u6A94\u6848\u6703\u4FDD\u7559\u3002"), /* @__PURE__ */ import_react36.default.createElement("button", { className: "primary", onClick: () => go(book ? `/projects/${book.id}/workspace` : "/import") }, book ? "\u7E7C\u7E8C\u7DE8\u8F2F" : "\u532F\u5165 EPUB \u6216 TXT"), /* @__PURE__ */ import_react36.default.createElement("small", null, "\u6253\u958B\u5C08\u6848\u4E0D\u6703\u81EA\u52D5\u547C\u53EB\u6A21\u578B\u3002")), /* @__PURE__ */ import_react36.default.createElement("article", null, /* @__PURE__ */ import_react36.default.createElement("h2", null, "\u6211\u7684\u66F8\u5EAB"), /* @__PURE__ */ import_react36.default.createElement("p", null, "\u5DE5\u4F5C\u5C08\u6848\u8207\u95B1\u8B80\u6210\u54C1\u5206\u958B\u7BA1\u7406\u3002"), /* @__PURE__ */ import_react36.default.createElement("button", { onClick: () => go("/library") }, "\u958B\u555F\u66F8\u5EAB"), book && /* @__PURE__ */ import_react36.default.createElement("button", { onClick: () => go("/import") }, "\u532F\u5165\u65B0\u66F8"), readLocal("recent-edition", null) && /* @__PURE__ */ import_react36.default.createElement(import_react36.default.Fragment, null, /* @__PURE__ */ import_react36.default.createElement("h3", null, "\u7E7C\u7E8C\u95B1\u8B80"), /* @__PURE__ */ import_react36.default.createElement("p", null, readLocal("recent-edition", {}).title), /* @__PURE__ */ import_react36.default.createElement("button", { onClick: () => go(`/editions/${readLocal("recent-edition", {}).id}/read`) }, "\u56DE\u5230\u4E0A\u6B21\u95B1\u8B80")))), /* @__PURE__ */ import_react36.default.createElement(BuildInfo, null));
   }
   function Library() {
-    const [result, setResult] = (0, import_react16.useState)(null);
+    const [result, setResult] = (0, import_react36.useState)(null);
     const error = "";
-    const [tab, setTab] = (0, import_react16.useState)(() => readLocal("library-tab", "projects")), [views, setViews] = (0, import_react16.useState)(() => readLocal("library-views", {})), [failure, setFailure] = (0, import_react16.useState)("");
+    const [tab, setTab] = (0, import_react36.useState)(() => readLocal("library-tab", "projects")), [views, setViews] = (0, import_react36.useState)(() => readLocal("library-views", {})), [failure, setFailure] = (0, import_react36.useState)("");
     const { query = "", sort = "recent", filter = "all", offset = 0 } = views[tab] || {};
     function update(patch) {
       setViews((old) => {
@@ -24861,11 +26725,11 @@
         return next;
       });
     }
-    (0, import_react16.useEffect)(() => {
+    (0, import_react36.useEffect)(() => {
       let live = true;
       setResult(null);
-      const parameters = new URLSearchParams({ tab, query, sort, filter, offset, limit: 24 });
-      api("/library?" + parameters).then((r) => {
+      const parameters = new URLSearchParams({ tab, query, sort, filter, offset, limit: 24, standalone: true });
+      api3("/library?" + parameters).then((r) => {
         if (live) {
           setResult(r);
           setFailure("");
@@ -24879,10 +26743,10 @@
     }, [tab, query, sort, filter, offset]);
     const data = result;
     const rows = result?.items || [];
-    const scrollReady = (0, import_react16.useRef)(false);
-    const activeTab = (0, import_react16.useRef)(tab);
+    const scrollReady = (0, import_react36.useRef)(false);
+    const activeTab = (0, import_react36.useRef)(tab);
     activeTab.current = tab;
-    (0, import_react16.useEffect)(() => {
+    (0, import_react36.useEffect)(() => {
       scrollReady.current = false;
       if (!result) return;
       const frame = requestAnimationFrame(() => {
@@ -24891,7 +26755,7 @@
       });
       return () => cancelAnimationFrame(frame);
     }, [result, tab]);
-    (0, import_react16.useEffect)(() => {
+    (0, import_react36.useEffect)(() => {
       const save = () => {
         if (!scrollReady.current) return;
         const value = readLocal("library-views", {}), key = activeTab.current;
@@ -24901,17 +26765,17 @@
       window.addEventListener("scroll", save, { passive: true });
       return () => window.removeEventListener("scroll", save);
     }, []);
-    return /* @__PURE__ */ import_react16.default.createElement(Frame, { title: "\u66F8\u5EAB", subtitle: "\u9078\u64C7\u5DE5\u4F5C\u5C08\u6848\u7E7C\u7E8C\u7FFB\u8B6F\uFF0C\u6216\u6253\u958B\u5DF2\u532F\u51FA\u7684\u95B1\u8B80\u6210\u54C1\u3002", actions: /* @__PURE__ */ import_react16.default.createElement("button", { className: "primary", onClick: () => go("/import") }, "\u532F\u5165 EPUB") }, /* @__PURE__ */ import_react16.default.createElement(ErrorBox, { error: error || failure }), /* @__PURE__ */ import_react16.default.createElement("div", { className: "page-tabs", role: "tablist" }, [["projects", "\u5DE5\u4F5C\u5C08\u6848"], ["editions", "\u95B1\u8B80\u6210\u54C1"]].map(([id, label]) => /* @__PURE__ */ import_react16.default.createElement("button", { role: "tab", "aria-selected": tab === id, key: id, onClick: () => {
+    return /* @__PURE__ */ import_react36.default.createElement(Frame, { title: "\u66F8\u5EAB", subtitle: "\u9078\u64C7\u5DE5\u4F5C\u5C08\u6848\u7E7C\u7E8C\u7FFB\u8B6F\uFF0C\u6216\u6253\u958B\u5DF2\u532F\u51FA\u7684\u95B1\u8B80\u6210\u54C1\u3002", actions: /* @__PURE__ */ import_react36.default.createElement("button", { className: "primary", onClick: () => go("/import") }, "\u532F\u5165 EPUB \u6216 TXT") }, /* @__PURE__ */ import_react36.default.createElement(ErrorBox, { error: error || failure }), /* @__PURE__ */ import_react36.default.createElement("div", { className: "page-tabs", role: "tablist" }, [["projects", "\u5DE5\u4F5C\u5C08\u6848"], ["editions", "\u95B1\u8B80\u6210\u54C1"]].map(([id, label]) => /* @__PURE__ */ import_react36.default.createElement("button", { role: "tab", "aria-selected": tab === id, key: id, onClick: () => {
       scrollReady.current = false;
       setTab(id);
       writeLocal("library-tab", id);
-    } }, label))), /* @__PURE__ */ import_react16.default.createElement("div", { className: "library-controls" }, /* @__PURE__ */ import_react16.default.createElement("input", { "aria-label": "\u641C\u5C0B\u66F8\u5EAB", value: query, placeholder: "\u641C\u5C0B\u66F8\u540D\u2026", onChange: (e) => update({ query: e.target.value }) }), /* @__PURE__ */ import_react16.default.createElement("select", { "aria-label": "\u66F8\u5EAB\u6392\u5E8F", value: sort, onChange: (e) => update({ sort: e.target.value }) }, /* @__PURE__ */ import_react16.default.createElement("option", { value: "recent" }, "\u6700\u8FD1\u52A0\u5165"), /* @__PURE__ */ import_react16.default.createElement("option", { value: "title" }, "\u66F8\u540D")), tab === "projects" && /* @__PURE__ */ import_react16.default.createElement("select", { "aria-label": "\u5DE5\u4F5C\u5C08\u6848\u7BE9\u9078", value: filter, onChange: (e) => update({ filter: e.target.value }) }, /* @__PURE__ */ import_react16.default.createElement("option", { value: "all" }, "\u5168\u90E8\u5DE5\u4F5C\u5C08\u6848"), /* @__PURE__ */ import_react16.default.createElement("option", { value: "unfinished" }, "\u6D41\u7A0B\u672A\u5B8C\u6210"), /* @__PURE__ */ import_react16.default.createElement("option", { value: "pending" }, "\u5F85\u4EBA\u5DE5\u9A57\u8B49"))), !data ? /* @__PURE__ */ import_react16.default.createElement("p", null, "\u6B63\u5728\u8F09\u5165\u66F8\u5EAB\u2026") : !rows.length ? /* @__PURE__ */ import_react16.default.createElement("div", { className: "page-empty" }, query ? "\u627E\u4E0D\u5230\u7B26\u5408\u7684\u66F8\u7C4D\u3002" : tab === "editions" ? "\u5C1A\u672A\u532F\u51FA\u95B1\u8B80\u6210\u54C1\u3002\u5DE5\u4F5C\u5340\u7684\u300C\u532F\u51FA\u95B1\u8B80\u6210\u54C1\u300D\u6703\u5728\u9019\u88E1\u5EFA\u7ACB\u7368\u7ACB\u7248\u672C\u3002" : "\u9084\u6C92\u6709\u5DE5\u4F5C\u5C08\u6848\uFF0C\u5148\u532F\u5165\u4E00\u672C EPUB\u3002") : /* @__PURE__ */ import_react16.default.createElement("div", { className: "book-grid" }, rows.map((b) => /* @__PURE__ */ import_react16.default.createElement("button", { className: "book-card", key: b.id, onClick: () => go(tab === "projects" ? `/projects/${b.id}` : `/editions/${b.id}/read`) }, /* @__PURE__ */ import_react16.default.createElement("span", { className: "book-cover" }, tab === "projects" ? "\u8B6F" : "\u8B80"), /* @__PURE__ */ import_react16.default.createElement("div", null, /* @__PURE__ */ import_react16.default.createElement("h2", null, b.title), tab === "projects" ? /* @__PURE__ */ import_react16.default.createElement(import_react16.default.Fragment, null, /* @__PURE__ */ import_react16.default.createElement("p", null, "\u521D\u8B6F ", b.done || 0, "\uFF0F", b.total, " \u5340\u584A"), /* @__PURE__ */ import_react16.default.createElement("progress", { value: b.done || 0, max: b.total || 1 }), /* @__PURE__ */ import_react16.default.createElement("small", null, "\u6D41\u7A0B\u672A\u5B8C\u6210 ", b.progress?.unfinished ?? "\u2026", " \u7AE0 \xB7 \u5F85\u4EBA\u5DE5\u9A57\u8B49 ", b.progress?.pending ?? "\u2026", " \u9805")) : /* @__PURE__ */ import_react16.default.createElement(import_react16.default.Fragment, null, /* @__PURE__ */ import_react16.default.createElement("p", null, new Date(b.created * 1e3).toLocaleString("zh-TW")), /* @__PURE__ */ import_react16.default.createElement("small", null, b.state === "ready" ? "\u552F\u8B80\u6210\u54C1 \xB7 \u9EDE\u64CA\u95B1\u8B80" : "\u6210\u54C1\u5C1A\u672A\u5B8C\u6210 \xB7 \u9EDE\u64CA\u67E5\u770B")))))), result && result.total > 24 && /* @__PURE__ */ import_react16.default.createElement("nav", { "aria-label": "\u66F8\u5EAB\u5206\u9801", className: "flex" }, /* @__PURE__ */ import_react16.default.createElement("button", { disabled: !result.offset, onClick: () => update({ offset: Math.max(0, result.offset - 24) }) }, "\u4E0A\u4E00\u9801\u66F8\u7C4D"), /* @__PURE__ */ import_react16.default.createElement("span", null, "\u7B2C ", Math.floor(result.offset / 24) + 1, "\uFF0F", Math.ceil(result.total / 24), " \u9801 \xB7 ", result.total, " \u672C"), /* @__PURE__ */ import_react16.default.createElement("button", { disabled: result.offset + 24 >= result.total, onClick: () => update({ offset: result.offset + 24 }) }, "\u4E0B\u4E00\u9801\u66F8\u7C4D")));
+    } }, label))), /* @__PURE__ */ import_react36.default.createElement("div", { className: "library-controls" }, /* @__PURE__ */ import_react36.default.createElement("input", { "aria-label": "\u641C\u5C0B\u66F8\u5EAB", value: query, placeholder: "\u641C\u5C0B\u66F8\u540D\u2026", onChange: (e) => update({ query: e.target.value }) }), /* @__PURE__ */ import_react36.default.createElement("select", { "aria-label": "\u66F8\u5EAB\u6392\u5E8F", value: sort, onChange: (e) => update({ sort: e.target.value }) }, /* @__PURE__ */ import_react36.default.createElement("option", { value: "recent" }, "\u6700\u8FD1\u52A0\u5165"), /* @__PURE__ */ import_react36.default.createElement("option", { value: "title" }, "\u66F8\u540D")), tab === "projects" && /* @__PURE__ */ import_react36.default.createElement("select", { "aria-label": "\u5DE5\u4F5C\u5C08\u6848\u7BE9\u9078", value: filter, onChange: (e) => update({ filter: e.target.value }) }, /* @__PURE__ */ import_react36.default.createElement("option", { value: "all" }, "\u5168\u90E8\u5DE5\u4F5C\u5C08\u6848"), /* @__PURE__ */ import_react36.default.createElement("option", { value: "unfinished" }, "\u6D41\u7A0B\u672A\u5B8C\u6210"), /* @__PURE__ */ import_react36.default.createElement("option", { value: "pending" }, "\u5F85\u4EBA\u5DE5\u9A57\u8B49"))), tab === "projects" && /* @__PURE__ */ import_react36.default.createElement(SeriesShelf, { api: api3, go, query }), " ", !data ? /* @__PURE__ */ import_react36.default.createElement("p", null, "\u6B63\u5728\u8F09\u5165\u66F8\u5EAB\u2026") : !rows.length ? /* @__PURE__ */ import_react36.default.createElement("div", { className: "page-empty" }, query ? "\u627E\u4E0D\u5230\u7B26\u5408\u7684\u66F8\u7C4D\u3002" : tab === "editions" ? "\u5C1A\u672A\u532F\u51FA\u95B1\u8B80\u6210\u54C1\u3002\u5DE5\u4F5C\u5340\u7684\u300C\u532F\u51FA\u95B1\u8B80\u6210\u54C1\u300D\u6703\u5728\u9019\u88E1\u5EFA\u7ACB\u7368\u7ACB\u7248\u672C\u3002" : "\u76EE\u524D\u6C92\u6709\u7368\u7ACB\u5DE5\u4F5C\u5C08\u6848\u3002") : /* @__PURE__ */ import_react36.default.createElement("div", { className: "book-grid" }, rows.map((b) => /* @__PURE__ */ import_react36.default.createElement("button", { className: "book-card", key: b.id, onClick: () => go(tab === "projects" ? `/projects/${b.id}` : `/editions/${b.id}/read`) }, /* @__PURE__ */ import_react36.default.createElement("span", { className: "book-cover" }, tab === "projects" ? "\u8B6F" : "\u8B80"), /* @__PURE__ */ import_react36.default.createElement("div", null, /* @__PURE__ */ import_react36.default.createElement("h2", null, b.title), tab === "projects" ? /* @__PURE__ */ import_react36.default.createElement(import_react36.default.Fragment, null, /* @__PURE__ */ import_react36.default.createElement("p", null, "\u521D\u8B6F ", b.done || 0, "\uFF0F", b.total, " \u5340\u584A"), /* @__PURE__ */ import_react36.default.createElement("progress", { value: b.done || 0, max: b.total || 1 }), /* @__PURE__ */ import_react36.default.createElement("small", null, "\u6D41\u7A0B\u672A\u5B8C\u6210 ", b.progress?.unfinished ?? "\u2026", " \u7AE0 \xB7 \u5F85\u4EBA\u5DE5\u9A57\u8B49 ", b.progress?.pending ?? "\u2026", " \u9805")) : /* @__PURE__ */ import_react36.default.createElement(import_react36.default.Fragment, null, /* @__PURE__ */ import_react36.default.createElement("p", null, new Date(b.created * 1e3).toLocaleString("zh-TW")), /* @__PURE__ */ import_react36.default.createElement("small", null, b.state === "ready" ? "\u552F\u8B80\u6210\u54C1 \xB7 \u9EDE\u64CA\u95B1\u8B80" : "\u6210\u54C1\u5C1A\u672A\u5B8C\u6210 \xB7 \u9EDE\u64CA\u67E5\u770B")))))), result && result.total > 24 && /* @__PURE__ */ import_react36.default.createElement("nav", { "aria-label": "\u66F8\u5EAB\u5206\u9801", className: "flex" }, /* @__PURE__ */ import_react36.default.createElement("button", { disabled: !result.offset, onClick: () => update({ offset: Math.max(0, result.offset - 24) }) }, "\u4E0A\u4E00\u9801\u66F8\u7C4D"), /* @__PURE__ */ import_react36.default.createElement("span", null, "\u7B2C ", Math.floor(result.offset / 24) + 1, "\uFF0F", Math.ceil(result.total / 24), " \u9801 \xB7 ", result.total, " \u672C"), /* @__PURE__ */ import_react36.default.createElement("button", { disabled: result.offset + 24 >= result.total, onClick: () => update({ offset: result.offset + 24 }) }, "\u4E0B\u4E00\u9801\u66F8\u7C4D")));
   }
   function Project({ id }) {
-    const [savedSetup, setSavedSetup] = (0, import_react16.useState)(null);
-    (0, import_react16.useEffect)(() => {
+    const [savedSetup, setSavedSetup] = (0, import_react36.useState)(null);
+    (0, import_react36.useEffect)(() => {
       let live = true;
-      sessionClient(api, `/books/${id}/session/setup`).load().then((s) => {
+      sessionClient(api3, `/books/${id}/session/setup`).load().then((s) => {
         if (live) setSavedSetup(s.data);
       }).catch(() => {
       });
@@ -24921,13 +26785,13 @@
     }, [id]);
     const setupReady = Boolean(savedSetup?.profiles?.understanding?.model && (savedSetup?.profiles?.translation?.model || savedSetup?.profiles?.translation?.backend === "convert"));
     const { books, error } = useBooks();
-    const [runs, setRuns] = (0, import_react16.useState)([]), [chapters, setChapters] = (0, import_react16.useState)([]), [editions, setEditions] = (0, import_react16.useState)([]), [failure, setFailure] = (0, import_react16.useState)(""), [overview, setOverview] = (0, import_react16.useState)(null);
-    (0, import_react16.useEffect)(() => {
+    const [runs, setRuns] = (0, import_react36.useState)([]), [chapters, setChapters] = (0, import_react36.useState)([]), [editions, setEditions] = (0, import_react36.useState)([]), [failure, setFailure] = (0, import_react36.useState)(""), [overview, setOverview] = (0, import_react36.useState)(null);
+    (0, import_react36.useEffect)(() => {
       writeLocal("recent-project", id);
       let live = true, timer;
       const poll = async () => {
         try {
-          const [r2, c, e] = await Promise.all([api(`/books/${id}/pipeline`), api(`/books/${id}/overview`), api("/editions")]);
+          const [r2, c, e] = await Promise.all([api3(`/books/${id}/pipeline`), api3(`/books/${id}/overview`), api3("/editions")]);
           if (live) {
             setRuns(r2);
             setOverview(c);
@@ -24948,13 +26812,13 @@
       };
     }, [id]);
     const book = books?.find((b) => b.id === id), r = runs[0];
-    return /* @__PURE__ */ import_react16.default.createElement(Frame, { title: book?.title || "\u5DE5\u4F5C\u5C08\u6848", back: "/library", subtitle: "\u5148\u4E86\u89E3\u9032\u5EA6\uFF0C\u518D\u6C7A\u5B9A\u4E0B\u4E00\u6B65\u3002" }, /* @__PURE__ */ import_react16.default.createElement(ErrorBox, { error: error || failure }), books && !book ? /* @__PURE__ */ import_react16.default.createElement("p", null, "\u627E\u4E0D\u5230\u6B64\u5DE5\u4F5C\u5C08\u6848\u3002") : book && /* @__PURE__ */ import_react16.default.createElement(import_react16.default.Fragment, null, /* @__PURE__ */ import_react16.default.createElement("div", { className: "project-metrics" }, /* @__PURE__ */ import_react16.default.createElement("article", null, /* @__PURE__ */ import_react16.default.createElement("small", null, "\u5DF2\u6709\u521D\u7A3F"), /* @__PURE__ */ import_react16.default.createElement("strong", null, chapters.length ? chapters.reduce((n, c) => n + c.translated, 0) : book.done || 0, "\uFF0F", book.total), /* @__PURE__ */ import_react16.default.createElement("span", null, "\u5340\u584A\uFF1B\u4E0D\u4EE3\u8868\u5DF2\u5B8C\u6210\u6838\u5C0D")), /* @__PURE__ */ import_react16.default.createElement("article", null, /* @__PURE__ */ import_react16.default.createElement("small", null, "\u6700\u8FD1\u81EA\u52D5\u6D41\u7A0B"), /* @__PURE__ */ import_react16.default.createElement("strong", null, r ? { running: "\u8655\u7406\u4E2D", pausing: "\u6E96\u5099\u66AB\u505C", paused: "\u5DF2\u66AB\u505C", completed: "\u7BC4\u570D\u5DF2\u5B8C\u6210", completed_with_issues: "\u4ECD\u6709\u5F85\u78BA\u8A8D\u4E8B\u9805", cancelled: "\u5DF2\u53D6\u6D88" }[r.state] || r.state : "\u5C1A\u672A\u958B\u59CB"), /* @__PURE__ */ import_react16.default.createElement("span", null, r ? `\u5DF2\u8D70\u5B8C ${r.chapters.filter((c) => c.stage === "done").length}\uFF0F${r.chapters.length} \u7AE0` : "\u8A2D\u5B9A\u5169\u7D44\u6A21\u578B\u5F8C\uFF0C\u5148\u8A66\u4E00\u7AE0"))), /* @__PURE__ */ import_react16.default.createElement("p", { className: "callout" }, "\u672A\u521D\u8B6F ", chapters.reduce((n, c) => n + c.missing, 0), " \u5340\u584A \xB7 \u5F85\u4EBA\u5DE5\u9A57\u8B49 ", overview?.pending ?? "\u2026", " \u9805 \xB7 \u6709\u6548\u5B8C\u6210 ", chapters.filter((c) => c.workflow_complete).length, " \u7AE0"), /* @__PURE__ */ import_react16.default.createElement("div", { className: "project-actions" }, /* @__PURE__ */ import_react16.default.createElement("button", { className: "primary", onClick: () => go(r ? `/projects/${id}/workspace` : `/projects/${id}/setup/${setupReady ? 3 : 1}`) }, r ? ["running", "pausing"].includes(r.state) ? "\u67E5\u770B\u8655\u7406\u9032\u5EA6" : r.state === "paused" ? "\u6AA2\u67E5\u4E26\u63A5\u7E8C" : overview?.pending ? "\u67E5\u770B\u5F85\u78BA\u8A8D\u4E8B\u9805" : "\u6253\u958B\u5DE5\u4F5C\u5340" : setupReady ? "\u78BA\u8A8D\u7BC4\u570D\u4E26\u958B\u59CB" : "\u8A2D\u5B9A\u7FFB\u8B6F"), /* @__PURE__ */ import_react16.default.createElement("button", { onClick: () => go(`/projects/${id}/workspace`) }, "\u67E5\u770B\uFF0F\u4FEE\u6539\u5DE5\u4F5C\u7A3F"), /* @__PURE__ */ import_react16.default.createElement("button", { onClick: () => go(`/projects/${id}/reader`) }, "\u9810\u89BD\u5DE5\u4F5C\u7A3F"), /* @__PURE__ */ import_react16.default.createElement("button", { onClick: () => go(`/projects/${id}/setup/1`) }, "\u7FFB\u8B6F\u8A2D\u5B9A\u8207\u8655\u7406\u7BC4\u570D"), /* @__PURE__ */ import_react16.default.createElement("button", { onClick: () => go(`/projects/${id}/export`) }, "\u532F\u51FA\u95B1\u8B80\u6210\u54C1")), /* @__PURE__ */ import_react16.default.createElement("details", null, /* @__PURE__ */ import_react16.default.createElement("summary", null, "\u7AE0\u7BC0\u6838\u5C0D\u6458\u8981"), chapters.map((c) => /* @__PURE__ */ import_react16.default.createElement("p", { key: c.id }, c.title, " \xB7 \u521D\u8B6F ", c.translated, "\uFF0F", c.units, " \xB7 ", c.review_status))), /* @__PURE__ */ import_react16.default.createElement("h2", null, "\u9019\u672C\u66F8\u7684\u95B1\u8B80\u6210\u54C1"), !editions.length ? /* @__PURE__ */ import_react16.default.createElement("p", null, "\u5C1A\u672A\u532F\u51FA\u3002\u5DE5\u4F5C\u5C08\u6848\u6703\u5728\u532F\u51FA\u5F8C\u7E7C\u7E8C\u4FDD\u7559\u3002") : editions.map((e) => /* @__PURE__ */ import_react16.default.createElement("button", { key: e.id, onClick: () => go(`/editions/${e.id}/read`) }, e.title, " \xB7 ", new Date(e.created * 1e3).toLocaleDateString("zh-TW")))));
+    return /* @__PURE__ */ import_react36.default.createElement(Frame, { title: book?.title || "\u5DE5\u4F5C\u5C08\u6848", back: book?.series_id ? "/series/" + book.series_id : "/library", subtitle: "\u5148\u4E86\u89E3\u9032\u5EA6\uFF0C\u518D\u6C7A\u5B9A\u4E0B\u4E00\u6B65\u3002" }, /* @__PURE__ */ import_react36.default.createElement(ErrorBox, { error: error || failure }), books && !book ? /* @__PURE__ */ import_react36.default.createElement("p", null, "\u627E\u4E0D\u5230\u6B64\u5DE5\u4F5C\u5C08\u6848\u3002") : book && /* @__PURE__ */ import_react36.default.createElement(import_react36.default.Fragment, null, /* @__PURE__ */ import_react36.default.createElement("div", { className: "project-metrics" }, /* @__PURE__ */ import_react36.default.createElement("article", null, /* @__PURE__ */ import_react36.default.createElement("small", null, "\u5DF2\u6709\u521D\u7A3F"), /* @__PURE__ */ import_react36.default.createElement("strong", null, chapters.length ? chapters.reduce((n, c) => n + c.translated, 0) : book.done || 0, "\uFF0F", book.total), /* @__PURE__ */ import_react36.default.createElement("span", null, "\u5340\u584A\uFF1B\u4E0D\u4EE3\u8868\u5DF2\u5B8C\u6210\u6838\u5C0D")), /* @__PURE__ */ import_react36.default.createElement("article", null, /* @__PURE__ */ import_react36.default.createElement("small", null, "\u6700\u8FD1\u81EA\u52D5\u6D41\u7A0B"), /* @__PURE__ */ import_react36.default.createElement("strong", null, r ? { running: "\u8655\u7406\u4E2D", pausing: "\u6E96\u5099\u66AB\u505C", paused: "\u5DF2\u66AB\u505C", completed: "\u7BC4\u570D\u5DF2\u5B8C\u6210", completed_with_issues: "\u4ECD\u6709\u5F85\u78BA\u8A8D\u4E8B\u9805", cancelled: "\u5DF2\u53D6\u6D88" }[r.state] || r.state : "\u5C1A\u672A\u958B\u59CB"), /* @__PURE__ */ import_react36.default.createElement("span", null, r ? `\u5DF2\u8D70\u5B8C ${r.chapters.filter((c) => c.stage === "done").length}\uFF0F${r.chapters.length} \u7AE0` : "\u8A2D\u5B9A\u6A21\u578B\u5F8C\uFF0C\u53EF\u5148\u8A66\u8B6F\u4E00\u7AE0"))), /* @__PURE__ */ import_react36.default.createElement("p", { className: "callout" }, "\u672A\u521D\u8B6F ", chapters.reduce((n, c) => n + c.missing, 0), " \u5340\u584A \xB7 \u5F85\u4EBA\u5DE5\u9A57\u8B49 ", overview?.pending ?? "\u2026", " \u9805 \xB7 \u6709\u6548\u5B8C\u6210 ", chapters.filter((c) => c.workflow_complete).length, " \u7AE0"), /* @__PURE__ */ import_react36.default.createElement("div", { className: "project-actions" }, /* @__PURE__ */ import_react36.default.createElement("button", { className: "primary", onClick: () => go(`/projects/${id}/workspace`) }, "\u958B\u555F\u5DE5\u4F5C\u5340"), /* @__PURE__ */ import_react36.default.createElement("button", { onClick: () => go(`/projects/${id}/reader`) }, "\u95B1\u8B80"), /* @__PURE__ */ import_react36.default.createElement("button", { onClick: () => go(`/projects/${id}/setup/2`) }, "\u7FFB\u8B6F\u8A2D\u5B9A"), /* @__PURE__ */ import_react36.default.createElement("button", { onClick: () => go(`/projects/${id}/export`) }, "\u532F\u51FA\u95B1\u8B80\u6210\u54C1"), book.series_id && /* @__PURE__ */ import_react36.default.createElement("button", { onClick: () => go("/projects/" + id + "/layout") }, "\u6574\u7406\u8207\u532F\u51FA\u539F\u6587")), /* @__PURE__ */ import_react36.default.createElement("details", null, /* @__PURE__ */ import_react36.default.createElement("summary", null, "\u7AE0\u7BC0\u6838\u5C0D\u6458\u8981"), chapters.map((c) => /* @__PURE__ */ import_react36.default.createElement("p", { key: c.id }, c.title, " \xB7 \u521D\u8B6F ", c.translated, "\uFF0F", c.units, " \xB7 ", c.review_status))), /* @__PURE__ */ import_react36.default.createElement("h2", null, "\u9019\u672C\u66F8\u7684\u95B1\u8B80\u6210\u54C1"), !editions.length ? /* @__PURE__ */ import_react36.default.createElement("p", null, "\u5C1A\u672A\u532F\u51FA\u3002\u5DE5\u4F5C\u5C08\u6848\u6703\u5728\u532F\u51FA\u5F8C\u7E7C\u7E8C\u4FDD\u7559\u3002") : editions.map((e) => /* @__PURE__ */ import_react36.default.createElement("button", { key: e.id, onClick: () => go(`/editions/${e.id}/read`) }, e.title, " \xB7 ", new Date(e.created * 1e3).toLocaleDateString("zh-TW")))));
   }
   function ImportPage() {
-    const [language, setLanguage] = (0, import_react16.useState)("ja"), [grouping, setGrouping] = (0, import_react16.useState)("context"), [busy, setBusy] = (0, import_react16.useState)(false), [error, setError] = (0, import_react16.useState)(""), [status, setStatus] = (0, import_react16.useState)(null), [cancelling, setCancelling] = (0, import_react16.useState)(false);
-    const live = (0, import_react16.useRef)(true), active = (0, import_react16.useRef)(null), destination = (0, import_react16.useRef)(null), polling = (0, import_react16.useRef)(false);
+    const [language, setLanguage] = (0, import_react36.useState)("ja"), [grouping, setGrouping] = (0, import_react36.useState)("context"), [busy, setBusy] = (0, import_react36.useState)(false), [error, setError] = (0, import_react36.useState)(""), [status, setStatus] = (0, import_react36.useState)(null), [cancelling, setCancelling] = (0, import_react36.useState)(false);
+    const live = (0, import_react36.useRef)(true), active = (0, import_react36.useRef)(null), destination2 = (0, import_react36.useRef)(null), polling = (0, import_react36.useRef)(false);
     const back = readLocal("import-origin", "/library") === "/home" ? "/home" : "/library";
-    const labels = { queued: "\u7B49\u5F85\u532F\u5165", inspecting: "\u6AA2\u67E5\u6A94\u6848", parsing: "\u8B80\u53D6\u7AE0\u7BC0", committing: "\u4FDD\u5B58\u66F8\u7C4D", completed: "\u532F\u5165\u5B8C\u6210", cancelled: "\u5DF2\u53D6\u6D88\u532F\u5165", failed: "\u532F\u5165\u5931\u6557" };
+    const labels3 = { queued: "\u7B49\u5F85\u532F\u5165", inspecting: "\u6AA2\u67E5\u6A94\u6848", parsing: "\u8B80\u53D6\u7AE0\u7BC0", committing: "\u4FDD\u5B58\u66F8\u7C4D", completed: "\u532F\u5165\u5B8C\u6210", cancelled: "\u5DF2\u53D6\u6D88\u532F\u5165", failed: "\u532F\u5165\u5931\u6557" };
     async function monitor(initial) {
       if (polling.current) return;
       polling.current = true;
@@ -24963,7 +26827,7 @@
       let r = initial;
       try {
         while (live.current) {
-          if (!r) r = await api("/imports/" + active.current);
+          if (!r) r = await api3("/imports/" + active.current);
           if (!live.current) return;
           setStatus(r);
           if (["completed", "failed", "cancelled"].includes(r.stage)) {
@@ -24972,7 +26836,7 @@
             setBusy(false);
             setCancelling(false);
             if (r.stage === "failed") setError(r.error || "\u532F\u5165\u5931\u6557");
-            if (destination.current) go(destination.current);
+            if (destination2.current) go(destination2.current);
             else if (r.stage === "completed") go(`/projects/${r.book}`);
             return;
           }
@@ -24993,7 +26857,7 @@
         polling.current = false;
       }
     }
-    (0, import_react16.useEffect)(() => {
+    (0, import_react36.useEffect)(() => {
       live.current = true;
       active.current = readLocal("active-import", null);
       if (active.current) monitor(null);
@@ -25024,7 +26888,7 @@
       if (!active.current) return;
       setCancelling(true);
       try {
-        const r = await api(`/imports/${active.current}/cancel`, {});
+        const r = await api3(`/imports/${active.current}/cancel`, {});
         setStatus(r);
         if (!polling.current) monitor(r);
       } catch (e) {
@@ -25037,147 +26901,70 @@
         go(path);
         return;
       }
-      destination.current = path;
+      destination2.current = path;
       if (active.current) cancel();
       else setError("\u8ACB\u5148\u5B8C\u6210\u6216\u53D6\u6D88\u6A94\u6848\u9078\u64C7\uFF0C\u518D\u8FD4\u56DE\u3002");
     }
-    return /* @__PURE__ */ import_react16.default.createElement(Frame, { title: "\u532F\u5165 EPUB", subtitle: "\u5EFA\u7ACB\u53EF\u4EE5\u6301\u7E8C\u4FEE\u6539\u7684\u5DE5\u4F5C\u5C08\u6848\uFF0C\u539F\u59CB EPUB \u4FDD\u6301\u4E0D\u8B8A\u3002", back, navigate }, /* @__PURE__ */ import_react16.default.createElement("section", { className: "setup-card" }, /* @__PURE__ */ import_react16.default.createElement("label", null, "\u4F86\u6E90\u8A9E\u8A00", /* @__PURE__ */ import_react16.default.createElement("select", { disabled: busy, value: language, onChange: (e) => setLanguage(e.target.value) }, /* @__PURE__ */ import_react16.default.createElement("option", { value: "ja" }, "\u65E5\u6587 \u2192 \u81FA\u7063\u7E41\u9AD4\u4E2D\u6587"), /* @__PURE__ */ import_react16.default.createElement("option", { value: "zh-Hans" }, "\u7C21\u9AD4\u4E2D\u6587 \u2192 \u81FA\u7063\u7E41\u9AD4\u4E2D\u6587"))), /* @__PURE__ */ import_react16.default.createElement("details", null, /* @__PURE__ */ import_react16.default.createElement("summary", null, "\u9032\u968E\u532F\u5165\u8A2D\u5B9A"), /* @__PURE__ */ import_react16.default.createElement("label", null, "\u7FFB\u8B6F\u5206\u6BB5", /* @__PURE__ */ import_react16.default.createElement("select", { disabled: busy, value: grouping, onChange: (e) => setGrouping(e.target.value) }, /* @__PURE__ */ import_react16.default.createElement("option", { value: "context" }, "\u4F9D\u9023\u7E8C\u4E0A\u4E0B\u6587\u7D44\u6210\u7FFB\u8B6F\u5340\u584A"), /* @__PURE__ */ import_react16.default.createElement("option", { value: "source" }, "\u4FDD\u7559\u539F\u66F8\u5340\u584A")))), /* @__PURE__ */ import_react16.default.createElement(ErrorBox, { error }), /* @__PURE__ */ import_react16.default.createElement("div", { role: "status" }, status && /* @__PURE__ */ import_react16.default.createElement(import_react16.default.Fragment, null, /* @__PURE__ */ import_react16.default.createElement("p", null, labels[status.stage] || "\u8B80\u53D6\u532F\u5165\u72C0\u614B", status.filename ? "\uFF1A" + status.filename : ""), status.total > 0 && /* @__PURE__ */ import_react16.default.createElement(import_react16.default.Fragment, null, /* @__PURE__ */ import_react16.default.createElement("progress", { "aria-label": "\u532F\u5165\u7AE0\u7BC0\u9032\u5EA6", value: status.done || 0, max: status.total }), /* @__PURE__ */ import_react16.default.createElement("p", null, "\u7AE0\u7BC0 ", status.done || 0, "\uFF0F", status.total, " \xB7 \u5DF2\u8B80\u53D6 ", status.raw_units || 0, " \u500B\u539F\u6587\u5340\u584A")), cancelling && /* @__PURE__ */ import_react16.default.createElement("p", null, status.stage === "committing" ? "\u5DF2\u9032\u5165\u4FDD\u5B58\u968E\u6BB5\uFF0C\u5B8C\u6210\u5F8C\u8FD4\u56DE\uFF1B\u66F8\u7C4D\u6703\u4FDD\u7559\u5728\u66F8\u5EAB\u3002" : "\u6B63\u5728\u53D6\u6D88\uFF0C\u7B49\u5F85\u76EE\u524D\u6B65\u9A5F\u7D50\u675F\u2026"))), busy && /* @__PURE__ */ import_react16.default.createElement("button", { disabled: !status?.id || cancelling || status?.stage === "committing", onClick: cancel }, "\u53D6\u6D88\u532F\u5165"), error && active.current && /* @__PURE__ */ import_react16.default.createElement("button", { onClick: () => monitor(null) }, "\u91CD\u65B0\u6AA2\u67E5\u532F\u5165\u72C0\u614B"), /* @__PURE__ */ import_react16.default.createElement("button", { className: "primary", disabled: busy, onClick: () => start() }, "\u9078\u64C7 EPUB \u6A94\u6848"), /* @__PURE__ */ import_react16.default.createElement("button", { disabled: busy, onClick: () => start(true) }, "\u4F7F\u7528\u81EA\u88FD\u7BC4\u4F8B\u66F8\uFF0C\u5148\u8A66\u7528\u770B\u770B")));
+    return /* @__PURE__ */ import_react36.default.createElement(Frame, { title: "\u532F\u5165 EPUB \u6216 TXT", subtitle: "\u5EFA\u7ACB\u53EF\u4EE5\u6301\u7E8C\u4FEE\u6539\u7684\u5DE5\u4F5C\u5C08\u6848\uFF0C\u539F\u59CB\u6A94\u6848\u4FDD\u6301\u4E0D\u8B8A\u3002", back, navigate }, /* @__PURE__ */ import_react36.default.createElement(WorkshopImport, { go, disabled: busy }), /* @__PURE__ */ import_react36.default.createElement("section", { className: "setup-card" }, /* @__PURE__ */ import_react36.default.createElement("h2", null, "\u50B3\u7D71\u55AE\u5377\u532F\u5165"), /* @__PURE__ */ import_react36.default.createElement("label", null, "\u4F86\u6E90\u8A9E\u8A00", /* @__PURE__ */ import_react36.default.createElement("select", { disabled: busy, value: language, onChange: (e) => setLanguage(e.target.value) }, /* @__PURE__ */ import_react36.default.createElement("option", { value: "ja" }, "\u65E5\u6587 \u2192 \u81FA\u7063\u7E41\u9AD4\u4E2D\u6587"), /* @__PURE__ */ import_react36.default.createElement("option", { value: "zh-Hans" }, "\u7C21\u9AD4\u4E2D\u6587 \u2192 \u81FA\u7063\u7E41\u9AD4\u4E2D\u6587"))), /* @__PURE__ */ import_react36.default.createElement("details", null, /* @__PURE__ */ import_react36.default.createElement("summary", null, "\u9032\u968E\u532F\u5165\u8A2D\u5B9A"), /* @__PURE__ */ import_react36.default.createElement("label", null, "\u7FFB\u8B6F\u5206\u6BB5", /* @__PURE__ */ import_react36.default.createElement("select", { disabled: busy, value: grouping, onChange: (e) => setGrouping(e.target.value) }, /* @__PURE__ */ import_react36.default.createElement("option", { value: "context" }, "\u4F9D\u9023\u7E8C\u4E0A\u4E0B\u6587\u7D44\u6210\u7FFB\u8B6F\u5340\u584A"), /* @__PURE__ */ import_react36.default.createElement("option", { value: "source" }, "\u4FDD\u7559\u539F\u66F8\u5340\u584A")))), /* @__PURE__ */ import_react36.default.createElement(ErrorBox, { error }), /* @__PURE__ */ import_react36.default.createElement("div", { role: "status" }, status && /* @__PURE__ */ import_react36.default.createElement(import_react36.default.Fragment, null, /* @__PURE__ */ import_react36.default.createElement("p", null, labels3[status.stage] || "\u8B80\u53D6\u532F\u5165\u72C0\u614B", status.filename ? "\uFF1A" + status.filename : ""), status.total > 0 && /* @__PURE__ */ import_react36.default.createElement(import_react36.default.Fragment, null, /* @__PURE__ */ import_react36.default.createElement("progress", { "aria-label": "\u532F\u5165\u7AE0\u7BC0\u9032\u5EA6", value: status.done || 0, max: status.total }), /* @__PURE__ */ import_react36.default.createElement("p", null, "\u7AE0\u7BC0 ", status.done || 0, "\uFF0F", status.total, " \xB7 \u5DF2\u8B80\u53D6 ", status.raw_units || 0, " \u500B\u539F\u6587\u5340\u584A")), cancelling && /* @__PURE__ */ import_react36.default.createElement("p", null, status.stage === "committing" ? "\u5DF2\u9032\u5165\u4FDD\u5B58\u968E\u6BB5\uFF0C\u5B8C\u6210\u5F8C\u8FD4\u56DE\uFF1B\u66F8\u7C4D\u6703\u4FDD\u7559\u5728\u66F8\u5EAB\u3002" : "\u6B63\u5728\u53D6\u6D88\uFF0C\u7B49\u5F85\u76EE\u524D\u6B65\u9A5F\u7D50\u675F\u2026"))), busy && /* @__PURE__ */ import_react36.default.createElement("button", { disabled: !status?.id || cancelling || status?.stage === "committing", onClick: cancel }, "\u53D6\u6D88\u532F\u5165"), error && active.current && /* @__PURE__ */ import_react36.default.createElement("button", { onClick: () => monitor(null) }, "\u91CD\u65B0\u6AA2\u67E5\u532F\u5165\u72C0\u614B"), /* @__PURE__ */ import_react36.default.createElement("button", { className: "primary", disabled: busy, onClick: () => start() }, "\u9078\u64C7 EPUB \u6A94\u6848"), /* @__PURE__ */ import_react36.default.createElement("button", { disabled: busy, onClick: () => start(true) }, "\u4F7F\u7528\u81EA\u88FD\u7BC4\u4F8B\u66F8\uFF0C\u5148\u8A66\u7528\u770B\u770B"), /* @__PURE__ */ import_react36.default.createElement("button", { disabled: busy, onClick: () => start("fantasy") }, "\u4F7F\u7528\u5947\u5E7B\u8FA8\u8B58\u7BC4\u4F8B\uFF08\u7A7A\u767D\u8A5E\u5EAB\uFF09")));
   }
-  function ProfileCard({ role, value, onChange }) {
-    const [models, setModels] = (0, import_react16.useState)([]), [status, setStatus] = (0, import_react16.useState)("\u8A2D\u5B9A\u5C1A\u672A\u9A57\u8B49"), [busy, setBusy] = (0, import_react16.useState)(false);
-    const connectionAttempt = (0, import_react16.useRef)(0);
-    (0, import_react16.useEffect)(() => () => {
-      connectionAttempt.current++;
-    }, []);
-    function update(p) {
-      connectionAttempt.current++;
-      setBusy(false);
-      onChange({ ...value, ...p });
-      setStatus("\u8A2D\u5B9A\u5DF2\u8B8A\u66F4\uFF0C\u5C1A\u672A\u9A57\u8B49");
-      setModels([]);
-    }
-    async function connect(login = false) {
-      const attempt = ++connectionAttempt.current;
-      setBusy(true);
-      try {
-        if (login) {
-          const r2 = await window.epub.login();
-          if (attempt !== connectionAttempt.current) return;
-          if (!r2.logged_in) {
-            setStatus("\u8ACB\u5728\u700F\u89BD\u5668\u767B\u5165\uFF0C\u5B8C\u6210\u5F8C\u6309\u91CD\u65B0\u53D6\u5F97\u6A21\u578B\u3002");
-            return;
-          }
-        }
-        const r = await api("/models", value);
-        if (attempt !== connectionAttempt.current) return;
-        setModels(r.models);
-        setStatus(`\u53EF\u53D6\u5F97 ${r.models.length} \u500B\u6A21\u578B\uFF1B\u5C1A\u672A\u9A57\u8B49\u7FFB\u8B6F\u8F38\u51FA\u683C\u5F0F`);
-      } catch (e) {
-        if (attempt === connectionAttempt.current) setStatus("\u9023\u7DDA\u5931\u6557\uFF1A" + e.message);
-      } finally {
-        if (attempt === connectionAttempt.current) setBusy(false);
-      }
-    }
-    return /* @__PURE__ */ import_react16.default.createElement("article", { className: "setup-card" }, /* @__PURE__ */ import_react16.default.createElement("h2", null, role === "translation" ? "\u5C0F\u6BB5\u7FFB\u8B6F\u6A21\u578B" : "\u9577\u7BC7\u7406\u89E3\u6A21\u578B"), /* @__PURE__ */ import_react16.default.createElement("p", null, role === "translation" ? "\u5148\u9010\u5340\u584A\u7522\u751F\u521D\u7A3F\u3002" : "\u521D\u7A3F\u5B8C\u6210\u5F8C\uFF0C\u5206\u5225\u57F7\u884C\u9577\u7BC7\u7406\u89E3\u3001\u5BE9\u6838\u8207\u8907\u67E5\u3002"), /* @__PURE__ */ import_react16.default.createElement("div", { className: "profile-presets" }, /* @__PURE__ */ import_react16.default.createElement("button", { onClick: () => update({ backend: "codex", model: "", local_only: false }) }, "Codex"), /* @__PURE__ */ import_react16.default.createElement("button", { onClick: () => update({ backend: "chat", model: "", base_url: "http://127.0.0.1:11434/v1", local_only: true, api_key: "" }) }, "Ollama \u672C\u6A5F")), /* @__PURE__ */ import_react16.default.createElement("label", null, "\u5F8C\u7AEF", /* @__PURE__ */ import_react16.default.createElement("select", { value: value.backend, onChange: (e) => update({ backend: e.target.value, model: "" }) }, /* @__PURE__ */ import_react16.default.createElement("option", { value: "codex" }, "Codex \xB7 App Server \uFF0B MCP"), /* @__PURE__ */ import_react16.default.createElement("option", { value: "chat" }, "OpenAI \u76F8\u5BB9 Chat Completions"), /* @__PURE__ */ import_react16.default.createElement("option", { value: "responses" }, "OpenAI Responses"), role === "translation" && /* @__PURE__ */ import_react16.default.createElement("option", { value: "convert" }, "\u672C\u6A5F\u7C21\u7E41\u8F49\u63DB\uFF08\u7C21\u4E2D\u5C08\u7528\uFF09"))), !["codex", "convert"].includes(value.backend) && /* @__PURE__ */ import_react16.default.createElement(import_react16.default.Fragment, null, /* @__PURE__ */ import_react16.default.createElement("label", null, "\u670D\u52D9\u7DB2\u5740", /* @__PURE__ */ import_react16.default.createElement("input", { "aria-label": role + " API\u7DB2\u5740", value: value.base_url, onChange: (e) => update({ base_url: e.target.value }) })), /* @__PURE__ */ import_react16.default.createElement("label", null, "API Key\uFF08\u53EA\u7559\u672C\u6B21\u8A18\u61B6\u9AD4\uFF09", /* @__PURE__ */ import_react16.default.createElement("input", { type: "password", autoComplete: "off", value: value.api_key || "", onChange: (e) => update({ api_key: e.target.value }) }))), value.backend !== "convert" && /* @__PURE__ */ import_react16.default.createElement(import_react16.default.Fragment, null, /* @__PURE__ */ import_react16.default.createElement("div", { className: "flex" }, /* @__PURE__ */ import_react16.default.createElement("button", { disabled: busy, onClick: () => connect() }, "\u91CD\u65B0\u53D6\u5F97\u6A21\u578B"), value.backend === "codex" && /* @__PURE__ */ import_react16.default.createElement("button", { disabled: busy, onClick: () => connect(true) }, "\u767B\u5165 Codex")), /* @__PURE__ */ import_react16.default.createElement("p", { role: "status" }, status), /* @__PURE__ */ import_react16.default.createElement(ModelPicker, { models, value: value.model, onChange: (model) => onChange({ ...value, model }) }), /galtransl/i.test(value.model) && /* @__PURE__ */ import_react16.default.createElement("p", { className: "callout" }, "\u6B64\u6A21\u578B\u7684\u7D14\u6587\u5B57\u8F49\u63A5\u5668\u5C1A\u672A\u6B63\u5F0F\u6574\u5408\u3002\u80FD\u53D6\u5F97\u6A21\u578B\u6E05\u55AE\u4E0D\u4EE3\u8868\u7B26\u5408\u76EE\u524D\u7684 JSON \u7FFB\u8B6F\u5951\u7D04\u3002")), value.backend === "convert" && /* @__PURE__ */ import_react16.default.createElement("label", null, "\u8F49\u63DB\u7B56\u7565", /* @__PURE__ */ import_react16.default.createElement("select", { value: value.conversion_policy || "taiwan_phrases", onChange: (e) => onChange({ ...value, conversion_policy: e.target.value }) }, /* @__PURE__ */ import_react16.default.createElement("option", { value: "taiwan_phrases" }, "\u81FA\u7063\u5B57\u5F62\uFF0B\u81FA\u7063\u7528\u8A5E"), /* @__PURE__ */ import_react16.default.createElement("option", { value: "glyphs" }, "\u53EA\u8F49\u81FA\u7063\u5B57\u5F62"))), role === "translation" ? /* @__PURE__ */ import_react16.default.createElement("label", null, "\u5DE5\u4F5C\u985E\u578B", /* @__PURE__ */ import_react16.default.createElement("select", { value: value.task || "translate", onChange: (e) => onChange({ ...value, task: e.target.value }) }, /* @__PURE__ */ import_react16.default.createElement("option", { value: "translate" }, "\u521D\u8B6F\uFF0F\u91CD\u65B0\u7FFB\u8B6F"), /* @__PURE__ */ import_react16.default.createElement("option", { value: "proofread" }, "\u5C0D\u7167\u4F86\u6E90\u6821\u5C0D\u65E2\u6709\u7A3F\uFF08\u81EA\u8A02\u5DE5\u4F5C\uFF09"))) : /* @__PURE__ */ import_react16.default.createElement("details", null, /* @__PURE__ */ import_react16.default.createElement("summary", null, "\u9577\u7BC7\u9032\u968E\u8A2D\u5B9A"), /* @__PURE__ */ import_react16.default.createElement("label", { className: "checkbox" }, /* @__PURE__ */ import_react16.default.createElement("input", { "aria-label": "\u5206\u6790\u8A5E\u8A9E\u5019\u9078", type: "checkbox", checked: value.term_analysis ?? true, onChange: (e) => onChange({ ...value, term_analysis: e.target.checked }) }), "\u6574\u5408\u521D\u8B6F\u540D\u8A5E\u8207\u672C\u6A5F\u8A5E\u983B\u7DDA\u7D22"), /* @__PURE__ */ import_react16.default.createElement("label", null, "\u55AE\u6B21\u5168\u6587\u5B57\u5143\u4E0A\u9650", /* @__PURE__ */ import_react16.default.createElement("input", { type: "number", min: "1000", max: "400000", value: value.max_source_chars, onChange: (e) => onChange({ ...value, max_source_chars: Number(e.target.value) }) })), /* @__PURE__ */ import_react16.default.createElement("label", null, "\u6A21\u578B\u95B1\u8B80\u683C\u5F0F", /* @__PURE__ */ import_react16.default.createElement("select", { value: value.input_presentation, onChange: (e) => onChange({ ...value, input_presentation: e.target.value }) }, /* @__PURE__ */ import_react16.default.createElement("option", { value: "markdown" }, "Markdown"), /* @__PURE__ */ import_react16.default.createElement("option", { value: "json" }, "JSON"))), /* @__PURE__ */ import_react16.default.createElement("small", null, "\u56DB\u968E\u6BB5\u5408\u4F75\u6838\u5C0D\u76EE\u524D\u4F7F\u7528 JSON\uFF1B\u683C\u5F0F\u9078\u9805\u4F9B\u81EA\u8A02\u6838\u5C0D\u4F7F\u7528\u3002"), /* @__PURE__ */ import_react16.default.createElement("label", null, "API \u898F\u5247\u8A0A\u606F", /* @__PURE__ */ import_react16.default.createElement("select", { value: value.instruction_role, onChange: (e) => onChange({ ...value, instruction_role: e.target.value }) }, /* @__PURE__ */ import_react16.default.createElement("option", { value: "system" }, "\u7368\u7ACB system \u898F\u5247"), /* @__PURE__ */ import_react16.default.createElement("option", { value: "compat" }, "\u76F8\u5BB9\u6A21\u5F0F")))), /* @__PURE__ */ import_react16.default.createElement("label", { className: "checkbox" }, /* @__PURE__ */ import_react16.default.createElement("input", { type: "checkbox", checked: value.local_only, onChange: (e) => update({ local_only: e.target.checked }) }), "\u50C5\u672C\u6A5F\u7AEF\u9EDE"));
-  }
-  function Setup({ id, step }) {
-    const { books, error: bookError } = useBooks();
-    const [session, setSession] = (0, import_react16.useState)(null), [profiles, setProfiles] = (0, import_react16.useState)({ translation: loadProfile("translation"), understanding: loadProfile("understanding") }), [chapters, setChapters] = (0, import_react16.useState)([]), [chosen, setChosen] = (0, import_react16.useState)([]), [scope, setScope] = (0, import_react16.useState)("chapter"), [error, setError] = (0, import_react16.useState)(""), [busy, setBusy] = (0, import_react16.useState)(false), [preview, setPreview] = (0, import_react16.useState)(null);
-    const client = sessionClient(api, `/books/${id}/session/setup`);
-    const latest = (0, import_react16.useRef)(null);
-    const requestKey = (0, import_react16.useRef)(crypto.randomUUID());
-    const book = books?.find((b) => b.id === id);
-    (0, import_react16.useEffect)(() => {
-      Promise.all([client.load(), api(`/books/${id}/review-chapters`)]).then(([s, c]) => {
-        setSession(s);
-        setChapters(c.filter((x) => x.units));
-        setChosen(s.data.chapters || [c.find((x) => x.units)?.id].filter((x) => x != null));
-        setScope(s.data.scope || "chapter");
-        if (s.data.profiles) setProfiles((p) => Object.fromEntries(Object.entries(s.data.profiles).map(([k, v]) => [k, { ...p[k], ...v, api_key: p[k].backend === v.backend && p[k].base_url === v.base_url ? p[k].api_key : "" }])));
-      }).catch((e) => setError(e.message));
-    }, [id]);
-    latest.current = session ? { profiles: safeProfiles(profiles), chapters: chosen, scope } : null;
-    (0, import_react16.useEffect)(() => {
-      if (!session) return;
-      const timer = setTimeout(() => client.save(latest.current).catch((e) => setError(e.message)), 350);
-      return () => clearTimeout(timer);
-    }, [profiles, chosen, scope, !!session]);
-    (0, import_react16.useEffect)(() => () => {
-      if (latest.current) client.save(latest.current).catch(() => {
-      });
-    }, [client]);
-    (0, import_react16.useEffect)(() => beforeClose(async () => {
-      if (latest.current) await client.save(latest.current);
-    }), [client]);
-    async function navigate(path) {
-      if (busy) return;
-      setBusy(true);
-      setError("");
-      try {
-        if (session) await client.save(latest.current);
-        for (const [role, p] of Object.entries(profiles)) saveProfile(role, p);
-        go(path);
-      } catch (e) {
-        setError("\u8A2D\u5B9A\u672A\u4FDD\u5B58\uFF0C\u8ACB\u91CD\u8A66\uFF1A" + e.message);
-      } finally {
-        setBusy(false);
-      }
-    }
-    const previewIntent = JSON.stringify({ profiles: safeProfiles(profiles), scope, chosen });
-    (0, import_react16.useEffect)(() => {
-      requestKey.current = crypto.randomUUID();
-      setPreview(null);
-      if (step !== 3 || !session) return;
+  function SettingsPage({ id }) {
+    const [profiles, setProfiles] = (0, import_react36.useState)(null), [initial, setInitial] = (0, import_react36.useState)(null), [busy, setBusy] = (0, import_react36.useState)(false), [error, setError] = (0, import_react36.useState)("");
+    const client = sessionClient(api3, `/books/${id}/session/setup`), origin = readLocal("settings-origin:" + id, `/projects/${id}`);
+    (0, import_react36.useEffect)(() => {
       let live = true;
-      const timer = setTimeout(() => api(`/books/${id}/pipeline/preview`, { profiles, scope, ...["chapter", "selected"].includes(scope) ? { chapters: scope === "chapter" ? chosen.slice(0, 1) : chosen } : {} }).then((r) => {
-        if (live) {
-          setPreview(r);
-          setError("");
+      client.load().then((s) => {
+        if (!live) return;
+        const p = {};
+        for (const role of ["translation", "understanding", "audit"]) {
+          const current = loadProfile(role), saved = s.data.profiles?.[role] || (role === "audit" ? s.data.profiles?.understanding : void 0);
+          p[role] = { ...current, ...saved, api_key: !saved || saved.backend === current.backend && saved.base_url === current.base_url ? current.api_key : "" };
         }
+        setProfiles(p);
+        setInitial(p);
       }).catch((e) => {
         if (live) setError(e.message);
-      }), 250);
+      });
       return () => {
         live = false;
-        clearTimeout(timer);
       };
-    }, [step, previewIntent, !!session]);
-    async function save(next) {
+    }, [id]);
+    const changed = JSON.stringify(profiles) !== JSON.stringify(initial);
+    (0, import_react36.useEffect)(() => beforeClose(async () => {
+      if (changed) throw Error("\u6A21\u578B\u8A2D\u5B9A\u5C1A\u672A\u5132\u5B58\uFF0C\u8ACB\u8FD4\u56DE\u8A2D\u5B9A\u9078\u64C7\u5132\u5B58\u6216\u53D6\u6D88\u3002");
+    }), [changed]);
+    function leave(path = origin) {
+      if (busy) return;
+      if (changed && !confirm("\u6368\u68C4\u5C1A\u672A\u5132\u5B58\u7684\u6A21\u578B\u8A2D\u5B9A\uFF1F")) return;
+      go(path);
+    }
+    async function save() {
       setBusy(true);
       setError("");
       try {
-        const s = await client.save(latest.current);
-        setSession(s);
+        await client.patch({ profiles: safeProfiles(profiles) });
         for (const [role, p] of Object.entries(profiles)) saveProfile(role, p);
-        if (next) go(`/projects/${id}/setup/${next}`);
+        go(origin);
       } catch (e) {
-        setError(e.message);
+        setError("\u8A2D\u5B9A\u672A\u5132\u5B58\uFF0C\u8ACB\u91CD\u8A66\uFF1A" + e.message);
       } finally {
         setBusy(false);
       }
     }
-    async function start() {
-      setBusy(true);
-      setError("");
-      try {
-        if (profiles.translation.backend === "convert" && book.language !== "zh-Hans") throw Error("\u65E5\u6587\u4E0D\u80FD\u4F7F\u7528\u7C21\u7E41\u8F49\u63DB\uFF0C\u8ACB\u9078\u64C7\u7FFB\u8B6F\u6A21\u578B\u3002");
-        if (!preview) throw Error("\u8ACB\u5148\u7B49\u5F85\u7BC4\u570D\u9810\u89BD\u5B8C\u6210");
-        await client.save(latest.current).then(setSession);
-        await api(`/books/${id}/pipeline`, { profiles, scope, request_key: requestKey.current, preview_revision: preview.preview_revision, ...["chapter", "selected"].includes(scope) ? { chapters: scope === "chapter" ? chosen.slice(0, 1) : chosen } : {} });
-        for (const [role, p] of Object.entries(profiles)) saveProfile(role, p);
-        go(`/projects/${id}/workspace`);
-      } catch (e) {
-        setError(e.message);
-      } finally {
-        setBusy(false);
-      }
-    }
-    const ready = (profiles.translation.backend === "convert" || profiles.translation.model) && profiles.understanding.model;
-    return /* @__PURE__ */ import_react16.default.createElement(Frame, { navigate, title: ["", "\u7FFB\u8B6F\u9700\u6C42", "\u9078\u64C7\u5169\u7D44\u6A21\u578B", "\u78BA\u8A8D\u7BC4\u570D\u4E26\u958B\u59CB"][step], subtitle: book?.title, back: step > 1 ? `/projects/${id}/setup/${step - 1}` : `/projects/${id}` }, /* @__PURE__ */ import_react16.default.createElement("nav", { className: "setup-steps", "aria-label": "\u7FFB\u8B6F\u8A2D\u5B9A\u6B65\u9A5F" }, ["\u7FFB\u8B6F\u9700\u6C42", "\u6A21\u578B\u8A2D\u5B9A", "\u7BC4\u570D\u78BA\u8A8D"].map((s, i) => /* @__PURE__ */ import_react16.default.createElement("span", { key: s, "aria-current": step === i + 1 ? "step" : void 0 }, i + 1, " \xB7 ", s))), /* @__PURE__ */ import_react16.default.createElement(ErrorBox, { error: error || bookError }), !session ? /* @__PURE__ */ import_react16.default.createElement("p", null, "\u8F09\u5165\u8A2D\u5B9A\u2026") : /* @__PURE__ */ import_react16.default.createElement(import_react16.default.Fragment, null, step === 1 && /* @__PURE__ */ import_react16.default.createElement("section", { className: "setup-card" }, /* @__PURE__ */ import_react16.default.createElement("h2", null, book?.language === "ja" ? "\u65E5\u6587" : "\u7C21\u9AD4\u4E2D\u6587", " \u2192 \u81FA\u7063\u7E41\u9AD4\u4E2D\u6587"), /* @__PURE__ */ import_react16.default.createElement("p", null, "\u5148\u7522\u751F\u521D\u7A3F\uFF0C\u518D\u7406\u89E3\u6574\u7AE0\u8207\u5169\u6B21\u6838\u5C0D\u3002\u4EBA\u7269\u5168\u540D\u3001\u7C21\u7A31\u3001\u5C0F\u540D\u4FDD\u7559\u5404\u81EA\u7684\u8868\u8A18\u5F62\u5F0F\u3002"), /* @__PURE__ */ import_react16.default.createElement("p", null, "\u4E0D\u9700\u8981\u5148\u5EFA\u7ACB\u8A5E\u5EAB\u3002\u5DF2\u6709\u7684\u6838\u51C6\u8A5E\u5EAB\u6703\u6CBF\u7528\uFF0C\u7591\u4F3C\u95DC\u4FC2\u5148\u7559\u5F85\u78BA\u8A8D\u3002"), /* @__PURE__ */ import_react16.default.createElement("button", { onClick: () => navigate(`/projects/${id}/workspace`) }, "\u5148\u67E5\u770B\u539F\u6587\u6216\u81EA\u8A02\u8655\u7406")), step === 2 && /* @__PURE__ */ import_react16.default.createElement("div", { className: "setup-models" }, ["translation", "understanding"].map((role) => /* @__PURE__ */ import_react16.default.createElement(ProfileCard, { key: role, role, value: profiles[role], onChange: (value) => setProfiles((p) => ({ ...p, [role]: value })) }))), step === 3 && /* @__PURE__ */ import_react16.default.createElement("section", { className: "setup-card" }, /* @__PURE__ */ import_react16.default.createElement("label", null, "\u9019\u6B21\u8981\u8655\u7406\u591A\u5C11\u5167\u5BB9\uFF1F", /* @__PURE__ */ import_react16.default.createElement("select", { value: scope, onChange: (e) => setScope(e.target.value) }, /* @__PURE__ */ import_react16.default.createElement("option", { value: "chapter" }, "\u5148\u8A66\u4E00\u7AE0"), /* @__PURE__ */ import_react16.default.createElement("option", { value: "selected" }, "\u6307\u5B9A\u7AE0\u7BC0"), /* @__PURE__ */ import_react16.default.createElement("option", { value: "remaining" }, "\u8655\u7406\u5176\u9918\u7AE0\u7BC0\uFF08\u6CBF\u7528\u6709\u6548\u5B8C\u6210\u7684\u7AE0\u7BC0\uFF09"), /* @__PURE__ */ import_react16.default.createElement("option", { value: "book" }, "\u6574\u672C\u66F8\uFF08\u542B\u5DF2\u5B8C\u6210\u7AE0\u7BC0\u7684\u91CD\u65B0\u6838\u5C0D\uFF09"))), scope === "chapter" ? /* @__PURE__ */ import_react16.default.createElement("label", null, "\u8A66\u8DD1\u7AE0\u7BC0", /* @__PURE__ */ import_react16.default.createElement("select", { value: chosen[0] ?? "", onChange: (e) => setChosen([Number(e.target.value)]) }, chapters.map((c) => /* @__PURE__ */ import_react16.default.createElement("option", { key: c.id, value: c.id }, c.title, " \xB7 ", c.units, " \u5340\u584A")))) : scope === "selected" && /* @__PURE__ */ import_react16.default.createElement("div", { className: "chapter-checks" }, chapters.map((c) => /* @__PURE__ */ import_react16.default.createElement("label", { className: "checkbox", key: c.id }, /* @__PURE__ */ import_react16.default.createElement("input", { type: "checkbox", checked: chosen.includes(c.id), onChange: (e) => setChosen((a) => e.target.checked ? [...a, c.id] : a.filter((x) => x !== c.id)) }), c.title, " \xB7 \u521D\u7A3F ", c.translated, "/", c.units))), /* @__PURE__ */ import_react16.default.createElement("h2", null, "\u9019\u6B21\u6703\u5982\u4F55\u8655\u7406"), preview && /* @__PURE__ */ import_react16.default.createElement("div", { className: "callout", "aria-label": "\u5BE6\u969B\u8655\u7406\u7BC4\u570D" }, /* @__PURE__ */ import_react16.default.createElement("p", null, "\u672C\u6B21 ", preview.chapters.length, " \u7AE0 \xB7 \u6CBF\u7528 ", preview.excluded.length, " \u7AE0 \xB7 \u7F3A\u5C11\u521D\u7A3F ", preview.missing_units, " \u5340\u584A"), /* @__PURE__ */ import_react16.default.createElement("details", null, /* @__PURE__ */ import_react16.default.createElement("summary", null, "\u67E5\u770B\u8655\u7406\u8207\u6CBF\u7528\u7AE0\u7BC0"), preview.included.map((c) => /* @__PURE__ */ import_react16.default.createElement("p", { key: c.id }, "\u8655\u7406\uFF1A", c.title)), preview.excluded.map((c) => /* @__PURE__ */ import_react16.default.createElement("p", { key: c.id }, "\u6CBF\u7528\uFF1A", c.title, " \xB7 ", c.reason)))), /* @__PURE__ */ import_react16.default.createElement("p", null, "\u521D\u8B6F \u2192 \u9577\u7BC7\u7406\u89E3 \u2192 \u5BE9\u6838 \u2192 \u8907\u67E5\u3002\u6BCF\u7AE0\u901A\u5E38\u81F3\u5C11\u4E09\u6B21\u9577\u7BC7\u6A21\u578B\u5DE5\u4F5C\u3002"), Object.entries(profiles).map(([role, p]) => /* @__PURE__ */ import_react16.default.createElement("p", { key: role }, /* @__PURE__ */ import_react16.default.createElement("b", null, role === "translation" ? "\u521D\u8B6F" : "\u7406\u89E3\uFF0F\u5BE9\u6838\uFF0F\u8907\u67E5", "\uFF1A"), p.backend, " \xB7 ", p.model || "\u672C\u6A5F\u8F49\u63DB", /* @__PURE__ */ import_react16.default.createElement("br", null), /* @__PURE__ */ import_react16.default.createElement("small", null, p.backend === "codex" ? "\u539F\u6587\u8207\u5FC5\u8981\u4E0A\u4E0B\u6587\u5C07\u9001\u81F3 Codex" : p.backend === "convert" ? "\u96E2\u7DDA\u7C21\u7E41\u8F49\u63DB" : p.base_url))), /* @__PURE__ */ import_react16.default.createElement("p", null, "\u5DF2\u6709\u9078\u7A3F\u4E0D\u91CD\u7FFB\uFF1B\u901A\u904E\u5169\u6B21\u6AA2\u67E5\u624D\u63A1\u7528\u4FEE\u6B63\u7A3F\u3002\u4EBA\u5DE5\u9396\u5B9A\u7A3F\u4FDD\u7559\uFF0C\u722D\u8B70\u9805\u76EE\u7559\u5F85\u8655\u7406\u3002"), /* @__PURE__ */ import_react16.default.createElement("p", null, "\u6309\u4E0B\u958B\u59CB\u5373\u78BA\u8A8D\u4E0A\u8FF0\u8CC7\u6599\u50B3\u9001\u7BC4\u570D\u3002\u5C1A\u672A\u53D6\u5F97\u670D\u52D9\u7528\u91CF\u524D\uFF0C\u4E0D\u4F30\u7B97\u8CBB\u7528\u3002"), !ready && /* @__PURE__ */ import_react16.default.createElement("p", { className: "callout" }, "\u8ACB\u56DE\u6A21\u578B\u8A2D\u5B9A\u5B8C\u6210\u5169\u7D44\u6A21\u578B\u3002")), /* @__PURE__ */ import_react16.default.createElement("footer", { className: "setup-footer" }, step > 1 && /* @__PURE__ */ import_react16.default.createElement("button", { disabled: busy, onClick: () => save(step - 1) }, "\u4E0A\u4E00\u6B65"), step < 3 ? /* @__PURE__ */ import_react16.default.createElement("button", { className: "primary", disabled: busy, onClick: () => save(step + 1) }, "\u4FDD\u5B58\u4E26\u4E0B\u4E00\u6B65 \u2192") : /* @__PURE__ */ import_react16.default.createElement(import_react16.default.Fragment, null, /* @__PURE__ */ import_react16.default.createElement("button", { disabled: busy, onClick: () => save() }, "\u4FDD\u5B58\u8A2D\u5B9A\uFF0C\u7A0D\u5F8C\u958B\u59CB"), /* @__PURE__ */ import_react16.default.createElement("button", { className: "primary", disabled: busy || !ready || !preview?.chapters.length, onClick: start }, "\u958B\u59CB\u9019\u6B21\u7FFB\u8B6F")))));
+    (0, import_react36.useEffect)(() => {
+      const handle = (e) => {
+        if (e.key === "Escape" && !e.isComposing) {
+          e.preventDefault();
+          leave();
+        }
+      };
+      document.addEventListener("keydown", handle);
+      return () => document.removeEventListener("keydown", handle);
+    }, [changed, busy, origin]);
+    return /* @__PURE__ */ import_react36.default.createElement(Frame, { title: "\u7FFB\u8B6F\u8A2D\u5B9A", subtitle: "\u4E09\u7D44\u6A21\u578B\u5206\u5225\u8A2D\u5B9A\uFF1B\u5132\u5B58\u5F8C\u624D\u751F\u6548\u3002", back: origin, navigate: leave }, /* @__PURE__ */ import_react36.default.createElement(ErrorBox, { error }), profiles ? /* @__PURE__ */ import_react36.default.createElement(import_react36.default.Fragment, null, /* @__PURE__ */ import_react36.default.createElement("div", { className: "setup-models model-role-rows" }, ["translation", "understanding", "audit"].map((role) => /* @__PURE__ */ import_react36.default.createElement(ProfileCard, { key: role, role, value: profiles[role], onChange: (value) => setProfiles((p) => ({ ...p, [role]: value })) }))), /* @__PURE__ */ import_react36.default.createElement("footer", { className: "setup-footer" }, /* @__PURE__ */ import_react36.default.createElement("button", { disabled: busy, onClick: () => leave() }, "\u53D6\u6D88"), /* @__PURE__ */ import_react36.default.createElement("button", { className: "primary", disabled: busy, onClick: save }, "\u5132\u5B58\u8A2D\u5B9A"))) : /* @__PURE__ */ import_react36.default.createElement("p", null, "\u8F09\u5165\u8A2D\u5B9A\u2026"));
   }
   function EditionCopy({ id }) {
-    const [saved, setSaved] = (0, import_react16.useState)(null), [error, setError] = (0, import_react16.useState)(""), [busy, setBusy] = (0, import_react16.useState)(false);
-    return /* @__PURE__ */ import_react16.default.createElement("div", { className: "edition-copy" }, /* @__PURE__ */ import_react16.default.createElement("button", { disabled: busy, onClick: async () => {
+    const [saved, setSaved] = (0, import_react36.useState)(null), [error, setError] = (0, import_react36.useState)(""), [busy, setBusy] = (0, import_react36.useState)(false);
+    return /* @__PURE__ */ import_react36.default.createElement("div", { className: "edition-copy" }, /* @__PURE__ */ import_react36.default.createElement("button", { disabled: busy, onClick: async () => {
       setBusy(true);
       setError("");
       try {
@@ -25188,23 +26975,23 @@
       } finally {
         setBusy(false);
       }
-    } }, busy ? "\u6B63\u5728\u53E6\u5B58\u2026" : "\u53E6\u5B58 EPUB \u526F\u672C"), saved && /* @__PURE__ */ import_react16.default.createElement(import_react16.default.Fragment, null, /* @__PURE__ */ import_react16.default.createElement("small", null, "\u526F\u672C\u5DF2\u4FDD\u5B58\uFF1A", saved.path), /* @__PURE__ */ import_react16.default.createElement("button", { onClick: () => window.epub.revealEditionCopy(id).catch((e) => setError(e.message)) }, "\u958B\u555F\u526F\u672C\u4F4D\u7F6E")), /* @__PURE__ */ import_react16.default.createElement(ErrorBox, { error }));
+    } }, busy ? "\u6B63\u5728\u53E6\u5B58\u2026" : "\u53E6\u5B58 EPUB \u526F\u672C"), saved && /* @__PURE__ */ import_react36.default.createElement(import_react36.default.Fragment, null, /* @__PURE__ */ import_react36.default.createElement("small", null, "\u526F\u672C\u5DF2\u4FDD\u5B58\uFF1A", saved.path), /* @__PURE__ */ import_react36.default.createElement("button", { onClick: () => window.epub.revealEditionCopy(id).catch((e) => setError(e.message)) }, "\u958B\u555F\u526F\u672C\u4F4D\u7F6E")), /* @__PURE__ */ import_react36.default.createElement(ErrorBox, { error }));
   }
   function ExportPage({ id }) {
     const { books, error: bookError } = useBooks();
-    const [draft, setDraft] = (0, import_react16.useState)(false), [bilingual, setBilingual] = (0, import_react16.useState)(false), [title, setTitle] = (0, import_react16.useState)(""), [busy, setBusy] = (0, import_react16.useState)(false), [error, setError] = (0, import_react16.useState)(""), [result, setResult] = (0, import_react16.useState)(null), [preview, setPreview] = (0, import_react16.useState)(null), [ack, setAck] = (0, import_react16.useState)(false);
-    const request = (0, import_react16.useRef)(crypto.randomUUID());
+    const [draft, setDraft] = (0, import_react36.useState)(false), [bilingual, setBilingual] = (0, import_react36.useState)(false), [title, setTitle] = (0, import_react36.useState)(""), [busy, setBusy] = (0, import_react36.useState)(false), [error, setError] = (0, import_react36.useState)(""), [result, setResult] = (0, import_react36.useState)(null), [preview, setPreview] = (0, import_react36.useState)(null), [ack, setAck] = (0, import_react36.useState)(false), [savingDrafts, setSavingDrafts] = (0, import_react36.useState)(false);
+    const request = (0, import_react36.useRef)(crypto.randomUUID());
     const book = books?.find((b) => b.id === id);
     async function refresh() {
       try {
-        setPreview(await api(`/books/${id}/export-preview`));
+        setPreview(await api3(`/books/${id}/export-preview`));
         setAck(false);
         setError("");
       } catch (e) {
         setError(e.message);
       }
     }
-    (0, import_react16.useEffect)(() => {
+    (0, import_react36.useEffect)(() => {
       refresh();
     }, [id]);
     const unsaved = preview?.drafts.length || 0;
@@ -25212,28 +26999,40 @@
     async function create() {
       setBusy(true);
       try {
-        setResult(await api(`/books/${id}/editions`, { request_key: request.current, draft, bilingual, title, preview_revision: preview?.revision, acknowledge_saved: ack }));
+        setResult(await api3(`/books/${id}/editions`, { request_key: request.current, draft, bilingual, title, preview_revision: preview?.revision, acknowledge_saved: ack }));
       } catch (e) {
         setError(e.message);
       } finally {
         setBusy(false);
       }
     }
-    return /* @__PURE__ */ import_react16.default.createElement(Frame, { title: result ? "\u95B1\u8B80\u6210\u54C1\u5DF2\u5EFA\u7ACB" : "\u532F\u51FA\u95B1\u8B80\u6210\u54C1", subtitle: "\u5DE5\u4F5C\u5C08\u6848\u8207\u4FEE\u8A02\u6B77\u53F2\u6703\u7E7C\u7E8C\u4FDD\u7559\u3002", back: `/projects/${id}/workspace` }, /* @__PURE__ */ import_react16.default.createElement(ErrorBox, { error: error || bookError }), result ? /* @__PURE__ */ import_react16.default.createElement("section", { className: "setup-card" }, /* @__PURE__ */ import_react16.default.createElement("h2", null, result.title), /* @__PURE__ */ import_react16.default.createElement(EditionCopy, { id: result.id }), /* @__PURE__ */ import_react16.default.createElement("p", null, "\u5DF2\u56FA\u5B9A\u672C\u6B21\u5167\u5BB9\u4E26\u52A0\u5165\u66F8\u5EAB\u3002\u4E4B\u5F8C\u4FEE\u6539\u5DE5\u4F5C\u7A3F\u4E0D\u6703\u8B8A\u52D5\u9019\u4EFD\u6210\u54C1\u3002"), /* @__PURE__ */ import_react16.default.createElement("button", { className: "primary", onClick: () => go(`/editions/${result.id}/read`) }, "\u958B\u59CB\u95B1\u8B80"), /* @__PURE__ */ import_react16.default.createElement("button", { onClick: () => go(`/projects/${id}/workspace`) }, "\u8FD4\u56DE\u5DE5\u4F5C\u5340")) : /* @__PURE__ */ import_react16.default.createElement("section", { className: "setup-card" }, /* @__PURE__ */ import_react16.default.createElement("h2", null, book?.title), /* @__PURE__ */ import_react16.default.createElement("p", null, "\u672A\u521D\u8B6F\uFF1A", preview?.missing ?? "\u8F09\u5165\u4E2D", " \u5340\u584A\u3002\u5DF2\u6709\u521D\u7A3F\u4E0D\u4EE3\u8868\u5DF2\u5B8C\u6210\u6838\u5C0D\u3002"), unsaved > 0 && /* @__PURE__ */ import_react16.default.createElement("p", { className: "callout" }, "\u6709 ", unsaved, " \u500B\u66AB\u5B58\u8349\u7A3F\u3002\u6B64\u6B21\u53EA\u532F\u51FA\u5DF2\u4FDD\u5B58\u9078\u7A3F\uFF0C\u66AB\u5B58\u8349\u7A3F\u6703\u4FDD\u7559\uFF1B\u53EF\u8FD4\u56DE\u5DE5\u4F5C\u5340\u5148\u4FDD\u5B58\u3002"), preview && /* @__PURE__ */ import_react16.default.createElement("div", { "aria-label": "\u532F\u51FA\u54C1\u8CEA\u6458\u8981" }, /* @__PURE__ */ import_react16.default.createElement("p", null, "\u5F85\u4EBA\u5DE5\u9A57\u8B49 ", preview.pending, " \u9805 \xB7 \u57F7\u884C\u4E2D\u5DE5\u4F5C ", preview.running.length, " \u500B"), /* @__PURE__ */ import_react16.default.createElement("details", null, /* @__PURE__ */ import_react16.default.createElement("summary", null, "\u67E5\u770B\u7F3A\u7A3F\u8207\u7591\u9EDE\u7AE0\u7BC0"), preview.chapters.filter((c) => c.missing || c.pending).map((c) => /* @__PURE__ */ import_react16.default.createElement("p", { key: c.id }, c.title, " \xB7 \u7F3A\u7A3F ", c.missing, " \xB7 \u5F85\u9A57\u8B49 ", c.pending))), /* @__PURE__ */ import_react16.default.createElement("button", { disabled: busy, onClick: refresh }, "\u91CD\u65B0\u6AA2\u67E5\u532F\u51FA\u6458\u8981")), /* @__PURE__ */ import_react16.default.createElement("label", null, "\u7248\u672C\u540D\u7A31\uFF08\u9078\u586B\uFF09", /* @__PURE__ */ import_react16.default.createElement("input", { value: title, onChange: (e) => {
+    return /* @__PURE__ */ import_react36.default.createElement(Frame, { title: result ? "\u95B1\u8B80\u6210\u54C1\u5DF2\u5EFA\u7ACB" : "\u532F\u51FA\u95B1\u8B80\u6210\u54C1", subtitle: "\u5DE5\u4F5C\u5C08\u6848\u8207\u4FEE\u8A02\u6B77\u53F2\u6703\u7E7C\u7E8C\u4FDD\u7559\u3002", back: readLocal("export-origin:" + id, `/projects/${id}/workspace`) }, /* @__PURE__ */ import_react36.default.createElement(ErrorBox, { error: error || bookError }), result ? /* @__PURE__ */ import_react36.default.createElement("section", { className: "setup-card" }, /* @__PURE__ */ import_react36.default.createElement("h2", null, result.title), /* @__PURE__ */ import_react36.default.createElement(EditionCopy, { id: result.id }), /* @__PURE__ */ import_react36.default.createElement("p", null, "\u5DF2\u56FA\u5B9A\u672C\u6B21\u5167\u5BB9\u4E26\u52A0\u5165\u66F8\u5EAB\u3002\u4E4B\u5F8C\u4FEE\u6539\u5DE5\u4F5C\u7A3F\u4E0D\u6703\u8B8A\u52D5\u9019\u4EFD\u6210\u54C1\u3002"), /* @__PURE__ */ import_react36.default.createElement("button", { className: "primary", onClick: () => go(`/editions/${result.id}/read`) }, "\u958B\u59CB\u95B1\u8B80"), /* @__PURE__ */ import_react36.default.createElement("button", { onClick: () => go(`/projects/${id}/workspace`) }, "\u8FD4\u56DE\u5DE5\u4F5C\u5340")) : /* @__PURE__ */ import_react36.default.createElement("section", { className: "setup-card" }, /* @__PURE__ */ import_react36.default.createElement("h2", null, book?.title), /* @__PURE__ */ import_react36.default.createElement("p", null, "\u672A\u521D\u8B6F\uFF1A", preview?.missing ?? "\u8F09\u5165\u4E2D", " \u5340\u584A\u3002\u5DF2\u6709\u521D\u7A3F\u4E0D\u4EE3\u8868\u5DF2\u5B8C\u6210\u6838\u5C0D\u3002"), unsaved > 0 && /* @__PURE__ */ import_react36.default.createElement(import_react36.default.Fragment, null, /* @__PURE__ */ import_react36.default.createElement("p", { className: "callout" }, "\u6709 ", unsaved, " \u500B\u66AB\u5B58\u8349\u7A3F\u3002\u6B64\u6B21\u53EA\u532F\u51FA\u5DF2\u4FDD\u5B58\u9078\u7A3F\uFF0C\u66AB\u5B58\u8349\u7A3F\u6703\u4FDD\u7559\u3002"), /* @__PURE__ */ import_react36.default.createElement(ExportDrafts, { bookId: id, revision: preview.revision, api: api3, onSaved: refresh, onBusy: setSavingDrafts })), preview && /* @__PURE__ */ import_react36.default.createElement("div", { "aria-label": "\u532F\u51FA\u54C1\u8CEA\u6458\u8981" }, /* @__PURE__ */ import_react36.default.createElement("p", null, "\u5F85\u4EBA\u5DE5\u9A57\u8B49 ", preview.pending, " \u9805 \xB7 \u57F7\u884C\u4E2D\u5DE5\u4F5C ", preview.running.length, " \u500B"), /* @__PURE__ */ import_react36.default.createElement("details", null, /* @__PURE__ */ import_react36.default.createElement("summary", null, "\u67E5\u770B\u7F3A\u7A3F\u8207\u7591\u9EDE\u7AE0\u7BC0"), preview.chapters.filter((c) => c.missing || c.pending).map((c) => /* @__PURE__ */ import_react36.default.createElement("p", { key: c.id }, c.title, " \xB7 \u7F3A\u7A3F ", c.missing, " \xB7 \u5F85\u9A57\u8B49 ", c.pending))), /* @__PURE__ */ import_react36.default.createElement("button", { disabled: busy, onClick: refresh }, "\u91CD\u65B0\u6AA2\u67E5\u532F\u51FA\u6458\u8981")), /* @__PURE__ */ import_react36.default.createElement("label", null, "\u7248\u672C\u540D\u7A31\uFF08\u9078\u586B\uFF09", /* @__PURE__ */ import_react36.default.createElement("input", { value: title, onChange: (e) => {
       setTitle(e.target.value);
       request.current = crypto.randomUUID();
-    }, maxLength: 300 })), /* @__PURE__ */ import_react16.default.createElement("label", { className: "checkbox" }, /* @__PURE__ */ import_react16.default.createElement("input", { type: "checkbox", checked: bilingual, onChange: (e) => {
+    }, maxLength: 300 })), /* @__PURE__ */ import_react36.default.createElement("label", { className: "checkbox" }, /* @__PURE__ */ import_react36.default.createElement("input", { type: "checkbox", checked: bilingual, onChange: (e) => {
       setBilingual(e.target.checked);
       request.current = crypto.randomUUID();
-    } }), "\u539F\u6587\u8207\u7E41\u4E2D\u96D9\u8A9E"), /* @__PURE__ */ import_react16.default.createElement("label", { className: "checkbox" }, /* @__PURE__ */ import_react16.default.createElement("input", { type: "checkbox", checked: draft, onChange: (e) => {
+    } }), "\u539F\u6587\u8207\u7E41\u4E2D\u96D9\u8A9E"), /* @__PURE__ */ import_react36.default.createElement("label", { className: "checkbox" }, /* @__PURE__ */ import_react36.default.createElement("input", { type: "checkbox", checked: draft, onChange: (e) => {
       setDraft(e.target.checked);
       request.current = crypto.randomUUID();
-    } }), "\u8A66\u95B1\u8349\u7A3F\uFF1A\u672A\u7FFB\u8B6F\u5340\u584A\u4FDD\u7559\u539F\u6587"), /* @__PURE__ */ import_react16.default.createElement("p", null, "\u5EFA\u7ACB\u7368\u7ACB EPUB\uFF0C\u4FDD\u5B58\u5728\u6210\u54C1\u66F8\u5EAB\u3002\u82E5\u7FFB\u8B6F\u4ECD\u5728\u57F7\u884C\uFF0C\u6210\u54C1\u4F7F\u7528\u6309\u4E0B\u6309\u9215\u7576\u4E0B\u7684\u5DF2\u4FDD\u5B58\u7248\u672C\u3002"), needsAck && /* @__PURE__ */ import_react16.default.createElement("label", { className: "checkbox" }, /* @__PURE__ */ import_react16.default.createElement("input", { type: "checkbox", checked: ack, onChange: (e) => setAck(e.target.checked) }), "\u6211\u78BA\u8A8D\u4EE5\u76EE\u524D\u5DF2\u4FDD\u5B58\u7248\u672C\u5EFA\u7ACB\u6210\u54C1\uFF0C\u4FDD\u7559\u672A\u4FDD\u5B58\u8349\u7A3F\u53CA\u5F85\u9A57\u8B49\u9805\u76EE"), /* @__PURE__ */ import_react16.default.createElement("button", { className: "primary", disabled: busy || !book || !preview || !draft && preview.missing > 0 || needsAck && !ack, onClick: create }, busy ? "\u6B63\u5728\u5EFA\u7ACB\u2026" : "\u4EE5\u5DF2\u4FDD\u5B58\u7248\u672C\u5EFA\u7ACB\u95B1\u8B80\u6210\u54C1")));
+    } }), "\u8A66\u95B1\u8349\u7A3F\uFF1A\u672A\u7FFB\u8B6F\u5340\u584A\u4FDD\u7559\u539F\u6587"), /* @__PURE__ */ import_react36.default.createElement("p", null, "\u5EFA\u7ACB\u7368\u7ACB EPUB\uFF0C\u4FDD\u5B58\u5728\u6210\u54C1\u66F8\u5EAB\u3002\u82E5\u7FFB\u8B6F\u4ECD\u5728\u57F7\u884C\uFF0C\u6210\u54C1\u4F7F\u7528\u6309\u4E0B\u6309\u9215\u7576\u4E0B\u7684\u5DF2\u4FDD\u5B58\u7248\u672C\u3002"), needsAck && /* @__PURE__ */ import_react36.default.createElement("label", { className: "checkbox" }, /* @__PURE__ */ import_react36.default.createElement("input", { type: "checkbox", checked: ack, onChange: (e) => setAck(e.target.checked) }), "\u6211\u78BA\u8A8D\u4EE5\u76EE\u524D\u5DF2\u4FDD\u5B58\u7248\u672C\u5EFA\u7ACB\u6210\u54C1\uFF0C\u4FDD\u7559\u672A\u4FDD\u5B58\u8349\u7A3F\u53CA\u5F85\u9A57\u8B49\u9805\u76EE"), /* @__PURE__ */ import_react36.default.createElement("button", { className: "primary", disabled: busy || savingDrafts || !book || !preview || !draft && preview.missing > 0 || needsAck && !ack, onClick: create }, busy ? "\u6B63\u5728\u5EFA\u7ACB\u2026" : "\u4EE5\u5DF2\u4FDD\u5B58\u7248\u672C\u5EFA\u7ACB\u95B1\u8B80\u6210\u54C1")));
   }
   function EditionReader({ id }) {
-    const [edition, setEdition] = (0, import_react16.useState)(null), [session, setSession] = (0, import_react16.useState)(null), [prefs, setPrefs] = (0, import_react16.useState)({ ...readerDefaults, view: "source" }), [position, setPosition] = (0, import_react16.useState)(null), [term, setTerm] = (0, import_react16.useState)(null), [error, setError] = (0, import_react16.useState)("");
-    const client = sessionClient(api, `/editions/${id}/reading-state`), latest = (0, import_react16.useRef)(null);
+    const [edition, setEdition] = (0, import_react36.useState)(null), [session, setSession] = (0, import_react36.useState)(null), [prefs, setPrefs] = (0, import_react36.useState)({ ...readerDefaults, view: "source" }), [position, setPosition] = (0, import_react36.useState)(null), [term, setTerm] = (0, import_react36.useState)(null), [error, setError] = (0, import_react36.useState)("");
+    const client = sessionClient(api3, `/editions/${id}/reading-state`), latest = (0, import_react36.useRef)(null);
     latest.current = session ? { position, prefs } : null;
+    (0, import_react36.useEffect)(() => {
+      if (!term) return;
+      const close = (e) => {
+        if (e.key === "Escape" && !e.isComposing) {
+          setTerm(null);
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      };
+      document.addEventListener("keydown", close);
+      return () => document.removeEventListener("keydown", close);
+    }, [term]);
     async function flush() {
       if (latest.current) await client.save(latest.current);
     }
@@ -25246,9 +27045,9 @@
         setError("\u95B1\u8B80\u4F4D\u7F6E\u672A\u4FDD\u5B58\uFF0C\u8ACB\u91CD\u8A66\uFF1A" + e.message);
       }
     }
-    (0, import_react16.useEffect)(() => {
+    (0, import_react36.useEffect)(() => {
       let live = true;
-      Promise.all([api(`/editions/${id}`), client.load()]).then(([e, s]) => {
+      Promise.all([api3(`/editions/${id}`), client.load()]).then(([e, s]) => {
         if (!live) return;
         setEdition(e);
         writeLocal("recent-edition", { id: e.id, title: e.title });
@@ -25262,115 +27061,131 @@
         live = false;
       };
     }, [id]);
-    (0, import_react16.useEffect)(() => {
+    (0, import_react36.useEffect)(() => {
       if (!session) return;
       const timer = setTimeout(() => flush().catch((e) => setError("\u95B1\u8B80\u4F4D\u7F6E\u4FDD\u5B58\u5931\u6557\uFF1A" + e.message)), 400);
       return () => clearTimeout(timer);
     }, [position, prefs, !!session]);
-    (0, import_react16.useEffect)(() => () => {
+    (0, import_react36.useEffect)(() => () => {
       if (latest.current) client.save(latest.current).catch(() => {
       });
     }, [client]);
-    (0, import_react16.useEffect)(() => beforeClose(async () => {
+    (0, import_react36.useEffect)(() => beforeClose(async () => {
       if (latest.current) await client.save(latest.current);
     }), [client]);
-    return /* @__PURE__ */ import_react16.default.createElement("div", { className: "edition-reader" }, /* @__PURE__ */ import_react16.default.createElement("header", null, /* @__PURE__ */ import_react16.default.createElement(BackButton, { onClick: () => leave(edition?.source_exists && readLocal("edition-origin:" + id, "") === `/projects/${edition.project}` ? `/projects/${edition.project}` : "/library") }), /* @__PURE__ */ import_react16.default.createElement("strong", null, edition?.title || "\u95B1\u8B80\u6210\u54C1"), /* @__PURE__ */ import_react16.default.createElement("span", null, "\u552F\u8B80\u6210\u54C1"), edition?.state === "ready" && /* @__PURE__ */ import_react16.default.createElement(EditionCopy, { id }), edition?.source_exists && /* @__PURE__ */ import_react16.default.createElement("button", { onClick: () => leave(`/projects/${edition.project}`) }, "\u958B\u555F\u4F86\u6E90\u5C08\u6848")), /* @__PURE__ */ import_react16.default.createElement(ErrorBox, { error }), edition?.state === "ready" && session ? /* @__PURE__ */ import_react16.default.createElement(Reader, { book: { ...edition, chapters: JSON.stringify(edition.chapters) }, terms: edition.terms, api: (path) => api(path.replace(`/books/${id}/`, `/editions/${id}/`)), readOnly: true, location: position, onPosition: setPosition, prefs, onPrefs: setPrefs, notify: (e) => setError(e.message || e), onTerm: (tid) => setTerm(edition.terms.find((t) => t.id === tid)) }) : edition ? /* @__PURE__ */ import_react16.default.createElement("div", null, /* @__PURE__ */ import_react16.default.createElement("p", null, edition.error || "\u6210\u54C1\u5C1A\u672A\u5B8C\u6210"), /* @__PURE__ */ import_react16.default.createElement("button", { onClick: () => api(`/editions/${id}/retry`, {}).then(setEdition).catch((e) => setError(e.message)) }, "\u91CD\u8A66\u5EFA\u7ACB\u6B64\u7248\u672C\uFF08\u4E0D\u91CD\u65B0\u7FFB\u8B6F\uFF09")) : /* @__PURE__ */ import_react16.default.createElement("p", null, "\u8F09\u5165\u6210\u54C1\u2026"), term && /* @__PURE__ */ import_react16.default.createElement("div", { className: "overlay" }, /* @__PURE__ */ import_react16.default.createElement("section", { className: "modal" }, /* @__PURE__ */ import_react16.default.createElement("button", { className: "close", "aria-label": "\u95DC\u9589\u8A5E\u8A9E\u8AAA\u660E", onClick: () => setTerm(null) }, "\xD7"), /* @__PURE__ */ import_react16.default.createElement("h2", null, term.source, " \u2192 ", term.target), /* @__PURE__ */ import_react16.default.createElement("p", null, term.note), /* @__PURE__ */ import_react16.default.createElement("p", null, "\u532F\u51FA\u6642\u7684\u8A5E\u8A9E\u5FEB\u7167\uFF0C\u50C5\u4F9B\u95B1\u8B80\u3002"))));
+    return /* @__PURE__ */ import_react36.default.createElement("div", { className: "edition-reader" }, /* @__PURE__ */ import_react36.default.createElement("header", null, /* @__PURE__ */ import_react36.default.createElement(BackButton, { onClick: () => leave(readLocal("edition-origin:" + id, "/library")) }), /* @__PURE__ */ import_react36.default.createElement("strong", null, edition?.title || "\u95B1\u8B80\u6210\u54C1"), /* @__PURE__ */ import_react36.default.createElement("span", null, edition?.options?.kind === "source_layout" ? "\u552F\u8B80 \xB7 \u539F\u6587\u6574\u7406\u7248" : "\u552F\u8B80\u6210\u54C1"), edition?.state === "ready" && /* @__PURE__ */ import_react36.default.createElement(import_react36.default.Fragment, null, /* @__PURE__ */ import_react36.default.createElement(EditionCopy, { id }), edition.source_format === "txt" && /* @__PURE__ */ import_react36.default.createElement("button", { onClick: () => window.epub.saveEdition(id, "txt").catch((err) => setError(err.message)) }, "\u53E6\u5B58\u6574\u7406 TXT\uFF08UTF-8\uFF09")), edition?.source_exists && /* @__PURE__ */ import_react36.default.createElement("button", { onClick: () => leave(`/projects/${edition.project}`) }, "\u958B\u555F\u4F86\u6E90\u5C08\u6848")), /* @__PURE__ */ import_react36.default.createElement(ErrorBox, { error }), edition?.state === "ready" && session ? /* @__PURE__ */ import_react36.default.createElement(Reader, { book: { ...edition, chapters: JSON.stringify(edition.chapters) }, terms: edition.terms, api: (path) => api3(path.replace(`/books/${id}/`, `/editions/${id}/`)), readOnly: true, location: position, onPosition: setPosition, prefs, onPrefs: setPrefs, notify: (e) => setError(e.message || e), onTerm: (tid) => setTerm(edition.terms.find((t) => t.id === tid)) }) : edition ? /* @__PURE__ */ import_react36.default.createElement("div", null, /* @__PURE__ */ import_react36.default.createElement("p", null, edition.error || "\u6210\u54C1\u5C1A\u672A\u5B8C\u6210"), /* @__PURE__ */ import_react36.default.createElement("button", { onClick: () => api3(`/editions/${id}/retry`, {}).then(setEdition).catch((e) => setError(e.message)) }, "\u91CD\u8A66\u5EFA\u7ACB\u6B64\u7248\u672C\uFF08\u4E0D\u91CD\u65B0\u7FFB\u8B6F\uFF09")) : /* @__PURE__ */ import_react36.default.createElement("p", null, "\u8F09\u5165\u6210\u54C1\u2026"), term && /* @__PURE__ */ import_react36.default.createElement("div", { className: "overlay" }, /* @__PURE__ */ import_react36.default.createElement("section", { className: "modal" }, /* @__PURE__ */ import_react36.default.createElement("button", { className: "close", "aria-label": "\u95DC\u9589\u8A5E\u8A9E\u8AAA\u660E", onClick: () => setTerm(null) }, "\xD7"), /* @__PURE__ */ import_react36.default.createElement("h2", null, term.source, " \u2192 ", term.target), /* @__PURE__ */ import_react36.default.createElement("p", null, term.note), /* @__PURE__ */ import_react36.default.createElement("p", null, "\u532F\u51FA\u6642\u7684\u8A5E\u8A9E\u5FEB\u7167\uFF0C\u50C5\u4F9B\u95B1\u8B80\u3002"))));
   }
   function AppRouter({ Workspace }) {
-    const [route, setRoute] = (0, import_react16.useState)(() => location.hash.slice(1) || "/home");
-    (0, import_react16.useEffect)(() => {
+    (0, import_react36.useEffect)(() => installDialogFocus(), []);
+    const [route, setRoute] = (0, import_react36.useState)(() => location.hash.slice(1) || "/home");
+    (0, import_react36.useEffect)(() => {
       const change = () => setRoute(location.hash.slice(1) || "/home");
       window.addEventListener("hashchange", change);
       return () => window.removeEventListener("hashchange", change);
     }, []);
-    const match = route.match(/^\/projects\/([a-f0-9]+)(?:\/(workspace|reader|setup|export)(?:\/(\d))?)?$/), edition = route.match(/^\/editions\/([a-f0-9]+)\/read$/);
-    if (edition) return /* @__PURE__ */ import_react16.default.createElement(EditionReader, { key: edition[1], id: edition[1] });
+    const match = route.match(/^\/projects\/([a-f0-9]+)(?:\/(workspace|reader|setup|export|layout)(?:\/(\d))?)?$/), edition = route.match(/^\/editions\/([a-f0-9]+)\/read$/);
+    const series = route.match(/^\/series\/([a-f0-9]{32})$/), batch = route.match(/^\/imports\/batches\/([a-f0-9]{32})$/);
+    if (series) return /* @__PURE__ */ import_react36.default.createElement(SeriesOverview, { key: series[1], id: series[1], api: api3, go, Frame });
+    if (batch) return /* @__PURE__ */ import_react36.default.createElement(BatchWorkbench, { key: batch[1], id: batch[1], api: api3, go, Frame });
+    if (edition) return /* @__PURE__ */ import_react36.default.createElement(EditionReader, { key: edition[1], id: edition[1] });
     if (match) {
       const [, id, page, step] = match;
-      if (page === "workspace" || page === "reader") return /* @__PURE__ */ import_react16.default.createElement(Workspace, { key: id + page, projectId: id, onNavigate: go, initialMode: page === "reader" ? "read" : "edit" });
-      if (page === "setup") return /* @__PURE__ */ import_react16.default.createElement(Setup, { key: id, id, step: Math.min(3, Math.max(1, Number(step) || 1)) });
-      if (page === "export") return /* @__PURE__ */ import_react16.default.createElement(ExportPage, { key: id, id });
-      return /* @__PURE__ */ import_react16.default.createElement(Project, { key: id, id });
+      if (page === "workspace" || page === "reader") return /* @__PURE__ */ import_react36.default.createElement(Workspace, { key: id + page, projectId: id, onNavigate: go, initialMode: page === "reader" ? "read" : "edit" });
+      if (page === "setup") return step === "2" ? /* @__PURE__ */ import_react36.default.createElement(SettingsPage, { key: id, id }) : /* @__PURE__ */ import_react36.default.createElement(Workspace, { key: id + "workspace", projectId: id, onNavigate: go });
+      if (page === "layout") return /* @__PURE__ */ import_react36.default.createElement(LayoutWorkbench, { key: id, id, api: api3, go, Frame });
+      if (page === "export") return /* @__PURE__ */ import_react36.default.createElement(ExportPage, { key: id, id });
+      return /* @__PURE__ */ import_react36.default.createElement(Project, { key: id, id });
     }
-    if (route === "/library") return /* @__PURE__ */ import_react16.default.createElement(Library, null);
-    if (route === "/import") return /* @__PURE__ */ import_react16.default.createElement(ImportPage, null);
-    return /* @__PURE__ */ import_react16.default.createElement(Home, null);
+    if (route === "/library") return /* @__PURE__ */ import_react36.default.createElement(Library, null);
+    if (route === "/import") return /* @__PURE__ */ import_react36.default.createElement(ImportPage, null);
+    return /* @__PURE__ */ import_react36.default.createElement(Home, null);
   }
 
   // ui/SourceText.jsx
-  var import_react17 = __toESM(require_react());
+  var import_react37 = __toESM(require_react());
   var tags = /* @__PURE__ */ new Set(["p", "em", "strong", "b", "i", "u", "s", "small", "sub", "sup", "ruby", "rt", "rp", "rb", "br", "span"]);
   function SourceText({ tree = [] }) {
-    const render = (nodes, prefix) => nodes.map((node, i) => typeof node === "string" ? node : import_react17.default.createElement(tags.has(node.tag) ? node.tag : "span", { key: prefix + i, "data-source-part": node.part_id }, render(node.children || [], prefix + i)));
-    return /* @__PURE__ */ import_react17.default.createElement(import_react17.default.Fragment, null, render(tree, "source"));
+    const render = (nodes, prefix) => nodes.map((node, i) => typeof node === "string" ? node : import_react37.default.createElement(tags.has(node.tag) ? node.tag : "span", { key: prefix + i, "data-source-part": node.part_id }, render(node.children || [], prefix + i)));
+    return /* @__PURE__ */ import_react37.default.createElement(import_react37.default.Fragment, null, render(tree, "source"));
   }
 
   // ui/main.jsx
-  var api2 = (path, body) => window.epub.api(body === void 0 ? "GET" : "POST", path, body);
+  var api4 = (path, body) => window.epub.api(body === void 0 ? "GET" : "POST", path, body);
   var emptyTerm = { source: "", target: "", kind: "\u4EBA\u7269", aliases: [], name_forms: [], note: "" };
   var termFields = (t) => ({ source: t.source, target: t.target, kind: t.kind, note: t.note, name_forms: t.name_forms || [], aliases: typeof t.aliases === "string" ? t.aliases.split(/[,，]/).map((x) => x.trim()).filter(Boolean) : t.aliases });
   function App({ projectId, onNavigate, initialMode = "edit" }) {
-    const [navOpen, setNavOpen] = (0, import_react18.useState)(true), [pipelineRuns, setPipelineRuns] = (0, import_react18.useState)([]), [tool, setTool] = (0, import_react18.useState)(""), [overview, setOverview] = (0, import_react18.useState)(null), [sessionReady, setSessionReady] = (0, import_react18.useState)(false), [contentView, setContentView] = (0, import_react18.useState)("parallel"), [paneWidths, setPaneWidths] = (0, import_react18.useState)({ left: 290, right: 400 });
-    const sessionRefs = (0, import_react18.useRef)({}), editorPosition = (0, import_react18.useRef)(null), chapterPositions = (0, import_react18.useRef)({}), layoutSnapshot = (0, import_react18.useRef)(null), stateTimer = (0, import_react18.useRef)(null);
-    const [mode, setMode] = (0, import_react18.useState)("edit"), [readerLocation, setReaderLocation] = (0, import_react18.useState)(null), [readingChapter, setReadingChapter] = (0, import_react18.useState)(0), [readerPrefs, setReaderPrefs] = (0, import_react18.useState)(readerDefaults);
-    const readingPosition = (0, import_react18.useRef)(null), unitRequest = (0, import_react18.useRef)(0), listRequest = (0, import_react18.useRef)(0), navigationRequest = (0, import_react18.useRef)(0);
-    const [books, setBooks] = (0, import_react18.useState)([]), [bid, setBid] = (0, import_react18.useState)(""), [chapter, setChapter] = (0, import_react18.useState)(0), [units, setUnits] = (0, import_react18.useState)([]), [total, setTotal] = (0, import_react18.useState)(0), [offset, setOffset] = (0, import_react18.useState)(0), [query, setQuery] = (0, import_react18.useState)(""), [termQuery, setTermQuery] = (0, import_react18.useState)("");
-    const [active, setActive] = (0, import_react18.useState)(null), [draft, setDraft] = (0, import_react18.useState)(""), [dirty, setDirty] = (0, import_react18.useState)(false), [terms, setTerms] = (0, import_react18.useState)([]), [term, setTerm] = (0, import_react18.useState)({ ...emptyTerm }), [jobs, setJobs] = (0, import_react18.useState)([]), [events, setEvents] = (0, import_react18.useState)([]);
-    const [modal, setModalValue] = (0, import_react18.useState)(""), [language, setLanguage] = (0, import_react18.useState)("ja"), [message, setMessage] = (0, import_react18.useState)(""), [busy, setBusy] = (0, import_react18.useState)(false), [models, setModels] = (0, import_react18.useState)([]), [modelStatus, setModelStatus] = (0, import_react18.useState)("\u5C1A\u672A\u9023\u7DDA");
-    const [visitedTools, setVisitedTools] = (0, import_react18.useState)([]), [toolDrafts, setToolDrafts] = (0, import_react18.useState)({});
+    const [workMode, setWorkMode] = (0, import_react38.useState)(() => readLocal("work-mode:" + projectId, "auto"));
+    function chooseWorkMode(value) {
+      setWorkMode(value);
+      writeLocal("work-mode:" + projectId, value);
+      setTool("");
+      setFocusEditor(false);
+      if (value !== "auto") writeLocal("work-options:" + projectId, true);
+      requestAnimationFrame(() => document.querySelector(".work-request-bar")?.scrollIntoView({ block: "start" }));
+    }
+    const [loadedBooks, setLoadedBooks] = (0, import_react38.useState)(false);
+    const [navOpen, setNavOpen] = (0, import_react38.useState)(true), [pipelineRuns, setPipelineRuns] = (0, import_react38.useState)([]), [tool, setTool] = (0, import_react38.useState)(""), [overview, setOverview] = (0, import_react38.useState)(null), [sessionReady, setSessionReady] = (0, import_react38.useState)(false), [contentView, setContentView] = (0, import_react38.useState)("parallel"), [paneWidths, setPaneWidths] = (0, import_react38.useState)({ left: 290, right: 400 });
+    const sessionRefs = (0, import_react38.useRef)({}), editorPosition = (0, import_react38.useRef)(null), chapterPositions = (0, import_react38.useRef)({}), layoutSnapshot = (0, import_react38.useRef)(null), stateTimer = (0, import_react38.useRef)(null);
+    const [mode, setMode] = (0, import_react38.useState)("edit"), [readerLocation, setReaderLocation] = (0, import_react38.useState)(null), [readingChapter, setReadingChapter] = (0, import_react38.useState)(0), [readerPrefs, setReaderPrefs] = (0, import_react38.useState)(readerDefaults);
+    const readingPosition = (0, import_react38.useRef)(null), unitRequest = (0, import_react38.useRef)(0), listRequest = (0, import_react38.useRef)(0), navigationRequest = (0, import_react38.useRef)(0);
+    const [books, setBooks] = (0, import_react38.useState)([]), [bid, setBid] = (0, import_react38.useState)(""), [chapter, setChapter] = (0, import_react38.useState)(0), [units, setUnits] = (0, import_react38.useState)([]), [total, setTotal] = (0, import_react38.useState)(0), [offset, setOffset] = (0, import_react38.useState)(0), [query, setQuery] = (0, import_react38.useState)(""), [termQuery, setTermQuery] = (0, import_react38.useState)("");
+    const [active, setActive] = (0, import_react38.useState)(null), [draft, setDraft] = (0, import_react38.useState)(""), [dirty, setDirty] = (0, import_react38.useState)(false), [terms, setTerms] = (0, import_react38.useState)([]), [term, setTerm] = (0, import_react38.useState)({ ...emptyTerm }), [jobs, setJobs] = (0, import_react38.useState)([]), [events, setEvents] = (0, import_react38.useState)([]);
+    const [modal, setModalValue] = (0, import_react38.useState)(""), [language, setLanguage] = (0, import_react38.useState)("ja"), [message2, setMessage] = (0, import_react38.useState)(""), [busy, setBusy] = (0, import_react38.useState)(false);
+    const [visitedTools, setVisitedTools] = (0, import_react38.useState)([]), [toolDrafts, setToolDrafts] = (0, import_react38.useState)({});
     function setModal(value) {
-      if (mode === "edit" && ["catalog", "understanding", "discovery"].includes(value)) {
+      if (modal === "settings" && value !== modal && settingsDraft && JSON.stringify(settingsDraft) !== JSON.stringify({ translation: config, understanding: understandingConfig, audit: auditConfig }) && !confirm("\u6368\u68C4\u5C1A\u672A\u5132\u5B58\u7684\u6A21\u578B\u8A2D\u5B9A\uFF1F")) return;
+      if (["understanding", "discovery"].includes(value)) {
+        setMode("edit");
         setTool(value);
         setModalValue("");
       } else setModalValue(value);
     }
-    (0, import_react18.useEffect)(() => {
+    (0, import_react38.useEffect)(() => {
       if (tool) setVisitedTools((old) => old.includes(tool) ? old : [...old, tool]);
     }, [tool]);
-    const [savedTerm, setSavedTerm] = (0, import_react18.useState)(null);
-    const [importProgress, setImportProgress] = (0, import_react18.useState)(null);
-    const [focusEditor, setFocusEditor] = (0, import_react18.useState)(false), [importError, setImportError] = (0, import_react18.useState)("");
-    const [grouping, setGrouping] = (0, import_react18.useState)("context");
-    const [workflowStep, setWorkflowStep] = (0, import_react18.useState)("prepare"), [understandingRows, setUnderstandingRows] = (0, import_react18.useState)([]), [reviewIndex, setReviewIndex] = (0, import_react18.useState)([]);
+    const [savedTerm, setSavedTerm] = (0, import_react38.useState)(null), [readerTerm, setReaderTerm] = (0, import_react38.useState)(null), [catalogReadingReturn, setCatalogReadingReturn] = (0, import_react38.useState)(null), [settingsDraft, setSettingsDraft] = (0, import_react38.useState)(null);
+    const [importProgress, setImportProgress] = (0, import_react38.useState)(null), [saveConflict, setSaveConflict] = (0, import_react38.useState)(null);
+    const [focusEditor, setFocusEditor] = (0, import_react38.useState)(false), [importError, setImportError] = (0, import_react38.useState)("");
+    const [grouping, setGrouping] = (0, import_react38.useState)("context");
+    const [workflowStep, setWorkflowStep] = (0, import_react38.useState)("prepare"), [understandingRows, setUnderstandingRows] = (0, import_react38.useState)([]), [reviewIndex, setReviewIndex] = (0, import_react38.useState)([]);
     const workflowContext = { active: new Set(understandingRows.flatMap((r) => r.active_chapters)).size, terms: terms.filter((t) => t.kind !== "\u8A18\u61B6").length };
-    const [loginPending, setLoginPending] = (0, import_react18.useState)(false), [connectionError, setConnectionError] = (0, import_react18.useState)("");
-    const [config, setConfig] = (0, import_react18.useState)(() => loadProfile("translation"));
-    const [understandingConfig, setUnderstandingConfig] = (0, import_react18.useState)(() => loadProfile("understanding")), [settingsRole, setSettingsRole] = (0, import_react18.useState)("translation"), [impactPlan, setImpactPlan] = (0, import_react18.useState)(null);
-    const settingsConfig = settingsRole === "translation" ? config : understandingConfig;
-    const setSettingsConfig = settingsRole === "translation" ? setConfig : setUnderstandingConfig;
-    const catalogCache = (0, import_react18.useRef)(/* @__PURE__ */ new Map());
-    const catalogKey = modelCatalogKey(settingsConfig), currentCatalogKey = (0, import_react18.useRef)(catalogKey);
-    currentCatalogKey.current = catalogKey;
-    (0, import_react18.useEffect)(() => {
+    const [config, setConfig] = (0, import_react38.useState)(() => loadProfile("translation"));
+    const [auditConfig, setAuditConfig] = (0, import_react38.useState)(() => loadProfile("audit"));
+    (0, import_react38.useEffect)(() => {
+      try {
+        saveProfile("audit", auditConfig);
+      } catch {
+      }
+    }, [auditConfig]);
+    const [understandingConfig, setUnderstandingConfig] = (0, import_react38.useState)(() => loadProfile("understanding")), [impactPlan, setImpactPlan] = (0, import_react38.useState)(null);
+    (0, import_react38.useEffect)(() => {
       try {
         saveProfile("translation", config);
       } catch {
       }
     }, [config]);
-    (0, import_react18.useEffect)(() => {
+    (0, import_react38.useEffect)(() => {
       try {
         saveProfile("understanding", understandingConfig);
       } catch {
       }
     }, [understandingConfig]);
-    (0, import_react18.useEffect)(() => {
-      const cached = catalogCache.current.get(catalogKey);
-      setModels(cached?.models || []);
-      setModelStatus(cached?.logged_in ? `\u5DF2\u9023\u7DDA \xB7 ${cached.models.length} \u500B\u6A21\u578B` : "\u5C1A\u672A\u9023\u7DDA");
-      setConnectionError("");
-      setLoginPending(false);
-    }, [settingsRole, catalogKey]);
-    const [scope, setScope] = (0, import_react18.useState)("chapter"), [onlyMissing, setOnlyMissing] = (0, import_react18.useState)(true), [revs, setRevs] = (0, import_react18.useState)([]), [plan, setPlan] = (0, import_react18.useState)(null), [chosen, setChosen] = (0, import_react18.useState)([]), [oldName, setOldName] = (0, import_react18.useState)(""), [newName, setNewName] = (0, import_react18.useState)(""), [changeScope, setChangeScope] = (0, import_react18.useState)("book"), [lastChange, setLastChange] = (0, import_react18.useState)("");
-    const [exportDrafts, setExportDrafts] = (0, import_react18.useState)([]), [exportChosen, setExportChosen] = (0, import_react18.useState)([]), [exportError, setExportError] = (0, import_react18.useState)("");
-    const [exportMode, setExportMode] = (0, import_react18.useState)("translated"), [exportDraft, setExportDraft] = (0, import_react18.useState)(false);
-    const searchRef = (0, import_react18.useRef)();
-    const [selection, setSelection] = (0, import_react18.useState)(null), [replacement, setReplacement] = (0, import_react18.useState)(""), [rewriteNote, setRewriteNote] = (0, import_react18.useState)("");
-    const editorRef = (0, import_react18.useRef)();
+    const [scope, setScope] = (0, import_react38.useState)(() => readLocal("custom-translation:" + projectId, {}).scope || "chapter"), [onlyMissing, setOnlyMissing] = (0, import_react38.useState)(() => readLocal("custom-translation:" + projectId, {}).onlyMissing ?? true), [revs, setRevs] = (0, import_react38.useState)([]), [plan, setPlan] = (0, import_react38.useState)(null), [chosen, setChosen] = (0, import_react38.useState)([]), [oldName, setOldName] = (0, import_react38.useState)(""), [newName, setNewName] = (0, import_react38.useState)(""), [changeScope, setChangeScope] = (0, import_react38.useState)("book"), [lastChange, setLastChange] = (0, import_react38.useState)("");
+    (0, import_react38.useEffect)(() => {
+      writeLocal("custom-translation:" + projectId, { scope, onlyMissing });
+    }, [projectId, scope, onlyMissing]);
+    const [exportDrafts, setExportDrafts] = (0, import_react38.useState)([]), [exportChosen, setExportChosen] = (0, import_react38.useState)([]), [exportError, setExportError] = (0, import_react38.useState)("");
+    const [exportMode, setExportMode] = (0, import_react38.useState)("translated"), [exportDraft, setExportDraft] = (0, import_react38.useState)(false);
+    const searchRef = (0, import_react38.useRef)();
+    const [selection, setSelection] = (0, import_react38.useState)(null), [replacement, setReplacement] = (0, import_react38.useState)(""), [rewriteNote, setRewriteNote] = (0, import_react38.useState)("");
+    const editorRef = (0, import_react38.useRef)();
     const termDirty = JSON.stringify(termFields(term)) !== JSON.stringify(termFields(terms.find((t) => t.id === term.id) || emptyTerm));
     const draftView = projectText(draft, active || {});
-    const [syncText, setSyncText] = (0, import_react18.useState)(false);
-    const sourceRef = (0, import_react18.useRef)(), syncing = (0, import_react18.useRef)(false), composing = (0, import_react18.useRef)(false), editorReturn = (0, import_react18.useRef)(null);
-    const latestEditor = (0, import_react18.useRef)();
+    const [syncText, setSyncText] = (0, import_react38.useState)(false);
+    const sourceRef = (0, import_react38.useRef)(), syncing = (0, import_react38.useRef)(false), composing = (0, import_react38.useRef)(false), editorReturn = (0, import_react38.useRef)(null);
+    const [draftSave, setDraftSave] = (0, import_react38.useState)({});
+    const draftSaveSequence = (0, import_react38.useRef)(0);
+    const latestEditor = (0, import_react38.useRef)();
     latestEditor.current = { id: active?.id, dirty, text: draft };
     const book = books.find((b) => b.id === bid);
     const chapters = book ? JSON.parse(book.chapters) : [];
@@ -25388,8 +27203,9 @@
       }
     }
     async function refreshBooks() {
-      const data = await api2("/books");
+      const data = await api4("/books");
       setBooks(data);
+      setLoadedBooks(true);
       return data;
     }
     async function refreshUnits() {
@@ -25397,7 +27213,7 @@
       const p = new URLSearchParams({ offset, query });
       if (chapter !== null) p.set("chapter", chapter);
       const seq = ++listRequest.current;
-      const r = await api2(`/books/${bid}/units?${p}`);
+      const r = await api4(`/books/${bid}/units?${p}`);
       if (seq === listRequest.current) {
         setUnits(r.items);
         setTotal(r.total);
@@ -25405,22 +27221,24 @@
     }
     async function refreshTerms() {
       if (bid) {
-        const data = await api2(`/books/${bid}/terms`);
+        const data = await api4(`/books/${bid}/terms`);
         setTerms(data);
-        const changes = await api2(`/books/${bid}/changes`);
+        const changes = await api4(`/books/${bid}/changes`);
         setLastChange(changes[0]?.id || "");
         return data;
       }
     }
-    (0, import_react18.useEffect)(() => {
+    (0, import_react38.useEffect)(() => {
       refreshBooks().then((b) => {
         if (b.some((x) => x.id === projectId)) setBid(projectId);
         else if (b.length && !projectId) setBid(b[0].id);
       }).catch(notify);
       const unsubscribe = window.epub.onCoreExit(() => notify("\u6838\u5FC3\u5DF2\u505C\u6B62\uFF0C\u8ACB\u91CD\u65B0\u555F\u52D5\u8B6F\u672C\u5DE5\u623F\uFF1B\u5DF2\u4FDD\u5B58\u8CC7\u6599\u4ECD\u5728\u3002"));
       const h = (e) => {
+        if (e.isComposing || composing.current) return;
         if (e.ctrlKey && e.key.toLowerCase() === "k") {
           e.preventDefault();
+          setFocusEditor(false);
           searchRef.current?.focus();
         }
       };
@@ -25430,7 +27248,7 @@
         unsubscribe?.();
       };
     }, []);
-    (0, import_react18.useEffect)(() => {
+    (0, import_react38.useEffect)(() => {
       let live = true;
       unitRequest.current++;
       setSessionReady(false);
@@ -25439,7 +27257,7 @@
       setSelection(null);
       refreshTerms().catch(notify);
       if (!bid) return;
-      const workspace = sessionClient(api2, `/books/${bid}/session/workspace`), reading = sessionClient(api2, `/books/${bid}/session/reader`), setup = sessionClient(api2, `/books/${bid}/session/setup`);
+      const workspace = sessionClient(api4, `/books/${bid}/session/workspace`), reading = sessionClient(api4, `/books/${bid}/session/reader`), setup = sessionClient(api4, `/books/${bid}/session/setup`);
       sessionRefs.current = { workspace, reading, setup };
       (async () => {
         const [w, r, s] = await Promise.all([workspace.load(), reading.load(), setup.load()]);
@@ -25456,7 +27274,8 @@
         setOffset(0);
         setQuery(state.query || "");
         setNavOpen(state.navOpen ?? true);
-        setTool(state.tool || "");
+        setTool(["translate", "check", "catalog"].includes(state.tool) ? "" : state.tool || "");
+        if (["translate", "check"].includes(state.tool)) setWorkMode(state.tool);
         setFocusEditor(state.focusEditor || false);
         setContentView(state.contentView || "parallel");
         setPaneWidths({ left: Math.max(240, Math.min(360, state.paneWidths?.left || 290)), right: Math.max(320, Math.min(480, state.paneWidths?.right || 400)) });
@@ -25465,12 +27284,13 @@
         editorReturn.current = state.position || null;
         setTerm(state.termDraft || { ...emptyTerm });
         setToolDrafts(state.toolDrafts || {});
+        if (s.data.profiles?.understanding && !s.data.profiles.audit) setAuditConfig({ ...loadProfile("understanding"), ...s.data.profiles.understanding });
         if (s.data.profiles) for (const [role, p] of Object.entries(s.data.profiles)) {
           const current = loadProfile(role);
           const key = current.backend === p.backend && current.base_url === p.base_url ? current.api_key : "";
-          (role === "translation" ? setConfig : setUnderstandingConfig)({ ...current, ...p, api_key: key });
+          (role === "translation" ? setConfig : role === "audit" ? setAuditConfig : setUnderstandingConfig)({ ...current, ...p, api_key: key });
         }
-        const savedDrafts = await api2(`/books/${bid}/drafts`);
+        const savedDrafts = await api4(`/books/${bid}/drafts`);
         for (const row of savedDrafts) {
           const local = readLocal("draft:" + row.id, null);
           if (!local || (local.updatedAt || 0) < (row.data.updatedAt || 0)) writeLocal("draft:" + row.id, row.data);
@@ -25478,7 +27298,7 @@
         if (!live) return;
         if (state.unit) {
           try {
-            const u = await api2("/units/" + state.unit);
+            const u = await api4("/units/" + state.unit);
             if (u.book !== bid) throw Error("\u4E0A\u6B21\u5340\u584A\u4E0D\u5C6C\u65BC\u6B64\u66F8");
             setChapter(u.chapter);
             await switchUnit(u);
@@ -25507,7 +27327,7 @@
         }
       }
     }
-    (0, import_react18.useEffect)(() => {
+    (0, import_react38.useEffect)(() => {
       if (!bid || !sessionReady) return;
       const state = { mode, chapter, unit: active?.id || null, navOpen, tool, focusEditor, query, contentView, paneWidths, position: editorPosition.current, chapterPositions: chapterPositions.current, termDraft: termDirty ? term : null, toolDrafts };
       layoutSnapshot.current = state;
@@ -25516,49 +27336,52 @@
       stateTimer.current = setTimeout(() => sessionRefs.current.workspace.save(state).catch(notify), 250);
       return () => clearTimeout(stateTimer.current);
     }, [bid, sessionReady, mode, chapter, active?.id, navOpen, tool, focusEditor, query, contentView, paneWidths, term, toolDrafts]);
-    (0, import_react18.useEffect)(() => {
+    (0, import_react38.useEffect)(() => {
       if (!sessionReady) return;
       const current = sessionRefs.current.setup.get()?.data || {};
       const clean = (p) => {
         const { api_key, ...value } = p;
         return value;
       };
-      sessionRefs.current.setup.save({ ...current, profiles: { translation: clean(config), understanding: clean(understandingConfig) } }).catch(notify);
-    }, [sessionReady, config, understandingConfig]);
-    (0, import_react18.useEffect)(() => beforeClose(async () => {
+      sessionRefs.current.setup.patch({ profiles: { translation: clean(config), understanding: clean(understandingConfig), audit: clean(auditConfig) } }).catch(notify);
+    }, [sessionReady, config, understandingConfig, auditConfig]);
+    (0, import_react38.useEffect)(() => beforeClose(async () => {
       captureEditorPosition();
       if (layoutSnapshot.current) await sessionRefs.current.workspace?.save(layoutSnapshot.current);
     }), [active?.id, sessionReady]);
+    (0, import_react38.useEffect)(() => beforeClose(async () => {
+      if (modal === "settings" && settingsDraft && JSON.stringify(settingsDraft) !== JSON.stringify({ translation: config, understanding: understandingConfig, audit: auditConfig })) throw Error("\u6A21\u578B\u8A2D\u5B9A\u5C1A\u672A\u5132\u5B58\uFF0C\u8ACB\u8FD4\u56DE\u8A2D\u5B9A\u9078\u64C7\u5132\u5B58\u6216\u53D6\u6D88\u3002");
+    }), [modal, settingsDraft, config, understandingConfig, auditConfig]);
     async function navigate(path) {
       captureEditorPosition();
       if (layoutSnapshot.current) await sessionRefs.current.workspace?.save(layoutSnapshot.current);
       await flushSessions();
       onNavigate(path);
     }
-    (0, import_react18.useEffect)(() => {
+    (0, import_react38.useEffect)(() => {
       refreshUnits().catch(notify);
     }, [bid, chapter]);
-    (0, import_react18.useEffect)(() => {
+    (0, import_react38.useEffect)(() => {
       const t = setTimeout(() => refreshUnits().catch(notify), 220);
       return () => clearTimeout(t);
     }, [query, offset]);
-    (0, import_react18.useEffect)(() => {
+    (0, import_react38.useEffect)(() => {
       const t = setInterval(() => {
-        api2("/jobs").then(setJobs).catch(() => {
+        api4("/jobs").then(setJobs).catch(() => {
         });
       }, 1200);
       return () => clearInterval(t);
     }, []);
-    (0, import_react18.useEffect)(() => {
+    (0, import_react38.useEffect)(() => {
       if (currentJob) {
         refreshUnits().catch(notify);
         refreshBooks().catch(notify);
       }
     }, [currentJob?.done, currentJob?.state]);
-    (0, import_react18.useEffect)(() => {
+    (0, import_react38.useEffect)(() => {
       if (!active || dirty || !currentJob) return;
       const seq = ++unitRequest.current;
-      api2("/units/" + active.id).then((fresh) => {
+      api4("/units/" + active.id).then((fresh) => {
         if (seq !== unitRequest.current || latestEditor.current.id !== fresh.id || latestEditor.current.dirty) return;
         if (fresh.version !== active.version || fresh.selected !== active.selected) {
           setActive(fresh);
@@ -25571,7 +27394,14 @@
       if (!active) return;
       const data = { text, version: active.version, grouped: !!active.parts, bookId: bid, unitId: active.id, sourceHash: active.source_sha256, updatedAt: Date.now() };
       writeLocal("draft:" + active.id, data);
-      sessionClient(api2, `/units/${active.id}/draft`).save(data).catch((e) => notify("\u8349\u7A3F\u4ECD\u5728\u672C\u6A5F\u66AB\u5B58\uFF0C\u4F46\u66F8\u5EAB\u4FDD\u5B58\u5931\u6557\uFF1A" + e.message));
+      const seq = ++draftSaveSequence.current, id = active.id;
+      setDraftSave({ id, state: "saving" });
+      sessionClient(api4, `/units/${id}/draft`).save(data).then(() => {
+        if (seq === draftSaveSequence.current) setDraftSave({ id, state: "saved" });
+      }).catch((e) => {
+        if (seq === draftSaveSequence.current) setDraftSave({ id, state: "failed" });
+        notify("\u8349\u7A3F\u4ECD\u5728\u672C\u6A5F\u66AB\u5B58\uFF0C\u4F46\u66F8\u5EAB\u4FDD\u5B58\u5931\u6557\uFF1A" + e.message);
+      });
       setDraft(text);
       setDirty(true);
       setSelection(null);
@@ -25583,7 +27413,7 @@
         return;
       }
       const seq = ++unitRequest.current;
-      const fresh = await api2("/units/" + u.id);
+      const fresh = await api4("/units/" + u.id);
       if (seq !== unitRequest.current) return;
       let cached = readLocal("draft:" + fresh.id, null);
       if (fresh.parts && !cached?.grouped) {
@@ -25635,8 +27465,15 @@
       } else {
         const pos = readingPosition.current;
         if (pos?.anchor) {
-          const u = await api2("/units/" + pos.anchor);
+          const u = await api4("/units/" + pos.anchor);
           await switchUnit(u);
+          if (pos.part) {
+            const saved = readLocal("draft:" + u.id, null), text = latestEditor.current.id === u.id ? latestEditor.current.text : saved?.text ?? u.translation ?? u.source_text, projection = projectText(text, u), row = partRanges(u, projection).find((r) => r.id === pos.part);
+            if (row) {
+              const start2 = Math.min(row.end, row.start + (pos.textOffsetUtf16 || 0));
+              editorReturn.current = { id: u.id, start: start2, end: start2, top: 0 };
+            }
+          }
           setChapter(u.chapter);
           setQuery("");
           setOffset(0);
@@ -25644,7 +27481,7 @@
       }
       setMode(next);
     }
-    (0, import_react18.useEffect)(() => {
+    (0, import_react38.useEffect)(() => {
       if (mode !== "edit" || !active || editorReturn.current?.id !== active.id) return;
       const pos = editorReturn.current;
       const frame = requestAnimationFrame(() => {
@@ -25692,9 +27529,9 @@
       const remembered = chapterPositions.current[id];
       if (remembered) run(() => openReviewUnit(remembered));
     }
-    (0, import_react18.useEffect)(() => {
+    (0, import_react38.useEffect)(() => {
       let alive = true;
-      if (bid) api2(`/books/${bid}/understandings`).then((rows) => {
+      if (bid) api4(`/books/${bid}/understandings`).then((rows) => {
         if (alive) setUnderstandingRows(rows);
       }).catch((e) => {
         if (alive) notify(e);
@@ -25703,9 +27540,9 @@
         alive = false;
       };
     }, [bid, modal, currentJob?.state]);
-    (0, import_react18.useEffect)(() => {
+    (0, import_react38.useEffect)(() => {
       let alive = true;
-      if (bid) api2(`/books/${bid}/review-chapters`).then((rows) => {
+      if (bid) api4(`/books/${bid}/review-chapters`).then((rows) => {
         if (alive) setReviewIndex(rows);
       }).catch(notify);
       return () => {
@@ -25715,7 +27552,7 @@
     async function openReviewUnit(id) {
       const intent = ++navigationRequest.current;
       unitRequest.current++;
-      const u = await api2("/units/" + id);
+      const u = await api4("/units/" + id);
       if (intent !== navigationRequest.current) return;
       if (u.book !== bid) throw Error("\u5340\u584A\u4E0D\u5C6C\u65BC\u9019\u672C\u66F8");
       await switchUnit(u);
@@ -25725,9 +27562,9 @@
     }
     async function adoptReviewCandidate(u, candidate) {
       if (readLocal("draft:" + u.id, null) || active?.id === u.id && dirty) throw Error("\u6B64\u5340\u584A\u6709\u672A\u5132\u5B58\u7684\u4EBA\u5DE5\u8349\u7A3F\uFF0C\u8ACB\u5148\u958B\u555F\u5340\u584A\u4FDD\u5B58\uFF0C\u518D\u91CD\u65B0\u6838\u5C0D\u6216\u6BD4\u8F03\u3002");
-      await api2(`/units/${u.id}/select`, { candidate: candidate.id, version: u.version, locked: true });
+      await api4(`/units/${u.id}/select`, { candidate: candidate.id, version: u.version, locked: true });
       if (active?.id === u.id) {
-        const fresh = await api2("/units/" + u.id);
+        const fresh = await api4("/units/" + u.id);
         setActive(fresh);
         setDraft(fresh.translation);
         setDirty(false);
@@ -25736,13 +27573,27 @@
       await refreshUnits();
       notify("\u5DF2\u63A1\u7528\u4FEE\u6B63\u5019\u9078\uFF0C\u820A\u7248\u672C\u4FDD\u7559\u3002");
     }
-    async function save() {
-      if (!active) return;
-      const savedUnit = active, savedText = draft, client = sessionClient(api2, `/units/${active.id}/draft`);
+    async function save(base = active) {
+      if (!base || base.id !== active?.id) return false;
+      const savedUnit = base, savedText = draft, client = sessionClient(api4, `/units/${base.id}/draft`);
       await client.flush();
-      await api2(`/units/${savedUnit.id}/edit`, { text: savedText, version: savedUnit.version });
+      try {
+        await api4(`/units/${savedUnit.id}/edit`, { text: savedText, version: savedUnit.version });
+      } catch (error) {
+        let fresh2;
+        try {
+          fresh2 = await api4(`/units/${savedUnit.id}`);
+        } catch {
+        }
+        if (fresh2 && fresh2.version !== savedUnit.version && latestEditor.current.id === savedUnit.id) {
+          setSaveConflict(fresh2);
+          setModal("saveConflict");
+          return false;
+        }
+        throw error;
+      }
       client.invalidate();
-      const fresh = await api2(`/units/${savedUnit.id}`), current = latestEditor.current;
+      const fresh = await api4(`/units/${savedUnit.id}`), current = latestEditor.current;
       const cached = readLocal("draft:" + savedUnit.id, null);
       if (!cached || cached.text === savedText) {
         localStorage.removeItem("draft:" + savedUnit.id);
@@ -25763,6 +27614,7 @@
       setMessage("\u4EBA\u5DE5\u7A3F\u5DF2\u4FDD\u5B58\u4E26\u9396\u5B9A\uFF1B\u4FDD\u5B58\u671F\u9593\u7684\u65B0\u8F38\u5165\u4ECD\u4FDD\u7559\u70BA\u8349\u7A3F\u3002");
       await refreshUnits();
       await refreshBooks();
+      return true;
     }
     async function importBook(sample) {
       setImportError("");
@@ -25773,7 +27625,7 @@
         setImportProgress(r);
         while (!["completed", "failed", "cancelled"].includes(r.stage)) {
           await new Promise((resolve) => setTimeout(resolve, 250));
-          r = await api2("/imports/" + r.id);
+          r = await api4("/imports/" + r.id);
           setImportProgress(r);
         }
         if (r.stage !== "completed") throw Error(r.error || "\u532F\u5165\u5DF2\u53D6\u6D88");
@@ -25793,109 +27645,57 @@
         throw e;
       }
     }
-    async function loadModels() {
-      const key = modelCatalogKey(settingsConfig);
-      setConnectionError("");
-      setModelStatus("\u9023\u7DDA\u4E2D\u2026");
-      try {
-        const r = await api2("/models", settingsConfig);
-        catalogCache.current.set(key, r);
-        if (currentCatalogKey.current !== key) return;
-        setModels(r.models);
-        setModelStatus(r.logged_in ? `\u5DF2\u9023\u7DDA \xB7 ${r.models.length} \u500B\u6A21\u578B` : "\u5C1A\u672A\u767B\u5165 Codex");
-        if (r.models.length) setSettingsConfig((c) => modelCatalogKey(c) === key && !c.model ? { ...c, model: r.models[0].id } : c);
-      } catch (e) {
-        if (currentCatalogKey.current === key) {
-          setModelStatus("\u9023\u7DDA\u5931\u6557");
-          setConnectionError(e.message);
-          throw e;
-        }
-      }
-    }
-    async function loginCodex() {
-      setConnectionError("");
-      setModelStatus("\u6B63\u5728\u9023\u63A5 Codex\u2026");
-      try {
-        const r = await window.epub.login();
-        if (r.logged_in) {
-          setLoginPending(false);
-          await loadModels();
-          notify("\u5DF2\u4F7F\u7528\u9019\u53F0\u96FB\u8166\u7684 Codex \u767B\u5165\u72C0\u614B\uFF0C\u6A21\u578B\u6E05\u55AE\u5DF2\u66F4\u65B0\u3002");
-        } else if (r.started) {
-          setLoginPending(true);
-          setModelStatus("\u7B49\u5F85\u700F\u89BD\u5668\u767B\u5165");
-          notify("\u8ACB\u5728\u700F\u89BD\u5668\u5B8C\u6210\u767B\u5165\uFF0C\u5B8C\u6210\u5F8C\u6703\u81EA\u52D5\u8F09\u5165\u6A21\u578B\u3002");
-        }
-      } catch (e) {
-        setModelStatus("\u9023\u7DDA\u5931\u6557");
-        setConnectionError(e.message);
-        throw e;
-      }
-    }
-    (0, import_react18.useEffect)(() => {
-      if (!loginPending || settingsConfig.backend !== "codex") return;
-      let alive = true, polling = false;
-      const started = Date.now();
-      const timer = setInterval(async () => {
-        if (polling) return;
-        polling = true;
-        try {
-          const r = await api2("/codex/status");
-          if (!alive) return;
-          if (r.logged_in) {
-            const list = await api2("/models", { backend: "codex" });
-            if (!alive) return;
-            catalogCache.current.set("codex", list);
-            setModels(list.models);
-            setSettingsConfig((c) => c.backend === "codex" ? { ...c, model: c.model || list.models[0]?.id || "" } : c);
-            setModelStatus(`\u5DF2\u9023\u7DDA \xB7 ${list.models.length} \u500B\u6A21\u578B`);
-            setLoginPending(false);
-            setConnectionError("");
-            notify("Codex \u767B\u5165\u5B8C\u6210\uFF0C\u6A21\u578B\u6E05\u55AE\u5DF2\u66F4\u65B0\u3002");
-          } else if (Date.now() - started > 10 * 60 * 1e3) {
-            setLoginPending(false);
-            setModelStatus("\u5C1A\u672A\u767B\u5165");
-            setConnectionError("\u7B49\u5F85\u767B\u5165\u903E\u6642\uFF0C\u8ACB\u91CD\u65B0\u6309\u767B\u5165 Codex\u3002");
-          }
-        } catch (e) {
-          if (alive) {
-            setLoginPending(false);
-            setModelStatus("\u9023\u7DDA\u5931\u6557");
-            setConnectionError(e.message);
-          }
-        } finally {
-          polling = false;
-        }
-      }, 2e3);
-      return () => {
-        alive = false;
-        clearInterval(timer);
-      };
-    }, [loginPending, settingsConfig.backend]);
     function openSettings(role) {
-      setSettingsRole(role);
+      setSettingsDraft({ translation: { ...config }, understanding: { ...understandingConfig }, audit: { ...auditConfig } });
       setModal("settings");
     }
+    async function commitSettings() {
+      const profiles = settingsDraft, clean = (p) => {
+        const { api_key, ...rest } = p;
+        return rest;
+      };
+      await sessionRefs.current.setup.patch({ profiles: { translation: clean(profiles.translation), understanding: clean(profiles.understanding), audit: clean(profiles.audit) } });
+      saveProfile("translation", profiles.translation);
+      saveProfile("understanding", profiles.understanding);
+      saveProfile("audit", profiles.audit);
+      setAuditConfig(profiles.audit);
+      setConfig(profiles.translation);
+      setUnderstandingConfig(profiles.understanding);
+      setSettingsDraft(null);
+      setModalValue("");
+      notify("\u6A21\u578B\u8A2D\u5B9A\u5DF2\u5132\u5B58\uFF0C\u5C1A\u672A\u555F\u52D5\u7FFB\u8B6F\u3002");
+    }
+    (0, import_react38.useEffect)(() => {
+      const h = (e) => {
+        if (e.isComposing || composing.current || mode !== "edit" || modal) return;
+        if (e.ctrlKey && e.key.toLowerCase() === "s") {
+          e.preventDefault();
+          if (active && dirty && !busy) run(save);
+        }
+      };
+      document.addEventListener("keydown", h);
+      return () => document.removeEventListener("keydown", h);
+    }, [mode, modal, active, draft, dirty, busy]);
     async function start() {
       if (dirty) throw Error("\u8ACB\u5148\u4FDD\u5B58\u4EBA\u5DE5\u4FEE\u6539");
       if (config.backend !== "convert" && !confirm("\u5C07\u628A\u9078\u53D6\u7BC4\u570D\u7684\u539F\u6587\u8207\u5FC5\u8981\u4E0A\u4E0B\u6587\u9001\u5230\u6240\u9078\u6A21\u578B\u670D\u52D9\u3002\u78BA\u5B9A\u958B\u59CB\uFF1F")) return;
-      await api2("/jobs", { book: bid, config, scope, chapter, unit: active?.id, only_missing: onlyMissing });
-      setJobs(await api2("/jobs"));
+      await api4("/jobs", { book: bid, config: { ...config, draft_policy: onlyMissing ? "reuse" : "retranslate" }, scope, chapter, unit: active?.id, only_missing: onlyMissing });
+      setJobs(await api4("/jobs"));
       notify(config.backend === "convert" ? "\u5DF2\u958B\u59CB\u672C\u6A5F\u7C21\u7E41\u8F49\u63DB" : "\u5DF2\u5EFA\u7ACB\u7FFB\u8B6F\uFF0F\u6821\u5C0D\u5DE5\u4F5C");
     }
     async function history() {
       if (!active) return;
-      setRevs(await api2(`/units/${active.id}/revisions`));
+      setRevs(await api4(`/units/${active.id}/revisions`));
       setModal("history");
     }
     async function chooseRevision(r) {
       if (latestEditor.current.dirty) throw Error("\u8ACB\u5148\u4FDD\u5B58\u76EE\u524D\u4EBA\u5DE5\u8349\u7A3F\uFF0C\u518D\u9078\u7528\u5019\u9078\uFF1B\u4EBA\u5DE5\u7248\u672C\u6703\u4FDD\u7559\u5728\u6B77\u53F2\u4E2D\u3002");
-      const chosenUnit = active, client = sessionClient(api2, `/units/${active.id}/draft`);
+      const chosenUnit = active, client = sessionClient(api4, `/units/${active.id}/draft`);
       await client.flush();
       if (latestEditor.current.id !== chosenUnit.id || latestEditor.current.dirty) throw Error("\u7DE8\u8F2F\u5167\u5BB9\u5DF2\u8B8A\u66F4\uFF0C\u8ACB\u5148\u4FDD\u5B58\u4EBA\u5DE5\u8349\u7A3F\u3002");
-      await api2(`/units/${chosenUnit.id}/select`, { candidate: r.id, version: chosenUnit.version, locked: true });
+      await api4(`/units/${chosenUnit.id}/select`, { candidate: r.id, version: chosenUnit.version, locked: true });
       client.invalidate();
-      const fresh = await api2(`/units/${chosenUnit.id}`);
+      const fresh = await api4(`/units/${chosenUnit.id}`);
       if (latestEditor.current.id === chosenUnit.id) {
         setActive(fresh);
         if (!latestEditor.current.dirty) {
@@ -25915,7 +27715,7 @@
     }
     async function saveTerm(keepSelected = false) {
       const t = { ...term, ...termFields(term) };
-      const r = await api2(`/books/${bid}/terms`, t);
+      const r = await api4(`/books/${bid}/terms`, t);
       const data = await refreshTerms();
       setTerm(keepSelected ? data.find((x) => x.id === r.id) : { ...emptyTerm });
       setSavedTerm(data.find((x) => x.id === r.id));
@@ -25954,8 +27754,8 @@
     async function discover(scope2) {
       if (understandingConfig.backend === "convert" || !understandingConfig.model) throw Error("\u8ACB\u5148\u9078\u64C7\u8FA8\u8B58\u6A21\u578B");
       if (!confirm("\u5C07\u628A\u6240\u9078\u7BC4\u570D\u7684\u539F\u6587\u8207\u5FC5\u8981\u4E0A\u4E0B\u6587\u9001\u5230\u76EE\u524D\u6A21\u578B\uFF0C\u8FA8\u8B58\u4EBA\u7269\u8207\u5C08\u540D\u3002\u78BA\u5B9A\u958B\u59CB\uFF1F")) return;
-      await api2("/jobs", { book: bid, unit: active?.id, chapter, scope: scope2, only_missing: false, config: { ...understandingConfig, task: "extract_catalog" } });
-      setJobs(await api2("/jobs"));
+      await api4("/jobs", { book: bid, unit: active?.id, chapter, scope: scope2, only_missing: false, config: { ...understandingConfig, task: "extract_catalog" } });
+      setJobs(await api4("/jobs"));
       notify("\u5DF2\u958B\u59CB\u8FA8\u8B58\uFF1B\u7D50\u679C\u6703\u5217\u5728\u9019\u88E1\u4F9B\u6838\u5C0D\u3002");
     }
     async function reviewed(result) {
@@ -25965,12 +27765,12 @@
     function captureSelection(e) {
       const node = e.currentTarget;
       try {
-        const range = textSelection(draftView, node.selectionStart, node.selectionEnd);
-        if (!range) {
+        const range2 = textSelection(draftView, node.selectionStart, node.selectionEnd);
+        if (!range2) {
           setSelection(null);
           return;
         }
-        const { start: start2, end, viewStart, viewEnd } = range;
+        const { start: start2, end, viewStart, viewEnd } = range2;
         setSelection({ unit: active.id, base: draft, start: start2, end, viewStart, viewEnd, text: draft.slice(start2, end), visibleText: draftView.text.slice(viewStart, viewEnd) });
       } catch {
         setSelection(null);
@@ -25994,18 +27794,18 @@
       if (!selection || selection.base !== draft || selection.unit !== active.id) throw Error("\u6587\u5B57\u5DF2\u8B8A\u66F4\uFF0C\u8ACB\u91CD\u65B0\u6846\u9078");
       if (config.backend === "convert") throw Error("\u8ACB\u5148\u5728\u300C\u6A21\u578B\u8207\u9023\u7DDA\u300D\u9078\u64C7 Codex \u6216\u76F8\u5BB9\u6A21\u578B");
       if (!confirm("\u5C07\u628A\u9078\u53D6\u6587\u5B57\u3001\u6240\u5728\u5340\u584A\u539F\u6587\u8207\u5FC5\u8981\u4E0A\u4E0B\u6587\u9001\u5230\u6240\u9078\u6A21\u578B\u670D\u52D9\u3002\u7D50\u679C\u5148\u5B58\u70BA\u5019\u9078\uFF0C\u78BA\u5B9A\u958B\u59CB\uFF1F")) return;
-      await api2("/jobs", { book: bid, config: { ...config, task: "rewrite_selection" }, scope: "selected", unit: active.id, only_missing: false, selection: { base_revision_id: active.selected, unit_version: active.version, start: Array.from(draft.slice(0, selection.start)).length, end: Array.from(draft.slice(0, selection.end)).length, text: selection.text, instruction: rewriteNote } });
-      setJobs(await api2("/jobs"));
+      await api4("/jobs", { book: bid, config: { ...config, task: "rewrite_selection" }, scope: "selected", unit: active.id, only_missing: false, selection: { base_revision_id: active.selected, unit_version: active.version, start: Array.from(draft.slice(0, selection.start)).length, end: Array.from(draft.slice(0, selection.end)).length, text: selection.text, instruction: rewriteNote } });
+      setJobs(await api4("/jobs"));
       setModal("");
       notify("\u5DF2\u5EFA\u7ACB\u9078\u6BB5\u91CD\u5BEB\uFF1B\u5B8C\u6210\u5F8C\u5F9E\u7248\u672C\u7D00\u9304\u6BD4\u8F03\u4E26\u63A1\u7528\u3002");
     }
     async function preview() {
-      const r = await api2(`/books/${bid}/changes/preview`, { old: oldName, new: newName, chapter: changeScope === "chapter" ? chapter : null });
+      const r = await api4(`/books/${bid}/changes/preview`, { old: oldName, new: newName, chapter: changeScope === "chapter" ? chapter : null });
       setPlan(r);
       setChosen(r.items.filter((x) => x.checked).map((x) => x.unit));
     }
     async function apply() {
-      const r = await api2(`/changes/${plan.id}/apply`, { ids: chosen });
+      const r = await api4(`/changes/${plan.id}/apply`, { ids: chosen });
       setLastChange(plan.id);
       setModal("");
       setActive(null);
@@ -26014,13 +27814,13 @@
       notify(`\u5DF2\u4FEE\u6539 ${r.filter((x) => x.status === "applied").length} \u6BB5\uFF1B\u885D\u7A81 ${r.filter((x) => x.status === "conflict").length} \u6BB5\u3002\u8A5E\u5EAB\u8ACB\u53E6\u5916\u4FDD\u5B58\u3002`);
     }
     async function undo() {
-      const r = await api2(`/changes/${lastChange}/undo`, {});
+      const r = await api4(`/changes/${lastChange}/undo`, {});
       setLastChange("");
       setActive(null);
       await refreshUnits();
       notify(`\u5DF2\u64A4\u56DE ${r.filter((x) => x.status === "reverted").length} \u6BB5\uFF1B\u4FDD\u7559\u885D\u7A81 ${r.filter((x) => x.status === "conflict").length} \u6BB5\u3002`);
     }
-    (0, import_react18.useEffect)(() => {
+    (0, import_react38.useEffect)(() => {
       if (modal !== "export") return;
       let live = true;
       setExportError("");
@@ -26030,7 +27830,7 @@
           const d = readLocal(key, null);
           if (!d || d.bookId && d.bookId !== bid) continue;
           try {
-            const u = await api2("/units/" + key.slice(6));
+            const u = await api4("/units/" + key.slice(6));
             if (u.book === bid) rows.push({ id: u.id, chapter: u.chapter, ordinal: u.ordinal, draft: d });
           } catch {
           }
@@ -26048,9 +27848,10 @@
       setExportError("");
       for (const row of exportDrafts.filter((r) => exportChosen.includes(r.id))) {
         try {
-          if (row.id === active?.id && dirty) await save();
-          else {
-            await api2("/units/" + row.id + "/edit", { text: row.draft.text, version: row.draft.version });
+          if (row.id === active?.id && dirty) {
+            if (!await save()) return;
+          } else {
+            await api4("/units/" + row.id + "/edit", { text: row.draft.text, version: row.draft.version });
             localStorage.removeItem("draft:" + row.id);
           }
           setExportDrafts((rows) => rows.filter((r) => r.id !== row.id));
@@ -26066,7 +27867,7 @@
     async function exportBook(useSaved = false) {
       setExportError("");
       try {
-        if (dirty && !useSaved) await save();
+        if (dirty && !useSaved && !await save()) return;
         const r = await window.epub.exportBook(bid, { bilingual: exportMode === "bilingual", draft: exportDraft });
         if (r) {
           notify(`\u5DF2\u532F\u51FA\uFF1A${r.path}${r.missing ? `\uFF08${r.missing} \u6BB5\u4FDD\u7559\u539F\u6587\uFF09` : ""}`);
@@ -26076,10 +27877,10 @@
         setExportError(e.message);
       }
     }
-    (0, import_react18.useEffect)(() => {
+    (0, import_react38.useEffect)(() => {
       if (!bid) return;
       let alive = true;
-      const load = () => api2(`/books/${bid}/pipeline`).then((r) => {
+      const load = () => api4(`/books/${bid}/pipeline`).then((r) => {
         if (alive) setPipelineRuns(r);
       }).catch(notify);
       load();
@@ -26090,39 +27891,40 @@
       };
     }, [bid]);
     const pipelineVersion = JSON.stringify(pipelineRuns.map((r) => [r.state, r.chapters.map((c) => [c.stage, c.state, c.result?.applied])]));
-    (0, import_react18.useEffect)(() => {
+    (0, import_react38.useEffect)(() => {
       if (!bid) return;
       refreshUnits().catch(notify);
       refreshBooks().catch(notify);
-      api2(`/books/${bid}/review-chapters`).then(setReviewIndex).catch(notify);
-      if (active && !dirty) api2("/units/" + active.id).then((u) => {
+      api4(`/books/${bid}/review-chapters`).then(setReviewIndex).catch(notify);
+      if (active && !dirty) api4("/units/" + active.id).then((u) => {
         if (latestEditor.current.id === u.id && !latestEditor.current.dirty) {
           setActive(u);
           setDraft(u.translation ?? u.source_text);
         }
       }).catch(notify);
     }, [pipelineVersion]);
-    (0, import_react18.useEffect)(() => {
+    (0, import_react38.useEffect)(() => {
       if (sessionReady && !active && units[0]?.chapter === chapter) run(() => switchUnit(units[0]));
     }, [units, chapter, active?.id, sessionReady]);
+    const volumeState = useVolumes(book, api4, JSON.stringify([overview?.status_revision, pipelineRuns.map((r) => [r.id, r.state, r.chapters.filter((c) => c.stage === "done").length])]));
     const treeChapters = overview?.chapters || chapters.map((c) => ({ ...c, ...reviewIndex.find((x) => x.id === c.id) || {} }));
     async function refreshOverview() {
       if (!bid) return;
-      setOverview(await api2(`/books/${bid}/overview`));
+      setOverview(await api4(`/books/${bid}/overview`));
       await refreshBooks();
       await refreshUnits();
       if (active && !latestEditor.current.dirty) {
-        const u = await api2("/units/" + active.id);
+        const u = await api4("/units/" + active.id);
         if (latestEditor.current.id === u.id && !latestEditor.current.dirty) {
           setActive(u);
           setDraft(u.translation ?? u.source_text);
         }
       }
     }
-    (0, import_react18.useEffect)(() => {
+    (0, import_react38.useEffect)(() => {
       if (!bid) return;
       let live = true;
-      const poll = () => api2(`/books/${bid}/overview`).then((r) => {
+      const poll = () => api4(`/books/${bid}/overview`).then((r) => {
         if (live) setOverview(r);
       }).catch(notify);
       poll();
@@ -26134,12 +27936,12 @@
     }, [bid]);
     async function verifyCurrent() {
       if (dirty) throw Error("\u8ACB\u5148\u4FDD\u5B58\u4EBA\u5DE5\u7A3F\uFF0C\u518D\u78BA\u8A8D\u76EE\u524D\u7248\u672C");
-      await api2(`/units/${active.id}/verify`, { basis: active.verification_basis });
+      await api4(`/units/${active.id}/verify`, { basis: active.verification_basis });
       notify("\u5DF2\u8A18\u9304\u6B64\u7248\u672C\u7684\u4EBA\u5DE5\u78BA\u8A8D\uFF1B\u5F8C\u7E8C\u6539\u7A3F\u6703\u9700\u8981\u91CD\u65B0\u78BA\u8A8D\u3002");
       await refreshOverview();
     }
-    const focusReturn = (0, import_react18.useRef)({ tool: null, modal: null, previousTool: "", previousModal: "" });
-    (0, import_react18.useEffect)(() => {
+    const focusReturn = (0, import_react38.useRef)({ tool: null, modal: null, previousTool: "", previousModal: "" });
+    (0, import_react38.useEffect)(() => {
       const state = focusReturn.current;
       for (const [key, value, previous] of [["tool", tool, "previousTool"], ["modal", modal, "previousModal"]]) {
         if (value && !state[previous]) {
@@ -26153,11 +27955,13 @@
         state[previous] = value;
       }
     }, [tool, modal]);
-    (0, import_react18.useEffect)(() => {
+    (0, import_react38.useEffect)(() => {
       const handle = (e) => {
         if (e.key !== "Escape" || e.isComposing || composing.current) return;
         const menu = document.querySelector(".workspace-menu[open]");
-        if (modal) {
+        if (readerTerm) {
+          setReaderTerm(null);
+        } else if (modal) {
           if (!busy) setModal("");
         } else if (menu) {
           menu.open = false;
@@ -26172,39 +27976,49 @@
       };
       document.addEventListener("keydown", handle);
       return () => document.removeEventListener("keydown", handle);
-    }, [modal, busy, focusEditor, tool]);
+    }, [modal, busy, focusEditor, tool, readerTerm, settingsDraft, config, understandingConfig, auditConfig]);
     const matching = terms.filter((t) => (t.source + " " + t.target + " " + t.aliases.join(" ") + " " + (t.name_forms || []).map((f) => f.source + " " + f.target).join(" ") + " " + t.note).includes(termQuery));
     const relatedTerms = active ? terms.filter((t) => t.kind !== "\u8A18\u61B6" && [t.source, t.target, ...t.aliases, ...(t.name_forms || []).flatMap((f) => [f.source, f.target])].some((x) => x && (active.source_text + " " + draft).includes(x))) : [];
-    return /* @__PURE__ */ import_react18.default.createElement("div", { className: "app unified-workspace mode-" + mode + (focusEditor ? " focus-editor" : "") + (!navOpen ? " nav-closed" : "") + (tool ? " has-tool" : ""), style: { "--nav-width": paneWidths.left + "px", "--tool-width": paneWidths.right + "px" } }, /* @__PURE__ */ import_react18.default.createElement("header", { className: "workspace-header" }, /* @__PURE__ */ import_react18.default.createElement("button", { "aria-label": "\u8FD4\u56DE\u66F8\u7C4D\u9996\u9801", onClick: () => run(() => navigate(`/projects/${bid}`)) }, "\u21B6"), /* @__PURE__ */ import_react18.default.createElement("strong", null, book?.title || "\u5DE5\u4F5C\u5340"), /* @__PURE__ */ import_react18.default.createElement("div", { className: "workspace-actions" }, /* @__PURE__ */ import_react18.default.createElement("button", { onClick: () => setNavOpen((v) => !v) }, navOpen ? "\u6536\u8D77\u7AE0\u7BC0" : "\u5C55\u958B\u7AE0\u7BC0"), /* @__PURE__ */ import_react18.default.createElement("button", { className: "primary", onClick: () => pipelineRuns.length ? setTool("pipeline") : run(() => navigate(`/projects/${bid}/setup/3`)) }, pipelineRuns.length ? "\u6D41\u7A0B\u8207\u63A5\u7E8C" : "\u958B\u59CB\u7FFB\u8B6F"), /* @__PURE__ */ import_react18.default.createElement("details", { className: "workspace-menu" }, /* @__PURE__ */ import_react18.default.createElement("summary", null, "\u529F\u80FD"), /* @__PURE__ */ import_react18.default.createElement("div", { onClick: (e) => {
+    return /* @__PURE__ */ import_react38.default.createElement("div", { className: "app unified-workspace mode-" + mode + (focusEditor ? " focus-editor" : "") + (!navOpen ? " nav-closed" : "") + (tool ? " has-tool" : ""), style: { "--nav-width": paneWidths.left + "px", "--tool-width": paneWidths.right + "px" } }, mode === "read" ? /* @__PURE__ */ import_react38.default.createElement("header", { className: "workspace-header reader-header" }, /* @__PURE__ */ import_react38.default.createElement("button", { "aria-label": "\u8FD4\u56DE\u66F8\u7C4D\u7E3D\u89BD", onClick: () => run(() => navigate(`/projects/${bid}`)) }, "\u21B6"), /* @__PURE__ */ import_react38.default.createElement("strong", null, book?.title || "\u95B1\u8B80"), /* @__PURE__ */ import_react38.default.createElement("button", { onClick: () => run(() => changeMode("edit")) }, "\u8FD4\u56DE\u7FFB\u8B6F\u5DE5\u4F5C")) : /* @__PURE__ */ import_react38.default.createElement("header", { className: "workspace-header" }, /* @__PURE__ */ import_react38.default.createElement("button", { "aria-label": "\u8FD4\u56DE\u66F8\u7C4D\u9996\u9801", onClick: () => run(() => navigate(`/projects/${bid}`)) }, "\u21B6"), /* @__PURE__ */ import_react38.default.createElement("strong", null, book?.title || "\u5DE5\u4F5C\u5340"), /* @__PURE__ */ import_react38.default.createElement("div", { className: "workspace-actions" }, /* @__PURE__ */ import_react38.default.createElement("button", { onClick: () => setNavOpen((v) => !v) }, navOpen ? "\u6536\u8D77\u7AE0\u7BC0" : "\u5C55\u958B\u7AE0\u7BC0"), /* @__PURE__ */ import_react38.default.createElement("button", { onClick: () => run(() => changeMode("read")) }, "\u6C89\u6D78\u95B1\u8B80"), /* @__PURE__ */ import_react38.default.createElement("details", { className: "workspace-menu" }, /* @__PURE__ */ import_react38.default.createElement("summary", null, "\u66F4\u591A\u5DE5\u5177"), /* @__PURE__ */ import_react38.default.createElement("div", { onClick: (e) => {
       if (e.target.closest("button")) e.currentTarget.closest("details").open = false;
-    } }, /* @__PURE__ */ import_react18.default.createElement("button", { onClick: () => setTool("translate") }, "\u55AE\u7368\u521D\u8B6F\uFF0F\u91CD\u65B0\u7FFB\u8B6F"), /* @__PURE__ */ import_react18.default.createElement("button", { onClick: () => setTool("check") }, "\u5168\u7AE0\u6838\u5C0D\u8207\u4FEE\u6B63\u5019\u9078"), /* @__PURE__ */ import_react18.default.createElement("button", { onClick: () => run(() => openCatalog()) }, "\u540D\u8A5E\u5C0D\u61C9\u8868"), /* @__PURE__ */ import_react18.default.createElement("button", { onClick: () => setModal("understanding") }, "\u4EBA\u7269\u95DC\u4FC2\u8207\u5927\u7DB1"), /* @__PURE__ */ import_react18.default.createElement("button", { onClick: () => setModal("discovery") }, "\u6A21\u578B\u8FA8\u8B58\u4EBA\u7269\u8207\u8853\u8A9E"), /* @__PURE__ */ import_react18.default.createElement("button", { onClick: () => setModal("rename") }, "\u6279\u6B21\u4FEE\u6539\u8B6F\u540D"), lastChange && /* @__PURE__ */ import_react18.default.createElement("button", { onClick: () => run(undo) }, "\u64A4\u56DE\u4E0A\u6B21\u6279\u6B21\u4FEE\u6539"), /* @__PURE__ */ import_react18.default.createElement("button", { onClick: () => openSettings("translation") }, "\u6A21\u578B\u8207\u9023\u7DDA"), /* @__PURE__ */ import_react18.default.createElement("button", { onClick: () => run(() => navigate(`/projects/${bid}/export`)) }, "\u532F\u51FA\u95B1\u8B80\u6210\u54C1"), /* @__PURE__ */ import_react18.default.createElement("button", { onClick: () => run(() => changeMode(mode === "read" ? "edit" : "read")) }, mode === "read" ? "\u8FD4\u56DE\u4FEE\u6539" : "\u9810\u89BD\u5DE5\u4F5C\u7A3F"))), /* @__PURE__ */ import_react18.default.createElement("button", { onClick: () => setFocusEditor((v) => !v) }, focusEditor ? "\u9000\u51FA\u5C08\u6CE8" : "\u5C08\u6CE8"))), book && mode === "read" && /* @__PURE__ */ import_react18.default.createElement("div", { className: "reading-review-state" }, "\u672C\u7AE0\u6838\u5C0D\uFF1A", reviewIndex.find((c) => c.id === readingChapter)?.review_status || "\u5C1A\u672A\u6838\u5C0D"), /* @__PURE__ */ import_react18.default.createElement("div", { className: "shell" }, /* @__PURE__ */ import_react18.default.createElement("aside", { className: "library workspace-navigation" }, /* @__PURE__ */ import_react18.default.createElement("label", { className: "pane-size" }, "\u7AE0\u7BC0\u6B04\u5BEC\u5EA6", /* @__PURE__ */ import_react18.default.createElement("input", { "aria-label": "\u7AE0\u7BC0\u6B04\u5BEC\u5EA6", type: "range", min: "240", max: "360", step: "10", value: paneWidths.left, onChange: (e) => setPaneWidths((p) => ({ ...p, left: Number(e.target.value) })) })), book && /* @__PURE__ */ import_react18.default.createElement(ChapterTree, { ready: sessionReady, book, chapters: treeChapters, current: chapter, active: active?.id, activeChapter: active?.chapter, onChapter: changeChapter, onUnit: (id) => run(() => openReviewUnit(id)), onIssues: (id) => {
+    } }, /* @__PURE__ */ import_react38.default.createElement("button", { onClick: () => chooseWorkMode("translate") }, "\u53EA\u7FFB\u8B6F"), /* @__PURE__ */ import_react38.default.createElement("button", { onClick: () => chooseWorkMode("check") }, "\u6821\u5C0D\u73FE\u6709\u8B6F\u7A3F"), /* @__PURE__ */ import_react38.default.createElement("button", { onClick: () => run(() => openCatalog()) }, "\u540D\u8A5E\u5C0D\u61C9\u8868"), /* @__PURE__ */ import_react38.default.createElement("button", { onClick: () => setModal("understanding") }, "\u4EBA\u7269\u95DC\u4FC2\u8207\u5927\u7DB1"), /* @__PURE__ */ import_react38.default.createElement("button", { onClick: () => setModal("discovery") }, "\u6A21\u578B\u8FA8\u8B58\u4EBA\u7269\u8207\u8853\u8A9E"), /* @__PURE__ */ import_react38.default.createElement("button", { onClick: () => setModal("rename") }, "\u6279\u6B21\u4FEE\u6539\u8B6F\u540D"), lastChange && /* @__PURE__ */ import_react38.default.createElement("button", { onClick: () => run(undo) }, "\u64A4\u56DE\u4E0A\u6B21\u6279\u6B21\u4FEE\u6539"), /* @__PURE__ */ import_react38.default.createElement("button", { onClick: () => openSettings("translation") }, "\u6A21\u578B\u8207\u9023\u7DDA"), /* @__PURE__ */ import_react38.default.createElement("button", { onClick: () => run(() => navigate(`/projects/${bid}/export`)) }, "\u532F\u51FA\u95B1\u8B80\u6210\u54C1"))), /* @__PURE__ */ import_react38.default.createElement("button", { onClick: () => setFocusEditor((v) => !v) }, focusEditor ? "\u9000\u51FA\u5C08\u6CE8" : "\u5C08\u6CE8"))), /* @__PURE__ */ import_react38.default.createElement("div", { className: "shell" }, /* @__PURE__ */ import_react38.default.createElement("aside", { className: "library workspace-navigation" }, /* @__PURE__ */ import_react38.default.createElement("label", { className: "pane-size" }, "\u7AE0\u7BC0\u6B04\u5BEC\u5EA6", /* @__PURE__ */ import_react38.default.createElement("input", { "aria-label": "\u7AE0\u7BC0\u6B04\u5BEC\u5EA6", type: "range", min: "240", max: "360", step: "10", value: paneWidths.left, onChange: (e) => setPaneWidths((p) => ({ ...p, left: Number(e.target.value) })) })), book && /* @__PURE__ */ import_react38.default.createElement(ChapterTree, { volumeState, ready: sessionReady, book, chapters: treeChapters, current: chapter, active: active?.id, activeChapter: active?.chapter, onChapter: changeChapter, onUnit: (id) => run(async () => {
+      await openReviewUnit(id);
+      if (window.matchMedia("(max-width: 850px)").matches) setNavOpen(false);
+    }), onIssues: (id, filter = "pending") => {
       changeChapter(id);
+      setToolDrafts((old) => ({ ...old, issues: { ...old.issues, scope: "chapter", filter } }));
       setTool("issues");
-    }, api: api2, refresh: (overview?.status_revision || pipelineVersion) + ":" + active?.version })), /* @__PURE__ */ import_react18.default.createElement("main", { className: mode === "edit" ? "workflow-review" : void 0 }, book && mode === "read" ? /* @__PURE__ */ import_react18.default.createElement(Reader, { key: bid, book, terms, api: api2, onTerm: (id) => run(() => openCatalog(id)), location: readerLocation, onPosition: rememberReading, prefs: readerPrefs, onPrefs: changeReaderPrefs, notify, refresh: `${currentJob?.id}:${currentJob?.done}:${currentJob?.state}` }) : !book ? /* @__PURE__ */ import_react18.default.createElement("div", { className: "welcome" }, /* @__PURE__ */ import_react18.default.createElement("div", { className: "eyebrow" }, "\u4E00\u672C\u66F8\uFF0C\u5F9E\u521D\u8B6F\u5230\u5B9A\u7A3F\u3002"), /* @__PURE__ */ import_react18.default.createElement("h1", null, "\u4FDD\u7559\u6545\u4E8B\uFF0C", /* @__PURE__ */ import_react18.default.createElement("br", null), "\u4E5F\u4FDD\u7559\u4F60\u7684\u6BCF\u4E00\u6B21\u4FEE\u6539\u3002"), /* @__PURE__ */ import_react18.default.createElement("p", null, "\u65E5\u6587\u7FFB\u8B6F\u3001\u7C21\u4E2D\u8F49\u7E41\u4E2D\u3001\u4EBA\u7269\u8207\u8853\u8A9E\u7BA1\u7406\u3002", /* @__PURE__ */ import_react18.default.createElement("br", null), "\u5728\u540C\u4E00\u500B\u5DE5\u4F5C\u53F0\u5B8C\u6210\u7FFB\u8B6F\u8207\u6821\u5C0D\u3002"), /* @__PURE__ */ import_react18.default.createElement("div", { className: "welcome-cards" }, /* @__PURE__ */ import_react18.default.createElement("button", { onClick: () => {
+    }, api: api4, refresh: (overview?.status_revision || pipelineVersion) + ":" + active?.version })), /* @__PURE__ */ import_react38.default.createElement("main", { className: mode === "edit" ? "workflow-review" : void 0 }, book && mode === "read" ? /* @__PURE__ */ import_react38.default.createElement(Reader, { key: bid, book, terms, api: api4, onTerm: (id) => setReaderTerm(terms.find((t) => t.id === id)), location: readerLocation, onPosition: rememberReading, prefs: readerPrefs, onPrefs: changeReaderPrefs, notify, refresh: `${currentJob?.id}:${currentJob?.done}:${currentJob?.state}` }) : !book && projectId ? /* @__PURE__ */ import_react38.default.createElement("p", { role: "status" }, loadedBooks ? "\u627E\u4E0D\u5230\u9019\u672C\u66F8\uFF0C\u8ACB\u8FD4\u56DE\u66F8\u5EAB\u3002" : "\u6B63\u5728\u958B\u555F\u5DE5\u4F5C\u5C08\u6848\u2026") : !book ? /* @__PURE__ */ import_react38.default.createElement("div", { className: "welcome" }, /* @__PURE__ */ import_react38.default.createElement("div", { className: "eyebrow" }, "\u4E00\u672C\u66F8\uFF0C\u5F9E\u521D\u8B6F\u5230\u5B9A\u7A3F\u3002"), /* @__PURE__ */ import_react38.default.createElement("h1", null, "\u4FDD\u7559\u6545\u4E8B\uFF0C", /* @__PURE__ */ import_react38.default.createElement("br", null), "\u4E5F\u4FDD\u7559\u4F60\u7684\u6BCF\u4E00\u6B21\u4FEE\u6539\u3002"), /* @__PURE__ */ import_react38.default.createElement("p", null, "\u65E5\u6587\u7FFB\u8B6F\u3001\u7C21\u4E2D\u8F49\u7E41\u4E2D\u3001\u4EBA\u7269\u8207\u8853\u8A9E\u7BA1\u7406\u3002", /* @__PURE__ */ import_react38.default.createElement("br", null), "\u5728\u540C\u4E00\u500B\u5DE5\u4F5C\u53F0\u5B8C\u6210\u7FFB\u8B6F\u8207\u6821\u5C0D\u3002"), /* @__PURE__ */ import_react38.default.createElement("div", { className: "welcome-cards" }, /* @__PURE__ */ import_react38.default.createElement("button", { onClick: () => {
       setLanguage("ja");
       setModal("import");
-    } }, /* @__PURE__ */ import_react18.default.createElement("b", null, "\u65E5\u6587 \u2192 \u7E41\u4E2D"), /* @__PURE__ */ import_react18.default.createElement("span", null, "Codex \u6216\u76F8\u5BB9\u6A21\u578B\u7FFB\u8B6F")), /* @__PURE__ */ import_react18.default.createElement("button", { onClick: () => {
+    } }, /* @__PURE__ */ import_react38.default.createElement("b", null, "\u65E5\u6587 \u2192 \u7E41\u4E2D"), /* @__PURE__ */ import_react38.default.createElement("span", null, "Codex \u6216\u76F8\u5BB9\u6A21\u578B\u7FFB\u8B6F")), /* @__PURE__ */ import_react38.default.createElement("button", { onClick: () => {
       setLanguage("zh-Hans");
       setModal("import");
-    } }, /* @__PURE__ */ import_react18.default.createElement("b", null, "\u7C21\u4E2D \u2192 \u7E41\u4E2D"), /* @__PURE__ */ import_react18.default.createElement("span", null, "\u96E2\u7DDA\u8F49\u63DB\uFF0C\u9078\u914D\u6A21\u578B\u6821\u5C0D"))), /* @__PURE__ */ import_react18.default.createElement("button", { className: "primary", onClick: () => setModal("import") }, "\u958B\u59CB\u7B2C\u4E00\u672C\u66F8 \u2192")) : /* @__PURE__ */ import_react18.default.createElement(import_react18.default.Fragment, null, /* @__PURE__ */ import_react18.default.createElement("div", { className: "workspace-location" }, /* @__PURE__ */ import_react18.default.createElement("span", null, chapters.find((c) => c.id === chapter)?.title), /* @__PURE__ */ import_react18.default.createElement("button", { onClick: () => run(() => openCatalog()) }, "\u540D\u8A5E\u8868"), /* @__PURE__ */ import_react18.default.createElement("button", { onClick: () => setTool("issues") }, "\u5F85\u4EBA\u5DE5\u9A57\u8B49 ", overview?.pending ?? "\u2026", " \u9805")), /* @__PURE__ */ import_react18.default.createElement("aside", { hidden: !tool, className: "workspace-tool", "aria-label": "\u5DE5\u4F5C\u5DE5\u5177" }, /* @__PURE__ */ import_react18.default.createElement("div", { className: "tool-heading" }, /* @__PURE__ */ import_react18.default.createElement("b", null, { pipeline: "\u56DB\u968E\u6BB5\u6D41\u7A0B\u8207\u7D00\u9304", translate: "\u81EA\u8A02\u7FFB\u8B6F", check: "\u5168\u7AE0\u6838\u5C0D", issues: "\u4EBA\u5DE5\u9A57\u8B49\u6E05\u55AE", catalog: "\u540D\u8A5E\u5C0D\u61C9\u8868", understanding: "\u4EBA\u7269\u95DC\u4FC2\u8207\u5927\u7DB1", discovery: "\u6A21\u578B\u8FA8\u8B58\u5019\u9078" }[tool]), /* @__PURE__ */ import_react18.default.createElement("button", { "aria-label": "\u6536\u8D77\u5DE5\u4F5C\u5DE5\u5177", onClick: () => setTool("") }, "\xD7")), /* @__PURE__ */ import_react18.default.createElement("label", { className: "pane-size" }, "\u5DE5\u5177\u6B04\u5BEC\u5EA6", /* @__PURE__ */ import_react18.default.createElement("input", { "aria-label": "\u5DE5\u5177\u6B04\u5BEC\u5EA6", type: "range", min: "320", max: "480", step: "10", value: paneWidths.right, onChange: (e) => setPaneWidths((p) => ({ ...p, right: Number(e.target.value) })) })), tool === "issues" && /* @__PURE__ */ import_react18.default.createElement(IssuePanel, { uiState: toolDrafts.issues || {}, onState: (value) => setToolDrafts((old) => ({ ...old, issues: value })), book, chapter, api: api2, onOpenUnit: (id) => {
+    } }, /* @__PURE__ */ import_react38.default.createElement("b", null, "\u7C21\u4E2D \u2192 \u7E41\u4E2D"), /* @__PURE__ */ import_react38.default.createElement("span", null, "\u96E2\u7DDA\u8F49\u63DB\uFF0C\u9078\u914D\u6A21\u578B\u6821\u5C0D"))), /* @__PURE__ */ import_react38.default.createElement("button", { className: "primary", onClick: () => setModal("import") }, "\u958B\u59CB\u7B2C\u4E00\u672C\u66F8 \u2192")) : /* @__PURE__ */ import_react38.default.createElement(import_react38.default.Fragment, null, /* @__PURE__ */ import_react38.default.createElement(WorkRequestBar, { volumes: volumeState.plan?.volumes || [], key: bid, book, chapter, chapters: treeChapters, profiles: { translation: config, understanding: understandingConfig, audit: auditConfig }, onDraftPolicy: (value) => setConfig((c) => ({ ...c, draft_policy: value })), api: api4, runs: pipelineRuns, jobs, ready: sessionReady, onSettings: openSettings, onDetails: () => setTool("pipeline"), workMode, onWorkMode: chooseWorkMode, customContent: workMode === "translate" ? /* @__PURE__ */ import_react38.default.createElement(TranslationPanel, { api: api4, book, chapter, config, context: workflowContext, scope, onScope: setScope, onlyMissing, onOnlyMissing: setOnlyMissing, busy, ongoing, active, chapterTitle: chapters.find((c) => c.id === chapter)?.title, onStart: () => run(start), onSettings: () => openSettings("translation"), onReview: () => chooseWorkMode("auto"), onCheck: () => chooseWorkMode("check"), job: jobs.find((j) => j.book === bid && ["translate", "proofread"].includes(j.task)), chapters, progress: scope === "book" ? { done: book.done || 0, total: book.total } : scope === "selected" ? { done: active?.selected ? 1 : 0, total: active ? 1 : 0 } : { done: reviewIndex.find((c) => c.id === chapter)?.translated || 0, total: reviewIndex.find((c) => c.id === chapter)?.units || 0 } }) : workMode === "check" ? /* @__PURE__ */ import_react38.default.createElement(ChapterReview, { key: bid, book, chapter, config: understandingConfig, translation: config, api: api4, job: currentJob, ongoing, onStarted: async () => setJobs(await api4("/jobs")), onSettings: openSettings, onOutlines: () => setModal("understanding"), onTerms: () => setModal("discovery"), onOpenUnit: openReviewUnit, onAdopt: adoptReviewCandidate, onFinish: () => chooseWorkMode("auto") }) : null, onStarted: async () => {
+      setPipelineRuns(await api4(`/books/${bid}/pipeline`));
+      setJobs(await api4("/jobs"));
+    } }), /* @__PURE__ */ import_react38.default.createElement("div", { className: "workspace-location" }, /* @__PURE__ */ import_react38.default.createElement("span", null, chapters.find((c) => c.id === chapter)?.title), /* @__PURE__ */ import_react38.default.createElement("button", { onClick: () => run(() => openCatalog()) }, "\u4EBA\u7269\u8207\u8A5E\u8A9E"), /* @__PURE__ */ import_react38.default.createElement("button", { onClick: () => {
+      setToolDrafts((old) => ({ ...old, issues: { ...old.issues, scope: "book", filter: "pending" } }));
+      setTool("issues");
+    } }, "\u5168\u66F8\u5F85\u78BA\u8A8D ", overview?.pending ?? "\u2026", " \u9805"), overview?.machine_warnings > 0 && /* @__PURE__ */ import_react38.default.createElement("button", { onClick: () => {
+      setToolDrafts((old) => ({ ...old, issues: { ...old.issues, scope: "book", filter: "warnings" } }));
+      setTool("issues");
+    } }, "\u6A5F\u5668\u4FDD\u7559\u7591\u9EDE ", overview.machine_warnings, " \u9805"), /* @__PURE__ */ import_react38.default.createElement("button", { onClick: () => setTool("pipeline") }, "\u9032\u5EA6")), /* @__PURE__ */ import_react38.default.createElement("aside", { hidden: !tool || tool === "issues", className: "workspace-tool", "aria-label": "\u5DE5\u4F5C\u5DE5\u5177" }, /* @__PURE__ */ import_react38.default.createElement("div", { className: "tool-heading" }, /* @__PURE__ */ import_react38.default.createElement("b", null, { pipeline: "\u7FFB\u8B6F\u9032\u5EA6\u8207\u7D00\u9304", translate: "\u81EA\u8A02\u7FFB\u8B6F", check: "\u5168\u7AE0\u6838\u5C0D", issues: "\u4EBA\u5DE5\u9A57\u8B49\u6E05\u55AE", catalog: "\u540D\u8A5E\u5C0D\u61C9\u8868", understanding: "\u4EBA\u7269\u95DC\u4FC2\u8207\u5927\u7DB1", discovery: "\u6A21\u578B\u8FA8\u8B58\u5019\u9078" }[tool]), /* @__PURE__ */ import_react38.default.createElement("button", { "aria-label": "\u6536\u8D77\u5DE5\u4F5C\u5DE5\u5177", onClick: () => setTool("") }, "\xD7")), /* @__PURE__ */ import_react38.default.createElement("label", { className: "pane-size" }, "\u5DE5\u5177\u6B04\u5BEC\u5EA6", /* @__PURE__ */ import_react38.default.createElement("input", { "aria-label": "\u5DE5\u5177\u6B04\u5BEC\u5EA6", type: "range", min: "320", max: "480", step: "10", value: paneWidths.right, onChange: (e) => setPaneWidths((p) => ({ ...p, right: Number(e.target.value) })) })), tool === "issues" && /* @__PURE__ */ import_react38.default.createElement(IssuePanel, { repairConfig: understandingConfig, onClose: () => setTool(""), uiState: toolDrafts.issues || {}, onState: (value) => setToolDrafts((old) => ({ ...old, issues: value })), book, chapter, api: api4, onOpenUnit: (id) => {
       setTool("");
       return openReviewUnit(id);
-    }, onChanged: refreshOverview, onCatalog: () => run(() => openCatalog()) }), tool === "pipeline" && /* @__PURE__ */ import_react18.default.createElement(BookPipeline, { expanded: true, key: "pipeline:" + bid, book, chapter, translation: config, understanding: understandingConfig, api: api2, onSettings: openSettings, onOpenUnit: (id) => {
+    }, onChanged: refreshOverview, onCatalog: () => run(() => openCatalog()) }), tool === "pipeline" && /* @__PURE__ */ import_react38.default.createElement(BookPipeline, { managed: true, expanded: true, key: "pipeline:" + bid, book, chapter, translation: config, understanding: understandingConfig, audit: auditConfig, api: api4, onSettings: openSettings, onOpenUnit: (id) => {
       setTool("");
       return openReviewUnit(id);
-    } }), tool === "translate" && /* @__PURE__ */ import_react18.default.createElement(TranslationPanel, { config, context: workflowContext, scope, onScope: setScope, onlyMissing, onOnlyMissing: setOnlyMissing, busy, ongoing, active, chapterTitle: chapters.find((c) => c.id === chapter)?.title, onStart: () => run(start), onSettings: () => openSettings("translation"), onReview: () => setTool(""), onCheck: () => setTool("check"), job: jobs.find((j) => j.book === bid && ["translate", "proofread"].includes(j.task)), chapters, progress: scope === "book" ? { done: book.done || 0, total: book.total } : scope === "selected" ? { done: active?.selected ? 1 : 0, total: active ? 1 : 0 } : { done: reviewIndex.find((c) => c.id === chapter)?.translated || 0, total: reviewIndex.find((c) => c.id === chapter)?.units || 0 } }), tool === "check" && /* @__PURE__ */ import_react18.default.createElement(ChapterReview, { key: bid, book, chapter, config: understandingConfig, translation: config, api: api2, job: currentJob, ongoing, onStarted: async () => setJobs(await api2("/jobs")), onSettings: openSettings, onOutlines: () => setModal("understanding"), onTerms: () => setModal("discovery"), onOpenUnit: openReviewUnit, onAdopt: adoptReviewCandidate, onFinish: () => setTool("") }), visitedTools.includes("catalog") && /* @__PURE__ */ import_react18.default.createElement("div", { hidden: tool !== "catalog" }, /* @__PURE__ */ import_react18.default.createElement(CatalogEditor, { uiState: toolDrafts.catalog || {}, onState: (value) => setToolDrafts((old) => ({ ...old, catalog: value })), docked: true, visible: tool === "catalog", savedTerm, onDismissSaved: () => setSavedTerm(null), onImpact: (t) => run(async () => {
-      const p = await api2(`/books/${bid}/terms/${t.id}/impact-preview`, { version: t.version });
-      setImpactPlan(p);
-      setModal("");
-    }), onLocate: locateTerm, book, terms, term, onChange: setTerm, onChoose: chooseTerm, onSave: () => run(() => saveTerm(true)), onReset: () => chooseTerm({ ...emptyTerm }), onClose: () => {
-      if (!busy) setTool("");
-    }, busy, dirty: termDirty })), visitedTools.includes("understanding") && /* @__PURE__ */ import_react18.default.createElement("div", { hidden: tool !== "understanding" }, /* @__PURE__ */ import_react18.default.createElement(Understanding, { uiState: toolDrafts.understanding || {}, onState: (value) => setToolDrafts((old) => ({ ...old, understanding: value })), docked: true, visible: tool === "understanding", book, chapter, config: understandingConfig, api: api2, job: currentJob?.task === "understand_chapters" ? currentJob : null, ongoing, onStarted: async () => setJobs(await api2("/jobs")), onClose: () => setTool(""), onSettings: () => openSettings("understanding"), onTerms: () => setModal("discovery") })), visitedTools.includes("discovery") && /* @__PURE__ */ import_react18.default.createElement("div", { hidden: tool !== "discovery" }, /* @__PURE__ */ import_react18.default.createElement(CatalogDiscovery, { uiState: toolDrafts.discovery || {}, onState: (value) => setToolDrafts((old) => ({ ...old, discovery: value })), docked: true, visible: tool === "discovery", book, config: understandingConfig, active, chapter, job: currentJob?.task === "extract_catalog" ? currentJob : null, ongoing, busy, api: api2, onStart: (scope2) => run(() => discover(scope2)), onReviewed: reviewed, onClose: () => setTool(""), onSettings: () => openSettings("understanding") }))), /* @__PURE__ */ import_react18.default.createElement(import_react18.default.Fragment, null, /* @__PURE__ */ import_react18.default.createElement("div", { className: "searchbar" }, /* @__PURE__ */ import_react18.default.createElement("span", null, "\u2315"), /* @__PURE__ */ import_react18.default.createElement("input", { ref: searchRef, "aria-label": "\u641C\u5C0B\u5168\u6587", value: query, onChange: (e) => {
+    } }), visitedTools.includes("understanding") && /* @__PURE__ */ import_react38.default.createElement("div", { hidden: tool !== "understanding" }, /* @__PURE__ */ import_react38.default.createElement(Understanding, { uiState: toolDrafts.understanding || {}, onState: (value) => setToolDrafts((old) => ({ ...old, understanding: value })), docked: true, visible: tool === "understanding", book, chapter, config: understandingConfig, api: api4, job: currentJob?.task === "understand_chapters" ? currentJob : null, ongoing, onStarted: async () => setJobs(await api4("/jobs")), onClose: () => setTool(""), onSettings: () => openSettings("understanding"), onTerms: () => setModal("discovery") })), visitedTools.includes("discovery") && /* @__PURE__ */ import_react38.default.createElement("div", { hidden: tool !== "discovery" }, /* @__PURE__ */ import_react38.default.createElement(CatalogDiscovery, { uiState: toolDrafts.discovery || {}, onState: (value) => setToolDrafts((old) => ({ ...old, discovery: value })), docked: true, visible: tool === "discovery", book, config: understandingConfig, active, chapter, job: currentJob?.task === "extract_catalog" ? currentJob : null, ongoing, busy, api: api4, onStart: (scope2) => run(() => discover(scope2)), onReviewed: reviewed, onClose: () => setTool(""), onSettings: () => openSettings("understanding") }))), /* @__PURE__ */ import_react38.default.createElement(import_react38.default.Fragment, null, /* @__PURE__ */ import_react38.default.createElement("div", { className: "searchbar" }, /* @__PURE__ */ import_react38.default.createElement("span", null, "\u2315"), /* @__PURE__ */ import_react38.default.createElement("input", { ref: searchRef, "aria-label": "\u641C\u5C0B\u5168\u6587", value: query, onChange: (e) => {
       setQuery(e.target.value);
       setOffset(0);
-    }, placeholder: "\u641C\u5C0B\u672C\u7AE0\u539F\u6587\u6216\u8B6F\u6587\u2026" }), /* @__PURE__ */ import_react18.default.createElement("kbd", null, "Ctrl K"), /* @__PURE__ */ import_react18.default.createElement("span", null, total, " \u5340\u584A")), query && /* @__PURE__ */ import_react18.default.createElement("div", { className: "workspace-search-results" }, units.map((u) => /* @__PURE__ */ import_react18.default.createElement("button", { key: u.id, onClick: () => run(() => switchUnit(u)) }, projectText(u.source_text, u).text.slice(0, 80)))), /* @__PURE__ */ import_react18.default.createElement("div", { className: "edit-work" }, /* @__PURE__ */ import_react18.default.createElement("section", { className: "editor" }, active ? /* @__PURE__ */ import_react18.default.createElement(import_react18.default.Fragment, null, /* @__PURE__ */ import_react18.default.createElement("div", { className: "editor-top" }, /* @__PURE__ */ import_react18.default.createElement("select", { "aria-label": "\u6B63\u6587\u986F\u793A\u65B9\u5F0F", value: contentView, onChange: (e) => setContentView(e.target.value) }, /* @__PURE__ */ import_react18.default.createElement("option", { value: "parallel" }, "\u539F\u8B6F\u5C0D\u7167"), /* @__PURE__ */ import_react18.default.createElement("option", { value: "translation" }, "\u53EA\u770B\u8B6F\u6587"), /* @__PURE__ */ import_react18.default.createElement("option", { value: "source" }, "\u53EA\u770B\u539F\u6587")), /* @__PURE__ */ import_react18.default.createElement("b", null, "\u5340\u584A ", active.ordinal + 1), /* @__PURE__ */ import_react18.default.createElement("span", { className: "badge" }, active.locked ? "\u4EBA\u5DE5\u9078\u7A3F" : active.selected ? "\u5DF2\u9078\u7A3F" : "\u5C1A\u672A\u9078\u7A3F"), /* @__PURE__ */ import_react18.default.createElement("button", { disabled: dirty || !active.selected, onClick: () => run(verifyCurrent) }, "\u78BA\u8A8D\u76EE\u524D\u6BB5\u843D"), /* @__PURE__ */ import_react18.default.createElement("button", { onClick: () => run(history) }, "\u7248\u672C\u7D00\u9304")), /* @__PURE__ */ import_react18.default.createElement("label", { className: "checkbox" }, /* @__PURE__ */ import_react18.default.createElement("input", { type: "checkbox", checked: syncText, onChange: (e) => setSyncText(e.target.checked) }), "\u540C\u6B65\u539F\u8B6F\u6BB5\u843D"), /* @__PURE__ */ import_react18.default.createElement("button", { onClick: () => {
+    }, placeholder: "\u641C\u5C0B\u672C\u7AE0\u539F\u6587\u6216\u8B6F\u6587\u2026" }), /* @__PURE__ */ import_react38.default.createElement("kbd", null, "Ctrl K"), /* @__PURE__ */ import_react38.default.createElement("span", null, total, " \u5340\u584A")), query && /* @__PURE__ */ import_react38.default.createElement("div", { className: "workspace-search-results" }, units.map((u) => /* @__PURE__ */ import_react38.default.createElement("button", { key: u.id, onClick: () => run(() => switchUnit(u)) }, projectText(u.source_text, u).text.slice(0, 80)))), /* @__PURE__ */ import_react38.default.createElement("div", { className: "edit-work" }, /* @__PURE__ */ import_react38.default.createElement(WorkspaceContext, { active, api: api4, view: contentView, onSelect: (u) => run(() => switchUnit(u)) }, /* @__PURE__ */ import_react38.default.createElement("section", { className: "editor" }, active ? /* @__PURE__ */ import_react38.default.createElement(import_react38.default.Fragment, null, /* @__PURE__ */ import_react38.default.createElement("div", { className: "editor-top" }, /* @__PURE__ */ import_react38.default.createElement("select", { "aria-label": "\u6B63\u6587\u986F\u793A\u65B9\u5F0F", value: contentView, onChange: (e) => setContentView(e.target.value) }, /* @__PURE__ */ import_react38.default.createElement("option", { value: "parallel" }, "\u539F\u8B6F\u5C0D\u7167"), /* @__PURE__ */ import_react38.default.createElement("option", { value: "translation" }, "\u53EA\u770B\u8B6F\u6587"), /* @__PURE__ */ import_react38.default.createElement("option", { value: "source" }, "\u53EA\u770B\u539F\u6587")), /* @__PURE__ */ import_react38.default.createElement("b", null, "\u5340\u584A ", active.ordinal + 1), /* @__PURE__ */ import_react38.default.createElement("span", { className: "badge" }, active.locked ? "\u4EBA\u5DE5\u9078\u7A3F" : active.selected ? "\u5DF2\u9078\u7A3F" : "\u5C1A\u672A\u9078\u7A3F"), /* @__PURE__ */ import_react38.default.createElement("button", { disabled: dirty || !active.selected, onClick: () => run(verifyCurrent) }, "\u78BA\u8A8D\u76EE\u524D\u8B6F\u7A3F\u4E26\u5B9A\u6848"), /* @__PURE__ */ import_react38.default.createElement(ContextPreview, { key: active.id, unit: active, dirty, api: api4, editor: editorRef, draftView, runs: pipelineRuns, profiles: { translation: { ...config, ...workMode === "translate" ? { draft_policy: onlyMissing ? "reuse" : "retranslate" } : {} }, understanding: understandingConfig, audit: auditConfig } }), /* @__PURE__ */ import_react38.default.createElement("button", { onClick: () => run(history) }, "\u7248\u672C\u7D00\u9304")), /* @__PURE__ */ import_react38.default.createElement("label", { className: "checkbox" }, /* @__PURE__ */ import_react38.default.createElement("input", { type: "checkbox", checked: syncText, onChange: (e) => setSyncText(e.target.checked) }), "\u540C\u6B65\u539F\u8B6F\u6BB5\u843D"), /* @__PURE__ */ import_react38.default.createElement("button", { onClick: () => {
       const row = partRanges(active, draftView).find((r) => editorRef.current.selectionStart >= r.start && editorRef.current.selectionStart <= r.end);
       if (row) alignPart(row.id, true);
-    } }, "\u5B9A\u4F4D\u5230\u6E38\u6A19\u6BB5\u843D"), /* @__PURE__ */ import_react18.default.createElement("div", { className: "review-text-panels view-" + contentView }, /* @__PURE__ */ import_react18.default.createElement("section", { className: "review-source-panel" }, /* @__PURE__ */ import_react18.default.createElement("label", { className: "field-label" }, book.language === "ja" ? "\u65E5\u6587\u539F\u6587" : "\u7C21\u4E2D\u539F\u6587", " ", /* @__PURE__ */ import_react18.default.createElement("span", null, "\u552F\u8B80")), /* @__PURE__ */ import_react18.default.createElement("div", { className: "source", ref: sourceRef, onScroll: () => syncScroll(true), "data-testid": "source" }, active.rendered_source ? /* @__PURE__ */ import_react18.default.createElement(SourceText, { tree: active.rendered_source }) : projectText(active.source_text, active).text), active.parts && /* @__PURE__ */ import_react18.default.createElement("small", { className: "context-info" }, "\u5305\u542B ", active.parts.length, " \u500B\u539F\u6587\u5340\u584A\uFF0C\u6A21\u578B\u6703\u4E00\u8D77\u95B1\u8B80\u8207\u7FFB\u8B6F\uFF0C\u539F\u66F8\u6BB5\u843D\u8207\u683C\u5F0F\u6703\u81EA\u52D5\u4FDD\u7559\u3002")), /* @__PURE__ */ import_react18.default.createElement("section", { className: "review-translation-panel" }, /* @__PURE__ */ import_react18.default.createElement("label", { className: "field-label" }, active.selected ? "\u81FA\u7063\u7E41\u9AD4\u4E2D\u6587" : dirty ? "\u4EBA\u5DE5\u8349\u7A3F" : "\u539F\u6587\u5E95\u7A3F \xB7 \u5C1A\u672A\u7FFB\u8B6F", " ", /* @__PURE__ */ import_react18.default.createElement("span", null, dirty ? "\u8349\u7A3F\u5DF2\u66AB\u5B58\uFF0C\u5C1A\u672A\u9078\u7A3F" : "\u53EF\u7DE8\u8F2F")), /* @__PURE__ */ import_react18.default.createElement("textarea", { ref: editorRef, "aria-label": "\u8B6F\u6587\u7DE8\u8F2F", className: "translation", onScroll: () => {
+    } }, "\u5B9A\u4F4D\u5230\u6E38\u6A19\u6BB5\u843D"), /* @__PURE__ */ import_react38.default.createElement("div", { className: "review-text-panels view-" + contentView }, /* @__PURE__ */ import_react38.default.createElement("section", { className: "review-source-panel" }, /* @__PURE__ */ import_react38.default.createElement("label", { className: "field-label" }, { ja: "\u65E5\u6587\u539F\u6587", "zh-Hans": "\u7C21\u4E2D\u539F\u6587", "zh-Hant": "\u7E41\u4E2D\u539F\u6587", mixed: "\u6DF7\u5408\u8A9E\u8A00\u539F\u6587" }[book.language] || "\u539F\u6587", " ", /* @__PURE__ */ import_react38.default.createElement("span", null, "\u552F\u8B80")), /* @__PURE__ */ import_react38.default.createElement("div", { className: "source", ref: sourceRef, onScroll: () => syncScroll(true), "data-testid": "source" }, active.rendered_source ? /* @__PURE__ */ import_react38.default.createElement(SourceText, { tree: active.rendered_source }) : projectText(active.source_text, active).text), active.parts && /* @__PURE__ */ import_react38.default.createElement("small", { className: "context-info" }, "\u5305\u542B ", active.parts.length, " \u500B\u539F\u6587\u5340\u584A\uFF0C\u6A21\u578B\u6703\u4E00\u8D77\u95B1\u8B80\u8207\u7FFB\u8B6F\uFF0C\u539F\u66F8\u6BB5\u843D\u8207\u683C\u5F0F\u6703\u81EA\u52D5\u4FDD\u7559\u3002")), /* @__PURE__ */ import_react38.default.createElement("section", { className: "review-translation-panel" }, /* @__PURE__ */ import_react38.default.createElement("label", { className: "field-label" }, active.selected ? "\u81FA\u7063\u7E41\u9AD4\u4E2D\u6587" : dirty ? "\u4EBA\u5DE5\u8349\u7A3F" : "\u539F\u6587\u5E95\u7A3F \xB7 \u5C1A\u672A\u7FFB\u8B6F", " ", /* @__PURE__ */ import_react38.default.createElement("span", { role: "status" }, dirty ? draftSave.id === active.id && draftSave.state === "saving" ? "\u8349\u7A3F\u4FDD\u5B58\u4E2D\u2026" : draftSave.id === active.id && draftSave.state === "failed" ? "\u66F8\u5EAB\u4FDD\u5B58\u5931\u6557\uFF1B\u672C\u6A5F\u8349\u7A3F\u4ECD\u4FDD\u7559" : "\u8349\u7A3F\u5DF2\u66AB\u5B58\uFF0C\u5C1A\u672A\u9078\u7A3F" : "\u53EF\u7DE8\u8F2F")), dirty && draftSave.id === active.id && draftSave.state === "failed" && /* @__PURE__ */ import_react38.default.createElement("button", { onClick: () => {
+      setMessage("");
+      cacheDraft(draft);
+    } }, "\u91CD\u8A66\u4FDD\u5B58\u8349\u7A3F"), /* @__PURE__ */ import_react38.default.createElement("textarea", { ref: editorRef, "aria-label": "\u8B6F\u6587\u7DE8\u8F2F", className: "translation", onScroll: () => {
       syncScroll(false);
       captureEditorPosition();
     }, onCompositionStart: () => {
@@ -26220,27 +28034,45 @@
       } catch (error) {
         notify("\u8349\u7A3F\u7121\u6CD5\u66AB\u5B58\uFF1A" + error.message);
       }
-    }, spellCheck: false }))), selection && selection.unit === active.id && selection.base === draft && /* @__PURE__ */ import_react18.default.createElement("div", { className: "selection-actions" }, /* @__PURE__ */ import_react18.default.createElement("span", null, "\u5DF2\u6846\u9078 ", Array.from(selection.visibleText).length, " \u5B57"), /* @__PURE__ */ import_react18.default.createElement("button", { disabled: busy, onClick: () => run(() => openSelection("manualSelection")) }, "\u624B\u52D5\u4FEE\u6539\u9078\u53D6\u6587\u5B57"), /* @__PURE__ */ import_react18.default.createElement("button", { disabled: busy || ongoing, onClick: () => run(() => openSelection("rewriteSelection")) }, "\u8ACB\u6A21\u578B\u91CD\u65B0\u751F\u6210")), !!relatedTerms.length && /* @__PURE__ */ import_react18.default.createElement("div", { className: "related-terms" }, /* @__PURE__ */ import_react18.default.createElement("span", null, "\u76F8\u95DC\u540D\u8A5E"), relatedTerms.slice(0, 6).map((t) => /* @__PURE__ */ import_react18.default.createElement("button", { key: t.id, "aria-label": "\u7DE8\u8F2F\u5C0D\u61C9\uFF1A" + t.source, onClick: () => run(() => openCatalog(t.id)) }, t.source, " \u2192 ", t.target))), /* @__PURE__ */ import_react18.default.createElement("div", { className: "editor-foot" }, /* @__PURE__ */ import_react18.default.createElement("small", null, "\u6BB5\u843D\u8207\u683C\u5F0F\u7531\u7A0B\u5F0F\u4FDD\u7559\uFF0C\u53EF\u76F4\u63A5\u7DE8\u8F2F\u6587\u5B57\u3002"), /* @__PURE__ */ import_react18.default.createElement("button", { className: "primary", disabled: !dirty || busy, onClick: () => run(save) }, "\u4FDD\u5B58\u4EBA\u5DE5\u7A3F"))) : /* @__PURE__ */ import_react18.default.createElement("div", { className: "empty-editor" }, /* @__PURE__ */ import_react18.default.createElement("span", null, "\u2637"), /* @__PURE__ */ import_react18.default.createElement("h2", null, "\u9078\u64C7\u4E00\u500B\u5340\u584A"), /* @__PURE__ */ import_react18.default.createElement("p", null, "\u5C0D\u7167\u539F\u6587\u3001\u7DE8\u8F2F\u8B6F\u6587\uFF0C\u6216\u6BD4\u8F03\u4E0D\u540C\u5019\u9078\u7248\u672C\u3002"))))), /* @__PURE__ */ import_react18.default.createElement("section", { className: "jobbar", "data-state": currentJob?.state }, /* @__PURE__ */ import_react18.default.createElement("div", null, /* @__PURE__ */ import_react18.default.createElement("span", { className: "dot " + (ongoing ? "running" : "done") }), /* @__PURE__ */ import_react18.default.createElement("b", null, ongoing ? "\u5DE5\u4F5C\u9032\u884C\u4E2D" : currentJob ? "\u6700\u8FD1\u5DE5\u4F5C" : "\u6E96\u5099\u5C31\u7DD2"), /* @__PURE__ */ import_react18.default.createElement("span", null, currentJob ? `${currentJob.done} / ${currentJob.total} ${currentJob.task === "understand_chapters" ? "\u4EFD\u7406\u89E3" : "\u5340\u584A"} \xB7 ${statusLabel(currentJob.state)}` : "\u9078\u64C7\u6A21\u578B\u8207\u8655\u7406\u7BC4\u570D\u5F8C\u958B\u59CB")), ongoing && /* @__PURE__ */ import_react18.default.createElement("div", null, /* @__PURE__ */ import_react18.default.createElement("button", { onClick: () => run(() => api2(`/jobs/${currentJob.id}/action`, { action: currentJob.state === "paused" ? "resume" : "pause" })) }, currentJob.state === "paused" ? "\u7E7C\u7E8C" : "\u66AB\u505C"), /* @__PURE__ */ import_react18.default.createElement("button", { onClick: () => run(() => api2(`/jobs/${currentJob.id}/action`, { action: "cancel" })) }, "\u53D6\u6D88")), /* @__PURE__ */ import_react18.default.createElement("button", { onClick: () => {
+    }, spellCheck: false }))), selection && selection.unit === active.id && selection.base === draft && /* @__PURE__ */ import_react38.default.createElement("div", { className: "selection-actions" }, /* @__PURE__ */ import_react38.default.createElement("span", null, "\u5DF2\u6846\u9078 ", Array.from(selection.visibleText).length, " \u5B57"), /* @__PURE__ */ import_react38.default.createElement("button", { disabled: busy, onClick: () => run(() => openSelection("manualSelection")) }, "\u624B\u52D5\u4FEE\u6539\u9078\u53D6\u6587\u5B57"), /* @__PURE__ */ import_react38.default.createElement("button", { disabled: busy || ongoing, onClick: () => run(() => openSelection("rewriteSelection")) }, "\u8ACB\u6A21\u578B\u91CD\u65B0\u751F\u6210")), !!relatedTerms.length && /* @__PURE__ */ import_react38.default.createElement("div", { className: "related-terms" }, /* @__PURE__ */ import_react38.default.createElement("span", null, "\u76F8\u95DC\u540D\u8A5E"), relatedTerms.slice(0, 6).map((t) => /* @__PURE__ */ import_react38.default.createElement("button", { key: t.id, "aria-label": "\u7DE8\u8F2F\u5C0D\u61C9\uFF1A" + t.source, onClick: () => run(() => openCatalog(t.id)) }, t.source, " \u2192 ", t.target))), /* @__PURE__ */ import_react38.default.createElement("div", { className: "editor-foot" }, /* @__PURE__ */ import_react38.default.createElement("small", null, "\u6BB5\u843D\u8207\u683C\u5F0F\u7531\u7A0B\u5F0F\u4FDD\u7559\uFF0C\u53EF\u76F4\u63A5\u7DE8\u8F2F\u6587\u5B57\u3002"), /* @__PURE__ */ import_react38.default.createElement("button", { className: "primary", disabled: !dirty || busy, onClick: () => run(save) }, "\u4FDD\u5B58\u4EBA\u5DE5\u7A3F"))) : /* @__PURE__ */ import_react38.default.createElement("div", { className: "empty-editor" }, /* @__PURE__ */ import_react38.default.createElement("span", null, "\u2637"), /* @__PURE__ */ import_react38.default.createElement("h2", null, "\u9078\u64C7\u4E00\u500B\u5340\u584A"), /* @__PURE__ */ import_react38.default.createElement("p", null, "\u5C0D\u7167\u539F\u6587\u3001\u7DE8\u8F2F\u8B6F\u6587\uFF0C\u6216\u6BD4\u8F03\u4E0D\u540C\u5019\u9078\u7248\u672C\u3002")))))), /* @__PURE__ */ import_react38.default.createElement("section", { className: "jobbar", "data-state": currentJob?.state }, /* @__PURE__ */ import_react38.default.createElement("div", null, /* @__PURE__ */ import_react38.default.createElement("span", { className: "dot " + (ongoing ? "running" : "done") }), /* @__PURE__ */ import_react38.default.createElement("b", null, ongoing ? "\u5DE5\u4F5C\u9032\u884C\u4E2D" : currentJob ? "\u6700\u8FD1\u5DE5\u4F5C" : "\u6E96\u5099\u5C31\u7DD2"), /* @__PURE__ */ import_react38.default.createElement("span", null, currentJob ? `${currentJob.done} / ${currentJob.total} ${currentJob.manual_windows ? "\u7A97\u53E3" : currentJob.task === "understand_chapters" ? "\u4EFD\u7406\u89E3" : "\u5340\u584A"} \xB7 ${statusLabel(currentJob.state)}` : "\u9078\u64C7\u6A21\u578B\u8207\u8655\u7406\u7BC4\u570D\u5F8C\u958B\u59CB")), ongoing && !currentJob.pipeline_id && /* @__PURE__ */ import_react38.default.createElement("div", null, /* @__PURE__ */ import_react38.default.createElement("button", { onClick: () => run(() => api4(`/jobs/${currentJob.id}/action`, { action: currentJob.state === "paused" ? "resume" : "pause", config: currentJob.manual_windows ? understandingConfig : void 0 })) }, currentJob.state === "paused" ? "\u7E7C\u7E8C" : currentJob.manual_windows ? "\u672C\u7A97\u53E3\u5B8C\u6210\u5F8C\u66AB\u505C" : "\u66AB\u505C"), /* @__PURE__ */ import_react38.default.createElement("button", { onClick: () => run(() => api4(`/jobs/${currentJob.id}/action`, { action: "cancel" })) }, "\u53D6\u6D88")), currentJob?.error && !currentJob.pipeline_id && ["paused", "failed", "interrupted"].includes(currentJob.state) && /* @__PURE__ */ import_react38.default.createElement("button", { onClick: () => run(async () => {
+      const r = await api4(`/jobs/${currentJob.id}/recover`, {});
+      notify(r.jobs.flatMap((j) => j.results).map((x) => x.state === "recovered" ? "\u5DF2\u67E5\u56DE\u7D50\u679C" : x.reason).join("\uFF1B") || "\u6C92\u6709\u5F85\u67E5\u56DE\u7684\u6D3E\u9001");
+    }) }, "\u67E5\u56DE\u539F\u5DE5\u4F5C\u7D50\u679C"), /* @__PURE__ */ import_react38.default.createElement("button", { onClick: () => {
       run(async () => {
-        setEvents(await api2("/events"));
+        setEvents(await api4("/events"));
         setModal("jobs");
       });
-    } }, "\u5DE5\u4F5C\u7D00\u9304"), currentJob?.error && /* @__PURE__ */ import_react18.default.createElement("small", null, ongoing ? "\u6A21\u578B\u6B63\u5728\u8655\u7406\uFF0C\u5B8C\u6210\u5F8C\u6703\u4FDD\u5B58\u7D50\u679C\u3002" : currentJob.error))))), impactPlan && book && /* @__PURE__ */ import_react18.default.createElement(TermImpactPreview, { initial: impactPlan, book, config, api: api2, job: currentJob, ongoing, onStarted: async () => setJobs(await api2("/jobs")), onAdopt: adoptReviewCandidate, onClose: () => {
-      setImpactPlan(null);
-      setModal("catalog");
-    } }), modal === "catalog" && book && /* @__PURE__ */ import_react18.default.createElement(CatalogEditor, { savedTerm, onDismissSaved: () => setSavedTerm(null), onImpact: (t) => run(async () => {
-      const p = await api2(`/books/${bid}/terms/${t.id}/impact-preview`, { version: t.version });
+    } }, "\u57F7\u884C\u7D00\u9304"), currentJob?.error && /* @__PURE__ */ import_react38.default.createElement("small", null, ongoing ? "\u6A21\u578B\u6B63\u5728\u8655\u7406\uFF0C\u5B8C\u6210\u5F8C\u6703\u4FDD\u5B58\u7D50\u679C\u3002" : currentJob.error))))), modal === "catalog" && book && /* @__PURE__ */ import_react38.default.createElement(CatalogEditor, { onCancel: () => {
+      setTerm({ ...terms.find((t) => t.id === term.id) || emptyTerm });
+      setSavedTerm(null);
+    }, onReturnReading: catalogReadingReturn ? () => run(async () => {
+      setModal("");
+      await changeMode("read");
+      setReaderLocation(catalogReadingReturn);
+      setCatalogReadingReturn(null);
+    }) : void 0, uiState: toolDrafts.catalog || {}, onState: (value) => setToolDrafts((old) => ({ ...old, catalog: value })), savedTerm, onDismissSaved: () => setSavedTerm(null), onImpact: (t) => run(async () => {
+      const p = await api4(`/books/${bid}/terms/${t.id}/impact-preview`, { version: t.version });
       setImpactPlan(p);
       setModal("");
     }), onLocate: locateTerm, book, terms, term, onChange: setTerm, onChoose: chooseTerm, onSave: () => run(() => saveTerm(true)), onReset: () => chooseTerm({ ...emptyTerm }), onClose: () => {
       if (!busy) setModal("");
-    }, busy, dirty: termDirty }), modal === "understanding" && book && /* @__PURE__ */ import_react18.default.createElement(Understanding, { book, chapter, config: understandingConfig, api: api2, job: currentJob?.task === "understand_chapters" ? currentJob : null, ongoing, onStarted: async () => setJobs(await api2("/jobs")), onClose: () => setModal(""), onSettings: () => openSettings("understanding"), onTerms: () => setModal("discovery") }), modal === "discovery" && book && /* @__PURE__ */ import_react18.default.createElement(CatalogDiscovery, { book, config: understandingConfig, active, chapter, job: currentJob?.task === "extract_catalog" ? currentJob : null, ongoing, busy, api: api2, onStart: (scope2) => run(() => discover(scope2)), onReviewed: reviewed, onClose: () => setModal(""), onSettings: () => openSettings("understanding") }), message && /* @__PURE__ */ import_react18.default.createElement("div", { className: "toast", role: "status" }, /* @__PURE__ */ import_react18.default.createElement("span", null, message), /* @__PURE__ */ import_react18.default.createElement("button", { onClick: () => setMessage("") }, "\xD7")), modal && !["catalog", "discovery", "understanding"].includes(modal) && /* @__PURE__ */ import_react18.default.createElement("div", { className: "overlay" }, /* @__PURE__ */ import_react18.default.createElement("section", { className: "modal " + (["rename", "jobs"].includes(modal) ? "wide" : "") }, /* @__PURE__ */ import_react18.default.createElement("button", { className: "close", onClick: () => setModal("") }, "\xD7"), modal === "manualSelection" && selection && /* @__PURE__ */ import_react18.default.createElement(import_react18.default.Fragment, null, /* @__PURE__ */ import_react18.default.createElement("div", { className: "eyebrow" }, "\u53EA\u4FEE\u6539\u6846\u9078\u7BC4\u570D"), /* @__PURE__ */ import_react18.default.createElement("h2", null, "\u624B\u52D5\u4FEE\u6539\u9078\u53D6\u6587\u5B57"), /* @__PURE__ */ import_react18.default.createElement("div", { className: "source selection-original" }, selection.visibleText), /* @__PURE__ */ import_react18.default.createElement("label", { className: "field-label" }, "\u66FF\u63DB\u5167\u5BB9"), /* @__PURE__ */ import_react18.default.createElement("textarea", { className: "selection-replacement", "aria-label": "\u9078\u53D6\u6587\u5B57\u7684\u66FF\u63DB\u5167\u5BB9", value: replacement, onChange: (e) => setReplacement(e.target.value) }), /* @__PURE__ */ import_react18.default.createElement("p", null, "\u7BC4\u570D\u5916\u6587\u5B57\u4FDD\u6301\u539F\u6A23\u3002\u5957\u7528\u5F8C\u4ECD\u662F\u7DE8\u8F2F\u8349\u7A3F\uFF0C\u9700\u4FDD\u5B58\u4EBA\u5DE5\u7A3F\u3002"), /* @__PURE__ */ import_react18.default.createElement("button", { className: "primary", disabled: busy, onClick: () => run(applyManualSelection) }, "\u5957\u7528\u5230\u7DE8\u8F2F\u8349\u7A3F")), modal === "rewriteSelection" && selection && /* @__PURE__ */ import_react18.default.createElement(import_react18.default.Fragment, null, /* @__PURE__ */ import_react18.default.createElement("div", { className: "eyebrow" }, "\u7D50\u679C\u5148\u5B58\u5019\u9078\uFF0C\u53EF\u6BD4\u8F03\u5F8C\u63A1\u7528"), /* @__PURE__ */ import_react18.default.createElement("h2", null, "\u8ACB\u6A21\u578B\u91CD\u65B0\u751F\u6210\u9078\u53D6\u6587\u5B57"), /* @__PURE__ */ import_react18.default.createElement("div", { className: "source selection-original" }, selection.visibleText), /* @__PURE__ */ import_react18.default.createElement("label", { className: "field-label" }, "\u91CD\u5BEB\u8981\u6C42\uFF08\u9078\u586B\uFF09"), /* @__PURE__ */ import_react18.default.createElement("textarea", { className: "selection-replacement", "aria-label": "\u9078\u6BB5\u91CD\u5BEB\u8981\u6C42", value: rewriteNote, maxLength: 1e3, onChange: (e) => setRewriteNote(e.target.value), placeholder: "\u4F8B\u5982\uFF1A\u8A9E\u6C23\u66F4\u81EA\u7136\uFF0C\u4FDD\u7559\u4EBA\u7269\u7A31\u547C\u8207\u539F\u610F\u3002" }), /* @__PURE__ */ import_react18.default.createElement("p", null, "\u4F7F\u7528\uFF1A", config.backend, " \xB7 ", config.model || "\u5C1A\u672A\u9078\u6A21\u578B", "\u3002\u539F\u6587\u6574\u6BB5\u8207\u5FC5\u8981\u4E0A\u4E0B\u6587\u4E5F\u6703\u63D0\u4F9B\u7D66\u6A21\u578B\uFF0C\u7BC4\u570D\u5916\u6587\u5B57\u7531\u7A0B\u5F0F\u4FDD\u7559\u3002"), (dirty || !active?.selected) && /* @__PURE__ */ import_react18.default.createElement("p", { className: "callout" }, "\u8ACB\u5148\u4FDD\u5B58\u6216\u9078\u7528\u672C\u6BB5\u8B6F\u6587\uFF0C\u518D\u6846\u9078\u91CD\u5BEB\u3002"), (config.backend === "convert" || !config.model) && /* @__PURE__ */ import_react18.default.createElement("button", { onClick: () => openSettings("translation") }, "\u958B\u555F\u6A21\u578B\u8207\u9023\u7DDA"), /* @__PURE__ */ import_react18.default.createElement("button", { className: "primary", disabled: busy || ongoing || dirty || !active?.selected || config.backend === "convert" || !config.model, onClick: () => run(regenerateSelection) }, "\u7522\u751F\u66FF\u63DB\u5019\u9078")), modal === "import" && /* @__PURE__ */ import_react18.default.createElement(import_react18.default.Fragment, null, importProgress && /* @__PURE__ */ import_react18.default.createElement("div", { role: "status" }, /* @__PURE__ */ import_react18.default.createElement("b", null, { queued: "\u6392\u968A\u4E2D", inspecting: "\u6AA2\u67E5\u539F\u6A94", parsing: "\u89E3\u6790\u7AE0\u7BC0", committing: "\u6B63\u5728\u5B8C\u6210\u532F\u5165", failed: "\u532F\u5165\u5931\u6557", cancelled: "\u5DF2\u53D6\u6D88" }[importProgress.stage]), /* @__PURE__ */ import_react18.default.createElement("p", null, importProgress.filename, " \xB7 ", importProgress.done, "/", importProgress.total || "?", " \u7AE0 \xB7 ", importProgress.raw_units, " \u500B\u539F\u6587\u5340\u584A"), /* @__PURE__ */ import_react18.default.createElement("button", { disabled: ["committing", "failed", "cancelled", "completed"].includes(importProgress.stage), onClick: () => api2("/imports/" + importProgress.id + "/cancel", {}).catch(notify) }, "\u53D6\u6D88\u532F\u5165")), importError && /* @__PURE__ */ import_react18.default.createElement("p", { role: "alert", className: "callout" }, importError, "\u3002\u672A\u5EFA\u7ACB\u66F8\u7C4D\uFF0C\u8ACB\u9078\u64C7\u5176\u4ED6\u6A94\u6848\u3002"), /* @__PURE__ */ import_react18.default.createElement("div", { className: "eyebrow" }, "\u5EFA\u7ACB\u5DE5\u4F5C"), /* @__PURE__ */ import_react18.default.createElement("h2", null, "\u532F\u5165\u4E00\u672C EPUB"), /* @__PURE__ */ import_react18.default.createElement("p", null, "\u5148\u78BA\u8A8D\u4F86\u6E90\u8A9E\u8A00\u3002\u539F\u59CB\u66F8\u7C4D\u6703\u4FDD\u5B58\u5728\u672C\u6A5F\uFF0C\u4E0D\u88AB\u8986\u5BEB\u3002"), /* @__PURE__ */ import_react18.default.createElement("label", { className: "field-label" }, "\u4F86\u6E90\u6A21\u5F0F"), /* @__PURE__ */ import_react18.default.createElement("select", { "aria-label": "\u4F86\u6E90\u8A9E\u8A00", value: language, onChange: (e) => setLanguage(e.target.value) }, /* @__PURE__ */ import_react18.default.createElement("option", { value: "ja" }, "\u65E5\u6587 \u2192 \u81FA\u7063\u7E41\u4E2D"), /* @__PURE__ */ import_react18.default.createElement("option", { value: "zh-Hans" }, "\u7C21\u4E2D \u2192 \u81FA\u7063\u7E41\u4E2D")), /* @__PURE__ */ import_react18.default.createElement("label", { className: "field-label" }, "\u7FFB\u8B6F\u5206\u6BB5"), /* @__PURE__ */ import_react18.default.createElement("select", { "aria-label": "\u7FFB\u8B6F\u5206\u6BB5", value: grouping, onChange: (e) => setGrouping(e.target.value) }, /* @__PURE__ */ import_react18.default.createElement("option", { value: "context" }, "\u4F9D\u4E0A\u4E0B\u6587\u7D44\u6210\u5340\u584A\uFF08\u5EFA\u8B70\uFF09"), /* @__PURE__ */ import_react18.default.createElement("option", { value: "source" }, "\u4FDD\u7559\u539F\u59CB\u6392\u7248\u5340\u584A")), /* @__PURE__ */ import_react18.default.createElement("small", { className: "muted" }, "\u4F9D\u7A7A\u884C\u3001\u6A19\u984C\u8207\u9577\u5EA6\u5206\u7D44\uFF0C\u539F\u66F8\u7684\u6BB5\u843D\u548C\u63DB\u884C\u4ECD\u4FDD\u7559\u3002"), /* @__PURE__ */ import_react18.default.createElement("div", { className: "import-area" }, /* @__PURE__ */ import_react18.default.createElement("span", null, "\u25A4"), /* @__PURE__ */ import_react18.default.createElement("b", null, "EPUB \u6587\u5B57\u578B\u96FB\u5B50\u66F8"), /* @__PURE__ */ import_react18.default.createElement("small", null, "\u652F\u63F4 128 MiB\uFF0F\u6BCF\u66F8 250,000 \u500B\u539F\u6587\u5340\u584A\uFF1B\u4E0D\u652F\u63F4 DRM\u3002"), /* @__PURE__ */ import_react18.default.createElement("button", { className: "primary", disabled: busy, onClick: () => run(() => importBook(false)) }, "\u9078\u64C7 EPUB \u6A94\u6848")), /* @__PURE__ */ import_react18.default.createElement("button", { disabled: busy, onClick: () => run(() => importBook(true)) }, "\u4F7F\u7528\u81EA\u88FD\u7BC4\u4F8B\u66F8\uFF0C\u5148\u8A66\u7528\u770B\u770B"), /* @__PURE__ */ import_react18.default.createElement("button", { disabled: busy, onClick: () => run(() => importBook("fantasy")) }, "\u4F7F\u7528\u5947\u5E7B\u8FA8\u8B58\u7BC4\u4F8B\uFF08\u7A7A\u767D\u8A5E\u5EAB\uFF09")), modal === "settings" && /* @__PURE__ */ import_react18.default.createElement(import_react18.default.Fragment, null, /* @__PURE__ */ import_react18.default.createElement("div", { className: "eyebrow" }, "\u6A21\u578B\u8207\u9023\u7DDA"), /* @__PURE__ */ import_react18.default.createElement("h2", null, "\u9078\u64C7\u5169\u7D44\u5DE5\u4F5C\u6A21\u578B"), /* @__PURE__ */ import_react18.default.createElement("div", { className: "model-roles", "aria-label": "\u6A21\u578B\u7528\u9014" }, /* @__PURE__ */ import_react18.default.createElement("button", { disabled: busy || loginPending, "aria-pressed": settingsRole === "translation", onClick: () => setSettingsRole("translation") }, "\u5C0F\u6BB5\u7FFB\u8B6F"), /* @__PURE__ */ import_react18.default.createElement("button", { disabled: busy || loginPending, "aria-pressed": settingsRole === "understanding", onClick: () => setSettingsRole("understanding") }, "\u9577\u7BC7\u7406\u89E3")), /* @__PURE__ */ import_react18.default.createElement("p", null, settingsRole === "translation" ? "\u7528\u65BC\u9010\u5340\u584A\u7FFB\u8B6F\u3001\u6821\u5C0D\u53CA\u6846\u9078\u91CD\u5BEB\uFF0C\u8B80\u53D6\u5DF2\u6838\u51C6\u7684\u7AE0\u7BC0\u5927\u7DB1\u8207\u76F8\u95DC\u8A5E\u5EAB\u3002" : "\u7528\u65BC\u521D\u8B6F\u5F8C\u7684\u5168\u7AE0\u6838\u5C0D\u3001\u4EBA\u7269\u95DC\u4FC2\u8207\u91CD\u8981\u8A5E\u8A9E\u6574\u7406\uFF1B\u9047\u5230\u7591\u9EDE\u56DE\u67E5\u539F\u6587\u3002\u6B64\u7D44\u6A21\u578B\u548C\u9023\u7DDA\u7368\u7ACB\u8A2D\u5B9A\u3002"), /* @__PURE__ */ import_react18.default.createElement("label", null, "\u5F8C\u7AEF", /* @__PURE__ */ import_react18.default.createElement("select", { value: settingsConfig.backend, onChange: (e) => {
-      setSettingsConfig({ ...settingsConfig, backend: e.target.value, model: "" });
-      setModels([]);
-    } }, /* @__PURE__ */ import_react18.default.createElement("option", { value: "codex" }, "Codex \xB7 App Server \uFF0B MCP"), /* @__PURE__ */ import_react18.default.createElement("option", { value: "chat" }, "OpenAI \u76F8\u5BB9 Chat Completions"), /* @__PURE__ */ import_react18.default.createElement("option", { value: "responses" }, "OpenAI Responses"), settingsRole === "translation" && /* @__PURE__ */ import_react18.default.createElement("option", { value: "convert" }, "\u672C\u6A5F\u7C21\u7E41\u8F49\u63DB\uFF08\u7C21\u4E2D\u5C08\u7528\uFF09"))), settingsConfig.backend === "convert" ? /* @__PURE__ */ import_react18.default.createElement(import_react18.default.Fragment, null, /* @__PURE__ */ import_react18.default.createElement("label", null, "\u8F49\u63DB\u7B56\u7565", /* @__PURE__ */ import_react18.default.createElement("select", { value: settingsConfig.conversion_policy, onChange: (e) => setSettingsConfig({ ...settingsConfig, conversion_policy: e.target.value }) }, /* @__PURE__ */ import_react18.default.createElement("option", { value: "taiwan_phrases" }, "\u81FA\u7063\u5B57\u5F62\uFF0B\u81FA\u7063\u7528\u8A5E"), /* @__PURE__ */ import_react18.default.createElement("option", { value: "glyphs" }, "\u53EA\u8F49\u81FA\u7063\u5B57\u5F62"))), /* @__PURE__ */ import_react18.default.createElement("p", { className: "callout" }, "\u4F7F\u7528 OpenCC \u8A5E\u5178\u96E2\u7DDA\u8F49\u63DB\uFF0C\u4E0D\u547C\u53EB\u6A21\u578B\u3002\u9700\u8981\u8A9E\u610F\u6821\u5C0D\u6642\uFF0C\u518D\u5207\u63DB\u6A21\u578B\u5F8C\u7AEF\u4E26\u9078\u300C\u6821\u5C0D\u300D\u3002")) : /* @__PURE__ */ import_react18.default.createElement(import_react18.default.Fragment, null, settingsConfig.backend !== "codex" && /* @__PURE__ */ import_react18.default.createElement(import_react18.default.Fragment, null, /* @__PURE__ */ import_react18.default.createElement("label", null, "\u670D\u52D9\u7DB2\u5740", /* @__PURE__ */ import_react18.default.createElement("input", { "aria-label": "API\u7DB2\u5740", value: settingsConfig.base_url, onChange: (e) => setSettingsConfig({ ...settingsConfig, base_url: e.target.value }) })), /* @__PURE__ */ import_react18.default.createElement("label", null, "API Key\uFF08\u53EA\u7559\u5728\u672C\u6B21\u8A18\u61B6\u9AD4\uFF09", /* @__PURE__ */ import_react18.default.createElement("input", { type: "password", autoComplete: "off", value: settingsConfig.api_key, onChange: (e) => setSettingsConfig({ ...settingsConfig, api_key: e.target.value }) }))), /* @__PURE__ */ import_react18.default.createElement("div", { className: "flex" }, /* @__PURE__ */ import_react18.default.createElement("button", { disabled: busy, onClick: () => run(loadModels) }, "\u91CD\u65B0\u53D6\u5F97\u6A21\u578B"), settingsConfig.backend === "codex" && /* @__PURE__ */ import_react18.default.createElement("button", { disabled: busy || loginPending, onClick: () => run(loginCodex) }, loginPending ? "\u7B49\u5F85\u767B\u5165\u2026" : "\u767B\u5165 Codex"), /* @__PURE__ */ import_react18.default.createElement("small", null, modelStatus)), connectionError && /* @__PURE__ */ import_react18.default.createElement("p", { className: "callout", role: "alert" }, connectionError), /* @__PURE__ */ import_react18.default.createElement(ModelPicker, { key: settingsRole + ":" + catalogKey, models, value: settingsConfig.model, onChange: (model) => setSettingsConfig((c) => ({ ...c, model })) }), settingsRole === "translation" && /* @__PURE__ */ import_react18.default.createElement("label", null, "\u5DE5\u4F5C\u985E\u578B", /* @__PURE__ */ import_react18.default.createElement("select", { value: settingsConfig.task, onChange: (e) => setSettingsConfig({ ...settingsConfig, task: e.target.value }) }, /* @__PURE__ */ import_react18.default.createElement("option", { value: "translate" }, "\u521D\u8B6F\uFF0F\u91CD\u65B0\u7FFB\u8B6F"), /* @__PURE__ */ import_react18.default.createElement("option", { value: "proofread" }, "\u5C0D\u7167\u4F86\u6E90\u6821\u5C0D\u65E2\u6709\u7A3F"))), /* @__PURE__ */ import_react18.default.createElement("p", { className: "callout" }, "Codex \u4F9D\u76EE\u524D\u767B\u5165\u6B0A\u9650\u63D0\u4F9B\u6A21\u578B\uFF1BAPI \u4F9D\u670D\u52D9\u7AEF\u9EDE\u8A08\u8CBB\u3002\u958B\u59CB\u524D\u6703\u78BA\u8A8D\u8CC7\u6599\u53BB\u5411\uFF0C\u4E0D\u6703\u81EA\u52D5\u5207\u63DB\u670D\u52D9\u3002")), settingsRole === "understanding" && /* @__PURE__ */ import_react18.default.createElement(import_react18.default.Fragment, null, /* @__PURE__ */ import_react18.default.createElement("label", { className: "checkbox" }, /* @__PURE__ */ import_react18.default.createElement("input", { "aria-label": "\u5206\u6790\u8A5E\u8A9E\u5019\u9078", type: "checkbox", checked: settingsConfig.term_analysis ?? true, onChange: (e) => setSettingsConfig({ ...settingsConfig, term_analysis: e.target.checked }) }), "\u6574\u5408\u521D\u8B6F\u540D\u8A5E\u8207\u672C\u6A5F\u8A5E\u983B\u7DDA\u7D22"), /* @__PURE__ */ import_react18.default.createElement("label", null, "\u6A21\u578B\u95B1\u8B80\u683C\u5F0F", /* @__PURE__ */ import_react18.default.createElement("select", { "aria-label": "\u6A21\u578B\u95B1\u8B80\u683C\u5F0F", value: settingsConfig.input_presentation || "markdown", onChange: (e) => setSettingsConfig({ ...settingsConfig, input_presentation: e.target.value }) }, /* @__PURE__ */ import_react18.default.createElement("option", { value: "markdown" }, "Markdown \xB7 \u5206\u7BC0\u95B1\u8B80"), /* @__PURE__ */ import_react18.default.createElement("option", { value: "json" }, "JSON \xB7 \u7D50\u69CB\u5316\u95B1\u8B80")), /* @__PURE__ */ import_react18.default.createElement("small", null, "\u50C5\u5F71\u97FF\u5168\u7AE0\u6838\u5C0D\u7684\u8F38\u5165\uFF1B\u7D50\u679C\u4ECD\u4F7F\u7528 JSON \u9A57\u8B49\uFF0C\u521D\u8B6F\u6A21\u578B\u4E0D\u53D7\u5F71\u97FF\u3002")), settingsConfig.backend !== "codex" && /* @__PURE__ */ import_react18.default.createElement("label", null, "API \u898F\u5247\u8A0A\u606F", /* @__PURE__ */ import_react18.default.createElement("select", { "aria-label": "API \u898F\u5247\u8A0A\u606F", value: settingsConfig.instruction_role || "system", onChange: (e) => setSettingsConfig({ ...settingsConfig, instruction_role: e.target.value }) }, /* @__PURE__ */ import_react18.default.createElement("option", { value: "system" }, "\u7368\u7ACB system \u898F\u5247"), /* @__PURE__ */ import_react18.default.createElement("option", { value: "compat" }, "\u76F8\u5BB9\u6A21\u5F0F\uFF08\u7AEF\u9EDE\u4E0D\u652F\u63F4 system \u6642\uFF09"))), /* @__PURE__ */ import_react18.default.createElement("label", null, "\u55AE\u6B21\u5168\u6587\u5B57\u5143\u4E0A\u9650", /* @__PURE__ */ import_react18.default.createElement("input", { "aria-label": "\u7406\u89E3\u5168\u6587\u5B57\u5143\u4E0A\u9650", type: "number", min: 1e3, max: 4e5, step: 1e3, value: settingsConfig.max_source_chars, onChange: (e) => setSettingsConfig({ ...settingsConfig, max_source_chars: Number(e.target.value) }) }), /* @__PURE__ */ import_react18.default.createElement("small", null, "\u6700\u591A 400,000 \u5B57\u5143\uFF1B\u8ACB\u4F9D\u6A21\u578B\u4E0A\u4E0B\u6587\u5BB9\u91CF\u8A2D\u5B9A\u3002\u8D85\u9650\u6703\u8981\u6C42\u7E2E\u5C0F\u7BC4\u570D\uFF0C\u4E0D\u6703\u622A\u6389\u5F8C\u6587\u3002"))), /* @__PURE__ */ import_react18.default.createElement("label", { className: "checkbox" }, /* @__PURE__ */ import_react18.default.createElement("input", { type: "checkbox", checked: settingsConfig.local_only, onChange: (e) => setSettingsConfig({ ...settingsConfig, local_only: e.target.checked }) }), "\u50C5\u672C\u6A5F\u7AEF\u9EDE\uFF08\u963B\u6B62 Codex\uFF0F\u9060\u7AEF API\uFF1B\u672C\u6A5F\u4EE3\u7406\u4ECD\u9700\u81EA\u884C\u78BA\u8A8D\uFF09"), /* @__PURE__ */ import_react18.default.createElement("button", { className: "primary", onClick: () => setModal("") }, "\u5957\u7528\u8A2D\u5B9A")), modal === "history" && /* @__PURE__ */ import_react18.default.createElement(import_react18.default.Fragment, null, /* @__PURE__ */ import_react18.default.createElement("h2", null, "\u5019\u9078\u8207\u4EBA\u5DE5\u7248\u672C"), /* @__PURE__ */ import_react18.default.createElement("p", null, "\u9078\u7528\u4EFB\u4F55\u5019\u9078\u90FD\u6703\u4FDD\u7559\u5176\u4ED6\u7248\u672C\u3002"), revs.length ? revs.map((r) => /* @__PURE__ */ import_react18.default.createElement("article", { className: "revision", key: r.id }, /* @__PURE__ */ import_react18.default.createElement("div", null, /* @__PURE__ */ import_react18.default.createElement("b", null, r.author), /* @__PURE__ */ import_react18.default.createElement("small", null, new Date(r.created * 1e3).toLocaleString("zh-TW"))), /* @__PURE__ */ import_react18.default.createElement("p", { className: "revision-text" }, projectText(r.text, active || {}).text), /* @__PURE__ */ import_react18.default.createElement("button", { onClick: () => run(() => chooseRevision(r)) }, "\u9078\u7528\u9019\u4E00\u7248"))) : /* @__PURE__ */ import_react18.default.createElement("p", null, "\u76EE\u524D\u5C1A\u7121\u5DF2\u4FDD\u5B58\u5019\u9078\u3002")), modal === "rename" && /* @__PURE__ */ import_react18.default.createElement(import_react18.default.Fragment, null, /* @__PURE__ */ import_react18.default.createElement("div", { className: "eyebrow" }, "\u53EF\u9810\u89BD\u3001\u53EF\u64A4\u56DE"), /* @__PURE__ */ import_react18.default.createElement("h2", null, "\u6279\u6B21\u4FEE\u6539\u65E2\u6709\u8B6F\u7A3F"), /* @__PURE__ */ import_react18.default.createElement("p", null, "\u53EA\u4FEE\u6539\u52FE\u9078\u7684\u8B6F\u7A3F\uFF0C\u4E0D\u6539\u539F\u6587\u3002\u8ACB\u6392\u9664\u540C\u540D\u4EBA\u7269\u8207\u666E\u901A\u8A5E\u4E2D\u7684\u8AA4\u547D\u4E2D\u3002"), /* @__PURE__ */ import_react18.default.createElement("div", { className: "rename-fields" }, /* @__PURE__ */ import_react18.default.createElement("input", { "aria-label": "\u820A\u8B6F\u540D", placeholder: "\u820A\u8B6F\u540D", value: oldName, onChange: (e) => setOldName(e.target.value) }), /* @__PURE__ */ import_react18.default.createElement("span", null, "\u2192"), /* @__PURE__ */ import_react18.default.createElement("input", { "aria-label": "\u65B0\u8B6F\u540D", placeholder: "\u65B0\u8B6F\u540D", value: newName, onChange: (e) => setNewName(e.target.value) }), /* @__PURE__ */ import_react18.default.createElement("select", { value: changeScope, onChange: (e) => setChangeScope(e.target.value) }, /* @__PURE__ */ import_react18.default.createElement("option", { value: "book" }, "\u672C\u66F8"), /* @__PURE__ */ import_react18.default.createElement("option", { value: "chapter" }, "\u672C\u7AE0")), /* @__PURE__ */ import_react18.default.createElement("button", { onClick: () => run(preview) }, "\u9810\u89BD\u5F71\u97FF")), plan && /* @__PURE__ */ import_react18.default.createElement(import_react18.default.Fragment, null, /* @__PURE__ */ import_react18.default.createElement("p", null, plan.items.length, " \u6BB5\u547D\u4E2D\uFF1B\u4EBA\u5DE5\u9396\u5B9A\u9810\u8A2D\u4E0D\u52FE\u9078\u3002\u52FE\u9078\u8868\u793A\u660E\u78BA\u540C\u610F\u4FEE\u6539\u8A72\u6BB5\u3002"), /* @__PURE__ */ import_react18.default.createElement("div", { className: "diff-list" }, plan.items.map((p) => /* @__PURE__ */ import_react18.default.createElement("label", { key: p.unit, className: "diff" }, /* @__PURE__ */ import_react18.default.createElement("input", { type: "checkbox", checked: chosen.includes(p.unit), onChange: (e) => setChosen(e.target.checked ? [...chosen, p.unit] : chosen.filter((x) => x !== p.unit)) }), /* @__PURE__ */ import_react18.default.createElement("div", null, /* @__PURE__ */ import_react18.default.createElement("small", null, "\u7B2C ", p.chapter + 1, " \u7AE0 ", p.locked ? "\xB7 \u4EBA\u5DE5\u9396\u5B9A" : ""), /* @__PURE__ */ import_react18.default.createElement("del", null, projectText(p.before, p).text), /* @__PURE__ */ import_react18.default.createElement("ins", null, projectText(p.after, p).text))))), /* @__PURE__ */ import_react18.default.createElement("button", { className: "primary", disabled: !chosen.length || busy, onClick: () => run(apply) }, "\u5957\u7528\u52FE\u9078\u7684 ", chosen.length, " \u6BB5"))), modal === "export" && /* @__PURE__ */ import_react18.default.createElement(import_react18.default.Fragment, null, exportDrafts.length > 0 && /* @__PURE__ */ import_react18.default.createElement("div", { className: "callout" }, /* @__PURE__ */ import_react18.default.createElement("b", null, "\u672C\u66F8\u6709 ", exportDrafts.length, " \u500B\u66AB\u5B58\u8349\u7A3F\uFF0C\u532F\u51FA\u9810\u8A2D\u53EA\u5305\u542B\u5DF2\u4FDD\u5B58\u9078\u7A3F\u3002"), exportDrafts.map((r) => /* @__PURE__ */ import_react18.default.createElement("label", { className: "checkbox", key: r.id }, /* @__PURE__ */ import_react18.default.createElement("input", { type: "checkbox", checked: exportChosen.includes(r.id), onChange: (e) => setExportChosen((ids) => e.target.checked ? [...ids, r.id] : ids.filter((id) => id !== r.id)) }), "\u7B2C ", r.chapter + 1, " \u7AE0 \xB7 \u5340\u584A ", r.ordinal + 1)), /* @__PURE__ */ import_react18.default.createElement("button", { disabled: busy || !exportChosen.length, onClick: () => run(commitExportDrafts) }, "\u4FDD\u5B58\u52FE\u9078\u8349\u7A3F\u4E26\u532F\u51FA"), /* @__PURE__ */ import_react18.default.createElement("button", { disabled: busy, onClick: () => run(() => exportBook(true)) }, "\u53EA\u532F\u51FA\u5DF2\u4FDD\u5B58\u9078\u7A3F\uFF0C\u4FDD\u7559\u8349\u7A3F")), exportError && /* @__PURE__ */ import_react18.default.createElement("p", { role: "alert" }, exportError), dirty && /* @__PURE__ */ import_react18.default.createElement("p", { className: "callout" }, "\u76EE\u524D\u5340\u584A\u6709\u672A\u4FDD\u5B58\u4FEE\u6539\u3002", /* @__PURE__ */ import_react18.default.createElement("button", { onClick: () => run(() => exportBook(true)) }, "\u6CBF\u7528\u5DF2\u4FDD\u5B58\u9078\u7A3F\u532F\u51FA\uFF08\u4FDD\u7559\u8349\u7A3F\uFF09")), /* @__PURE__ */ import_react18.default.createElement("div", { className: "eyebrow" }, "\u4FDD\u7559\u539F\u59CB\u8CC7\u6E90"), /* @__PURE__ */ import_react18.default.createElement("h2", null, "\u532F\u51FA\u7FFB\u8B6F EPUB"), /* @__PURE__ */ import_react18.default.createElement("label", null, "\u5167\u5BB9\u6A21\u5F0F", /* @__PURE__ */ import_react18.default.createElement("select", { value: exportMode, onChange: (e) => setExportMode(e.target.value) }, /* @__PURE__ */ import_react18.default.createElement("option", { value: "translated" }, "\u7D14\u81FA\u7063\u7E41\u4E2D"), /* @__PURE__ */ import_react18.default.createElement("option", { value: "bilingual" }, "\u539F\u6587\uFF0B\u7E41\u4E2D\u96D9\u8A9E"))), /* @__PURE__ */ import_react18.default.createElement("label", { className: "checkbox" }, /* @__PURE__ */ import_react18.default.createElement("input", { type: "checkbox", checked: exportDraft, onChange: (e) => setExportDraft(e.target.checked) }), "\u8349\u7A3F\u532F\u51FA\uFF1A\u672A\u5B8C\u6210\u5340\u584A\u4FDD\u7559\u539F\u6587"), /* @__PURE__ */ import_react18.default.createElement("details", { className: "export-review-status" }, /* @__PURE__ */ import_react18.default.createElement("summary", null, "\u67E5\u770B\u5404\u7AE0\u6838\u5C0D\u72C0\u614B"), reviewIndex.map((c) => /* @__PURE__ */ import_react18.default.createElement("p", { key: c.id }, c.id + 1, ". ", c.title, "\uFF1A", c.review_status))), /* @__PURE__ */ import_react18.default.createElement("p", null, "\u5DF2\u6709\u9078\u7A3F\u4E0D\u4EE3\u8868\u5DF2\u6838\u5C0D\uFF1B\u672A\u6838\u5C0D\u5167\u5BB9\u4ECD\u53EF\u532F\u51FA\u3002"), /* @__PURE__ */ import_react18.default.createElement("p", null, "\u6B63\u5F0F\u532F\u51FA\u9700\u6240\u6709\u5340\u584A\u90FD\u6709\u9078\u7A3F\u3002\u5716\u7247\u8207\u672A\u4FEE\u6539\u8CC7\u6E90\u4FDD\u7559\uFF1B\u7248\u9762\u4ECD\u5EFA\u8B70\u5728\u95B1\u8B80\u5668\u78BA\u8A8D\u3002"), /* @__PURE__ */ import_react18.default.createElement("button", { className: "primary", disabled: busy, onClick: () => run(() => exportBook()) }, dirty ? "\u4FDD\u5B58\u76EE\u524D\u8349\u7A3F\u4E26\u532F\u51FA" : "\u53E6\u5B58 EPUB")), modal === "jobs" && /* @__PURE__ */ import_react18.default.createElement(import_react18.default.Fragment, null, /* @__PURE__ */ import_react18.default.createElement("h2", null, "\u5DE5\u4F5C\u8207\u6A21\u578B\u5EFA\u8B70"), jobs.map((j) => /* @__PURE__ */ import_react18.default.createElement("article", { className: "revision", key: j.id }, /* @__PURE__ */ import_react18.default.createElement("b", null, j.state, " \xB7 ", j.done, "/", j.total), /* @__PURE__ */ import_react18.default.createElement("p", null, j.error || "\u2014"))), /* @__PURE__ */ import_react18.default.createElement("h3", null, "\u4EBA\u7269\uFF0F\u6821\u5C0D\u5EFA\u8B70\uFF08\u672A\u81EA\u52D5\u5957\u7528\uFF09"), events.filter((e) => e.type.startsWith("epub_")).map((e) => /* @__PURE__ */ import_react18.default.createElement("pre", { key: e.id }, JSON.parse(e.data).proposal))))));
+    }, busy, dirty: termDirty }), readerTerm && /* @__PURE__ */ import_react38.default.createElement("div", { className: "overlay" }, /* @__PURE__ */ import_react38.default.createElement("section", { className: "modal", role: "dialog", "aria-label": "\u95B1\u8B80\u8A5E\u8A9E\u8AAA\u660E" }, /* @__PURE__ */ import_react38.default.createElement("button", { className: "close", "aria-label": "\u8FD4\u56DE\u95B1\u8B80", onClick: () => setReaderTerm(null) }, "\xD7"), /* @__PURE__ */ import_react38.default.createElement("h2", null, readerTerm.source, " \u2192 ", readerTerm.target), /* @__PURE__ */ import_react38.default.createElement("p", null, readerTerm.note), (readerTerm.name_forms || []).map((f, i) => /* @__PURE__ */ import_react38.default.createElement("p", { key: i }, f.source, " \u2192 ", f.target)), /* @__PURE__ */ import_react38.default.createElement("button", { onClick: () => run(async () => {
+      const id = readerTerm.id;
+      setCatalogReadingReturn(readingPosition.current || readerLocation);
+      setReaderTerm(null);
+      await openCatalog(id);
+    }) }, "\u4FEE\u6539\u6B64\u8A5E\u689D"))), impactPlan && book && /* @__PURE__ */ import_react38.default.createElement(TermImpactPreview, { initial: impactPlan, book, config, api: api4, job: currentJob, ongoing, onStarted: async () => setJobs(await api4("/jobs")), onAdopt: adoptReviewCandidate, onClose: () => {
+      setImpactPlan(null);
+      setModal("catalog");
+    } }), modal === "understanding" && book && /* @__PURE__ */ import_react38.default.createElement(Understanding, { book, chapter, config: understandingConfig, api: api4, job: currentJob?.task === "understand_chapters" ? currentJob : null, ongoing, onStarted: async () => setJobs(await api4("/jobs")), onClose: () => setModal(""), onSettings: () => openSettings("understanding"), onTerms: () => setModal("discovery") }), modal === "discovery" && book && /* @__PURE__ */ import_react38.default.createElement(CatalogDiscovery, { book, config: understandingConfig, active, chapter, job: currentJob?.task === "extract_catalog" ? currentJob : null, ongoing, busy, api: api4, onStart: (scope2) => run(() => discover(scope2)), onReviewed: reviewed, onClose: () => setModal(""), onSettings: () => openSettings("understanding") }), message2 && /* @__PURE__ */ import_react38.default.createElement("div", { className: "toast", role: "status" }, /* @__PURE__ */ import_react38.default.createElement("span", null, message2), /* @__PURE__ */ import_react38.default.createElement("button", { onClick: () => setMessage("") }, "\xD7")), modal && !["catalog", "discovery", "understanding"].includes(modal) && /* @__PURE__ */ import_react38.default.createElement("div", { className: "overlay" }, /* @__PURE__ */ import_react38.default.createElement("section", { className: "modal " + (["rename", "jobs", "settings", "saveConflict"].includes(modal) ? "wide" : "") }, /* @__PURE__ */ import_react38.default.createElement("button", { className: "close", "aria-label": "\u95DC\u9589\u76EE\u524D\u5C0D\u8A71\u6846", onClick: () => setModal("") }, "\xD7"), modal === "saveConflict" && saveConflict && /* @__PURE__ */ import_react38.default.createElement(import_react38.default.Fragment, null, /* @__PURE__ */ import_react38.default.createElement("h2", null, "\u8B6F\u7A3F\u5DF2\u66F4\u65B0\uFF0C\u4F60\u7684\u8349\u7A3F\u4ECD\u4FDD\u7559"), /* @__PURE__ */ import_react38.default.createElement("p", null, "\u8ACB\u6BD4\u8F03\u76EE\u524D\u5DF2\u4FDD\u5B58\u7684\u7248\u672C\u3002\u78BA\u8A8D\u5F8C\u53EF\u5C07\u4F60\u7684\u8349\u7A3F\u53E6\u5B58\u70BA\u65B0\u7684\u4EBA\u5DE5\u9078\u7A3F\uFF1B\u5148\u524D\u7248\u672C\u4ECD\u7559\u5728\u7248\u672C\u7D00\u9304\u3002"), /* @__PURE__ */ import_react38.default.createElement("div", { className: "review-text-panels" }, /* @__PURE__ */ import_react38.default.createElement("section", null, /* @__PURE__ */ import_react38.default.createElement("h3", null, "\u76EE\u524D\u5DF2\u4FDD\u5B58\u7248\u672C"), /* @__PURE__ */ import_react38.default.createElement("pre", { className: "source" }, projectText(saveConflict.translation ?? saveConflict.source_text, saveConflict).text)), /* @__PURE__ */ import_react38.default.createElement("section", null, /* @__PURE__ */ import_react38.default.createElement("h3", null, "\u4F60\u7684\u8349\u7A3F"), /* @__PURE__ */ import_react38.default.createElement("pre", { className: "source" }, draftView.text))), /* @__PURE__ */ import_react38.default.createElement("div", { className: "flex" }, /* @__PURE__ */ import_react38.default.createElement("button", { className: "primary", disabled: busy || saveConflict.id !== active?.id, onClick: () => run(async () => {
+      if (await save(saveConflict)) {
+        setSaveConflict(null);
+        setModal("");
+      }
+    }) }, "\u4EE5\u6211\u7684\u8349\u7A3F\u5EFA\u7ACB\u65B0\u4EBA\u5DE5\u7A3F"), /* @__PURE__ */ import_react38.default.createElement("button", { disabled: busy, onClick: () => setModal("") }, "\u4FDD\u7559\u8349\u7A3F\uFF0C\u8FD4\u56DE\u7DE8\u8F2F"))), modal === "manualSelection" && selection && /* @__PURE__ */ import_react38.default.createElement(import_react38.default.Fragment, null, /* @__PURE__ */ import_react38.default.createElement("div", { className: "eyebrow" }, "\u53EA\u4FEE\u6539\u6846\u9078\u7BC4\u570D"), /* @__PURE__ */ import_react38.default.createElement("h2", null, "\u624B\u52D5\u4FEE\u6539\u9078\u53D6\u6587\u5B57"), /* @__PURE__ */ import_react38.default.createElement("div", { className: "source selection-original" }, selection.visibleText), /* @__PURE__ */ import_react38.default.createElement("label", { className: "field-label" }, "\u66FF\u63DB\u5167\u5BB9"), /* @__PURE__ */ import_react38.default.createElement("textarea", { className: "selection-replacement", "aria-label": "\u9078\u53D6\u6587\u5B57\u7684\u66FF\u63DB\u5167\u5BB9", value: replacement, onChange: (e) => setReplacement(e.target.value) }), /* @__PURE__ */ import_react38.default.createElement("p", null, "\u7BC4\u570D\u5916\u6587\u5B57\u4FDD\u6301\u539F\u6A23\u3002\u5957\u7528\u5F8C\u4ECD\u662F\u7DE8\u8F2F\u8349\u7A3F\uFF0C\u9700\u4FDD\u5B58\u4EBA\u5DE5\u7A3F\u3002"), /* @__PURE__ */ import_react38.default.createElement("button", { className: "primary", disabled: busy, onClick: () => run(applyManualSelection) }, "\u5957\u7528\u5230\u7DE8\u8F2F\u8349\u7A3F")), modal === "rewriteSelection" && selection && /* @__PURE__ */ import_react38.default.createElement(import_react38.default.Fragment, null, /* @__PURE__ */ import_react38.default.createElement("div", { className: "eyebrow" }, "\u7D50\u679C\u5148\u5B58\u5019\u9078\uFF0C\u53EF\u6BD4\u8F03\u5F8C\u63A1\u7528"), /* @__PURE__ */ import_react38.default.createElement("h2", null, "\u8ACB\u6A21\u578B\u91CD\u65B0\u751F\u6210\u9078\u53D6\u6587\u5B57"), /* @__PURE__ */ import_react38.default.createElement("div", { className: "source selection-original" }, selection.visibleText), /* @__PURE__ */ import_react38.default.createElement("label", { className: "field-label" }, "\u91CD\u5BEB\u8981\u6C42\uFF08\u9078\u586B\uFF09"), /* @__PURE__ */ import_react38.default.createElement("textarea", { className: "selection-replacement", "aria-label": "\u9078\u6BB5\u91CD\u5BEB\u8981\u6C42", value: rewriteNote, maxLength: 1e3, onChange: (e) => setRewriteNote(e.target.value), placeholder: "\u4F8B\u5982\uFF1A\u8A9E\u6C23\u66F4\u81EA\u7136\uFF0C\u4FDD\u7559\u4EBA\u7269\u7A31\u547C\u8207\u539F\u610F\u3002" }), /* @__PURE__ */ import_react38.default.createElement("p", null, "\u4F7F\u7528\uFF1A", config.backend, " \xB7 ", config.model || "\u5C1A\u672A\u9078\u6A21\u578B", "\u3002\u539F\u6587\u6574\u6BB5\u8207\u5FC5\u8981\u4E0A\u4E0B\u6587\u4E5F\u6703\u63D0\u4F9B\u7D66\u6A21\u578B\uFF0C\u7BC4\u570D\u5916\u6587\u5B57\u7531\u7A0B\u5F0F\u4FDD\u7559\u3002"), (dirty || !active?.selected) && /* @__PURE__ */ import_react38.default.createElement("p", { className: "callout" }, "\u8ACB\u5148\u4FDD\u5B58\u6216\u9078\u7528\u672C\u6BB5\u8B6F\u6587\uFF0C\u518D\u6846\u9078\u91CD\u5BEB\u3002"), (config.backend === "convert" || !config.model) && /* @__PURE__ */ import_react38.default.createElement("button", { onClick: () => openSettings("translation") }, "\u958B\u555F\u6A21\u578B\u8207\u9023\u7DDA"), /* @__PURE__ */ import_react38.default.createElement("button", { className: "primary", disabled: busy || ongoing || dirty || !active?.selected || config.backend === "convert" || !config.model, onClick: () => run(regenerateSelection) }, "\u7522\u751F\u66FF\u63DB\u5019\u9078")), modal === "import" && /* @__PURE__ */ import_react38.default.createElement(import_react38.default.Fragment, null, importProgress && /* @__PURE__ */ import_react38.default.createElement("div", { role: "status" }, /* @__PURE__ */ import_react38.default.createElement("b", null, { queued: "\u6392\u968A\u4E2D", inspecting: "\u6AA2\u67E5\u539F\u6A94", parsing: "\u89E3\u6790\u7AE0\u7BC0", committing: "\u6B63\u5728\u5B8C\u6210\u532F\u5165", failed: "\u532F\u5165\u5931\u6557", cancelled: "\u5DF2\u53D6\u6D88" }[importProgress.stage]), /* @__PURE__ */ import_react38.default.createElement("p", null, importProgress.filename, " \xB7 ", importProgress.done, "/", importProgress.total || "?", " \u7AE0 \xB7 ", importProgress.raw_units, " \u500B\u539F\u6587\u5340\u584A"), /* @__PURE__ */ import_react38.default.createElement("button", { disabled: ["committing", "failed", "cancelled", "completed"].includes(importProgress.stage), onClick: () => api4("/imports/" + importProgress.id + "/cancel", {}).catch(notify) }, "\u53D6\u6D88\u532F\u5165")), importError && /* @__PURE__ */ import_react38.default.createElement("p", { role: "alert", className: "callout" }, importError, "\u3002\u672A\u5EFA\u7ACB\u66F8\u7C4D\uFF0C\u8ACB\u9078\u64C7\u5176\u4ED6\u6A94\u6848\u3002"), /* @__PURE__ */ import_react38.default.createElement("div", { className: "eyebrow" }, "\u5EFA\u7ACB\u5DE5\u4F5C"), /* @__PURE__ */ import_react38.default.createElement("h2", null, "\u532F\u5165\u4E00\u672C EPUB"), /* @__PURE__ */ import_react38.default.createElement("p", null, "\u5148\u78BA\u8A8D\u4F86\u6E90\u8A9E\u8A00\u3002\u539F\u59CB\u66F8\u7C4D\u6703\u4FDD\u5B58\u5728\u672C\u6A5F\uFF0C\u4E0D\u88AB\u8986\u5BEB\u3002"), /* @__PURE__ */ import_react38.default.createElement("label", { className: "field-label" }, "\u4F86\u6E90\u6A21\u5F0F"), /* @__PURE__ */ import_react38.default.createElement("select", { "aria-label": "\u4F86\u6E90\u8A9E\u8A00", value: language, onChange: (e) => setLanguage(e.target.value) }, /* @__PURE__ */ import_react38.default.createElement("option", { value: "ja" }, "\u65E5\u6587 \u2192 \u81FA\u7063\u7E41\u4E2D"), /* @__PURE__ */ import_react38.default.createElement("option", { value: "zh-Hans" }, "\u7C21\u4E2D \u2192 \u81FA\u7063\u7E41\u4E2D")), /* @__PURE__ */ import_react38.default.createElement("label", { className: "field-label" }, "\u7FFB\u8B6F\u5206\u6BB5"), /* @__PURE__ */ import_react38.default.createElement("select", { "aria-label": "\u7FFB\u8B6F\u5206\u6BB5", value: grouping, onChange: (e) => setGrouping(e.target.value) }, /* @__PURE__ */ import_react38.default.createElement("option", { value: "context" }, "\u4F9D\u4E0A\u4E0B\u6587\u7D44\u6210\u5340\u584A\uFF08\u5EFA\u8B70\uFF09"), /* @__PURE__ */ import_react38.default.createElement("option", { value: "source" }, "\u4FDD\u7559\u539F\u59CB\u6392\u7248\u5340\u584A")), /* @__PURE__ */ import_react38.default.createElement("small", { className: "muted" }, "\u4F9D\u7A7A\u884C\u3001\u6A19\u984C\u8207\u9577\u5EA6\u5206\u7D44\uFF0C\u539F\u66F8\u7684\u6BB5\u843D\u548C\u63DB\u884C\u4ECD\u4FDD\u7559\u3002"), /* @__PURE__ */ import_react38.default.createElement("div", { className: "import-area" }, /* @__PURE__ */ import_react38.default.createElement("span", null, "\u25A4"), /* @__PURE__ */ import_react38.default.createElement("b", null, "EPUB \u6587\u5B57\u578B\u96FB\u5B50\u66F8"), /* @__PURE__ */ import_react38.default.createElement("small", null, "\u652F\u63F4 128 MiB\uFF0F\u6BCF\u66F8 250,000 \u500B\u539F\u6587\u5340\u584A\uFF1B\u4E0D\u652F\u63F4 DRM\u3002"), /* @__PURE__ */ import_react38.default.createElement("button", { className: "primary", disabled: busy, onClick: () => run(() => importBook(false)) }, "\u9078\u64C7 EPUB \u6A94\u6848")), /* @__PURE__ */ import_react38.default.createElement("button", { disabled: busy, onClick: () => run(() => importBook(true)) }, "\u4F7F\u7528\u81EA\u88FD\u7BC4\u4F8B\u66F8\uFF0C\u5148\u8A66\u7528\u770B\u770B"), /* @__PURE__ */ import_react38.default.createElement("button", { disabled: busy, onClick: () => run(() => importBook("fantasy")) }, "\u4F7F\u7528\u5947\u5E7B\u8FA8\u8B58\u7BC4\u4F8B\uFF08\u7A7A\u767D\u8A5E\u5EAB\uFF09")), modal === "settings" && settingsDraft && /* @__PURE__ */ import_react38.default.createElement(import_react38.default.Fragment, null, /* @__PURE__ */ import_react38.default.createElement("h2", null, "\u7FFB\u8B6F\u8A2D\u5B9A"), /* @__PURE__ */ import_react38.default.createElement("p", null, "\u5132\u5B58\u5F8C\u624D\u751F\u6548\u3002\u53D6\u6D88\u4E0D\u6539\u8B8A\u539F\u8A2D\u5B9A\u3002"), /* @__PURE__ */ import_react38.default.createElement("div", { className: "setup-models model-role-rows" }, ["translation", "understanding", "audit"].map((role) => /* @__PURE__ */ import_react38.default.createElement(ProfileCard, { key: role, role, value: settingsDraft[role], onChange: (value) => setSettingsDraft((d) => ({ ...d, [role]: value })) }))), /* @__PURE__ */ import_react38.default.createElement("div", { className: "flex settings-actions" }, /* @__PURE__ */ import_react38.default.createElement("button", { className: "primary", disabled: busy, onClick: () => run(commitSettings) }, "\u5132\u5B58\u8A2D\u5B9A"), /* @__PURE__ */ import_react38.default.createElement("button", { disabled: busy, onClick: () => setModal("") }, "\u53D6\u6D88"))), modal === "history" && /* @__PURE__ */ import_react38.default.createElement(import_react38.default.Fragment, null, /* @__PURE__ */ import_react38.default.createElement("h2", null, "\u5019\u9078\u8207\u4EBA\u5DE5\u7248\u672C"), /* @__PURE__ */ import_react38.default.createElement("p", null, "\u9078\u7528\u4EFB\u4F55\u5019\u9078\u90FD\u6703\u4FDD\u7559\u5176\u4ED6\u7248\u672C\u3002"), revs.length ? revs.map((r) => /* @__PURE__ */ import_react38.default.createElement("article", { className: "revision", key: r.id }, /* @__PURE__ */ import_react38.default.createElement("div", null, /* @__PURE__ */ import_react38.default.createElement("b", null, r.author), /* @__PURE__ */ import_react38.default.createElement("small", null, new Date(r.created * 1e3).toLocaleString("zh-TW"))), /* @__PURE__ */ import_react38.default.createElement("p", { className: "revision-text" }, projectText(r.text, active || {}).text), /* @__PURE__ */ import_react38.default.createElement("button", { onClick: () => run(() => chooseRevision(r)) }, "\u9078\u7528\u9019\u4E00\u7248"))) : /* @__PURE__ */ import_react38.default.createElement("p", null, "\u76EE\u524D\u5C1A\u7121\u5DF2\u4FDD\u5B58\u5019\u9078\u3002")), modal === "rename" && /* @__PURE__ */ import_react38.default.createElement(import_react38.default.Fragment, null, /* @__PURE__ */ import_react38.default.createElement("div", { className: "eyebrow" }, "\u53EF\u9810\u89BD\u3001\u53EF\u64A4\u56DE"), /* @__PURE__ */ import_react38.default.createElement("h2", null, "\u6279\u6B21\u4FEE\u6539\u65E2\u6709\u8B6F\u7A3F"), /* @__PURE__ */ import_react38.default.createElement("p", null, "\u53EA\u4FEE\u6539\u52FE\u9078\u7684\u8B6F\u7A3F\uFF0C\u4E0D\u6539\u539F\u6587\u3002\u8ACB\u6392\u9664\u540C\u540D\u4EBA\u7269\u8207\u666E\u901A\u8A5E\u4E2D\u7684\u8AA4\u547D\u4E2D\u3002"), /* @__PURE__ */ import_react38.default.createElement("div", { className: "rename-fields" }, /* @__PURE__ */ import_react38.default.createElement("input", { "aria-label": "\u820A\u8B6F\u540D", placeholder: "\u820A\u8B6F\u540D", value: oldName, onChange: (e) => setOldName(e.target.value) }), /* @__PURE__ */ import_react38.default.createElement("span", null, "\u2192"), /* @__PURE__ */ import_react38.default.createElement("input", { "aria-label": "\u65B0\u8B6F\u540D", placeholder: "\u65B0\u8B6F\u540D", value: newName, onChange: (e) => setNewName(e.target.value) }), /* @__PURE__ */ import_react38.default.createElement("select", { value: changeScope, onChange: (e) => setChangeScope(e.target.value) }, /* @__PURE__ */ import_react38.default.createElement("option", { value: "book" }, "\u672C\u66F8"), /* @__PURE__ */ import_react38.default.createElement("option", { value: "chapter" }, "\u672C\u7AE0")), /* @__PURE__ */ import_react38.default.createElement("button", { onClick: () => run(preview) }, "\u9810\u89BD\u5F71\u97FF")), plan && /* @__PURE__ */ import_react38.default.createElement(import_react38.default.Fragment, null, /* @__PURE__ */ import_react38.default.createElement("p", null, plan.items.length, " \u6BB5\u547D\u4E2D\uFF1B\u4EBA\u5DE5\u9396\u5B9A\u9810\u8A2D\u4E0D\u52FE\u9078\u3002\u52FE\u9078\u8868\u793A\u660E\u78BA\u540C\u610F\u4FEE\u6539\u8A72\u6BB5\u3002"), /* @__PURE__ */ import_react38.default.createElement("div", { className: "diff-list" }, plan.items.map((p) => /* @__PURE__ */ import_react38.default.createElement("label", { key: p.unit, className: "diff" }, /* @__PURE__ */ import_react38.default.createElement("input", { type: "checkbox", checked: chosen.includes(p.unit), onChange: (e) => setChosen(e.target.checked ? [...chosen, p.unit] : chosen.filter((x) => x !== p.unit)) }), /* @__PURE__ */ import_react38.default.createElement("div", null, /* @__PURE__ */ import_react38.default.createElement("small", null, "\u7B2C ", p.chapter + 1, " \u7AE0 ", p.locked ? "\xB7 \u4EBA\u5DE5\u9396\u5B9A" : ""), /* @__PURE__ */ import_react38.default.createElement("del", null, projectText(p.before, p).text), /* @__PURE__ */ import_react38.default.createElement("ins", null, projectText(p.after, p).text))))), /* @__PURE__ */ import_react38.default.createElement("button", { className: "primary", disabled: !chosen.length || busy, onClick: () => run(apply) }, "\u5957\u7528\u52FE\u9078\u7684 ", chosen.length, " \u6BB5"))), modal === "export" && /* @__PURE__ */ import_react38.default.createElement(import_react38.default.Fragment, null, exportDrafts.length > 0 && /* @__PURE__ */ import_react38.default.createElement("div", { className: "callout" }, /* @__PURE__ */ import_react38.default.createElement("b", null, "\u672C\u66F8\u6709 ", exportDrafts.length, " \u500B\u66AB\u5B58\u8349\u7A3F\uFF0C\u532F\u51FA\u9810\u8A2D\u53EA\u5305\u542B\u5DF2\u4FDD\u5B58\u9078\u7A3F\u3002"), exportDrafts.map((r) => /* @__PURE__ */ import_react38.default.createElement("label", { className: "checkbox", key: r.id }, /* @__PURE__ */ import_react38.default.createElement("input", { type: "checkbox", checked: exportChosen.includes(r.id), onChange: (e) => setExportChosen((ids) => e.target.checked ? [...ids, r.id] : ids.filter((id) => id !== r.id)) }), "\u7B2C ", r.chapter + 1, " \u7AE0 \xB7 \u5340\u584A ", r.ordinal + 1)), /* @__PURE__ */ import_react38.default.createElement("button", { disabled: busy || !exportChosen.length, onClick: () => run(commitExportDrafts) }, "\u4FDD\u5B58\u52FE\u9078\u8349\u7A3F\u4E26\u532F\u51FA"), /* @__PURE__ */ import_react38.default.createElement("button", { disabled: busy, onClick: () => run(() => exportBook(true)) }, "\u53EA\u532F\u51FA\u5DF2\u4FDD\u5B58\u9078\u7A3F\uFF0C\u4FDD\u7559\u8349\u7A3F")), exportError && /* @__PURE__ */ import_react38.default.createElement("p", { role: "alert" }, exportError), dirty && /* @__PURE__ */ import_react38.default.createElement("p", { className: "callout" }, "\u76EE\u524D\u5340\u584A\u6709\u672A\u4FDD\u5B58\u4FEE\u6539\u3002", /* @__PURE__ */ import_react38.default.createElement("button", { onClick: () => run(() => exportBook(true)) }, "\u6CBF\u7528\u5DF2\u4FDD\u5B58\u9078\u7A3F\u532F\u51FA\uFF08\u4FDD\u7559\u8349\u7A3F\uFF09")), /* @__PURE__ */ import_react38.default.createElement("div", { className: "eyebrow" }, "\u4FDD\u7559\u539F\u59CB\u8CC7\u6E90"), /* @__PURE__ */ import_react38.default.createElement("h2", null, "\u532F\u51FA\u7FFB\u8B6F EPUB"), /* @__PURE__ */ import_react38.default.createElement("label", null, "\u5167\u5BB9\u6A21\u5F0F", /* @__PURE__ */ import_react38.default.createElement("select", { value: exportMode, onChange: (e) => setExportMode(e.target.value) }, /* @__PURE__ */ import_react38.default.createElement("option", { value: "translated" }, "\u7D14\u81FA\u7063\u7E41\u4E2D"), /* @__PURE__ */ import_react38.default.createElement("option", { value: "bilingual" }, "\u539F\u6587\uFF0B\u7E41\u4E2D\u96D9\u8A9E"))), /* @__PURE__ */ import_react38.default.createElement("label", { className: "checkbox" }, /* @__PURE__ */ import_react38.default.createElement("input", { type: "checkbox", checked: exportDraft, onChange: (e) => setExportDraft(e.target.checked) }), "\u8349\u7A3F\u532F\u51FA\uFF1A\u672A\u5B8C\u6210\u5340\u584A\u4FDD\u7559\u539F\u6587"), /* @__PURE__ */ import_react38.default.createElement("details", { className: "export-review-status" }, /* @__PURE__ */ import_react38.default.createElement("summary", null, "\u67E5\u770B\u5404\u7AE0\u6838\u5C0D\u72C0\u614B"), reviewIndex.map((c) => /* @__PURE__ */ import_react38.default.createElement("p", { key: c.id }, c.id + 1, ". ", c.title, "\uFF1A", c.review_status))), /* @__PURE__ */ import_react38.default.createElement("p", null, "\u5DF2\u6709\u9078\u7A3F\u4E0D\u4EE3\u8868\u5DF2\u6838\u5C0D\uFF1B\u672A\u6838\u5C0D\u5167\u5BB9\u4ECD\u53EF\u532F\u51FA\u3002"), /* @__PURE__ */ import_react38.default.createElement("p", null, "\u6B63\u5F0F\u532F\u51FA\u9700\u6240\u6709\u5340\u584A\u90FD\u6709\u9078\u7A3F\u3002\u5716\u7247\u8207\u672A\u4FEE\u6539\u8CC7\u6E90\u4FDD\u7559\uFF1B\u7248\u9762\u4ECD\u5EFA\u8B70\u5728\u95B1\u8B80\u5668\u78BA\u8A8D\u3002"), /* @__PURE__ */ import_react38.default.createElement("button", { className: "primary", disabled: busy, onClick: () => run(() => exportBook()) }, dirty ? "\u4FDD\u5B58\u76EE\u524D\u8349\u7A3F\u4E26\u532F\u51FA" : "\u53E6\u5B58 EPUB")), modal === "jobs" && /* @__PURE__ */ import_react38.default.createElement(import_react38.default.Fragment, null, /* @__PURE__ */ import_react38.default.createElement("h2", null, "\u57F7\u884C\u7D00\u9304\u8207\u6A21\u578B\u5EFA\u8B70"), jobs.map((j) => /* @__PURE__ */ import_react38.default.createElement("article", { className: "revision", key: j.id }, /* @__PURE__ */ import_react38.default.createElement("b", null, statusLabel(j.state), " \xB7 ", j.done, "/", j.total), /* @__PURE__ */ import_react38.default.createElement("p", null, j.chapter != null ? "\u7B2C " + (j.chapter + 1) + " \u7AE0 \xB7 " : "", { translate: "\u521D\u8B6F", understand: "\u9577\u7BC7\u7406\u89E3", audit: "\u5BE9\u6838", recheck: "\u8907\u67E5" }[j.stage] || j.task, " \xB7 ", j.model || j.backend || "\u672A\u8A18\u9304\u6A21\u578B"), /* @__PURE__ */ import_react38.default.createElement("small", null, new Date(j.created * 1e3).toLocaleString("zh-TW")), j.error && /* @__PURE__ */ import_react38.default.createElement("p", null, j.error))), /* @__PURE__ */ import_react38.default.createElement("h3", null, "\u4EBA\u7269\uFF0F\u6821\u5C0D\u5EFA\u8B70\uFF08\u672A\u81EA\u52D5\u5957\u7528\uFF09"), events.filter((e) => e.type.startsWith("epub_")).map((e) => /* @__PURE__ */ import_react38.default.createElement("pre", { key: e.id }, JSON.parse(e.data).proposal))))));
   }
   connectCloseGuard();
-  (0, import_client.createRoot)(document.getElementById("root")).render(/* @__PURE__ */ import_react18.default.createElement(AppRouter, { Workspace: App }));
+  (0, import_client.createRoot)(document.getElementById("root")).render(/* @__PURE__ */ import_react38.default.createElement(AppRouter, { Workspace: App }));
 })();
 /*! Bundled license information:
 
@@ -26255,10 +28087,10 @@ react/cjs/react.development.js:
    * LICENSE file in the root directory of this source tree.
    *)
 
-scheduler/cjs/scheduler.development.js:
+react-dom/cjs/react-dom.development.js:
   (**
    * @license React
-   * scheduler.development.js
+   * react-dom.development.js
    *
    * Copyright (c) Meta Platforms, Inc. and affiliates.
    *
@@ -26266,10 +28098,10 @@ scheduler/cjs/scheduler.development.js:
    * LICENSE file in the root directory of this source tree.
    *)
 
-react-dom/cjs/react-dom.development.js:
+scheduler/cjs/scheduler.development.js:
   (**
    * @license React
-   * react-dom.development.js
+   * scheduler.development.js
    *
    * Copyright (c) Meta Platforms, Inc. and affiliates.
    *

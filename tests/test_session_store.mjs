@@ -10,3 +10,10 @@ const retry=sessionClient(uncertain,'/uncertain');await retry.load();await asser
 await retry.save({text:'saved'});await retry.flush();assert.equal(state.data.text,'saved');assert.equal(reads,2);
 let reject=true;const invalid=sessionClient(async(path,body)=>{if(!body)return {version:0,data:{text:'valid'}};if(reject)throw Error('validation failed');return {version:1,data:body.data};},'/validation');await invalid.load();await assert.rejects(invalid.save({text:'invalid'}));await invalid.save({text:'valid'});await invalid.flush();
 console.log('Serialized saves, pending collapse, lost-response reconciliation and validation recovery passed');
+
+let partial={version:0,data:{profiles:{translation:{model:'old'}},scope:'chapter',chapters:[0]}};
+const patched=sessionClient(async(path,body)=>{if(!body)return structuredClone(partial);assert.equal(body.version,partial.version);partial={version:partial.version+1,data:body.data};return structuredClone(partial);},'/partial');
+await patched.load();
+await Promise.all([patched.patch({scope:'selected',chapters:[2,3]}),patched.patch({profiles:{translation:{model:'new'}}}),patched.patch({chapters:[4]})]);
+assert.equal(partial.data.scope,'selected');assert.deepEqual(partial.data.chapters,[4]);assert.equal(partial.data.profiles.translation.model,'new');
+console.log('Concurrent scope and profile patches preserve independent fields');

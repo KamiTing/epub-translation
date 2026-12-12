@@ -1,0 +1,19 @@
+.volume-nav{display:grid;gap:.45rem;margin:.6rem 0}
+.volume-nav select,.volume-nav button{min-width:0;width:100%}
+.volume-nav button{padding:.45rem;color:#a8d9cb}
+.volume-marker{display:block;padding:.65rem .5rem;color:#8ddbc2;background:#172d2c;overflow-wrap:anywhere}
+dialog.volume-modal{position:fixed;inset:0;margin:auto;padding:0;width:min(740px,93vw);max-height:88vh;background:#131c23;color:#e2ebf0;border:1px solid #364952;border-radius:15px;box-shadow:0 14px 60px #0008}
+.volume-modal[open]{display:flex;flex-direction:column}
+.volume-modal::backdrop{background:#05090ec9}
+.volume-modal>header,.volume-modal>footer,.volume-modal .volume-line{display:flex;align-items:center;gap:.75rem}
+.volume-modal>header,.volume-modal>footer{padding:.85rem 1.35rem;background:#1a262e;justify-content:space-between}
+.volume-modal h2{margin:0;font-size:1.22rem}
+.volume-modal h3{margin:1.1rem 0 .55rem;color:#88dfc1}
+.volume-modal .volume-body{padding:.65rem 1.35rem 1.3rem;overflow:auto;overflow-wrap:anywhere}
+.volume-modal p{font-size:.95rem;color:#b4c6d1;line-height:1.65;margin:.45rem 0}
+.volume-modal article{padding:.85rem;background:#1c2831;border:1px solid #33434e;border-radius:.65rem;margin:.65rem 0}
+.volume-modal details{padding:.7rem 0}
+.volume-modal summary{cursor:pointer}
+.volume-modal .volume-line :is(input,select){min-width:0;flex:1}
+.volume-modal>footer .primary{margin-left:auto}
+.volume-modal [role=alert]{padding:.45rem;color:#ffd09d}

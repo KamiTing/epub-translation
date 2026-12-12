@@ -23,6 +23,21 @@ class SessionTests(unittest.TestCase):
   project_state.save(self.s,self.bid,'workspace',{'version':0,'data':{'chapter':2}})
   self.assertEqual(project_state.get(self.s,self.bid,'reader')['version'],0)
   self.assertEqual(project_state.get(self.s,self.bid,'setup')['data'],{})
+ def test_context_budget_settings_roundtrip_and_clear_to_defaults(self):
+  import server
+  from unittest.mock import patch
+  profile={'backend':'codex','model':'test','input_budget_tokens':9000,'output_reserve_tokens':2000,'context_window_tokens':10000,'max_total_input_tokens':24000}
+  saved=project_state.save(self.s,self.bid,'setup',{'version':0,'data':{'profiles':{'understanding':profile}}})
+  restored=project_state.get(self.s,self.bid,'setup')['data']['profiles']['understanding']
+  with patch.object(server,'api_call',side_effect=AssertionError('budget preview must not call a model')):
+   preview=server.context_budget(restored)
+  self.assertEqual(preview['effective_input_budget_tokens'],8000)
+  self.assertEqual(preview['max_total_input_tokens'],24000)
+  cleared={k:v for k,v in restored.items() if k not in ('input_budget_tokens','output_reserve_tokens','context_window_tokens','max_total_input_tokens')}
+  project_state.save(self.s,self.bid,'setup',{'version':saved['version'],'data':{'profiles':{'understanding':cleared}}})
+  default=server.context_budget(project_state.get(self.s,self.bid,'setup')['data']['profiles']['understanding'])
+  self.assertIsNone(default['model_context_tokens'])
+  self.assertEqual(default['output_reserve_tokens'],4096)
 
  def test_state_shape_and_endpoint_secrets_rejected(self):
   bad=[('workspace',{'navOpen':'false'}),('workspace',{'unexpected':1}),('workspace',{'position':123}),('setup',{'profiles':{'translation':{'base_url':'https://user:password@example.com/v1'}}}),('setup',{'profiles':{'translation':{'base_url':'https://example.com/v1?api_key=secret'}}}),('reader',{'prefs':{'size':999}})]

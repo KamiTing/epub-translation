@@ -1,0 +1,11 @@
+const {reviewStep,translationStep,openCatalogForm,closeCatalogForm,openMore,termCount}=require('./ui_steps.cjs');
+const {_electron:electron}=require('playwright-core'),path=require('node:path'),fs=require('node:fs'),http=require('node:http'),assert=require('node:assert/strict');
+const root=path.resolve(__dirname,'..'),out=path.resolve(root,'..'),data=fs.mkdtempSync(path.join(__dirname,'artifacts','reader-jobs-'));let n=0;
+const mock=http.createServer(async(req,res)=>{for await(const b of req){}await new Promise(r=>setTimeout(r,900));res.setHeader('Content-Type','application/json');res.end(JSON.stringify({choices:[{message:{content:JSON.stringify({text:'完成翻譯第'+(++n)+'段。'})}}]}));});
+(async()=>{let app;await new Promise(r=>mock.listen(0,'127.0.0.1',r));try{
+ app=await electron.launch({executablePath:path.join(root,'.runtime/electron/electron.exe'),args:[root],env:{...process.env,EPUB_DATA_DIR:data}});const page=await app.firstWindow();await page.waitForSelector('.welcome');
+ await page.getByRole('button',{name:'＋ 匯入 EPUB'}).click();await page.getByLabel('翻譯分段').selectOption('source');await page.getByRole('button',{name:'使用奇幻辨識範例（空白詞庫）'}).click();await page.waitForSelector('.work-title');await reviewStep(page);await page.getByRole('button',{name:'沉浸閱讀',exact:true}).click();await page.waitForSelector('.reader-unit');
+ await page.evaluate(async base=>{const book=(await window.epub.api('GET','/books'))[0];await window.epub.api('POST','/jobs',{book:book.id,scope:'chapter',chapter:0,config:{backend:'chat',base_url:base,model:'reader-test',task:'translate'}});},`http://127.0.0.1:${mock.address().port}/v1`);
+ await page.getByText('完成翻譯第3段。',{exact:true}).waitFor({timeout:30000});assert.equal(await page.locator('.reader-translated').count(),0);assert.equal(await page.locator('.reader-unit').count(),3);for(let i=1;i<=3;i++)assert.ok((await page.locator('.reader-body').innerText()).includes('完成翻譯第'+i+'段。'));
+ const result={passed:true,checks:['reader refreshes selected translations as background job completes','all three units retained without mode switch'],model:'local mock only'};fs.writeFileSync(path.join(out,'integrated-reader-jobs.json'),JSON.stringify(result,null,2));console.log(JSON.stringify(result));
+ }finally{if(app)await app.close();await new Promise(r=>mock.close(r));}})().catch(e=>{console.error(e);process.exitCode=1;});

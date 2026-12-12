@@ -4,9 +4,9 @@ from urllib.parse import urlsplit,parse_qsl
 
 FIELDS={
  'workspace':set('mode chapter unit navOpen tool focusEditor query contentView paneWidths position chapterPositions termDraft toolDrafts'.split()),
- 'setup':set('profiles chapters scope'.split()),
+ 'setup':set('profiles chapters scope workflow'.split()),
  'reader':set('position prefs'.split())}
-PROFILE=set('backend model base_url local_only conversion_policy task max_source_chars input_presentation instruction_role term_analysis'.split())
+PROFILE=set('backend model base_url local_only conversion_policy task max_source_chars input_presentation instruction_role term_analysis output_mode draft_policy reasoning_effort input_budget_tokens output_reserve_tokens context_window_tokens max_total_input_tokens max_integrity_rounds'.split())
 POSITION=set('chapter offset view positionVersion anchor part textOffsetUtf16 sourceHash selectedRevision'.split())
 def obj(value,keys):
  if not isinstance(value,dict) or set(value)-keys:raise ValueError('工作狀態包含不支援的欄位')
@@ -22,6 +22,9 @@ def endpoint(value):
  if u.username is not None or u.password is not None or u.fragment or any(any(word in key.lower() for word in ('key','token','auth','secret','password')) for key,_ in parse_qsl(u.query)):raise ValueError('服務網址不可包含憑證；請使用僅存記憶體的 API Key 欄位')
 def validate(kind,data):
  obj(data,FIELDS[kind])
+ if 'workflow' in data:
+  from workflow_policy import normalize
+  normalize(data['workflow'])
  for key in ('navOpen','focusEditor'):
   if key in data and type(data[key]) is not bool:raise ValueError('工作狀態布林值無效')
  for key in ('chapter',):
@@ -36,16 +39,22 @@ def validate(kind,data):
   if not isinstance(data['chapters'],list) or len(data['chapters'])>10000:raise ValueError('章節範圍無效')
   for c in data['chapters']:integer(c)
  if 'profiles' in data:
-  obj(data['profiles'],{'translation','understanding'})
+  obj(data['profiles'],{'translation','understanding','audit'})
   for role,p in data['profiles'].items():
    obj(p,PROFILE)
    if 'base_url' in p:endpoint(p['base_url'])
-   if 'backend' in p:choice(p['backend'],('codex','chat','responses','convert'))
+   if 'draft_policy' in p:choice(p['draft_policy'],('reuse','reunderstand','retranslate'))
+   if 'output_mode' in p:choice(p['output_mode'],('legacy','structured','plain','galtransl','sakura'))
+   if 'backend' in p:choice(p['backend'],('codex','chat','responses','convert','external','antigravity'))
+   # Provider catalogs own supported values; persistence only validates the shape.
+   if 'reasoning_effort' in p and (not isinstance(p['reasoning_effort'],str) or not 1<=len(p['reasoning_effort'])<=100 or not p['reasoning_effort'].isascii() or any(not (c.isalnum() or c in '_-') for c in p['reasoning_effort'])):raise ValueError('思考程度設定格式無效')
    for k in ('model','task','conversion_policy','instruction_role','input_presentation'):
     if k in p and (not isinstance(p[k],str) or len(p[k])>500):raise ValueError('模型設定文字無效')
    for k in ('local_only','term_analysis'):
     if k in p and type(p[k]) is not bool:raise ValueError('模型設定布林值無效')
    if 'max_source_chars' in p:integer(p['max_source_chars'],1000,400000)
+   for key in ('input_budget_tokens','output_reserve_tokens','context_window_tokens','max_total_input_tokens','max_integrity_rounds'):
+    if key in p:integer(p[key],1,16000000)
  if 'paneWidths' in data:
   obj(data['paneWidths'],{'left','right'})
   for k,v in data['paneWidths'].items():integer(v,240,600)
