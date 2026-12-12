@@ -1,6 +1,6 @@
-"""Back up an existing library before additive hierarchy schema migration."""
+"""Back up the library before introducing a new set of write guarantees."""
 import sqlite3,time
-SCHEMA=3
+SCHEMA=4
 
 def prepare(db,root):
     exists=db.execute("SELECT 1 FROM sqlite_master WHERE name='library_migrations'").fetchone()
@@ -10,7 +10,7 @@ def prepare(db,root):
     backup=None
     if db.execute("SELECT 1 FROM sqlite_master WHERE name='books'").fetchone():
         folder=root/'backups';folder.mkdir(exist_ok=True)
-        prefix = 'before-hierarchy-' if not current else ('before-volumes-' if current==2 else 'before-series-')
+        prefix={0:'before-hierarchy-',1:'before-series-',2:'before-volumes-',3:'before-reliability-'}.get(current,'before-update-')
         backup=folder/(prefix+str(time.time_ns())+'.sqlite')
         dest=sqlite3.connect(backup)
         try:db.backup(dest)

@@ -1,0 +1,117 @@
+{
+  "version": "0.23.0",
+  "build": "7884a4406eaa",
+  "previous": "0.22.0",
+  "date": "2026-12-12",
+  "coverage": {
+    "epub": {
+      "files": 16,
+      "text_mismatch": 0,
+      "layout_errors": 0,
+      "inline_checked": 8040,
+      "ruby": 8289,
+      "total": 252529,
+      "assigned": 244168,
+      "retained": 8289,
+      "excluded": 72,
+      "manual": 0,
+      "automatic": 72,
+      "unresolved": 0,
+      "duplicate": 0,
+      "recovered": 0,
+      "body_checked": 226488,
+      "docs": 1583,
+      "groups": 16718,
+      "blocks": 226488
+    },
+    "txt": {
+      "files": 1,
+      "text_mismatch": 0,
+      "layout_errors": 0,
+      "inline_checked": 0,
+      "ruby": 0,
+      "total": 37035,
+      "assigned": 36962,
+      "retained": 0,
+      "excluded": 73,
+      "manual": 0,
+      "automatic": 73,
+      "unresolved": 0,
+      "duplicate": 0,
+      "recovered": 0,
+      "body_checked": 36962,
+      "docs": 152,
+      "groups": 1911,
+      "blocks": 36962
+    }
+  },
+  "automated": {
+    "python": 644,
+    "frontend": 8,
+    "official_targeted": 29,
+    "desktop": [
+      "ui_reliability",
+      "ui_inline_groups",
+      "ui_formatter"
+    ]
+  },
+  "migration": {
+    "old_schema": 3,
+    "new_schema": 4,
+    "reopens": 2,
+    "backups": 1,
+    "isolated_restore": true,
+    "official_library_opened": false
+  },
+  "process_exit": {
+    "local_mock": true,
+    "worker_termination": "os._exit",
+    "live_model_calls": 0,
+    "scenarios": [
+      {
+        "at": "before_send",
+        "posts": 0,
+        "receipts": 0,
+        "open_delivery": false
+      },
+      {
+        "at": "before_write",
+        "posts": 1,
+        "receipts": 0,
+        "open_delivery": true
+      },
+      {
+        "at": "after_write",
+        "posts": 1,
+        "receipts": 1,
+        "open_delivery": false
+      },
+      {
+        "at": "after_receipt",
+        "posts": 1,
+        "receipts": 1,
+        "open_delivery": false
+      }
+    ],
+    "additional_posts_after_restart": 0
+  },
+  "review_pipeline": {
+    "synthetic": true,
+    "stages": [
+      "understand",
+      "audit",
+      "recheck"
+    ],
+    "initial_http_calls": 3,
+    "replay_http_calls": 0
+  },
+  "archived_replay": {
+    "conditions": 2,
+    "routes": 5,
+    "main": 30,
+    "probes": 2,
+    "recorded_http_calls": 37,
+    "rows": 704,
+    "live_model_calls": 0
+  }
+}

@@ -82,9 +82,9 @@ def budget(profile,stage):
 def protect(store,book,blocks,stage,config):
     unresolved = set()
     if store.db.execute("SELECT 1 FROM sqlite_master WHERE name='request_dispatches'").fetchone():
-        for row in store.db.execute("""SELECT DISTINCT r.snapshot,r.unit FROM request_dispatches d
+        for row in store.db.execute(f"""SELECT DISTINCT r.snapshot,r.unit FROM request_dispatches d
                 JOIN requests r ON r.id=d.request JOIN jobs j ON j.id=r.job
-                WHERE j.book=? AND d.state='started' AND r.receipt IS NULL""",(book,)):
+                WHERE j.book=? AND d.state IN {dispatch_state.OPEN} AND r.receipt IS NULL""",(book,)):
             unresolved.update(dispatch_state.targets(json.loads(row[0]),row[1]))
     reuse = stage=='translate' and translation_plan.policy(config)!='retranslate'
     for b in blocks:

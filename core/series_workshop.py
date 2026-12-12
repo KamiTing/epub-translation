@@ -703,6 +703,12 @@ class Workshop:
         if source.get('manuscript'):
             with manuscript.open_book(path,source) as db:
                 result['scope']=manuscript.difference(db,source,settings,previous)
+                import source_coverage
+                if 'coverage' not in source and any(d['role']=='navigation' for d in source['documents']):
+                    with closing(epub.container(path.read_bytes(),lazy=True)) as assets:
+                        result['coverage']=source_coverage.native(db,source,settings,None,assets).stats
+                else:
+                    result['coverage']=source_coverage.native(db,source,settings,None).stats
         return result
 
     def layout(self, book):

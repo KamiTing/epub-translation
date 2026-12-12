@@ -226,7 +226,7 @@ def nav_entries(resources, manifest, preferred=''):
     return result
 
 
-def scan(data, progress=None, cancelled=None, *, text_projection=False, capture=None):
+def scan(data, progress=None, cancelled=None, *, text_projection=False, capture=None, prepare=None):
     source = epub.digest(data)
     resources = epub.container(data, lazy=True)
     try:
@@ -242,14 +242,14 @@ def scan(data, progress=None, cancelled=None, *, text_projection=False, capture=
         creators = [n.text.strip() for n in metadata.xpath('//*[local-name()="metadata"]/*[local-name()="creator"]') if n.text and n.text.strip()]
         return scan_content(source, title, spine, toc, lambda item: content(resources,item['path']),
                             progress, cancelled, capture, text_projection, opf, declared, direction, cover,
-                            manifest, mimes, resources, creators)
+                            manifest, mimes, resources, creators, prepare)
     finally:
         resources.close()
 
 
 def scan_content(source, title, spine, toc, load, progress, cancelled, capture, text_projection,
                  opf='', declared='', direction=None, cover=None, manifest=None, mimes=None,
-                 resources=None, creators=None):
+                 resources=None, creators=None, prepare=None):
     manifest = manifest or {}
     nav_by_doc = defaultdict(list)
     for entry in toc:
@@ -266,6 +266,9 @@ def scan_content(source, title, spine, toc, load, progress, cancelled, capture, 
         path = item['path']
         document_id = stable(source, path)
         root, body = load(item)
+        nav_only = 'nav' in item['properties'] or any(epub.local(n) == 'nav' and 'toc' in n.get('{'+EPUB_NS+'}type', '').split() for n in body)
+        if prepare:
+            nav_only = prepare(document_id,item,body,nav_only)
         nodes = list(body.iter())
         tree = root.getroottree()
         ids = defaultdict(list)
@@ -273,7 +276,6 @@ def scan_content(source, title, spine, toc, load, progress, cancelled, capture, 
             anchor = node.get('id') or (node.get('name') if epub.local(node) == 'a' else None)
             if anchor:
                 ids[anchor].append(index)
-        nav_only = 'nav' in item['properties'] or any(epub.local(n) == 'nav' and 'toc' in n.get('{'+EPUB_NS+'}type', '').split() for n in body)
         if nav_only:
             documents.append({'id': document_id, 'path': path, 'role': 'navigation', 'sections': [], 'ordinal': number})
             continue
@@ -282,7 +284,8 @@ def scan_content(source, title, spine, toc, load, progress, cancelled, capture, 
         empty = 0
         for index, node in enumerate(nodes):
             tag = epub.local(node)
-            if tag in HEADINGS or (tag in BLOCKS and not any(epub.local(c) in BLOCKS for c in node.iterdescendants())):
+            if (index in item['coverage_nodes'] if 'coverage_nodes' in item else
+                    tag in HEADINGS or (tag in BLOCKS and not any(epub.local(c) in BLOCKS for c in node.iterdescendants()))):
                 value = text(node).strip()
                 if value:
                     paragraphs.append((index, value))

@@ -30,7 +30,9 @@ def constrain(payload,config,assignment):
 def response_text(response,backend):
     from providers import ProviderError
     if backend=='responses':
-        if response.get('status') in ('incomplete','failed'):raise ProviderError('模型輸出未完成或被截斷；原稿已保留，請縮小區塊')
+        if response.get('status') not in ('completed',None):raise ProviderError('模型輸出未完成或被截斷，原稿已保留，請縮小區塊')
+        if any(c.get('type')=='refusal' for i in response.get('output',[]) for c in i.get('content',[])):
+            raise ProviderError('模型拒絕此請求，原稿已保留')
         text=''.join(c.get('text','') for i in response.get('output',[]) for c in i.get('content',[]) if c.get('type')=='output_text')
     else:
         choices=response.get('choices') or []

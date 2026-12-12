@@ -1,109 +1,134 @@
 {
-  "version": "0.22.0",
+  "version": "0.23.0",
   "components": {
-    "core": "aae62701ed8298062f132f99c9003a1c40a417259b9cf25dbc9a6c932cd584ca",
+    "core": "6d0437e33cb8bb1ecdef645f73f8dc0c2ee4f82149086d3d241d21c2093e4736",
     "desktop": "996f06a8e77d275a7144e6d197917deb8968054390909f0b6db8d6d6db9689ad",
-    "ui": "d666c9045735316400984f8b8865c3b5b021133f251c0a2b16f2725c41481d32"
+    "ui": "92ed48bdc8a09df826587288d948c89ffca5c0f56cc180d1d926820ef21d2e5c"
   },
-  "build_id": "a64dbead4d012a2521215a4c92aa0d8d1c3f7a98fad536f5cb0ee02c31e7c092",
+  "build_id": "7884a4406eaa8252662e54a69d65ded78cd1baf5a579aeeb8a6bfb89046867d4",
   "date": "2026-12-12",
-  "previous_version": "0.21.0",
-  "scope": "B02 五種本機初譯通道。區隔目標與唯讀上下文、普通讀音整句回寫、有編號缺行續譯、額外線索與用量核對。保留既有模型選擇、長篇與人工定案。",
-  "python_tests": 615,
+  "previous_version": "0.22.0",
+  "scope": "F02 來源覆蓋與匯出、V02 人工存稿及副本比較、E00 逐次派送與中斷復原。",
+  "python_tests": 644,
   "full_regression": true,
-  "draft_wire_tests_included": 19,
-  "frontend_suites": 6,
-  "regression_detail": "完整 Python 測試 615 項與前端 6 組通過。同步正式版後，以隔離書庫另驗 19 項初譯測試。重播 30 筆主測與 2 筆截斷測試共 37 次已錄回覆，核對請求、譯文、選稿、稱呼衝突、用量與片段證據覆蓋。",
+  "frontend_suites": 8,
+  "official_targeted": 29,
+  "regression_detail": "完整離線驗收涵蓋 Python 644 項與前端 8 組。正式版隔離書庫另驗新增 29 項，含本機 HTTP 服務四個中止位置。用既有 B02 的 37 次回覆離線比對 32 份結果。",
   "desktop": {
-    "synthetic": false,
-    "excerpt": true,
-    "verified_settings": [
-      "原稿讀音展開及收合",
-      "窄視窗",
-      "關閉返回"
+    "synthetic": true,
+    "verified": [
+      "混合來源定位及試閱確認",
+      "連續輸入及副本比較",
+      "離線驗證、保留及放棄",
+      "關閉後三次重開",
+      "注音預覽及窄視窗",
+      "整理、還原及發布"
     ],
     "errors": 0
   },
-  "local_viewer": {
-    "widths": 5,
-    "paragraph_results": 660
-  },
-  "model_calls": 33,
-  "model_calls_scope": "主比較 33 次。另有兩項輸出截斷實驗共 4 次。準備、前測及診斷不計入兩表，回放未發送模型請求。",
-  "main_comparison": {
-    "paragraphs": 22,
-    "characters": 475,
-    "utf8_bytes_with_lf": 1446,
-    "readings": 3,
-    "occurrences": 18,
-    "glossary_positions": 13,
-    "calls": 33,
-    "input_tokens": 21210,
-    "output_tokens": 12194,
-    "saved": 30,
-    "selected": 27,
-    "exported": 54,
-    "source_only": 87,
-    "local_retry_lines": 0,
-    "provisional_names": 36,
-    "doubts": 10,
-    "marker_leaks": 0,
-    "cached_input": 0,
-    "readonly_echoes": 0,
-    "seconds": 133.3167,
-    "load_seconds": 210.2647,
-    "real_local": true,
-    "models": 3,
-    "routes": 5,
-    "trials": 30,
-    "conditions": 2,
-    "repeats": 3
-  },
-  "truncation_checks": [
-    {
-      "limit": 320,
-      "accepted_prefix": 15,
-      "continued_ids": [
-        16,
-        17,
-        18,
-        19,
-        20,
-        21,
-        22
-      ],
-      "paused": null,
-      "complete": true,
-      "unchanged_prefix": true,
-      "input_tokens": 1405,
-      "output_tokens": 589,
-      "seconds": 6.4999
+  "coverage": {
+    "epub": {
+      "files": 16,
+      "text_mismatch": 0,
+      "layout_errors": 0,
+      "inline_checked": 8040,
+      "ruby": 8289,
+      "total": 252529,
+      "assigned": 244168,
+      "retained": 8289,
+      "excluded": 72,
+      "manual": 0,
+      "automatic": 72,
+      "unresolved": 0,
+      "duplicate": 0,
+      "recovered": 0,
+      "body_checked": 226488,
+      "docs": 1583,
+      "groups": 16718,
+      "blocks": 226488
     },
-    {
-      "limit": 320,
-      "accepted_prefix": 16,
-      "continued_ids": [
-        17,
-        18,
-        19,
-        20,
-        21,
-        22
-      ],
-      "paused": {
-        "status": "paused",
-        "revisions": 0,
-        "receipts": 0,
-        "calls": 1,
-        "prefix": 16
-      },
-      "complete": true,
-      "unchanged_prefix": true,
-      "input_tokens": 1390,
-      "output_tokens": 575,
-      "seconds": 7.4032
+    "txt": {
+      "files": 1,
+      "text_mismatch": 0,
+      "layout_errors": 0,
+      "inline_checked": 0,
+      "ruby": 0,
+      "total": 37035,
+      "assigned": 36962,
+      "retained": 0,
+      "excluded": 73,
+      "manual": 0,
+      "automatic": 73,
+      "unresolved": 0,
+      "duplicate": 0,
+      "recovered": 0,
+      "body_checked": 36962,
+      "docs": 152,
+      "groups": 1911,
+      "blocks": 36962
     }
-  ],
-  "limitations": "僅一段日文的本機初譯，沒有標準譯本盲評。近似專名可能混同，空詞表時仍可能自動選用錯稿。通用遠端、Responses 和舊 Ollama 只用合成回覆驗證。沒有調整預設模型，未測完整長篇流程。",
-  "package_scope": "程式、說明、測試及相依清單。排除個人環境、原書、實書節錄、實際譯稿、工作庫和模型。私人 GitHub 另附去除書稿的進度、統計及檢查程式。"
+  },
+  "migration": {
+    "old_schema": 3,
+    "new_schema": 4,
+    "reopens": 2,
+    "backups": 1,
+    "isolated_restore": true,
+    "official_library_opened": false
+  },
+  "process_exit": {
+    "local_mock": true,
+    "worker_termination": "os._exit",
+    "live_model_calls": 0,
+    "scenarios": [
+      {
+        "at": "before_send",
+        "posts": 0,
+        "receipts": 0,
+        "open_delivery": false
+      },
+      {
+        "at": "before_write",
+        "posts": 1,
+        "receipts": 0,
+        "open_delivery": true
+      },
+      {
+        "at": "after_write",
+        "posts": 1,
+        "receipts": 1,
+        "open_delivery": false
+      },
+      {
+        "at": "after_receipt",
+        "posts": 1,
+        "receipts": 1,
+        "open_delivery": false
+      }
+    ],
+    "additional_posts_after_restart": 0
+  },
+  "review_pipeline": {
+    "synthetic": true,
+    "stages": [
+      "understand",
+      "audit",
+      "recheck"
+    ],
+    "initial_http_calls": 3,
+    "replay_http_calls": 0
+  },
+  "model_calls": 0,
+  "model_calls_scope": "未呼叫實際推論服務。以模擬傳輸、本機測試端點和 0.22.0 已記錄的回覆進行驗證。",
+  "archived_replay": {
+    "conditions": 2,
+    "routes": 5,
+    "main": 30,
+    "probes": 2,
+    "recorded_http_calls": 37,
+    "rows": 704,
+    "live_model_calls": 0
+  },
+  "limitations": "來源檢查以可定位的閱讀順序文字及整理設定為準，未驗證圖片文字、CSS 畫面、全書翻譯正確性、真實停電或遠端扣費。無法查回的派送須由使用者決定。",
+  "package_scope": "程式、說明、合成測試及相依清單。排除個人環境、原書、實書節錄、實際譯稿、工作庫和模型。私人 GitHub 另附去除書稿的進度與驗收統計。"
 }

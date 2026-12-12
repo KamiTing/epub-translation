@@ -173,6 +173,10 @@ def inline_layout(raw,mapping,text,*,include_empty=False):
                 if name=='ruby':
                     mark['reading']=''.join(readings)
                 marks.append(mark)
+        elif name=='rp' and re.search(r'</(?:[\w.-]+:)?rp\s*>$',value):
+            # TWBook with a source ledger protects both fallback delimiters
+            # as opaque objects. Older books keep opening and closing slots.
+            continue
         elif name=='rt' and re.search(r'</(?:[\w.-]+:)?rt\s*>$',value):
             # The host tokenizer stores the whole reading in one opaque slot.
             for parent,_,notes in reversed(stack):

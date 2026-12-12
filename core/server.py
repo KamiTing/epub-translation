@@ -234,6 +234,12 @@ def edition_image(id:str,resource:str):return reader.image_data(editions.file_by
 def read_book(bid:str,chapter:int=0,offset:int=0,anchor:str|None=None):return reader.window(store,bid,chapter,offset,anchor)
 @app.get('/books/{bid}/drafts')
 def book_drafts(bid:str):return drafts.list_book(store,bid)
+@app.get('/books/{bid}/draft-copies')
+def book_draft_copies(bid:str):return drafts.copies(store,bid)
+@app.get('/units/{id}/draft/compare/{key}')
+def draft_compare(id:str,key:str):
+    with store.lock:
+        return dict(drafts.comparison(store,id,key),unit=unit_detail(id))
 @app.get('/units/{id}/draft')
 def draft_get(id:str):return drafts.get(store,id)
 @app.post('/units/{id}/draft')
@@ -249,9 +255,15 @@ def unit_detail(id:str):
         r=store.db.execute('SELECT text,author FROM revisions WHERE id=?',(u['selected'],)).fetchone()
         return dict(u,translation=r['text'] if r else None,author=r['author'] if r else None,rendered_source=reader.fragment(u,u['source_text']),verification_basis=review_state.projection(store,u['book'])['_unit_basis'].get(u['id']))
 @app.post('/units/{id}/edit')
-def edit(id:str,body:dict):return {'id':store.edit(id,body['text'],body['version'])}
+def edit(id:str,body:dict):
+    with store.atomic_write():
+        rid=store.edit(id,body['text'],body['version'],draft_version=body.get('draft_version'),recovery=body.get('recovery'))
+        return {'id':rid,'draft':drafts.get(store,id)}
 @app.post('/units/{id}/select')
-def select(id:str,body:dict):store.select(id,body['candidate'],body['version'],body.get('locked',True));return {'ok':True}
+def select(id:str,body:dict):
+    with store.atomic_write():
+        store.select(id,body['candidate'],body['version'],body.get('locked',True))
+        return {'ok':True,'draft':drafts.get(store,id)}
 @app.get('/books/{bid}/terms')
 def terms(bid:str):return store.terms(bid)
 @app.post('/books/{bid}/terms')
@@ -454,7 +466,7 @@ def jobs():
     with store.lock:return store.rows("SELECT id,book,state,done,total,error,created,json_extract(config,'$.task') AS task,json_extract(config,'$._scope') AS scope,json_extract(config,'$._chapter') AS chapter,json_extract(config,'$._unit') AS unit,json_extract(config,'$._pipeline_id') AS pipeline_id,json_extract(config,'$._pipeline_stage') AS stage,json_extract(config,'$.model') AS model,json_extract(config,'$.backend') AS backend,json_extract(config,'$.manual_windows') AS manual_windows FROM jobs WHERE json_extract(config,'$._manual_parent') IS NULL ORDER BY created DESC LIMIT 30")
 def status(jid,state=None,message=None):
     with store.lock,store.db:
-        if state:store.db.execute('UPDATE jobs SET state=?,error=? WHERE id=?',(state,message,jid))
+        if state:store.db.execute("UPDATE jobs SET state=?,error=? WHERE id=? AND (state!='cancelled' OR ?='cancelled')",(state,message,jid,state))
         elif message:store.db.execute('UPDATE jobs SET error=? WHERE id=?',(message,jid))
 def assignment(jid,epoch,u,config,terms):
     with store.lock:
@@ -528,42 +540,48 @@ def archive_saved_chats(attempt=None,client=None):
     except Exception:
         logging.getLogger(__name__).warning('無法整理 Codex 工作聊天，下次啟動將再核對')
 
-def recover_dispatches(jid):
-    import dispatch_state,dispatch_recovery
+def ensure_idle(jid):
+    if jid in controls and not controls[jid].get('finished',False):
+        raise Conflict('原工作還在收尾，請稍後重新檢查派送')
+
+def recover_dispatches(jid,only=None):
+    import recovery_work
+    ensure_idle(jid)
+    return recovery_work.recover(store,jid,translate_api,submit,lambda:Codex(ROOT),archive_saved_chats,only=only)
+
+@app.get('/books/{bid}/dispatches')
+def dispatches(bid:str):
+    import recovery_work
+    return recovery_work.history(store,bid)
+
+@app.post('/books/{bid}/dispatches/{rid}/recover')
+def dispatch_recover(bid:str,rid:str):
     with store.lock:
-        job=store.db.execute('SELECT state,epoch FROM jobs WHERE id=?',(jid,)).fetchone()
-        if not job:raise ValueError('工作不存在')
-        if job['state'] in ('running','queued'):raise Conflict('工作仍在執行，請等待目前派送結束')
-        if job['state']=='cancelled':raise Conflict('已取消工作不接受晚到結果')
-        pending=dispatch_state.remote_attempts(store,jid)
-    results=[]
-    for remote in pending:
-        if remote.get('provider')!='codex':
-            results.append({'request':remote['request'],'state':'unknown','reason':'此派送沒有可讀取的 Codex 回合；保留未知狀態，不自動重送'});continue
-        with Codex(ROOT) as client:result=dispatch_recovery.inspect_codex(client,remote)
-        with store.lock,store.db:
-            current=store.db.execute('SELECT state,epoch FROM jobs WHERE id=?',(jid,)).fetchone()
-            if current['state'] in ('cancelled','running','queued') or current['epoch']!=job['epoch']:raise Conflict('恢復期間工作狀態已改變')
-            store.db.execute('UPDATE dispatch_remote SET status=?,checked=? WHERE attempt=?',(result['state'],time.time(),remote['attempt']))
-            saved=store.db.execute('SELECT receipt FROM requests WHERE id=?',(remote['request'],)).fetchone()[0]
-            if not saved and result['state']=='terminal':
-                # Revalidate through the original save contract. A rejected
-                # tool submission remains rejected; never scrape prose answers.
-                for text in reversed(result.get('candidates',[])):
-                    store.db.execute('SAVEPOINT recover_candidate')
-                    try:
-                        store.db.execute("UPDATE jobs SET state='paused' WHERE id=?",(jid,))
-                        saved=submit(remote['request'],text,_transaction=False)
-                    except (ValueError,KeyError,TypeError):
-                        store.db.execute('ROLLBACK TO recover_candidate')
-                    finally:store.db.execute('RELEASE recover_candidate')
-                    if saved:break
-                if saved:store.db.execute("UPDATE jobs SET state=CASE WHEN done>=total THEN 'completed' ELSE 'paused' END,error='已查回原回合結果，未重新呼叫模型' WHERE id=?",(jid,))
-                else:store.db.execute('UPDATE jobs SET state=? WHERE id=?',(current['state'],jid))
-                dispatch_state.event(store,remote['request'],'returned',remote['attempt'])
-            results.append({'request':remote['request'],'state':'recovered' if saved else result['state'],'reason':result.get('reason','原回合已結束；無有效回執時仍待續跑')})
-        if saved:archive_saved_chats(remote['attempt'])
-    return {'results':results}
+        row=store.db.execute("""SELECT j.id,r.receipt FROM requests r JOIN jobs j ON j.id=r.job
+                               WHERE r.id=? AND j.book=?""",(rid,bid)).fetchone()
+        if not row:raise ValueError('找不到本書的派送紀錄')
+        if row['receipt']:
+            return {'results':[dict(request=rid,state='recovered',reason='已有保存回執，未重新派送')]}
+    return recover_dispatches(row['id'],only=rid)
+
+@app.post('/books/{bid}/dispatches/{rid}/abandon')
+def abandon_dispatch(bid:str,rid:str,body:dict):
+    import dispatch_state
+    with store.lock:
+        ensure_idle(body.get('job'))
+        return dispatch_state.abandon(store,bid,rid,body)
+
+@app.post('/books/{bid}/dispatches/{rid}/continue')
+def continue_dispatch(bid:str,rid:str,body:dict):
+    import recovery_work
+    with store.lock:
+        ensure_idle(body.get('job'))
+        work=recovery_work.prepare_continuation(store,bid,rid,body)
+        jid=work[0]['job']
+        control=controls[jid]={'cancel':threading.Event(),'pause':threading.Event(),'finished':False}
+        threading.Thread(target=recovery_work.continue_missing,
+          args=(store,work,translate_api,submit,control,ROOT),daemon=True).start()
+        return dict(job=jid,state='running')
 
 @app.post('/jobs/{id}/recover')
 def recover_job(id:str):
@@ -573,18 +591,28 @@ def recover_job(id:str):
     return {'jobs':[recover_dispatches(jid) for jid in ids]}
 
 def submit(request_id,text,_transaction=True,*,partial_signals=False):
+    import dispatch_state
     from contextlib import nullcontext
-    with store.lock,(store.db if _transaction else nullcontext()):
+    with store.lock,(store.atomic_write() if _transaction else nullcontext()):
+        receipt=_submit(request_id,text,partial_signals=partial_signals)
+        dispatch_state.saved(store,request_id)
+        return receipt
+
+def _submit(request_id,text,*,partial_signals=False):
+    with store.lock:
         r=store.db.execute('SELECT * FROM requests WHERE id=?',(request_id,)).fetchone()
         if not r:raise ValueError('未知請求')
         j=store.db.execute('SELECT * FROM jobs WHERE id=?',(r['job'],)).fetchone()
-        if j['epoch']!=r['epoch'] or j['state'] not in ('running','paused'):raise Conflict('STALE_EPOCH：工作已取消')
+        if j['epoch']!=r['epoch'] or j['state']=='cancelled':raise Conflict('STALE_EPOCH：工作已取消')
         if not isinstance(text,str):raise ValueError('候選必須是文字')
         body_hash=epub.digest(text.encode())
         if r['receipt']:
             receipt=json.loads(r['receipt'])
             if receipt['hash']!=body_hash:raise Conflict('同一請求已提交不同候選')
             return receipt
+        import dispatch_state
+        dispatch_state.live(store,request_id)
+        dispatch_state.check(store,request_id,json.loads(r['snapshot']),legacy=True)
         import tool_payloads
         tool_payloads.require_complete(store,request_id)
         import memory_pages
@@ -753,7 +781,9 @@ def worker(jid,ids,config,terms_snapshot):
                 import context_access
                 with store.lock:context_access.check_snapshot(store,u['book'],snap)
                 snap=review_transport.prepare(snap,config)
-            with store.lock,store.db:
+            from review_context import digest
+            fragment_scope=digest([config.get('_pipeline_id') or jid,id,u['source_sha256'],u['version']])
+            with store.atomic_write():
                 if config.get('task')==chapter_review.TASK:chapter_review.verify(store,snap)
                 if config['backend']!='convert':
                     import dispatch_state
@@ -763,31 +793,23 @@ def worker(jid,ids,config,terms_snapshot):
                     snap=dict(snap,_context_plan=context_plan.build(snap,config,request_id=rid,book_id=u['book']))
                     context_plan.save(store,rid,snap['_context_plan'])
                 store.db.execute('INSERT INTO requests VALUES(?,?,?,?,?,NULL)',(rid,jid,epoch,id,dumps(snap)))
+                if config['backend']!='convert':
+                    dispatch_state.pin(store,rid,snap,fragment_scope,bool(config.get('api_key')))
                 if review_transport.enabled(snap):review_transport.bind(store,rid,snap)
             usage_id=uid()
             def record_usage(raw):
                 with store.lock,store.db:store.db.execute('INSERT OR REPLACE INTO model_usage VALUES(?,?,?,?,?,?)',(usage_id,jid,rid,config.get('task','translate'),dumps(model_usage.normalize(raw)),time.time()))
-            if config['backend']!='convert' and not (config.get('task')==chapter_review.TASK and config['backend']!='codex'):record_usage(None)
-            config['_usage_callback']=record_usage
-            def record_artifact(kind,data):
-                import provider_projection
-                with store.lock,store.db:provider_projection.save(store,rid,kind,data)
-            config['_artifact_callback']=record_artifact
+            if config['backend'] in ('codex','external','antigravity'):
+                record_usage(None)
             def dispatch_event(phase,attempt=None):
                 import dispatch_state
-                with store.lock,store.db:return dispatch_state.event(store,rid,phase,attempt)
-            config['_dispatch_callback']=dispatch_event
-            # Scope is a single logical run; a fresh retranslation never borrows
-            # partial drafts from another run. The exact model prompt is also keyed.
-            import translation_fragments
-            from review_context import digest
-            fragment_scope=digest([config.get('_pipeline_id') or jid,id,u['source_sha256'],u['version']])
-            def fragment_checkpoint(key,value=None):
-                if value is None:
-                    while pause.is_set() and not cancel.wait(.2):pass
-                    if cancel.is_set():raise Conflict('工作已取消；完成片段已保存')
-                with store.lock,store.db:return translation_fragments.access(store,fragment_scope,rid,key,value)
-            config['_fragment_checkpoint']=fragment_checkpoint
+                with store.atomic_write():
+                    if phase=='started':
+                        dispatch_state.live(store,rid)
+                    elif not store.db.execute('SELECT receipt FROM requests WHERE id=?',(rid,)).fetchone()[0]:
+                        # Completion of a chat is not evidence of a saved tool call.
+                        return
+                    return dispatch_state.event(store,rid,phase,attempt)
             if config['backend']=='convert':submit(rid,convert(u['source_text'],config.get('conversion_policy','taiwan_phrases'),terms_snapshot))
             elif config['backend']=='antigravity':
                 from antigravity import Antigravity
@@ -813,6 +835,8 @@ def worker(jid,ids,config,terms_snapshot):
                     attempt=dispatch_event('started')
                     wait_for_result(ROOT/'.runtime/external-mcp',BASE,scope_token,rid,config.get('task','translate'),config.get('_pipeline_stage',''),cancel,saved)
                     dispatch_event('returned',attempt)
+                    if not cancel.is_set() and not saved():
+                        raise ProviderError('外部 MCP 尚未提交可保存的結果，請查看派送紀錄')
                 finally:scopes.pop(scope_token,None)
             elif config['backend']=='codex':
                 scope_token=secrets.token_urlsafe(32);scopes[scope_token]={'request':rid}
@@ -832,41 +856,9 @@ def worker(jid,ids,config,terms_snapshot):
                         receipt=store.db.execute('SELECT receipt FROM requests WHERE id=?',(rid,)).fetchone()[0]
                     if not receipt:raise ProviderError('Codex 未提交候選：'+c.last_output[:400])
                 finally:scopes.pop(scope_token,None)
-            elif config.get('task')==chapter_review.TASK:
-                from review_provider import review_api
-                def access(kind,value):
-                    with store.lock,store.db:
-                        job=store.db.execute('SELECT epoch,state FROM jobs WHERE id=?',(jid,)).fetchone()
-                        if cancel.is_set() or job['epoch']!=epoch or job['state'] not in ('running','paused'):raise Conflict('工作已取消')
-                        if kind=='source':return chapter_review.lookup(store,rid,snap,value.get('unit_id'),value.get('offset',0))
-                        if kind=='search':return chapter_review.search(store,rid,snap,value)
-                        if kind=='memory':
-                            import memory_pages
-                            chapter_review.verify(store,snap)
-                            return memory_pages.read(store,rid,snap,value.get('query'),value.get('offset',0))
-                        if kind=='term_occurrences':
-                            chapter_review.verify(store,snap);result=term_analysis.occurrences(snap,value.get('candidate_id'),value.get('offset',0));chapter_review.charge_lookup(store,rid,snap,result['charged_chars']);return result
-                        raise ValueError('未知回查工具')
-                def usage(data):
-                    with store.lock,store.db:store.db.execute('INSERT INTO model_usage VALUES(?,?,?,?,?,?)',(uid(),jid,rid,'chapter_review',dumps(data),time.time()))
-                def deliver(results):
-                    with store.lock,store.db:
-                        job=store.db.execute('SELECT epoch,state FROM jobs WHERE id=?',(jid,)).fetchone()
-                        if cancel.is_set() or job['epoch']!=epoch or job['state'] not in ('running','paused'):raise Conflict('工作已取消')
-                        chapter_review.verify(store,snap);review_transport.deliver_initial(store,rid,snap)
-                        for result in results:review_transport.deliver_lookup(store,rid,snap,result)
-                submit(rid,review_api(config,snap,access,usage,cancel,pause,deliver))
             else:
-                import inline_draft
-                bound=inline_draft.bind(store,u,config)
-                partial=threading.Event()
-                # A recovered JSON prefix can have complete prose but no names
-                # or doubts. Keep grounded hints without claiming full coverage.
-                text=translate_api(dict(bound,_signals_incomplete=partial.set),snap)
-                if partial.is_set():
-                    submit(rid,text,partial_signals=True)
-                else:
-                    submit(rid,text)
+                import http_work
+                http_work.execute(store,rid,u,snap,config,fragment_scope,translate_api,submit,cancel=cancel,pause=pause)
         if cancel.is_set():status(jid,'cancelled','已取消；已保存譯稿保留')
         else:status(jid,'completed','長篇理解完成，請核對大綱與重要詞語' if config.get('task')=='understand_chapters' else '辨識完成，請開啟辨識結果核對並加入對應表' if config.get('task')=='extract_catalog' else '候選已保存；既有人工選稿不會被覆蓋')
     except Exception as e:
@@ -875,9 +867,12 @@ def worker(jid,ids,config,terms_snapshot):
                 input_integrity.record(store,rid,'submit',e)
             delivery=input_integrity.job_state(store,jid)
             import dispatch_state
+            if locals().get('rid') and isinstance(e,input_integrity.InputBlocked) and e.code=='OUTPUT_TRUNCATED':
+                dispatch_state.truncated(store,rid)
             dispatch=dispatch_state.job_state(store,jid)
         message=('輸入資料不足，尚未完成語意檢查：' if delivery['input_state']!='ready' else '')+str(e)
         if dispatch['dispatch_state']=='delivery_unknown':message='派送結果未知，已停止自動重送；須先查回原工作回執。'+message
+        elif dispatch['dispatch_state']=='validation_pending':message='已暫存模型回覆，請從「派送紀錄」先在本機驗證。'+message
         status(jid,'cancelled' if cancel.is_set() else 'failed',message[:600])
     finally:
         if config.get('task')=='repair_review':
@@ -1230,10 +1225,10 @@ def pipeline_recover(bid:str,id:str):
     with store.lock:
         row=store.db.execute('SELECT book,state FROM book_pipelines WHERE id=?',(id,)).fetchone()
         if not row or row['book']!=bid:raise ValueError('工作不屬於此書')
-        if row['state']!='paused' or book_pipeline.RUNTIME.get(id,{}).get('thread') and book_pipeline.RUNTIME[id]['thread'].is_alive():raise Conflict('請等待流程暫停後查回')
+        if row['state'] not in ('paused','cancelled') or book_pipeline.RUNTIME.get(id,{}).get('thread') and book_pipeline.RUNTIME[id]['thread'].is_alive():raise Conflict('請等待流程暫停後查回')
         import dispatch_state
         dispatch_state.setup(store)
-        ids=[r['id'] for r in store.rows("SELECT DISTINCT j.id FROM jobs j JOIN requests r ON r.job=j.id JOIN request_dispatches d ON d.request=r.id WHERE json_extract(j.config,'$._pipeline_id')=? AND d.state='started' AND r.receipt IS NULL",(id,))]
+        ids=[r['id'] for r in store.rows(f"SELECT DISTINCT j.id FROM jobs j JOIN requests r ON r.job=j.id JOIN request_dispatches d ON d.request=r.id WHERE json_extract(j.config,'$._pipeline_id')=? AND d.state IN {dispatch_state.OPEN} AND r.receipt IS NULL",(id,))]
     return {'jobs':[recover_dispatches(jid) for jid in ids]}
 
 @app.post('/books/{bid}/pipeline/{id}/action')
