@@ -572,7 +572,7 @@ def recover_job(id:str):
         ids=[r['job'] for r in store.rows('SELECT job FROM stage_tasks WHERE plan=? AND job IS NOT NULL',(manual['plan'],))] if manual else [id]
     return {'jobs':[recover_dispatches(jid) for jid in ids]}
 
-def submit(request_id,text,_transaction=True):
+def submit(request_id,text,_transaction=True,*,partial_signals=False):
     from contextlib import nullcontext
     with store.lock,(store.db if _transaction else nullcontext()):
         r=store.db.execute('SELECT * FROM requests WHERE id=?',(request_id,)).fetchone()
@@ -621,6 +621,8 @@ def submit(request_id,text,_transaction=True):
         signals=None
         if snapshot.get('draft_signals_requested'):
             text,signals=draft_signals.parse(text,u,discard_ungrounded=basalt_draft.selected(json.loads(j['config'])))
+            if partial_signals:
+                signals['reported']=False
         if snapshot.get('task')=='rewrite_selection':text=selection_edit.merge(snapshot,u,text)
         if snapshot.get('task')=='repair_review':
             import local_repair
@@ -856,7 +858,15 @@ def worker(jid,ids,config,terms_snapshot):
                 submit(rid,review_api(config,snap,access,usage,cancel,pause,deliver))
             else:
                 import inline_draft
-                submit(rid,translate_api(inline_draft.bind(store,u,config),snap))
+                bound=inline_draft.bind(store,u,config)
+                partial=threading.Event()
+                # A recovered JSON prefix can have complete prose but no names
+                # or doubts. Keep grounded hints without claiming full coverage.
+                text=translate_api(dict(bound,_signals_incomplete=partial.set),snap)
+                if partial.is_set():
+                    submit(rid,text,partial_signals=True)
+                else:
+                    submit(rid,text)
         if cancel.is_set():status(jid,'cancelled','已取消；已保存譯稿保留')
         else:status(jid,'completed','長篇理解完成，請核對大綱與重要詞語' if config.get('task')=='understand_chapters' else '辨識完成，請開啟辨識結果核對並加入對應表' if config.get('task')=='extract_catalog' else '候選已保存；既有人工選稿不會被覆蓋')
     except Exception as e:

@@ -59,10 +59,13 @@ def translate(config,assignment,system,lines,call,token_pattern):
             r=call(root_url,'completion',llama_body,config.get('api_key',''),True,timeout=900)
             timings=r.get('timings') if isinstance(r.get('timings'),dict) else {}
             usage.add({'prompt_eval_count':r.get('tokens_evaluated',timings.get('prompt_n')),'eval_count':r.get('tokens_predicted',timings.get('predicted_n'))})
-            truncated=bool(r.get('stopped_limit'))
-            finished=bool(r.get('stop') or r.get('stopped_eos') or r.get('stopped_word') or r.get('stop_type') in ('eos','word'))
+            truncated=bool(r.get('stopped_limit') or r.get('stop_type') in ('limit','length'))
+            finished=bool(r.get('stop_type') in ('eos','word') or (r.get('stop_type') is None and (r.get('stop') or r.get('stopped_eos') or r.get('stopped_word'))))
             raw_text=r.get('content','')
             emit(config,'raw_output',{'adapter':adapter_name,'text':raw_text,'stop_reason':'length' if truncated else r.get('stop_type','stop'),'done':finished})
+            if r.get('truncated') is True:
+                from input_integrity import InputBlocked
+                raise InputBlocked('Sakura 回報輸入被截斷，未採用譯文。',state='known_truncated')
             if truncated:return None
             if not finished:raise ProviderError('Sakura 輸出未完成；原稿已保留')
             text=raw_text.strip()

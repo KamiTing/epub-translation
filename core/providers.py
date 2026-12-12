@@ -59,10 +59,13 @@ def translate_api(config,assignment):
         payload=args[2] if len(args)>2 else kwargs.get('payload')
         if config.get('_format_unit') is not None and isinstance(payload,dict):
             from inline_groups import check_prompt
-            check_prompt(payload.get('prompt',''))
+            check_prompt(json.dumps(payload,ensure_ascii=False))
         measurement=budget.before_call(payload)
         provider_projection.emit(config,'provider_wire_input',dict(measurement,adapter='translation_api',payload=payload))
         return api_call(*args,**kwargs,**({'dispatch':config['_dispatch_callback']} if callable(config.get('_dispatch_callback')) else {}))
+    if config.get('_format_unit') is not None and mode(config) in ('structured','plain','legacy'):
+        import inline_draft,draft_wire
+        return inline_draft.translate(config,assignment,None,draft_wire,call,lambda text:text)
     if mode(config) in ('plain','galtransl','sakura'):return plain_translate(config,assignment,call)
     content=prompt(assignment)
     r=structured_local(config,assignment,content,call) if mode(config)=='structured' else None

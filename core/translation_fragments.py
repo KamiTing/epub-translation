@@ -1,5 +1,6 @@
 """Durable local translation subtrees. Only complete validated leaves are reused."""
 import copy,json,time
+from dataclasses import dataclass
 from review_context import digest
 from input_integrity import InputBlocked
 from context_plan import sentence_windows
@@ -13,8 +14,16 @@ def access(store,scope,request,key,value=None):
         return
     store.db.execute('INSERT OR REPLACE INTO translation_fragments VALUES(?,?,?,?,?)',(scope,key,request,json.dumps(value,ensure_ascii=False),time.time()))
 
+@dataclass(frozen=True)
+class Prefix:
+    """Only closed, position-verified rows preceding an explicit truncation."""
+    rows: list
+
+
 class Runner:
-    def __init__(self,config,adapter,protected,usage,make_body,invoke,validate):
+    def __init__(self,config,adapter,protected,usage,make_body,invoke,validate,*,join=None,numbered=False):
+        self.join=join or ''.join
+        self.numbered=numbered
         self.config=config;self.adapter=adapter;self.protected=protected;self.usage=usage
         self.make_body=make_body;self.invoke=invoke;self.validate=validate
         self.checkpoint=config.get('_fragment_checkpoint');self.local={}
@@ -22,8 +31,8 @@ class Runner:
         if callable(self.checkpoint):return self.checkpoint(key,value)
         if value is not None:self.local[key]=copy.deepcopy(value)
         return copy.deepcopy(self.local.get(key))
-    def run(self,lines,path,depth=0):
-        body=self.make_body(lines)
+    def run(self,lines,path,depth=0,*,offset=0):
+        body=self.make_body(lines,offset) if self.numbered else self.make_body(lines)
         key=digest([self.adapter,self.config.get('base_url'),path,body])
         saved=self.state(key)
         if saved and saved['state']=='blocked':raise InputBlocked(saved['message'],code='OUTPUT_REPLAN_BLOCKED')
@@ -32,13 +41,20 @@ class Runner:
             return result
         if not saved:
             result=self.invoke(body,lines)
-            if result is not None:
+            prefix=result.rows if isinstance(result,Prefix) else []
+            if result is not None and not isinstance(result,Prefix):
                 self.validate(lines,result)
                 self.state(key,{'state':'complete','translated':result})
                 return result
             try:
                 if depth>=6:raise InputBlocked('初譯輸出分段重試已達上限，已完成片段保留，未採用半成品')
-                if len(lines)>1:
+                if prefix:
+                    if len(prefix)>=len(lines):
+                        raise InputBlocked('截斷的回覆缺少完整結尾，未保存候選。')
+                    self.validate(lines[:len(prefix)],prefix)
+                    children=[lines[len(prefix):]]
+                    join=False
+                elif len(lines)>1:
                     middle=len(lines)//2;children=[lines[:middle],lines[middle:]];join=False
                 else:
                     text=lines[0];limit=len(text)//2
@@ -48,12 +64,18 @@ class Runner:
             except InputBlocked as error:
                 self.state(key,{'state':'blocked','message':str(error)})
                 raise InputBlocked(str(error),code='OUTPUT_REPLAN_BLOCKED') from error
-            saved={'state':'split','children':children,'join':join}
+            saved={'state':'split','children':children,'join':join,'prefix':prefix}
             # Persist the failed parent's replacement before sending children.
             self.state(key,saved)
-        result=[]
-        for i,child in enumerate(saved['children']):result.extend(self.run(child,path+[i],depth+1))
-        if saved['join']:result=[''.join(result)]
+        elif saved.get('prefix'):
+            self.usage.reuse(len(saved['prefix']))
+        result=list(saved.get('prefix',[]))
+        if result:
+            self.validate(lines[:len(result)],result)
+        for i,child in enumerate(saved['children']):
+            start=offset if saved['join'] else offset+len(result)
+            result.extend(self.run(child,path+[i],depth+1,offset=start))
+        if saved['join']:result=[self.join(result)]
         self.validate(lines,result)
         self.state(key,{'state':'complete','translated':result})
         return result

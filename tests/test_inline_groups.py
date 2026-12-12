@@ -224,7 +224,11 @@ class InlineDrafts(unittest.TestCase):
                 groups.plan(dict(self.u,**{key:val}))
         for mode in ('plain','structured'):
             original=config(mode)
-            self.assertIs(inline_draft.bind(self.store,self.u,original),original)
+            bound=inline_draft.bind(self.store,self.u,original)
+            self.assertEqual(bound['_format_unit']['id'],self.u['id'])
+            self.assertNotIn('_format_unit',original)
+            for other in (dict(original,backend='codex'),dict(original,task='repair_review')):
+                self.assertIs(inline_draft.bind(self.store,self.u,other),other)
         cfg=inline_draft.bind(self.store,self.u,config())
         with patch.object(providers,'api_call') as api:
             with self.assertRaises(InputBlocked):

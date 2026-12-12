@@ -43,8 +43,10 @@ def ensure(root):
                 raise ProviderError('找不到既有的 Basalt 0.7.1、Python 環境或 Qwen4 模型')
             runtime = root / '.runtime/basalt-draft'
             runtime.mkdir(parents=True, exist_ok=True)
+            # Basalt writes counters before returning the HTTP result. Its
+            # installation/config directory need not be writable by this app.
             args = [str(python), '-m', 'serve.server', '--engine-bin', str(engine),
-                    '--config', str(config)]
+                    '--config', str(config), '--totals-file', str((runtime / 'usage.totals.json').resolve())]
             env = dict(os.environ, USERPROFILE=str(runtime), PYTHONUNBUFFERED='1')
             with (runtime / 'server.log').open('wb') as log:
                 _process = subprocess.Popen(args, cwd=release, env=env, stdin=subprocess.DEVNULL,

@@ -120,7 +120,37 @@ class Line:
         return self.interleave(pieces)
 
 
-def annotated_draft(unit,result,notes):
+def phonetic_only(line,unit,notes):
+    """Chinese does not display ordinary Japanese furigana. If a translation
+    paraphrases its base, keep the original events together as an empty
+    source-only annotation. Never invent target offsets or translate a
+    sequence of kanji in isolation. Only plain, non-nested ruby qualifies.
+    """
+    if not line.slots or not line.spans or any(kind!='ruby' for _,_,kind in line.spans):
+        return False
+    ranges=[(line.cp+a,line.cp+b) for a,b,_ in line.spans]
+    matched=[n for n in notes if n['block']==line.block and tuple(n['cp']) in ranges]
+    if len(matched)!=len(ranges) or any(
+            n['check'] or n['emphasis'] or not re.fullmatch(r'[ぁ-ゖゝゞー]+',n['reading'])
+            or not re.search(r'[一-龯々]',n['base']) for n in matched):
+        return False
+    # Refuse anchors, attributes, emphasis, links and all other structural tags.
+    # Namespace declarations inserted by the XML parser carry no user data.
+    openings=closings=0
+    for _,tokens in line.slots:
+        for key in MARKER.findall(tokens):
+            raw=unit['mapping'][key]
+            tag=re.sub(r'\s+xmlns(?::[\w.-]+)?="[^"]*"','',raw)
+            if re.fullmatch(r'<(?:[\w.-]+:)?ruby\s*>',tag):
+                openings+=1
+            elif re.fullmatch(r'</(?:[\w.-]+:)?ruby\s*>',tag):
+                closings+=1
+            elif not re.fullmatch(r'<(?:[\w.-]+:)?(rp|rt)\s*>[^<]*</(?:[\w.-]+:)?\1\s*>',tag):
+                return False
+    return openings==closings==len(ranges)
+
+
+def annotated_draft(unit,result,notes,source_only=()):
     # Save actual visible offsets after conversion, never word-length ratios.
     by_block=defaultdict(list)
     for note in notes:
@@ -132,11 +162,14 @@ def annotated_draft(unit,result,notes):
         if block not in by_block:
             continue
         text,_=positions.inline_text(wire,part['mapping'])
-        pairs=ruby_targets(wire,part['mapping'],text)
+        pairs=ruby_targets(wire,part['mapping'],text,include_empty=True)
         edges=set(positions.cluster_edges(text))
         if len(pairs)!=len(by_block[block]):
             raise InputBlocked('譯文中的讀音底字數目不同，請核對這一段。')
         for note,(a,b) in zip(by_block[block],pairs,strict=True):
+            if (block,*note['cp']) in source_only and a==b and a in edges:
+                entries.append(dict(note,draft_cp=None,source_only=True))
+                continue
             if a not in edges or b not in edges or not text[a:b].strip():
                 raise InputBlocked('譯文的讀音底字不完整，請核對這一段。')
             entries.append(dict(note,draft_cp=[a,b]))
