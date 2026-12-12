@@ -3,7 +3,7 @@ from unittest.mock import patch
 sys.path.insert(0,str(pathlib.Path(__file__).resolve().parents[1]/'core'))
 from store import Store
 from import_jobs import Imports
-import epub
+import epub,manuscript
 
 class ImportJobsTests(unittest.TestCase):
  def setUp(self):
@@ -19,13 +19,13 @@ class ImportJobsTests(unittest.TestCase):
   r=self.finish(self.jobs.start(self.fixture,'ja','context')['id']);self.assertEqual(r['stage'],'completed');self.assertEqual(len(self.store.books()),1)
   resumed=Imports(self.store);self.assertEqual(resumed.get(r['id'])['stage'],'completed');self.assertNotIn('source_path',resumed.get(r['id']))
  def test_cancel_does_not_publish(self):
-  entered=threading.Event();resume=threading.Event();original=epub.parse
+  entered=threading.Event();resume=threading.Event();original=manuscript.build
   def parse(*a,**kw):entered.set();resume.wait(2);return original(*a,**kw)
-  with patch.object(epub,'parse',side_effect=parse):
+  with patch.object(manuscript,'build',side_effect=parse):
    id=self.jobs.start(self.fixture,'ja','context')['id'];self.assertTrue(entered.wait(2));self.jobs.cancel(id);resume.set();r=self.finish(id)
-  self.assertEqual(r['stage'],'cancelled');self.assertEqual(self.store.books(),[]);self.assertFalse((self.store.path/(id+'.epub')).exists())
+  self.assertEqual(r['stage'],'cancelled');self.assertEqual(self.store.books(),[]);self.assertFalse((self.store.path/(id+'.epub')).exists());self.assertFalse((self.store.path/(id+'.twbook')).exists())
  def test_failure_cleanup_and_retry(self):
-  with patch.object(epub,'parse',side_effect=ValueError('bad XML')):r=self.finish(self.jobs.start(self.fixture,'ja','context')['id'])
+  with patch.object(manuscript,'build',side_effect=ValueError('bad XML')):r=self.finish(self.jobs.start(self.fixture,'ja','context')['id'])
   self.assertEqual(r['stage'],'failed');self.assertEqual(self.store.books(),[])
   self.assertEqual(self.finish(self.jobs.start(self.fixture,'ja','context')['id'])['stage'],'completed')
  def test_streamed_parts_match_original_nodes(self):

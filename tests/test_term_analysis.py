@@ -91,7 +91,7 @@ class TermIntegrationTests(unittest.TestCase):
   plan=term_impacts.preview(self.store,self.bid,tid,1);self.assertTrue(plan['items']);item=plan['items'][0]
   self.assertEqual(item['matched_forms'],[{'source':'春人','target':'春人'}])
   _,specs=term_impacts.specs(self.store,self.bid,plan['id'],[item['unit_id']]);self.assertIn('不把簡稱',specs[item['unit_id']]['instruction'])
-  u=self.store.unit(item['unit_id']);snap=server.assignment('',0,u,{'language':'ja','task':'translate','backend':'chat'},self.store.terms(self.bid));self.assertEqual(snap['terms'][0]['name_forms'][0]['target'],'春人')
+  u=self.store.unit(item['unit_id']);snap=server.assignment('',0,u,{'language':'ja','task':'translate','backend':'chat'},self.store.terms(self.bid));self.assertEqual(snap['terms'][0]['target'],'春人');self.assertEqual(snap['terms'][0]['source'],'春人');self.assertNotIn('山田春人',str(snap['person_context'])+str(snap['terms']))
   import providers
   self.assertIn('不補成全名',providers.prompt(snap));self.assertIn('稱呼保真',review.CONTRACT)
 

@@ -7,19 +7,40 @@ from segmentation import group_units,split_parts
 class EpubError(ValueError): pass
 MAX_TOTAL=256*1024*1024
 def digest(data):return hashlib.sha256(data).hexdigest()
+LEGACY_DECLARATIONS = (
+    (b'html', b'-//W3C//DTD XHTML 1.1//EN', b'http://www.w3.org/TR/xhtml11/DTD/xhtml11.dtd'),
+    (b'ncx', b'-//NISO//DTD ncx 2005-1//EN', b'http://www.daisy.org/z3986/2005/ncx-2005-1.dtd'),
+)
+_XML_PREAMBLE = br'^((?:\xef\xbb\xbf)?\s*)((?:<\?xml[^?]*\?>\s*)?)'
+_LEGACY_DTD = re.compile(
+    _XML_PREAMBLE + br'<!DOCTYPE\s+(html|ncx)\s+PUBLIC\s+(["\'])([^"\']+)\4\s+(["\'])([^"\']+)\6\s*>'
+)
+_HTML_DOCTYPE = re.compile(_XML_PREAMBLE + br'<!DOCTYPE\s+html\s*>', re.I)
+
 def xml(data):
-    # EPUB XHTML commonly has this inert HTML5 declaration. Never permit a DTD subset.
-    data=re.sub(br'^(\s*(?:<\?xml[^?]*\?>\s*)?)<!DOCTYPE\s+html\s*>',br'\1',data,count=1,flags=re.I)
+    # Recognize complete, inert declarations before XML parsing. Never load a DTD.
+    known = _LEGACY_DTD.match(data)
+    if known and (known[3], known[5], known[7]) in LEGACY_DECLARATIONS:
+        data = known[1] + known[2] + data[known.end():]
+    else:
+        data = _HTML_DOCTYPE.sub(br'\1\2', data, count=1)
     if re.search(br'<!\s*(DOCTYPE|ENTITY)',data,re.I):raise EpubError('不支援 DTD／外部實體')
-    node=ET.fromstring(data,ET.XMLParser(resolve_entities=False,no_network=True,recover=False,huge_tree=False))
+    node=ET.fromstring(data,ET.XMLParser(resolve_entities=False,load_dtd=False,no_network=True,recover=False,huge_tree=False))
     if node.getroottree().docinfo.doctype:raise EpubError('不支援 DTD／外部實體')
     return node
 def local(node):return ET.QName(node).localname if isinstance(node.tag,str) else ''
+def check_content(tree):
+    for node in tree.iter():
+        if local(node).lower() in ('script','iframe','object','embed'):
+            raise EpubError('Demo 拒絕含主動內容的 EPUB')
+        if any(ET.QName(key).localname.lower().startswith('on') for key in node.attrib):
+            raise EpubError('EPUB 包含事件腳本')
+
 def resolve(base,href):
     href=unquote(href.split('#')[0])
-    if re.match(r'^[a-zA-Z]+:',href) or '\\' in href or href.startswith('/'):raise EpubError('無效的 EPUB 資源路徑')
+    if re.match(r'^[a-zA-Z][a-zA-Z0-9+.-]*:',href) or '\\' in href or href.startswith('/') or any(ord(c)<32 for c in href):raise EpubError('無效的 EPUB 資源路徑')
     path=posixpath.normpath(posixpath.join(posixpath.dirname(base),href))
-    if path.startswith('../'):raise EpubError('EPUB 路徑越界')
+    if path=='..' or path.startswith('../'):raise EpubError('EPUB 路徑越界')
     return path
 class ValidatedResources:
     def __init__(self,data,names):self.archive=zipfile.ZipFile(io.BytesIO(data));self.names=set(names)
@@ -68,7 +89,7 @@ def validate_text(unit,text):
     if unit.get('parts'):
         for part,value in zip(unit['parts'],split_parts(unit,text)):validate_text(part,value)
     return text
-def parse(data,grouping='source',on_chapter=None,progress=None,cancel=None):
+def parse(data,grouping='source',on_chapter=None,progress=None,cancel=None,spine_only=False, chapter_map=None):
     if grouping not in ('source','context'):raise EpubError('未知的翻譯分段方式')
     resources=container(data,lazy=on_chapter is not None)
     root=xml(resources['META-INF/container.xml'])
@@ -80,8 +101,11 @@ def parse(data,grouping='source',on_chapter=None,progress=None,cancel=None):
     paths=[]
     for item in package.xpath('//*[local-name()="spine"]/*'):
         if item.get('idref') in manifest:paths.append(manifest[item.get('idref')][0])
-    for path,media in manifest.values():
-        if media in ('application/xhtml+xml','application/x-dtbncx+xml') and path not in paths:paths.append(path)
+    if chapter_map is not None:
+        paths=list(chapter_map)
+    elif not spine_only:
+        for path,media in manifest.values():
+            if media in ('application/xhtml+xml','application/x-dtbncx+xml') and path not in paths:paths.append(path)
     title=package.xpath('//*[local-name()="metadata"]/*[local-name()="title"]/text()')
     units=[];chapters=[];result=[];raw_count=0;group_count=0
     tags={'p','h1','h2','h3','h4','h5','h6','li','dt','dd','td','th','figcaption','div','text'}
@@ -91,27 +115,35 @@ def parse(data,grouping='source',on_chapter=None,progress=None,cancel=None):
         if progress:progress({'stage':'parsing','done':chapter,'total':len(paths),'raw_units':raw_count})
         if path not in resources:raise EpubError('EPUB 缺少章節資源')
         tree=xml(resources[path])
-        for n in tree.iter():
-            if local(n) in ('script','iframe','object','embed'):raise EpubError('Demo 拒絕含主動內容的 EPUB')
-            if any(k.lower().startswith('on') for k in n.attrib):raise EpubError('EPUB 包含事件腳本')
+        check_content(tree)
         heads=[''.join(n.itertext()).strip() for n in tree.xpath('//*[local-name()="h1" or local-name()="h2"]')]
         heads=[h for h in heads if h] or tree.xpath('//*[local-name()="head"]/*[local-name()="title"]/text()')
-        chapters.append({'id':chapter,'path':path,'title':heads[0] if heads else posixpath.basename(path)})
+        meta=chapter_map[path] if chapter_map is not None else {}
+        chapters.append({'id':chapter,'path':path,'title':meta.get('title') or (heads[0] if heads else posixpath.basename(path)),**meta})
         previous=None
+        is_text=meta.get('source_format')=='txt'
+        blank_lines=0
         for n in tree.iter():
             if local(n) not in tags or any(local(c) in tags for c in n.iterdescendants()):continue
             if any(local(p) in ('head','style','script') for p in n.iterancestors()):continue
-            if not ''.join(n.itertext()).strip():continue
+            visible=''.join(n.itertext())
+            if not visible.strip():
+                if is_text and local(n)=='p' and 'workshop-collapsed' not in n.get('class','').split():
+                    blank_lines+=max(1,visible.count('\n'))
+                continue
             uid=uuid.uuid4().hex;text,mapping=tokenize(n,uid)
-            if not re.sub(r'\[\[.*?\]\]','',text).strip():continue
+            if not is_text and not re.sub(r'\[\[.*?\]\]','',text).strip():continue
             parent=n.getparent();gap=False;hard=False
             if previous is not None and previous.getparent() is parent:
-                between=list(parent)[parent.index(previous)+1:parent.index(n)]
-                for sibling in between:
+                for sibling in previous.itersiblings():
+                    if sibling is n:break
                     empty=local(sibling) in ('p','div') and not ''.join(sibling.itertext()).strip() and all(local(c)=='br' for c in sibling.iterdescendants())
                     if empty:gap=True
                     else:hard=True
             units.append({'id':uid,'chapter':chapter,'resource':path,'xpath':tree.getroottree().getpath(n),'tag':local(n),'source_text':text,'source_sha256':digest(text.encode()),'mapping':mapping,'ordinal':raw_count,'parent_xpath':tree.getroottree().getpath(parent),'gap_before':gap,'hard_break_before':hard})
+            if is_text:
+                units[-1]['blank_lines_before']=blank_lines
+                blank_lines=0
             previous=n;raw_count+=1
             if raw_count>250000:raise EpubError('原文區塊超過 250,000 上限')
             if raw_count%500==0 and cancel and cancel():raise EpubError('匯入已取消')
@@ -119,7 +151,7 @@ def parse(data,grouping='source',on_chapter=None,progress=None,cancel=None):
         for u in grouped:u['ordinal']=group_count;group_count+=1
         if on_chapter:on_chapter(grouped)
         else:result.extend(grouped)
-    if not raw_count:raise EpubError('找不到可翻譯文字；Demo 支援 XHTML 文字型 EPUB')
+    if not raw_count and not spine_only:raise EpubError('找不到可翻譯文字；Demo 支援 XHTML 文字型 EPUB')
     return {'title':title[0] if title else '未命名書籍','opf':opf,'chapters':chapters,'units':result,'resources':resources,'raw_count':raw_count,'group_count':group_count}
 def replace_inner(node,unit,text):
     validate_text(unit,text);rendered=html.escape(text,quote=False)

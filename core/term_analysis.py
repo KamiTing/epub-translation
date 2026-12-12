@@ -32,7 +32,7 @@ def candidates(snapshot,limit=30):
 
 def occurrences(snapshot,cid,offset=0,limit=10):
     if type(offset) is not int or offset<0:raise ValueError('用例位置無效')
-    items=snapshot.get('_candidate_occurrences',{})
+    items={**snapshot.get('_source_name_occurrences',{}),**snapshot.get('_candidate_occurrences',{})}
     if cid not in items:raise ValueError('候選不屬於此次授權範圍')
     hits=items[cid]
     if offset>len(hits):raise ValueError('用例位置超過範圍')
@@ -41,4 +41,11 @@ def occurrences(snapshot,cid,offset=0,limit=10):
     for hit in hits[offset:offset+limit]:
         raw=snapshot['_sources'][hit['unit_id']]['text'];start=max(0,hit['start_cp']-100);end=min(len(raw),hit['end_cp']+100)
         rows.append(dict(hit,offset=start,source_text=raw[start:end],revision_id=units[hit['unit_id']]['revision']))
-    return {'candidate_id':cid,'occurrences':rows,'total_indexed':len(hits),'next_offset':offset+len(rows) if offset+len(rows)<len(hits) else None,'charged_chars':sum(len(r['source_text']) for r in rows)}
+    def build(selected):
+        return {'candidate_id':cid,'occurrences':selected,'total_indexed':len(hits),'next_offset':offset+len(selected) if offset+len(selected)<len(hits) else None,'charged_chars':sum(len(r['source_text']) for r in selected)}
+    bounds=snapshot.get('_transport_limits',{})
+    if bounds.get('version')=='bounded_legacy.1':
+        from evidence_paging import bounded_rows
+        from review_render import lookup_wire_bytes
+        return bounded_rows(rows,build,bounds['max_tool_result_bytes'],measure=lambda r:lookup_wire_bytes(snapshot,r))
+    return build(rows)

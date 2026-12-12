@@ -43,10 +43,14 @@ class Store:
         setup_review(self.db)
         from book_pipeline import setup as setup_pipeline
         setup_pipeline(self.db)
+        from machine_resolution import setup as setup_resolution
+        setup_resolution(self.db)
         from review_state import setup as setup_review_state
         setup_review_state(self.db)
         from term_impacts import setup as setup_impacts
         setup_impacts(self.db)
+        from series_workshop import setup as setup_series
+        setup_series(self.db)
         self.db.execute('CREATE TABLE IF NOT EXISTS term_name_forms(term TEXT PRIMARY KEY REFERENCES terms,data TEXT NOT NULL)')
         self.db.execute("UPDATE review_findings SET state='accepted' WHERE state='repairing'")
         self.db.execute("UPDATE jobs SET state='interrupted',error='上次程序已結束，可建立續翻工作' WHERE state IN ('running','queued','paused')");self.db.commit()
@@ -90,17 +94,27 @@ class Store:
     def rows(self,sql,args=()):return [dict(r) for r in self.db.execute(sql,args)]
     def import_book(self,data,language,grouping='context'):
         if language not in ('ja','zh-Hans'):raise ValueError('請選擇來源語言')
-        parsed=epub.parse(data,grouping)
-        if len(parsed['units'])>250000:raise ValueError('每書上限 250,000 段')
-        bid=uid();(self.path/(bid+'.epub')).write_bytes(data)
-        with self.lock,self.db:
-            self.db.execute('INSERT INTO books VALUES(?,?,?,?,?,?)',(bid,parsed['title'],language,parsed['opf'],dumps(parsed['chapters']),time.time()))
-            for u in parsed['units']:self.db.execute('INSERT INTO units(id,book,chapter,ordinal,data) VALUES(?,?,?,?,?)',(u['id'],bid,u['chapter'],u['ordinal'],dumps(u)))
-            self.db.execute('INSERT INTO book_segmentation VALUES(?,?,1)',(bid,grouping))
-            self.event('book.imported',{'book':bid})
+        import manuscript
+        bid=uid()
+        path=self.path/(bid+'.epub')
+        units=[]
+        try:
+            parsed,scan,settings=manuscript.single_book(path,data,bid,language,grouping,units.extend)
+            path.write_bytes(data)
+            with self.lock,self.db:
+                self.db.execute('INSERT INTO books VALUES(?,?,?,?,?,?)',(bid,parsed['title'],language,parsed['opf'],dumps(parsed['chapters']),time.time()))
+                self.db.executemany('INSERT INTO units(id,book,chapter,ordinal,data) VALUES(?,?,?,?,?)',
+                    ((u['id'],bid,u['chapter'],u['ordinal'],dumps(u)) for u in units))
+                self.db.execute('INSERT INTO book_segmentation VALUES(?,?,1)',(bid,grouping))
+                manuscript.register_single(self,bid,scan,settings,parsed['title']+'.epub')
+                self.event('book.imported',{'book':bid,'source_sha256':scan['sha256']})
+        except Exception:
+            path.unlink(missing_ok=True)
+            manuscript.filename(path).unlink(missing_ok=True)
+            raise
         return bid
     def books(self):
-        with self.lock:return self.rows('SELECT b.*,COUNT(u.id) AS total,SUM(CASE WHEN u.selected IS NOT NULL THEN 1 ELSE 0 END) AS done FROM books b LEFT JOIN units u ON u.book=b.id AND u.id NOT IN (SELECT member FROM unit_groups) GROUP BY b.id ORDER BY b.created DESC')
+        with self.lock:return self.rows('SELECT b.*,sb.series AS series_id,COUNT(u.id) AS total,SUM(CASE WHEN u.selected IS NOT NULL THEN 1 ELSE 0 END) AS done FROM books b LEFT JOIN series_books sb ON sb.book=b.id LEFT JOIN units u ON u.book=b.id AND u.id NOT IN (SELECT member FROM unit_groups) GROUP BY b.id ORDER BY b.created DESC')
     def units(self,bid,chapter=None,query='',offset=0,limit=100,anchor=None):
         offset=max(0,int(offset));limit=max(1,min(200,int(limit)))
         clause='u.book=? AND u.id NOT IN (SELECT member FROM unit_groups)';args=[bid]
@@ -267,4 +281,8 @@ class Store:
             b=dict(self.db.execute('SELECT * FROM books WHERE id=?',(bid,)).fetchone())
             us=[self.unit(x['id']) for x in self.rows('SELECT id FROM units WHERE book=? AND id NOT IN (SELECT member FROM unit_groups) ORDER BY ordinal',(bid,))]
             selected={x['id']:x['text'] for x in self.rows('SELECT u.id,r.text FROM units u JOIN revisions r ON r.id=u.selected WHERE u.book=?',(bid,))}
+            import manuscript
+            info=manuscript.current(self,bid)
+            if info:
+                return manuscript.translated(self,bid,info,us,selected,bilingual,draft)
         return epub.export((self.path/(bid+'.epub')).read_bytes(),us,selected,b['opf'],bilingual,draft)

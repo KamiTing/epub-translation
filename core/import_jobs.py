@@ -1,6 +1,6 @@
 """Stage imports outside the live database, then publish in one transaction."""
 import threading,sqlite3,time,pathlib,uuid,json,re
-import epub
+import manuscript
 from store import dumps
 
 class Imports:
@@ -18,7 +18,10 @@ class Imports:
             elif state.get('stage') not in ('failed','cancelled'):state.update(stage='failed',error='上次匯入中斷，請重新選擇原檔')
             state['cancel']=threading.Event();self.jobs[id]=state
             for name in (id+'.sqlite',id+'.epub'):(self.directory/name).unlink(missing_ok=True)
-            if not exists:(store.path/(id+'.epub')).unlink(missing_ok=True)
+            (self.directory/(id+'.twbook')).unlink(missing_ok=True)
+            if not exists:
+                (store.path/(id+'.epub')).unlink(missing_ok=True)
+                (store.path/(id+'.twbook')).unlink(missing_ok=True)
     def get(self,id):
         with self.lock:
             if id not in self.jobs:raise ValueError('匯入工作不存在；若程式曾重開，請重新選擇檔案')
@@ -46,20 +49,23 @@ class Imports:
             db=sqlite3.connect(temp);db.execute('CREATE TABLE staged(id TEXT,chapter INTEGER,ordinal INTEGER,data TEXT)')
             def chunk(rows):
                 db.executemany('INSERT INTO staged VALUES(?,?,?,?)',[(u['id'],u['chapter'],u['ordinal'],dumps(u)) for u in rows]);db.commit()
-            parsed=epub.parse(data,grouping,on_chapter=chunk,progress=update,cancel=state['cancel'].is_set)
+            parsed,scan,settings=manuscript.single_book(copy,data,id,language,grouping,chunk,update,state['cancel'].is_set)
             if state['cancel'].is_set():raise ValueError('匯入已取消')
             update({'stage':'committing','raw_units':parsed['raw_count'],'units':parsed['group_count']})
             # Existing readers keep their data until the atomic publish finishes.
             with self.store.lock,self.store.db:
                 copy.replace(dest)
+                manuscript.filename(copy).replace(manuscript.filename(dest))
                 self.store.db.execute('INSERT INTO books VALUES(?,?,?,?,?,?)',(id,parsed['title'],language,parsed['opf'],dumps(parsed['chapters']),time.time()))
                 cursor=db.execute('SELECT * FROM staged ORDER BY ordinal')
                 while rows:=cursor.fetchmany(500):self.store.db.executemany('INSERT INTO units(id,book,chapter,ordinal,data) VALUES(?,?,?,?,?)',[(u[0],id,u[1],u[2],u[3]) for u in rows])
-                self.store.db.execute('INSERT INTO book_segmentation VALUES(?,?,1)',(id,grouping));self.store.event('book.imported',{'book':id,'source_sha256':epub.digest(data)})
+                manuscript.register_single(self.store,id,scan,settings,path.name)
+                self.store.db.execute('INSERT INTO book_segmentation VALUES(?,?,1)',(id,grouping));self.store.event('book.imported',{'book':id,'source_sha256':scan['sha256']})
             published=True;update({'stage':'completed','book':id,'done':len(parsed['chapters']),'total':len(parsed['chapters'])})
         except Exception as e:update({'stage':'cancelled' if state['cancel'].is_set() else 'failed','error':str(e)})
         finally:
-            if 'parsed' in locals() and hasattr(parsed['resources'],'close'):parsed['resources'].close()
             if db:db.close()
-            for file in (temp,copy):file.unlink(missing_ok=True)
-            if not published:dest.unlink(missing_ok=True)
+            for file in (temp,copy,manuscript.filename(copy)):file.unlink(missing_ok=True)
+            if not published:
+                dest.unlink(missing_ok=True)
+                manuscript.filename(dest).unlink(missing_ok=True)

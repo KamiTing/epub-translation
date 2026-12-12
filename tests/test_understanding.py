@@ -39,9 +39,15 @@ class UnderstandingTests(unittest.TestCase):
         self.assertEqual(set(frozen),set(map(str,self.chapters)))
         u=self.store.unit(next(iter(self.snapshot['source_hashes'])))
         a=server.assignment('',0,u,{'language':'ja','chapter_contexts':frozen},[])
-        self.assertEqual(a['chapter_context']['analysis_id'],aid)
-        unrelated=next(c for c in self.index if c['id'] not in self.chapters);u2=self.store.units(self.bid,unrelated['id'])['items'][0]
-        self.assertIsNone(server.assignment('',0,u2,{'language':'ja','chapter_contexts':frozen},[])['chapter_context'])
+        # Approval keeps the multi-chapter analysis in the editor. Its later
+        # revelations cannot be sent with the opening unit of the first chapter.
+        self.assertIsNone(a['chapter_context'])
+        self.assertNotIn('previous_chapter_summary',a)
+        self.assertEqual(frozen[str(u['chapter'])]['analysis_id'],aid)
+        u2=self.store.units(self.bid,self.chapters[-1])['items'][0]
+        later=server.assignment('',0,u2,{'language':'ja','chapter_contexts':frozen},[])
+        self.assertIsNone(later['chapter_context'])
+        self.assertNotIn('previous_chapter_summary',later)
         understanding.revise(self.store,self.bid,aid,{'action':'disable','version':1});self.assertFalse(understanding.approved_context(self.store,self.bid));self.assertTrue(frozen)
     def test_edit_reverts_approval_and_rejects_stale_or_cross_book_changes(self):
         _,_,r=self.result();aid=r['understanding_id'];understanding.revise(self.store,self.bid,aid,{'action':'accept','version':0})
@@ -67,7 +73,11 @@ class UnderstandingTests(unittest.TestCase):
     def test_codex_must_fetch_all_scoped_pages_before_submission(self):
         jid,rid=self.request('codex');request=type('Request',(),{'state':type('State',(),{'scope':{'request':rid}})()})()
         def call(name,**kw):return server.mcp_call({'name':name,'arguments':{'request_id':rid,**kw}},request)
-        assignment=call('epub_get_assignment');self.assertNotIn('source_chapters',assignment);self.assertGreater(assignment['source_pages'],1)
+        assignment=call('epub_get_assignment')
+        if assignment.get('paged_result'):
+            with self.assertRaisesRegex(ValueError,'未讀頁面'):server.submit(rid,dumps(response(self.snapshot)))
+            assignment=json.loads(''.join(call('epub_get_tool_page',payload_id=assignment['payload_id'],page=i)['json_text'] for i in range(assignment['total_pages'])))
+        self.assertNotIn('source_chapters',assignment);self.assertGreater(assignment['source_pages'],1)
         with self.assertRaises(ValueError):server.submit(rid,dumps(response(self.snapshot)))
         obtained=[]
         for page in range(assignment['source_pages']):obtained.extend(call('epub_get_analysis_text',page=page)['items'])

@@ -82,7 +82,7 @@ class CombinedReviewTests(unittest.TestCase):
  def test_combined_job_ignores_legacy_render_and_preserves_old_default(self):
   self.prepare_combined()
   with patch.object(server.threading,'Thread') as worker:
-   server.start_understanding_job({'book':self.bid,'chapters':self.selected,'review_mode':'combined','config':{'backend':'chat','model':'test','task':'review_chapters','input_presentation':'markdown','term_analysis':True}})
-   snap=worker.call_args.kwargs['args'][2]['_analysis_snapshot']
+   job=server.start_understanding_job({'book':self.bid,'chapters':self.selected,'review_mode':'combined','config':{'backend':'chat','model':'test','task':'review_chapters','input_presentation':'markdown','term_analysis':True}})
+   snap=json.loads(self.store.db.execute('SELECT a.parent FROM manual_analysis m JOIN analysis_plans a ON a.id=m.plan WHERE m.job=?',(job['id'],)).fetchone()[0])
   self.assertEqual(snap['mode'],'combined');self.assertNotIn('_render',snap)
   self.assertEqual(review.prepare(self.store,self.bid,self.selected,80000,[])['mode'],'selective')

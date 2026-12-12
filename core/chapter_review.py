@@ -1,5 +1,6 @@
 """Draft-first chapter review: immutable inputs, bounded source lookup, grounded findings."""
 import json,re,time
+from input_integrity import InputBlocked
 import understanding
 import combined_review
 import review_transport
@@ -11,6 +12,7 @@ CONTRACT='''你是臺灣繁中小說全章核對助手。先讀完所有 draft_c
 
 from term_forms import RULES as NAME_RULES
 CONTRACT += "\n" + NAME_RULES
+CONTRACT += '\n搜尋結果若有 next_offset，須接續讀取需要的其他結果頁；相容 API 可用 {"search_source":{"query":"原文表記","offset":下一頁位置}}。必要原文頁依 next_offset 接續，不以固定字數推算位置。'
 
 def setup(db):
     review_transport.setup(db)
@@ -25,12 +27,15 @@ def setup(db):
 def units(snapshot):
     return {u['unit_id']:u for c in snapshot['draft_chapters'] for u in c['units']}
 
-def prepare(store,bid,selected,max_chars,terms,mode='selective',lookup_limit=60000):
+def prepare(store,bid,selected,max_chars,terms,mode='selective',lookup_limit=60000,*,for_windows=False):
     if mode not in ('selective','full','combined'):raise ValueError('核對模式無效')
+    if for_windows and mode!='combined':raise ValueError('分窗準備僅供合併理解流程使用')
     if type(max_chars) is not int or not 1000<=max_chars<=understanding.MAX_CHARS:raise ValueError('核對字元上限須介於 1,000 與 400,000')
     if type(lookup_limit) is not int or not 5000<=lookup_limit<=400000:raise ValueError('原文回查上限須為 5,000～400,000 字元')
     with store.lock:
-        source=understanding.prepare(store,bid,selected,understanding.MAX_CHARS,terms)
+        source=understanding.prepare(store,bid,selected,understanding.MAX_CHARS,terms,for_windows=for_windows)
+        import context_access
+        access=context_access.scope(store,bid,[c['chapter'] for c in source['source_chapters']])
         private={};chapters=[];sampled=[];flags=[];total=0
         for chapter in source['source_chapters']:
             rows=chapter['units'];n=len(rows)
@@ -45,37 +50,68 @@ def prepare(store,bid,selected,max_chars,terms,mode='selective',lookup_limit=600
                 entry['draft_signals']=json.loads(raw[0]) if raw else {'doubts':[],'names':[]}
                 source_numbers=re.findall(r'[0-9０-９]+',row['source_text']);target_numbers=re.findall(r'[0-9０-９]+',translated)
                 if source_numbers!=target_numbers:flags.append({'unit_id':u['id'],'kind':'數字','reason':'原文與初稿的數字表記不一致，需核對，未直接判定誤譯'})
-                for t in source['terms']:
-                    if t['source'] in row['source_text'] and t['target'] not in translated:flags.append({'unit_id':u['id'],'kind':'稱呼','reason':'核准表記未出現：'+t['source']+' → '+t['target']})
+                import name_consistency
+                entry['name_consistency_context']=name_consistency.context(store,u,access=access)
+                for conflict in name_consistency.check(store,u,rev['text'],access=access):
+                    flags.append({'unit_id':u['id'],'kind':'稱呼','reason':conflict['source']+' → '+'／'.join(conflict['targets'])+'：'+conflict['reason']})
                 private[u['id']]={'text':row['source_text'],'source_sha256':u['source_sha256']}
+                if for_windows:
+                    from review_alignment import manifest,saved_manifest
+                    aligned=saved_manifest(store,u,rev) or manifest(u,rev['text'])
+                    if aligned:private[u['id']]['part_alignment']=aligned
                 if mode in ('full','combined') or index in positions:
                     entry['source_text']=row['source_text'];sampled.append(u['id']);total+=len(row['source_text'])
                 if mode=='combined':
                     entry['editable_translation']=rev['text'];total+=len(rev['text'])
                 total+=len(translated);out.append(entry)
             chapters.append({'chapter':chapter['chapter'],'title':chapter['title'],'units':out})
-        if total>max_chars:raise ValueError('初稿與附帶原文超過核對字元上限，請減少章節或提高上限；未截斷內容')
+        if not for_windows and total>max_chars:raise ValueError('初稿與附帶原文超過核對字元上限，請減少章節或提高上限；未截斷內容')
         snap={'task':TASK,'mode':mode,'source_language':source['source_language'],'target_language':'zh-TW','draft_chapters':chapters,'_sources':private,'terms':source['terms'],'book_guidance':source['book_guidance'],'automatic_flags':flags,'sample':{'method':'每章開頭、中間、結尾的區塊；獨立於模型疑點','unit_ids':sampled,'total_units':len(private),'coverage':len(sampled)/len(private)},'lookup_limit':lookup_limit,'max_lookup_calls':24,'output_contract':CONTRACT,'context_contract':understanding.CONTRACT}
+        snap['_transport_limits']={'version':'bounded_legacy.1','max_tool_result_bytes':6144}
         import review_state
-        snap['human_checked_context']=review_state.human_context(store,bid,max(c['chapter'] for c in chapters))
-        if len(dumps(snap).encode())>3*1024*1024:raise ValueError('核對快照超過傳送上限，請減少章節；未截斷內容')
+        snap['human_checked_context']=review_state.human_context(store,bid,access['before']-1,access=access)
+        if len(dumps(snap).encode())>(understanding.MAX_HOST_SNAPSHOT_BYTES if for_windows else 3*1024*1024):raise ValueError('核對快照超過本機分窗準備上限；未截斷內容' if for_windows else '核對快照超過傳送上限，請減少章節；未截斷內容')
         if mode=='combined':
             snap.update(output_contract=combined_review.CONTRACT,context_contract='',_book=bid,_glossary=terms)
-            if len(dumps(public(snap)))>max_chars:raise ValueError('合併校對資料與規則超過字元上限，請減少章節或提高上限')
+            if not for_windows and len(dumps(public(snap)))>max_chars:raise ValueError('合併校對資料與規則超過字元上限，請減少章節或提高上限')
+        import finalization,review_reuse
+        finalized={id:e for c in chapters for id,e in finalization.evidence(store,bid,c['chapter']).items()}
+        snap=review_reuse.scope(snap,finalized)
+        import person_context
+        person_context.attach(store,bid,snap,'understand')
         return snap
 
 def verify(store,snapshot):
+    for uid,basis in snapshot.get('_window_basis',{}).items():
+        current=store.unit(uid)
+        if (current['source_sha256'],current['selected'],current['version'])!=(snapshot['_sources'][uid]['source_sha256'],basis['revision'],basis['version']):raise Conflict('分窗原文或背景譯稿基準已變更')
+    import review_reuse
+    review_reuse.verify(store,snapshot)
     for id,row in units(snapshot).items():
         u=store.unit(id)
+        from person_search import matches
+        if not matches(store,snapshot,u):raise Conflict('此段的人工稱呼判定已變更，請依新判定重新核對')
+        import finalization
+        finalization.guard_model_edit(store,u)
         if u['source_sha256']!=snapshot['_sources'][id]['source_sha256'] or u['selected']!=row['revision'] or u['version']!=row['version']:raise Conflict('核對基準已變更，請重新核對；舊結果未套用')
-    if '_glossary' in snapshot and store.terms(snapshot['_book'])!=snapshot['_glossary']:raise Conflict('核准詞語表已變更，請重新核對')
+    if '_glossary' in snapshot:
+        import glossary_dependencies
+        if not glossary_dependencies.matches(snapshot,store.terms(snapshot['_book'])):raise Conflict('本次範圍使用的核准詞語或人工指引已變更，請重新核對')
 
 def public(snapshot):
-    return {k:v for k,v in snapshot.items() if not k.startswith('_')}
+    result={k:v for k,v in snapshot.items() if not k.startswith('_')}
+    if snapshot.get('_transport_limits') and 'person_context' in result:
+        from context_encoding import model_view
+        result['person_context']=model_view(result['person_context'])
+    return result
 
 def pages(snapshot):
     # JSON stream chunks preserve complete translations and embedded sample evidence.
     body=dumps(public(snapshot))
+    limits=snapshot.get('_transport_limits',{})
+    if limits.get('version')=='bounded_legacy.1':
+        from evidence_paging import review_pages
+        return review_pages(body,limits['max_tool_result_bytes'])
     return [{'offset':i,'json_text':body[i:i+5000]} for i in range(0,len(body),5000)]
 
 def page(store,rid,snapshot,number):
@@ -98,6 +134,24 @@ def lookup(store,rid,snapshot,unit_id,offset=0):
     text=snapshot['_sources'][unit_id]['text']
     if type(offset) is not int or offset<0 or offset>=max(1,len(text)):raise ValueError('原文回查位置無效')
     verify(store,snapshot);key=unit_id+':'+str(offset)
+    limits=snapshot.get('_transport_limits',{})
+    if limits.get('version')=='bounded_legacy.1':
+        from evidence_paging import source_page
+        from review_render import lookup_wire_bytes
+        result=source_page(unit_id,text,offset,limits['max_tool_result_bytes'],measure=lambda r:lookup_wire_bytes(snapshot,r))
+        # Required input recovery must not consume exploratory-search allowance.
+        # Only canonical sequential pages of explicit work units qualify; arbitrary
+        # offsets and other authorized context remain exploratory lookups.
+        previous=store.rows("SELECT data FROM review_access WHERE request=? AND kind='source'",(rid,))
+        sequential=offset==0 or any(json.loads(r['data']).get('unit_id')==unit_id and json.loads(r['data']).get('next_offset')==offset for r in previous)
+        if (unit_id in units(snapshot) or unit_id in snapshot.get('analysis_window',{}).get('recoverable_source_ids',[]) or unit_id in snapshot.get('window_scope',{}).get('required_source_ids',[])) and sequential:
+            receipt=store.db.execute("SELECT data FROM review_access WHERE request=? AND kind='integrity_read' AND key=?",(rid,key)).fetchone()
+            count=json.loads(receipt[0])['attempts'] if receipt else 0
+            if count>=3:raise InputBlocked('必要原文同頁補讀已達上限；請檢查傳輸完整性，不可依缺漏內容判定')
+            store.db.execute('INSERT OR REPLACE INTO review_access VALUES(?,?,?,?)',(rid,'integrity_read',key,dumps({'attempts':count+1})))
+        else:charge_lookup(store,rid,snapshot,result['charged_chars'])
+        store.db.execute('INSERT OR IGNORE INTO review_access VALUES(?,?,?,?)',(rid,'source',key,dumps(result)))
+        return result
     cached=store.db.execute("SELECT data FROM review_access WHERE request=? AND kind='source' AND key=?",(rid,key)).fetchone()
     if cached:
         result=json.loads(cached[0]);charge_lookup(store,rid,snapshot,result['charged_chars']);return result
@@ -106,10 +160,15 @@ def lookup(store,rid,snapshot,unit_id,offset=0):
     store.db.execute('INSERT INTO review_access VALUES(?,?,?,?)',(rid,'source',key,dumps(result)))
     return result
 
-def search(store,rid,snapshot,query):
+def search(store,rid,snapshot,query,offset=0):
+    if isinstance(query,dict) and set(query)=={'query','offset'}:query,offset=query['query'],query['offset']
     if not isinstance(query,str) or not 1<=len(query.strip())<=100:raise ValueError('請提供 1～100 字原文關鍵字')
+    if type(offset) is not int or offset<0:raise ValueError('搜尋分頁位置無效')
     verify(store,snapshot)
-    cached=store.db.execute("SELECT data FROM review_access WHERE request=? AND kind='search' AND key=?",(rid,query)).fetchone()
+    bounded=snapshot.get('_transport_limits',{}).get('version')=='bounded_legacy.1'
+    if not bounded and offset:raise ValueError('舊工作不支援搜尋分頁')
+    key=dumps([query,offset]) if bounded else query
+    cached=store.db.execute("SELECT data FROM review_access WHERE request=? AND kind='search' AND key=?",(rid,key)).fetchone()
     if cached:
         result=json.loads(cached[0]);charge_lookup(store,rid,snapshot,result['charged_chars']);return result
     hits=[]
@@ -117,10 +176,17 @@ def search(store,rid,snapshot,query):
         index=source['text'].find(query)
         if index>=0:hits.append({'unit_id':id,'offset':max(0,index-100),'source_text':source['text'][max(0,index-100):index+len(query)+100]})
         if len(hits)==12:break
-    charge=sum(len(h['source_text']) for h in hits)
-    charge_lookup(store,rid,snapshot,charge)
-    result={'hits':hits,'limit':12,'charged_chars':charge}
-    store.db.execute('INSERT INTO review_access VALUES(?,?,?,?)',(rid,'search',query,dumps(result)))
+    if offset>len(hits):raise ValueError('搜尋分頁位置超過範圍')
+    def build(selected):
+        return {'hits':selected,'limit':12,'charged_chars':sum(len(h['source_text']) for h in selected),
+                **({'offset':offset,'total_hits':len(hits),'next_offset':offset+len(selected) if offset+len(selected)<len(hits) else None} if bounded else {})}
+    if bounded:
+        from evidence_paging import bounded_rows
+        from review_render import lookup_wire_bytes
+        result=bounded_rows(hits[offset:],build,snapshot['_transport_limits']['max_tool_result_bytes'],measure=lambda r:lookup_wire_bytes(snapshot,r))
+    else:result=build(hits)
+    charge_lookup(store,rid,snapshot,result['charged_chars'])
+    store.db.execute('INSERT INTO review_access VALUES(?,?,?,?)',(rid,'search',key,dumps(result)))
     return result
 
 def exposed(store,rid,snapshot):
@@ -139,10 +205,25 @@ def parse(store,rid,snapshot,text,require_pages=False):
     if not isinstance(text,str) or len(text)>300000:raise ValueError('核對回覆過長')
     try:value=json.loads(text)
     except ValueError:raise ValueError('核對結果必須為 JSON') from None
+    if snapshot.get('_resolution'):
+        from machine_resolution import parse as parse_resolution
+        return parse_resolution(snapshot,value)
     if snapshot.get('_pipeline_check'):
         from book_pipeline import parse_check
         return parse_check(snapshot,value)
-    if snapshot.get('mode')=='combined':return combined_review.parse(store,snapshot,value)
+    if snapshot.get('mode')=='combined':
+        from analysis_windows import parse_coverage
+        value,coverage=parse_coverage(snapshot,value)
+        result=combined_review.parse(store,snapshot,value)
+        if coverage is not None:result['analysis_coverage']=coverage
+        if snapshot.get('analysis_window',{}).get('version')=='analysis_window.v1':
+            import evidence_visibility
+            if not result.get('fact_graph'):raise InputBlocked('長篇分窗需要 v3 原文證據契約；未將舊版回覆當作已完成窗口')
+            visible=evidence_visibility.spans(store,rid,snapshot)
+            for evidence in result.get('fact_graph',{}).get('evidence',[]):
+                if not evidence_visibility.covers(snapshot,visible,evidence):
+                    raise InputBlocked('窗口主張引用尚未交付的原文，請先補讀；授權查詢不代表已讀取')
+        return result
     value,candidate_review=review_contracts.final_value(value,snapshot)
     expected={'overview','chapters','relationships','uncertainties','terms','issues','expand_check'}
     if not isinstance(value,dict) or set(value)!=expected or type(value['expand_check']) is not bool:raise ValueError('核對結果格式不符')
@@ -169,15 +250,35 @@ def parse(store,rid,snapshot,text,require_pages=False):
     return {'context':context,'terms':terms,'issues':issues,'expand_check':value['expand_check'],**({'candidate_review':candidate_review} if candidate_review is not None else {})}
 
 def save_result(store,request,job,snapshot,text,body_hash):
-    result=parse(store,request['id'],snapshot,text,json.loads(job['config'])['backend']=='codex')
+    result=parse(store,request['id'],snapshot,text,json.loads(job['config'])['backend'] in ('codex','external','antigravity'))
+    if snapshot.get('_resolution'):
+        from machine_resolution import save as save_resolution
+        return save_resolution(store,request,job,snapshot,result,body_hash)
     if snapshot.get('_pipeline_check'):
         from book_pipeline import save_check
         return save_check(store,request,job,snapshot,result,body_hash)
+    if snapshot.get('_analysis_plan'):
+        from analysis_windows import finish
+        snapshot,result=finish(store,request['id'],snapshot,result)
+    if snapshot.get('_analysis_fragment'):
+        fragment=snapshot['_analysis_fragment'];rid='fragment:'+uid()
+        for ev in result['fact_graph']['evidence']:
+            ev['start_cp']+=fragment['source_cp'][0];ev['end_cp']+=fragment['source_cp'][0]
+        store.db.execute('INSERT INTO fragment_reviews VALUES(?,?)',(rid,dumps(result)))
+        receipt={'review_id':rid,'hash':body_hash,'saved':True,'partial_unit':True}
+        store.db.execute('UPDATE requests SET receipt=? WHERE id=?',(dumps(receipt),request['id']))
+        store.db.execute('UPDATE jobs SET done=done+1 WHERE id=?',(job['id'],))
+        return receipt
     review_id=uid();analysis_id=uid();chapter_ids=[c['chapter'] for c in snapshot['draft_chapters']]
     hashes={id:s['source_sha256'] for id,s in snapshot['_sources'].items()}
     config=json.loads(job['config'])
     store.db.execute('INSERT INTO understandings(id,book,request,chapters,source_hashes,data,model,created) VALUES(?,?,?,?,?,?,?,?)',(analysis_id,job['book'],request['id'],dumps(chapter_ids),dumps(hashes),dumps(result['context']),dumps({'backend':config['backend'],'model':config.get('model')}),time.time()))
     store.db.execute('INSERT INTO chapter_reviews VALUES(?,?,?,?,?,?,?)',(review_id,job['book'],request['id'],dumps(snapshot),dumps(result),analysis_id,time.time()))
+    if result.get('fact_graph'):
+        import fact_memory
+        fact_memory.save(store,review_id,job['book'],result['fact_graph'])
+        import name_rules
+        name_rules.save(store,review_id,job['book'],result,snapshot)
     for issue in result['issues']:store.db.execute('INSERT INTO review_findings(id,review,unit,data) VALUES(?,?,?,?)',(uid(),review_id,issue['unit_id'],dumps(issue)))
     for candidate in result.get('candidates',[]):
         cid=uid()
@@ -186,6 +287,12 @@ def save_result(store,request,job,snapshot,text,body_hash):
     for term in result['terms']:
         pid=uid();store.db.execute('INSERT INTO catalog_proposals(id,book,unit,request,source,category,target,aliases,evidence,reason,created) VALUES(?,?,?,?,?,?,?,?,?,?,?)',(pid,job['book'],term['unit_id'],request['id'],term['source'],term['category'],term['target'],dumps(term['aliases']),term['evidence'],term['reason'],time.time()))
         store.db.execute('INSERT INTO understanding_terms VALUES(?,?,?,?)',(pid,analysis_id,term['importance'],term['occurrences']))
+    import name_consistency
+    graph=result.get('entity_graph',{});persons={e['id'] for e in graph.get('entities',[]) if e['kind']=='person'}
+    names=[{'source':e['canonical_source'],'target':e['target'],'evidence':e['evidence']} for e in graph.get('entities',[]) if e['id'] in persons]+[a for a in graph.get('aliases',[]) if a['entity_id'] in persons]
+    for name in names:
+        ev=name['evidence'];u=store.unit(ev['unit_id'])
+        name_consistency.propose(store,u,request['id'],{'names':[dict(name,evidence=ev['quote'])]},name['target'],state='observed')
     receipt={'review_id':review_id,'analysis_id':analysis_id,'hash':body_hash,'saved':True}
     store.db.execute('UPDATE requests SET receipt=? WHERE id=?',(dumps(receipt),request['id']))
     store.db.execute('UPDATE jobs SET done=done+1 WHERE id=?',(job['id'],));store.event('chapter_review.created',receipt)
@@ -197,6 +304,10 @@ def list_results(store,bid):
         for row in store.rows('SELECT * FROM chapter_reviews WHERE book=? ORDER BY created DESC LIMIT 20',(bid,)):
             snap=json.loads(row.pop('snapshot'));row['data']=json.loads(row['data']);row['chapters']=[c['chapter'] for c in snap['draft_chapters']];row['mode']=snap['mode'];row['sample']=snap['sample']
             row['presentation']={k:snap['_render'][k] for k in ('presentation','renderer_version','semantic_hash','render_hash')} if review_transport.enabled(snap) else {'presentation':'legacy','renderer_version':'legacy.1'}
+            import fact_memory
+            active=fact_memory.active(store,row['id'])
+            row['approved_claim_ids']=[c['id'] for c in active['claims']] if active else []
+            row['evidence_locations']={u['unit_id']:{'chapter':c['chapter'],'ordinal':i} for c in snap['draft_chapters'] for i,u in enumerate(c['units'])}
             if 'term_candidates' in snap:row['term_candidates']=snap['term_candidates']
             try:verify(store,snap);row['stale']=False
             except Conflict:row['stale']=True
@@ -234,6 +345,10 @@ def repair_plan(store,bid,ids):
         if not row or row['book']!=bid or row['state']!='accepted':raise ValueError('只能修正這本書已確認的問題')
         snap=json.loads(row['snapshot']);u=store.unit(row['unit']);base=units(snap)[u['id']]
         if u['selected']!=base['revision'] or u['version']!=base['version'] or u['source_sha256']!=snap['_sources'][u['id']]['source_sha256']:raise Conflict('問題對應的譯稿已改版，請重新核對')
+        import finalization,local_repair
+        finalization.guard_model_edit(store,u)
+        current=store.db.execute('SELECT text FROM revisions WHERE id=?',(u['selected'],)).fetchone()[0]
+        local_repair.ranges(current,[json.loads(row['data'])['before']])
         entry=plan.setdefault(u['id'],{'revision':base['revision'],'version':base['version'],'issues':[]})
         if entry['revision']!=base['revision']:raise Conflict('不能合併不同基準的修正')
         entry['issues'].append({'id':id,'version':row['version'],**json.loads(row['data'])})

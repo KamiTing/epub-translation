@@ -1,0 +1,224 @@
+import json,unittest
+from unittest.mock import patch
+import test_book_pipeline as fixtures
+from test_book_pipeline import server,review_provider,flow,review
+import review_state,workflow_policy,finalization,machine_resolution
+from store import dumps,Conflict
+
+class MachineResolutionTests(unittest.TestCase):
+ setUp=fixtures.PipelineTests.setUp
+ tearDown=fixtures.PipelineTests.tearDown
+ initial=fixtures.PipelineTests.initial
+ launch=fixtures.PipelineTests.launch
+ wait=fixtures.PipelineTests.wait
+ def configure(self,decision='repair',verdict='approved'):
+  self.profiles['workflow']={'review_mode':'machine'}
+  self.profiles['audit']={'backend':'chat','model':'judge'}
+  self.reject_units=True;self.decision=decision;self.verdict=verdict;self.steps=[];self.bad_patch=False;self.pause_on=None
+ def model(self,base,route,payload,*args,**kwargs):
+  snap=json.loads(payload['messages'][-1]['content'].rsplit('\n',1)[-1]);phase=snap.get('resolution_phase')
+  if not phase:return fixtures.PipelineTests.model(self,base,route,payload,*args,**kwargs)
+  ctx=snap['resolution_context'];drafts=review.units(snap)
+  self.steps.append((phase,ctx.get('unit_id'),payload['model']))
+  id=ctx.get('unit_id') or next(iter(drafts));e={'unit_id':id,'quote':snap['draft_chapters'][0]['units'][0]['source_text'][:8]}
+  if phase=='judge':
+   value={'decision':self.decision,'reason':'測試分歧判斷','evidence':e,'spans':[{'before':'初稿：','instruction':'修正測試前綴'}] if self.decision=='repair' else []}
+  elif phase=='repair':value={'replacements':[{'before':'不存在的片段' if self.bad_patch else s['before'],'after':'局修：'} for s in ctx['spans']]}
+  elif phase=='verify':value={'verdict':self.verdict,'reason':'測試局部驗證','evidence':e}
+  else:value={'decisions':[{'id':i['id'],'verdict':'uncertain','reason':'證據不足','evidence':e} for i in ctx['graph_items']]}
+  if self.pause_on==phase:
+   self.pause_on=None;run=self.store.db.execute("SELECT id FROM book_pipelines WHERE state='running'").fetchone()
+   flow.action(self.store,run['id'],'pause')
+  return {'choices':[{'message':{'content':dumps(value)}}],'usage':{'prompt_tokens':40,'completion_tokens':20}}
+ def run_one(self):
+  with patch.object(server,'translate_api',side_effect=self.initial),patch.object(review_provider,'api_call',side_effect=self.model):return self.wait(self.launch([self.chapters[0]]))
+ def test_legacy_projects_stay_human(self):
+  self.assertEqual(workflow_policy.normalize()['review_mode'],'human')
+  self.assertEqual(workflow_policy.normalize({'adoption':'automatic'})['review_mode'],'human')
+ def test_occurrence_review_accepts_pronoun_and_reuses_exact_result(self):
+  self.configure('candidate');self.reject_units=False
+  # Keep this a small contract/reuse test; large name tables are covered by the
+  # separate context-budget work, not by raising this model's configured limit.
+  self.bid=self.store.import_book(fixtures.fixture(long=False),'ja','source')
+  self.chapters=[c['id'] for c in fixtures.understanding.chapter_index(self.store,self.bid) if c['title'] in ('出発','真相')]
+  self.store.save_term(self.bid,{'kind':'人物','source':'春人','target':'春人'})
+  original_model=self.model;target_id=[]
+  before='春人は星霧の都を出発した。賢者レイは春人の師だった。'
+  after='春人離開星霧之都。賢者雷是他的師父。'
+  def model(base,route,payload,*args,**kwargs):
+   snap=json.loads(payload['messages'][-1]['content'].rsplit('\n',1)[-1])
+   response=original_model(base,route,payload,*args,**kwargs);value=json.loads(response['choices'][0]['message']['content'])
+   if not snap.get('resolution_phase') and snap.get('check_stage','understand')=='understand':
+    unit=next(u for u in review.units(snap).values() if before in u['editable_translation']);target_id.append(unit['unit_id'])
+    value['patches'].append({'unit_id':unit['unit_id'],'before':before,'after':after,'reason':'測試有依據的代名詞','evidence':before})
+   elif snap.get('resolution_phase')=='verify' and snap['resolution_context'].get('name_alignment'):
+    ctx=snap['resolution_context'];text=ctx['proposed_translation'];mentions=ctx['name_alignment']['mentions']
+    value['name_alignments']={'mentions':[
+      {'mention_id':mentions[0]['id'],'kind':'translated','start_cp':text.index('春人'),'end_cp':text.index('春人')+2,'quote':'春人','reason':'保留第一次人物稱呼'},
+      {'mention_id':mentions[1]['id'],'kind':'pronominal','start_cp':text.index('他'),'end_cp':text.index('他')+1,'quote':'他','reason':'同句師徒關係仍明確指向春人'}],'extras':[]}
+   response['choices'][0]['message']['content']=dumps(value);return response
+  self.model=model
+  result=self.run_one();self.assertEqual(result['state'],'completed',result.get('error'))
+  u=self.store.unit(target_id[0]);text=self.store.db.execute('SELECT text FROM revisions WHERE id=?',(u['selected'],)).fetchone()[0]
+  self.assertIn(after,text)
+  import name_consistency
+  self.assertEqual(name_consistency.check(self.store,u,text),[])
+  self.assertEqual(self.store.db.execute("SELECT COUNT(*) FROM name_alignment_reviews WHERE state='approved'").fetchone()[0],1)
+  self.calls.clear();self.steps.clear();result=self.run_one()
+  self.assertEqual(result['state'],'completed',result.get('error'))
+  self.assertEqual(self.calls,[]);self.assertEqual(self.steps,[])
+ def test_repair_is_bounded_verified_and_applied_without_human_finalization(self):
+  self.configure();result=self.run_one()
+  self.assertEqual(result['state'],'completed',result.get('error'))
+  units=self.store.units(self.bid,self.chapters[0])['items']
+  for u in units:
+   text=self.store.db.execute('SELECT text FROM revisions WHERE id=?',(u['selected'],)).fetchone()[0]
+   self.assertEqual(text,'局修：'+u['source_text']);self.assertEqual(finalization.status(self.store,u)['state'],'none')
+  self.assertEqual(len(self.steps),4*len(units))
+  self.assertTrue(all(model==('long' if phase=='repair' else 'judge') for phase,_,model in self.steps if phase!='verify'))
+  self.assertEqual({model for phase,_,model in self.steps if phase=='verify'},{'long','judge'})
+  self.assertEqual(self.store.db.execute('SELECT COUNT(*) FROM human_decisions').fetchone()[0],0)
+ def test_defer_is_nonblocking_warning_and_not_called_again(self):
+  self.configure('defer');result=self.run_one()
+  self.assertEqual(result['state'],'completed_with_warnings',result.get('error'))
+  view=review_state.projection(self.store,self.bid)
+  self.assertTrue(view['machine_warnings']);self.assertFalse(view['pending'])
+  self.steps.clear();self.calls.clear();self.run_one()
+  self.assertEqual(self.steps,[]);self.assertEqual(self.calls,[])
+ def test_explicit_retry_only_calls_resolution(self):
+  self.configure('defer');self.run_one();self.steps.clear();self.calls.clear()
+  self.profiles['workflow']['retry_unresolved']=True
+  result=self.run_one()
+  self.assertEqual(result['state'],'completed_with_warnings');self.assertTrue(self.steps)
+  self.assertFalse(any(s in ('understand','audit','recheck') for s,_ in self.calls))
+ def test_bad_patch_cannot_escape_or_loop(self):
+  self.configure();self.bad_patch=True;result=self.run_one()
+  self.assertEqual(result['state'],'completed_with_warnings',result.get('error'))
+  for u in self.store.units(self.bid,self.chapters[0])['items']:
+   self.assertEqual(self.store.db.execute('SELECT text FROM revisions WHERE id=?',(u['selected'],)).fetchone()[0],'初稿：'+u['source_text'])
+  self.assertFalse(any(p=='verify' for p,_,_ in self.steps))
+ def test_verification_failure_has_fixed_budget(self):
+  self.configure(verdict='rejected');self.profiles['workflow']['max_repair_rounds']=2
+  result=self.run_one();self.assertEqual(result['state'],'completed_with_warnings')
+  count=len(self.store.units(self.bid,self.chapters[0])['items'])
+  self.assertEqual(len(self.steps),count*6)
+ def test_pause_and_resume_reuses_saved_judgment(self):
+  self.configure();self.pause_on='judge'
+  with patch.object(server,'translate_api',side_effect=self.initial),patch.object(review_provider,'api_call',side_effect=self.model):
+   run=self.launch([self.chapters[0]]);result=self.wait(run)
+   self.assertEqual(result['state'],'paused');self.assertEqual(result['chapters'][0]['stage'],'resolve')
+   first=self.steps[0][1];flow.launch(self.store,run,self.profiles,server.pipeline_execute);result=self.wait(run)
+  self.assertEqual(result['state'],'completed',result.get('error'))
+  self.assertEqual(sum(p=='judge' and unit==first for p,unit,_ in self.steps),1)
+ def test_human_to_machine_reuses_rejected_analysis(self):
+  self.configure('keep');self.profiles['workflow']={'review_mode':'human'};self.run_one();self.steps.clear();self.calls.clear()
+  self.profiles['workflow']={'review_mode':'machine'};result=self.run_one()
+  self.assertEqual(result['state'],'completed',result.get('error'));self.assertTrue(self.steps)
+  self.assertEqual(self.calls,[])
+ def test_machine_to_manual_all_only_requests_confirmation(self):
+  self.configure();self.run_one();self.steps.clear();self.calls.clear()
+  self.profiles['workflow']={'review_mode':'human','adoption':'manual','manual_scope':'all_units'}
+  result=self.run_one()
+  self.assertEqual(result['state'],'completed_with_issues',result.get('error'))
+  self.assertTrue(result['chapters'][0]['result']['pending_units']);self.assertEqual(self.steps,[]);self.assertEqual(self.calls,[])
+ def test_finalized_drafts_never_dispatched_in_either_mode(self):
+  self.configure();self.run_one()
+  for u in self.store.units(self.bid,self.chapters[0])['items']:
+   review_state.verify_unit(self.store,u['id'],{'basis':review_state.projection(self.store,self.bid)['_unit_basis'][u['id']]})
+  for policy in ('reuse','reunderstand','retranslate'):
+   self.profiles['translation']['draft_policy']=policy;self.steps.clear();self.calls.clear();result=self.run_one()
+   self.assertEqual(self.calls,[]);self.assertEqual(self.steps,[]);self.assertEqual(result['chapters'][0]['stage'],'done')
+ def test_paused_policy_change_has_preview_and_does_not_call_models(self):
+  self.configure('keep');self.profiles['workflow']={'review_mode':'human'}
+  def execute(run,row,profiles):
+   value=server.pipeline_execute(run,row,profiles)
+   if row['stage']=='recheck':flow.action(self.store,run['id'],'pause')
+   return value
+  with patch.object(server,'translate_api',side_effect=self.initial),patch.object(review_provider,'api_call',side_effect=self.model):
+   run=flow.create(self.store,self.bid,self.profiles,[self.chapters[0]]);flow.launch(self.store,run,self.profiles,execute);self.assertEqual(self.wait(run)['state'],'paused')
+   policy=workflow_policy.normalize({'review_mode':'machine'})
+   before=self.store.db.total_changes;preview=flow.change_policy(self.store,run,{'workflow':policy});self.assertEqual(before,self.store.db.total_changes)
+   with self.assertRaises(Conflict):flow.change_policy(self.store,run,{'workflow':policy,'preview_revision':'wrong'},True)
+   flow.change_policy(self.store,run,{'workflow':policy,'preview_revision':preview['preview_revision']},True)
+   self.calls.clear();self.steps.clear();new=json.loads(self.store.db.execute('SELECT config FROM book_pipelines WHERE id=?',(run,)).fetchone()[0]);flow.launch(self.store,run,new,server.pipeline_execute);result=self.wait(run)
+  self.assertEqual(result['state'],'completed',result.get('error'));self.assertEqual(self.calls,[]);self.assertTrue(self.steps)
+ def test_source_and_term_changes_invalidate_machine_evidence(self):
+  self.configure('keep');self.run_one();policy=workflow_policy.normalize({'review_mode':'machine'})
+  evidence=machine_resolution.evidence(self.store,self.bid,self.chapters[0],policy);self.assertTrue(evidence)
+  self.store.save_term(self.bid,{'kind':'人物','source':'春人','target':'晴人'})
+  remaining=machine_resolution.evidence(self.store,self.bid,self.chapters[0],policy)
+  self.assertLess(len(remaining),len(evidence))
+ def test_completed_repairs_are_reused_without_any_model_calls(self):
+  self.configure();self.run_one();self.calls.clear();self.steps.clear();result=self.run_one()
+  self.assertEqual(result['state'],'completed');self.assertEqual(self.calls,[]);self.assertEqual(self.steps,[])
+ def test_unresolved_graph_remains_unknown_without_blocking_next_chapter(self):
+  self.configure('keep');self.uncertain_entities=True
+  with patch.object(server,'translate_api',side_effect=self.initial),patch.object(review_provider,'api_call',side_effect=self.model):result=self.wait(self.launch())
+  self.assertTrue(all(c['stage']=='done' for c in result['chapters']))
+  self.assertTrue(any(p=='graph' for p,_,_ in self.steps))
+  self.assertTrue(result['chapters'][0]['result']['pending_relationships'])
+  self.assertFalse(result['chapters'][0]['result']['machine_reviewed_graph']['entities'])
+ def test_finalize_during_machine_reply_never_changes_final_draft(self):
+  self.configure();original=self.model;settled=[]
+  def model(*args,**kwargs):
+   result=original(*args,**kwargs)
+   if self.steps and self.steps[-1][0]=='judge' and not settled:
+    id=self.steps[-1][1]
+    # Simulate a decision committed by another process after request dispatch.
+    with patch.object(flow,'block_manual'):
+     review_state.verify_unit(self.store,id,{'basis':review_state.projection(self.store,self.bid)['_unit_basis'][id]})
+    settled.append((id,self.store.unit(id)['selected']))
+   return result
+  with patch.object(server,'translate_api',side_effect=self.initial),patch.object(review_provider,'api_call',side_effect=model):result=self.wait(self.launch([self.chapters[0]]))
+  self.assertTrue(settled);id,selected=settled[0]
+  self.assertEqual(self.store.unit(id)['selected'],selected);self.assertEqual(finalization.status(self.store,self.store.unit(id))['state'],'finalized')
+ def test_changes_only_does_not_require_unchanged_machine_draft(self):
+  self.configure('keep');self.run_one();self.steps.clear();self.calls.clear()
+  self.profiles['workflow']={'review_mode':'human','adoption':'manual','manual_scope':'changes_and_issues'}
+  result=self.run_one()
+  self.assertFalse(result['chapters'][0]['result']['pending_units']);self.assertEqual(self.steps,[]);self.assertEqual(self.calls,[])
+ def test_changes_only_requires_actual_machine_edits(self):
+  self.configure();self.run_one();self.steps.clear();self.calls.clear()
+  self.profiles['workflow']={'review_mode':'human','adoption':'manual','manual_scope':'changes_and_issues'}
+  result=self.run_one()
+  self.assertTrue(result['chapters'][0]['result']['pending_units']);self.assertEqual(self.steps,[]);self.assertEqual(self.calls,[])
+ def test_no_check_mode_never_calls_hidden_resolution_models(self):
+  self.configure();self.profiles['workflow'].update(audit=False,recheck=False);self.profiles['audit']={}
+  flow.validate_profiles(self.profiles,'ja')
+  result=self.run_one()
+  self.assertNotEqual(result['state'],'paused',result.get('error'))
+  self.assertEqual(self.steps,[])
+  self.assertFalse(any(stage in ('audit','recheck') for stage,_ in self.calls))
+ def test_recheck_only_resolution_uses_no_disabled_audit_profile(self):
+  self.configure();self.profiles['workflow'].update(audit=False,recheck=True);self.profiles['audit']={}
+  result=self.run_one()
+  self.assertEqual(result['state'],'completed',result.get('error'))
+  self.assertTrue(self.steps)
+  self.assertTrue(all(model=='long' for _,_,model in self.steps))
+ def test_audit_only_resolution_does_not_invoke_recheck(self):
+  self.configure();self.profiles['workflow'].update(audit=True,recheck=False)
+  result=self.run_one()
+  self.assertEqual(result['state'],'completed',result.get('error'))
+  self.assertTrue(all(model=='judge' for phase,_,model in self.steps if phase=='verify'))
+  self.assertFalse(any(stage=='recheck' for stage,_ in self.calls))
+ def test_repaired_candidate_rejected_by_recheck_is_not_applied(self):
+  self.configure()
+  def model(base,route,payload,*args,**kwargs):
+   result=self.model(base,route,payload,*args,**kwargs)
+   snap=json.loads(payload['messages'][-1]['content'].rsplit('\n',1)[-1])
+   if snap.get('resolution_phase')=='verify' and payload['model']=='long':
+    result['choices'][0]['message']['content']=dumps({'verdict':'rejected','reason':'修後複查仍有錯義','evidence':{'unit_id':snap['resolution_context']['unit_id'],'quote':snap['draft_chapters'][0]['units'][0]['source_text'][:8]}})
+   return result
+  with patch.object(server,'translate_api',side_effect=self.initial),patch.object(review_provider,'api_call',side_effect=model):result=self.wait(self.launch([self.chapters[0]]))
+  self.assertEqual(result['state'],'completed_with_warnings')
+  self.assertTrue(any(phase=='verify' and model=='judge' for phase,_,model in self.steps))
+  self.assertTrue(any(phase=='verify' and model=='long' for phase,_,model in self.steps))
+  for unit in self.store.units(self.bid,self.chapters[0])['items']:
+   text=self.store.db.execute('SELECT text FROM revisions WHERE id=?',(unit['selected'],)).fetchone()[0]
+   self.assertTrue(text.startswith('初稿：'))
+ def test_machine_policy_and_warning_filter_persist(self):
+  from session_schema import validate
+  validate('setup',{'workflow':workflow_policy.normalize({'review_mode':'machine','max_repair_rounds':2})})
+  validate('workspace',{'toolDrafts':{'issues':{'scope':'book','filter':'warnings','notes':{}}}})
+
+if __name__=='__main__':unittest.main()

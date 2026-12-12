@@ -1,0 +1,82 @@
+"""Immutable request-bound background catalogs and complete-read accounting."""
+import hashlib,json
+import context_access
+from store import dumps,Conflict
+from input_integrity import InputBlocked
+
+def setup(store):
+    store.db.execute('CREATE TABLE IF NOT EXISTS memory_catalogs(id TEXT PRIMARY KEY,book TEXT,data TEXT)')
+    store.db.execute('CREATE TABLE IF NOT EXISTS memory_chapter_versions(book TEXT,id TEXT,data TEXT NOT NULL,PRIMARY KEY(book,id))')
+    store.db.execute('CREATE TABLE IF NOT EXISTS memory_page_reads(request TEXT,catalog TEXT,query TEXT,start INTEGER,end INTEGER,total INTEGER,PRIMARY KEY(request,catalog,query,start))')
+
+def pin(store,book,memories,*,access=None):
+    if access:
+        if book!=access['book']:raise Conflict('作品與記憶範圍不符')
+        context_access.require(access,memories)
+    setup(store)
+    refs=[]
+    for chapter in memories:
+        body=dumps(chapter)
+        ref=hashlib.sha256(body.encode('utf8')).hexdigest()
+        store.db.execute('INSERT OR IGNORE INTO memory_chapter_versions VALUES(?,?,?)',(book,ref,body))
+        refs.append(ref)
+    manifest={'version':'memory_catalog.v2','refs':refs}
+    if access:manifest.update(version='memory_catalog.v3',scope=context_access.digest(access))
+    key=hashlib.sha256(dumps([book,manifest]).encode('utf8')).hexdigest()
+    store.db.execute('INSERT OR IGNORE INTO memory_catalogs VALUES(?,?,?)',(key,book,dumps(manifest)))
+    return {'version':manifest['version'],'id':key,'chapters':len(memories),**({'scope':manifest['scope']} if access else {})}
+
+def catalog(store,snapshot):
+    setup(store);ref=snapshot.get('_memory_catalog')
+    if not ref:raise ValueError('本次工作沒有授權的跨章記憶目錄')
+    row=store.db.execute('SELECT book,data FROM memory_catalogs WHERE id=?',(ref['id'],)).fetchone()
+    if not row or row[0]!=snapshot.get('_book'):raise ValueError('跨章記憶目錄不屬於本次書籍')
+    manifest=json.loads(row[1])
+    access=None
+    if 'draft_chapters' in snapshot:
+        access=context_access.scope(store,row[0],context_access.chapters(snapshot))
+        if not isinstance(manifest,dict) or manifest.get('version')!='memory_catalog.v3' or manifest.get('scope')!=context_access.digest(access) or ref.get('scope')!=manifest['scope']:
+            raise Conflict('記憶目錄與本次可見範圍不符，請重新準備工作')
+    elif isinstance(manifest,list):return ref['id'],manifest
+    elif manifest.get('version')!='memory_catalog.v2':raise Conflict('跨章記憶目錄版本無法辨識')
+    if hashlib.sha256(dumps([row[0],manifest]).encode('utf8')).hexdigest()!=ref['id']:
+        raise Conflict('跨章記憶目錄內容已變更')
+    chapters=[]
+    for key in manifest['refs']:
+        saved=store.db.execute('SELECT data FROM memory_chapter_versions WHERE book=? AND id=?',(row[0],key)).fetchone()
+        if not saved or hashlib.sha256(saved[0].encode('utf8')).hexdigest()!=key:raise Conflict('跨章記憶版本缺漏或內容已變更')
+        chapters.append(json.loads(saved[0]))
+    if access:context_access.require(access,chapters)
+    return ref['id'],chapters
+
+def read(store,request,snapshot,query,offset=0):
+    if not isinstance(query,str) or not 1<=len(query.strip())<=200:raise ValueError('記憶查詢須為 1～200 字')
+    if type(offset) is not int or offset<0:raise ValueError('記憶頁面位置無效')
+    key,memories=catalog(store,snapshot);query=query.strip()
+    matches=[m for m in memories if query in dumps(m['graph']) or query in dumps(m.get('facts',{}))]
+    validate_current(store,snapshot,matches)
+    body=dumps({'matches':matches,'coverage':'固定工作快照中的核准背景；不是原文全文，不能取代本次原文證據。'})
+    if offset>=len(body):raise ValueError('記憶頁面超出範圍')
+    from evidence_paging import bounded_prefix
+    def packet(chunk):return {'query':query,'offset':offset,'next_offset':offset+len(chunk) if offset+len(chunk)<len(body) else None,'total_chars':len(body),'json_text':chunk,'instruction':'依 offset 讀完同一 query 的全部頁面，串接 json_text 還原完整記憶 JSON；未讀完不可提交。'}
+    chunk=bounded_prefix(body[offset:],packet,6144)
+    store.db.execute('INSERT OR REPLACE INTO memory_page_reads VALUES(?,?,?,?,?,?)',(request,key,query,offset,offset+len(chunk),len(body)))
+    return packet(chunk)
+
+def validate_current(store,snapshot,selected):
+    from book_pipeline import memory
+    access=context_access.scope(store,snapshot['_book'],context_access.chapters(snapshot)) if 'draft_chapters' in snapshot else None
+    current={m['chapter']:m for m in memory(store,snapshot['_book'],access=access)}
+    if any(current.get(m['chapter'])!=m for m in selected):raise Conflict('查詢的跨章記憶已變更，請重新準備工作')
+
+def require_complete(store,request,snapshot):
+    setup(store)
+    for key,query,total in store.db.execute('SELECT catalog,query,MAX(total) FROM memory_page_reads WHERE request=? GROUP BY catalog,query',(request,)):
+        if key!=(snapshot.get('_memory_catalog') or {}).get('id'):raise Conflict('記憶目錄版本已變更')
+        cursor=0
+        for start,end in store.db.execute('SELECT start,end FROM memory_page_reads WHERE request=? AND catalog=? AND query=? ORDER BY start',(request,key,query)):
+            if start>cursor:raise InputBlocked('跨章記憶尚有未讀頁面，請接續補讀')
+            cursor=max(cursor,end)
+        if cursor!=total:raise InputBlocked('跨章記憶尚未讀完，不能提交')
+        _,memories=catalog(store,snapshot)
+        validate_current(store,snapshot,[m for m in memories if query in dumps(m['graph']) or query in dumps(m.get('facts',{}))])

@@ -1,0 +1,36 @@
+"""One preparation contract, used by preview and both execution entrances."""
+import analysis_windows,chapter_review,understanding,person_context,memory_context
+from review_context import digest
+from store import Conflict
+
+def prepare(store,bid,chapters,config,reused=None,lookup_limit=60000):
+    snap=chapter_review.prepare(store,bid,chapters,understanding.MAX_CHARS,store.terms(bid),mode='combined',lookup_limit=lookup_limit,for_windows=True)
+    if reused:
+        import review_reuse
+        snap=review_reuse.scope(snap,reused)
+    if not chapter_review.units(snap):raise Conflict('所選內容已人工定案，不需重新呼叫模型')
+    memory_context.attach(store,bid,snap)
+    person_context.attach(store,bid,snap,'understand')
+    import volume_plan
+    volume_plan.enable(store,bid,snap)
+    return snap
+
+def preview(snapshot,config):
+    packets=analysis_windows.plan(snapshot,config)
+    import book_pipeline
+    return {'preview_revision':digest([snapshot,book_pipeline.safe_config(config)]),
+        'source_windows':len(packets),'needs_synthesis':len(packets)>1 or any(p.get('_analysis_fragment') for p in packets),
+        'units':len(chapter_review.units(snapshot)),
+        'windows':[{'units':list(chapter_review.units(p)),
+                    'source_chars':sum(len(p['_sources'][key]['text']) for key in chapter_review.units(p)),
+                    **({'ranges':p['_analysis_fragment']} if p.get('_analysis_fragment') else {})} for p in packets],
+        'note':'來源窗口按目前初稿規劃；整合與截斷後接續次數依模型輸出決定，不是固定呼叫總數。'}
+
+def read_only_preview(store,bid,chapters,config,reused=None,lookup_limit=60000):
+    # Preparation pins derived artifacts for real requests. A preview must not
+    # create durable versions or catalogs merely because a dropdown changed.
+    store.db.execute('SAVEPOINT analysis_preview')
+    try:return preview(prepare(store,bid,chapters,config,reused,lookup_limit),config)
+    finally:
+        store.db.execute('ROLLBACK TO analysis_preview')
+        store.db.execute('RELEASE analysis_preview')

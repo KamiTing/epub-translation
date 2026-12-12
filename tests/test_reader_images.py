@@ -26,7 +26,7 @@ class ReaderImageTests(unittest.TestCase):
     def images(tree):
      return [n for n in tree if isinstance(n,dict) and n['tag']=='img']+[child for n in tree if isinstance(n,dict) for child in images(n['children'])]
     self.assertTrue(any(images(u['source']) for u in page['items']))
-    e=editions.create(store,bid,{'request_key':'images-test','draft':True});self.assertEqual(len(editions.read(store,e['id'])['illustrations']),2);frozen=editions.file_bytes(store,e['id']);self.assertEqual(reader.image_data(frozen,'OEBPS/images/picture.png')['data_url'],'data:image/png;base64,'+base64.b64encode(PNG).decode())
+    e=editions.create(store,bid,{'request_key':'images-test','draft':True});self.assertEqual(len(editions.read(store,e['id'])['illustrations']),2);frozen=editions.file_bytes(store,e['id']);self.assertEqual(reader.image_data(frozen,editions.read(store,e['id'])['illustrations'][0]['resource'])['data_url'],'data:image/png;base64,'+base64.b64encode(PNG).decode())
     (store.path/(bid+'.epub')).write_bytes(b'changed source')
     self.assertEqual(editions.file_bytes(store,e['id']),frozen)
     manifest=json.loads(editions.row(store,e['id'])['manifest']);manifest.pop('illustrations')
