@@ -95,7 +95,7 @@ function PlanDialog({api,session,close}){
    onCancel={e=>{e.preventDefault();close();}} onKeyDown={e=>e.stopPropagation()}>
   <header className="wp-head">
    <div><h2 id="wp-title">上下文預覽</h2>
-    <p>本機試算 · 不呼叫模型，不更動譯稿。正式派送仍使用現行分段。</p></div>
+    <p>本機試算 · 不呼叫模型，不更動譯稿。實際分批依工作範圍與模型容量調整。</p></div>
    <button className="wp-x" aria-label="關閉上下文預覽" onClick={close}>×</button>
   </header>
   <nav className="wp-tabs" aria-label="選擇預覽階段">
@@ -151,15 +151,28 @@ function PlanDialog({api,session,close}){
 }
 
 function Passage({row,focus,readonly}){
+ const readings=row.ruby?.filter(note=>!note.emphasis).length||0;
+ const label=!readings?'原稿著重號':readings===row.ruby?.length?'原稿讀音':'原稿讀音與著重號';
+ const flags=row.ruby?.length?row.flags.filter(f=>f!=='注音'):row.flags;
  return <article className={'wp-passage'+(readonly?' wp-quiet':'')} data-focus={!!focus}>
   <small>{focus?'目前段落 · ':''}第 {row.paragraph} 段 · {range(row.cp)}
    {readonly&&(row.required?' · 必讀':' · 選配')}{row.reason&&' · '+row.reason}</small>
   <p>{row.source}</p>
+  {row.local_retry&&<small>初譯時這一行的格式位置不明，已分開補譯。請留意前後語氣。</small>}
+  {row.ruby?.length>0&&<details className="wp-ruby">
+    <summary>{label} · {row.ruby.length} 處{row.ruby.some(r=>r.check)?' · 留意別稱或特殊讀法':''}</summary>
+    {row.ruby.map((note,i)=><div key={i}>
+     <span><b>{note.base}</b>　{note.reading||'未標出讀音'}{note.emphasis&&'（著重號）'}
+      {note.selected&&<strong> → {note.selected}（目前選稿）</strong>}</span>
+     <small>{range(note.cp)}{note.check?' · 留意語意':''}</small>
+    </div>)}
+    <small>{readings>0?'中文譯文保留著重號，日文讀音只顯示在原文。':'這些點表示強調。原文與譯文都會保留。'}</small>
+  </details>}
   {row.speaker_hint&&<small>說話者候選 · {row.speaker_hint}（依句型推測）</small>}
   {row.draft&&<p className="wp-draft"><small>已選譯文 · {range(row.draft_ref.cp)}</small>{row.draft}</p>}
   {row.candidate&&<p className="wp-candidate"><small>修正候選 · 尚未套用</small>{row.candidate}</p>}
   {row.verdict&&<small>上次審核 · {row.verdict==='approved'?'通過':'未通過，不帶入複查'}</small>}
-  {row.flags.length>0&&<small>{row.flags.join(' · ')}</small>}
+  {flags.length>0&&<small>{flags.join(' · ')}</small>}
  </article>;
 }
 

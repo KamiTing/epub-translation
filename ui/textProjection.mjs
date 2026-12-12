@@ -5,9 +5,24 @@ const tokens=text=>text.match(tokenPattern)||[];
 export function projectText(raw,unit={}){
  const parts=[],boundaries=new Set(unit.boundaries||[]);let cursor=0,text='';
  function add(a,b,value,kind='text',token=null){parts.push({rawStart:a,rawEnd:b,start:text.length,end:text.length+value.length,value,kind,token});text+=value;}
+ // Pair fallback parentheses before hiding them. Never hide the rest of a
+ // paragraph merely because a legacy token is incomplete.
+ const fallbackEnds=new Map();
+ if(raw.includes('[[')&&unit.mapping){
+  let open=null;
+  for(const m of raw.matchAll(tokenPattern)){
+   const value=unit.mapping[m[0]]||'';
+   if(/^<(?:[\w.-]+:)?rp\b[^>]*>$/.test(value)&&!value.endsWith('/>'))open=m.index;
+   else if(open!==null&&/^<\/(?:[\w.-]+:)?rp\s*>$/.test(value)){
+    fallbackEnds.set(open,m.index+m[0].length);
+    open=null;
+   }else if(boundaries.has(m[0]))open=null;
+  }
+ }
  for(const match of raw.matchAll(tokenPattern)){
+  if(match.index<cursor)continue;
   const token=match[0],markup=unit.mapping?.[token];if(markup===undefined)continue;
-  let a=match.index,b=a+token.length,label='';
+  let a=match.index,b=fallbackEnds.get(a)??(a+token.length),label='';
   if(boundaries.has(token)){
    if(a>cursor&&raw[a-1]==='\n'){a--;if(a>cursor&&raw[a-1]==='\r')a--;}
    if(raw.slice(b,b+2)==='\r\n')b+=2;else if(raw[b]==='\n')b++;

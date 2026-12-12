@@ -65,3 +65,9 @@
  .wp-nav-actions{gap:4px}
  .wp-dialog button{padding:6px 9px}
 }
+
+.wp-passage .wp-ruby{border-left:2px solid #47695f;padding:.15rem 0 .15rem .75rem;margin:.55rem 0;overflow-wrap:anywhere}
+.wp-passage .wp-ruby summary{cursor:pointer;font-size:.91rem;color:#97cfbb;line-height:1.6}
+.wp-passage .wp-ruby>div{display:flex;gap:.3rem 1rem;justify-content:space-between;align-items:baseline;flex-wrap:wrap;margin:.45rem 0}
+.wp-passage .wp-ruby b{color:#e5f3ee;font-weight:600}
+.wp-passage .wp-ruby>small{display:block;margin:.35rem 0}

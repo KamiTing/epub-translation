@@ -57,6 +57,9 @@ def translate_api(config,assignment):
     budget=context_plan.ConversationBudget(context_plan.initial_budget_config(config))
     def call(*args,**kwargs):
         payload=args[2] if len(args)>2 else kwargs.get('payload')
+        if config.get('_format_unit') is not None and isinstance(payload,dict):
+            from inline_groups import check_prompt
+            check_prompt(payload.get('prompt',''))
         measurement=budget.before_call(payload)
         provider_projection.emit(config,'provider_wire_input',dict(measurement,adapter='translation_api',payload=payload))
         return api_call(*args,**kwargs,**({'dispatch':config['_dispatch_callback']} if callable(config.get('_dispatch_callback')) else {}))

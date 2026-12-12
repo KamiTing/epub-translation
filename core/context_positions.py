@@ -7,6 +7,8 @@ from dataclasses import dataclass
 import bisect
 import codecs
 import json
+import html
+from input_integrity import InputBlocked
 import re
 import unicodedata
 
@@ -133,6 +135,68 @@ def inline_text(value, mapping):
     return ''.join(text), tuple(offsets)
 
 
+_TAG=re.compile(r'^<(/?)(?:[\w.-]+:)?([\w-]+)\b')
+
+
+def inline_layout(raw,mapping,text):
+    """Match actual token events to source slots, including old-style rp delimiters."""
+    readable,offsets=inline_text(raw,mapping)
+    if text!=readable:
+        raise InputBlocked('段落顯示文字與來源不同，請重新整理。')
+    stack=[]
+    marks=[]
+    breaks=set()
+    seen=set()
+    for m in segmentation.MARKER.finditer(raw):
+        token=m[0]
+        if token not in mapping or token in seen:
+            raise InputBlocked('段落的格式定位缺少或重複，原稿已保留。')
+        seen.add(token)
+        value=mapping[token]
+        tag=_TAG.match(value)
+        cp=bisect.bisect_left(offsets,m.start())
+        if not tag:
+            # Comments, processing instructions and similar opaque objects.
+            breaks.add(cp)
+            continue
+        closing,name=tag.groups()
+        if closing:
+            if not stack or stack[-1][0]!=name:
+                raise InputBlocked('原文行內格式未成對，請檢查該段。')
+            _,left,readings=stack.pop()
+            if name in ('rt','rp'):
+                continue
+            if left==cp:
+                breaks.add(cp)
+            else:
+                mark=dict(kind=name,cp=[left,cp])
+                if name=='ruby':
+                    mark['reading']=''.join(readings)
+                marks.append(mark)
+        elif name=='rt' and re.search(r'</(?:[\w.-]+:)?rt\s*>$',value):
+            # The host tokenizer stores the whole reading in one opaque slot.
+            for parent,_,notes in reversed(stack):
+                if parent=='ruby':
+                    notes.append(html.unescape(re.sub(r'<[^>]+>','',value)))
+                    break
+        elif value.rstrip().endswith('/>'):
+            if name not in ('rp','rt'):
+                breaks.add(cp)
+                marks.append(dict(kind=name,cp=[cp,cp]))
+        else:
+            if name in ('br','img','image','svg','math','audio','video'):
+                breaks.add(cp)
+            stack.append((name,cp,[]))
+    if stack or set(mapping)!=seen:
+        raise InputBlocked('原稿行內標記不完整，未建立初譯句群。')
+    return marks,breaks
+
+
+def ruby_targets(raw,mapping,text):
+    marks,_=inline_layout(raw,mapping,text)
+    return [m['cp'] for m in marks if m['kind']=='ruby']
+
+
 def editable_ranges(offsets, start, end):
     check_range(len(offsets),start,end)
     result = []
@@ -226,6 +290,9 @@ class Block:
     hard_break: bool
     anchors: tuple = ()
     origin_start: int = 0
+    ruby_pairs: tuple = ()
+    local_retries: tuple = ()
+    line_breaks: tuple = ()
 
     def ref(self, start=0, end=None):
         end = len(self.text) if end is None else end
@@ -298,6 +365,11 @@ class Block:
             return None
         if (start,end)==(0,len(self.text)):
             return self.target_ref(0,len(self.target))
+        # A name may move relative to the rest of the sentence. Such a
+        # pair proves only that exact range, not the text on either side.
+        pair = dict(self.ruby_pairs).get((start,end))
+        if pair:
+            return self.target_ref(*pair)
         offsets = dict(self.anchors)
         if start in offsets and end in offsets and offsets[start]<offsets[end]:
             return self.target_ref(offsets[start],offsets[end])
@@ -348,13 +420,17 @@ def verified_cuts(store, unit):
     import review_alignment
     if not unit.get('selected') or not unit.get('revision_request'):
         return ()
-    manifest = review_alignment.saved_manifest(store,unit,
-        {'request':unit['revision_request'],'text':unit['selected_text']})
-    if not manifest:
-        return ()
+    revision = {'request':unit['revision_request'],'text':unit['selected_text']}
     # A normalized marker may stand for several display characters. Only
     # unmarked text can map normalized offsets directly to the editable text.
     if unit.get('mapping') or unit.get('boundaries'):
+        raw = review_alignment.stored_alignment(store,unit,revision)
+        proof = (raw or {}).get('inline')
+        if isinstance(proof,dict) and proof.get('version')==1:
+            unit['_inline_proof'] = proof
+        return ()
+    manifest = review_alignment.saved_manifest(store,unit,revision)
+    if not manifest:
         return ()
     pairs = [(row['source_cp'][1],row['editable_cp'][1]) for row in manifest['spans']]
     prev = (0,0)
@@ -363,6 +439,32 @@ def verified_cuts(store, unit):
             return ()
         prev = (x,y)
     return tuple(pairs)
+
+
+def attach_proof(block, proof, wire, mapping):
+    """Re-read the current draft's exact ruby nodes. Never reuse stale positions."""
+    def records(key):
+        return [note for note in proof.get(key,[]) if isinstance(note,dict) and note.get('block')==block.block]
+    block.local_retries = tuple(tuple(r['cp']) for r in records('local_retries')
+                                if isinstance(r.get('cp'),list) and len(r['cp'])==2
+                                and all(type(i) is int for i in r['cp']) and 0<=r['cp'][0]<r['cp'][1]<=len(block.text))
+    entries = records('annotations')
+    if not entries:
+        return
+    try:
+        targets = ruby_targets(wire,mapping,block.target)
+    except ValueError:
+        return
+    originals = [m['cp'] for m in block.attachments if m['kind']=='ruby']
+    if len(entries)!=len(targets) or len(entries)!=len(originals):
+        return
+    verified = []
+    for note,cp,pair in zip(entries,originals,targets,strict=True):
+        if (cp!=note.get('cp') or block.text[slice(*cp)]!=note.get('base')
+                or pair!=note.get('draft_cp') or not block.target[slice(*pair)].strip()):
+            return
+        verified.append((tuple(cp),tuple(pair)))
+    block.ruby_pairs = tuple(verified)
 
 
 def project(units, version, section, *, rows=None, nodes=None, raw=None, codec=None):
@@ -407,6 +509,10 @@ def project(units, version, section, *, rows=None, nodes=None, raw=None, codec=N
                         if not a<=left<=right<=b:
                             raise Conflict('清理範圍超過圖位或注音位置')
                         mark['cp']=[left-a,right-a]
+            breaks=()
+            if rows is None and part['mapping']:
+                # Legacy works have host tokens but no separate DOM table.
+                marks,breaks = inline_layout(s_raw,part['mapping'],text)
             if not text.strip():
                 continue
             target = None
@@ -426,6 +532,9 @@ def project(units, version, section, *, rows=None, nodes=None, raw=None, codec=N
                                 target,draft_offsets,aligned,bool(part.get('gap_before')),
                                 bool(part.get('hard_break_before'))))
             blocks[-1].origin_start=a
+            blocks[-1].line_breaks=tuple(sorted(breaks))
+            if target and unit.get('_inline_proof'):
+                attach_proof(blocks[-1],unit['_inline_proof'],t_raw,part['mapping'])
             blocks[-1].anchors = adapter_anchors(blocks[-1],unit.get('_verified_cuts'))
     return blocks
 

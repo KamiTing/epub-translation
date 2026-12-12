@@ -15,4 +15,16 @@ const undo=updateVisible(updateVisible(raw,unit,view+'追加'),unit,view);assert
 assert.throws(()=>replaceVisible(raw,unit,0,1,'[[deadbeef:0]]'));
 for(const target of ['月影之森','春人','在前方。']){const start=view.indexOf(target);const x=replaceVisible(raw,unit,start,start+target.length,'<img src=x onerror=alert(1)>');assert.ok(projectText(x,unit).text.includes('<img src=x onerror=alert(1)>'));assert.deepEqual(x.match(/\[\[[a-f0-9]{8}:\d+\]\]/g),raw.match(/\[\[[a-f0-9]{8}:\d+\]\]/g));}
 const selected=textSelection(projectText(raw,unit),0,view.indexOf('\n')+1);assert.equal(raw.slice(selected.start,selected.end),'春人🌙。');
-console.log(JSON.stringify({passed:true,checks:13,coverage:['hidden paragraph and ruby markers','visible to stored selection offsets','Unicode edits','inline formatting preservation','boundary deletion rejection','cross paragraph replacement','plain text paste','undo','fabricated marker rejection']}));
+
+// Fallback parentheses are part of the original ruby, never editable prose.
+{
+ const [a,d,e,f]=[5,6,7,8].map(i=>'[[abcd1234:'+i+']]');
+ const rubyUnit={mapping:{...unit.mapping,[a]:'<rp>',[d]:'</rp>',[e]:'<x:rp>',[f]:'</x:rp>'}};
+ const note=a+'（'+d+r+e+'）'+f;
+ const source='前'+o+'月影'+note+c+'後';
+ assert.equal(projectText(source,rubyUnit).text,'前月影後');
+ assert.equal(updateVisible(source,rubyUnit,'前星光後'),'前'+o+'星光'+note+c+'後');
+ assert.equal(projectText('前'+a+'後',rubyUnit).text,'前後');
+ assert.equal(projectText('前（普通括號）後',rubyUnit).text,'前（普通括號）後');
+}
+console.log(JSON.stringify({passed:true,checks:17,coverage:['paired ruby fallback','hidden paragraph and ruby markers','visible to stored selection offsets','Unicode edits','inline formatting preservation','boundary deletion rejection','cross paragraph replacement','plain text paste','undo','fabricated marker rejection']}));

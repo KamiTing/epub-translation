@@ -19,7 +19,8 @@ def context_for(assignment,part):
     if terms:ctx['terms']=terms
     from person_context import translation_rules
     person_forms=translation_rules(assignment,text)
-    scoped=[r for r in assignment.get('person_context',{}).get('confirmed_occurrences',[]) if r['source'] in text]
+    scoped=[r for r in assignment.get('person_context',{}).get('confirmed_occurrences',[]) if r['source'] in text
+               and ('_immutable_spans' not in assignment or r['context'] in text)]
     if scoped:ctx['仅限指定原句的称呼']=[{k:r[k] for k in ('source','target','context','start_cp')} for r in scoped]
     if person_forms:ctx['person_forms']=person_forms
     observed=[r for r in assignment.get('name_consistency_context',{}).get('observed_forms',[]) if r['source'] in text]
@@ -55,10 +56,12 @@ def translate(config,assignment,system,lines,call,token_pattern):
     from context_plan import expand_lines,merge_lines,protected_forms,local_fits,local_payload
     plan=expand_lines(lines,lambda text:local_fits(config,prompt(system,context_for(assignment,[text]),[text]),8192,4096,LIMIT),protected_forms(assignment))
     from provider_projection import emit,input_record
+    if config.get('_fragment_route'):
+        plan['route']=config['_fragment_route']
     emit(config,'source_plan',plan)
     lines=plan['lines']
     from usage import OllamaUsage
-    output=[];usage=OllamaUsage()
+    output=[];usage=config.get('_inline_usage') or OllamaUsage()
     use_llama=urllib.parse.urlparse(config['base_url']).port!=11434
     adapter='galtransl.v3.llama' if use_llama else 'galtransl.v3'
     def make_body(lines):
@@ -84,12 +87,15 @@ def translate(config,assignment,system,lines,call,token_pattern):
             return None
         return translated
     def validate(lines,translated):
+        if config.get('_fragment_route'):
+            from inline_groups import check_visible
+            for row in translated:check_visible(row)
         if len(translated)!=len(lines) or any(not isinstance(v,str) or not v.strip() for v in translated):raise ProviderError('純文字片段覆蓋不完整；原稿已保留')
         if any(token_pattern.findall(a)!=token_pattern.findall(b) for a,b in zip(lines,translated)):raise ProviderError('純文字譯文格式標記不符；原稿已保留')
     from translation_fragments import Runner
     runner=Runner(config,adapter,protected_forms(assignment),usage,make_body,invoke,validate)
     try:
-        for index,batch in enumerate(batches(system,assignment,lines,config)):output.extend(runner.run(batch['lines'],[index]))
+        for index,batch in enumerate(batches(system,assignment,lines,config)):output.extend(runner.run(batch['lines'],config.get('_fragment_route',[])+[index]))
     except Exception:
         if callable(config.get('_usage_callback')):config['_usage_callback'](usage.value())
         raise
