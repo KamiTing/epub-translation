@@ -163,7 +163,8 @@ function Passage({row,focus,readonly}){
     <summary>{label} · {row.ruby.length} 處{row.ruby.some(r=>r.check)?' · 留意別稱或特殊讀法':''}</summary>
     {row.ruby.map((note,i)=><div key={i}>
      <span><b>{note.base}</b>　{note.reading||'未標出讀音'}{note.emphasis&&'（著重號）'}
-      {note.selected&&<strong> → {note.selected}（目前選稿）</strong>}</span>
+      {note.selected&&<strong> → {note.selected}（目前選稿）</strong>}
+      {note.source_only&&<strong> · 僅原文，譯文保留整句</strong>}</span>
      <small>{range(note.cp)}{note.check?' · 留意語意':''}</small>
     </div>)}
     <small>{readings>0?'中文譯文保留著重號，日文讀音只顯示在原文。':'這些點表示強調。原文與譯文都會保留。'}</small>

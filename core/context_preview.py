@@ -134,6 +134,8 @@ def entry(span, stage, *, readonly=False, later=False):
             pairs = dict(b.ruby_pairs)
             for note in notes:
                 pair = pairs.get(tuple(note['cp']))
+                if tuple(note['cp']) in b.source_only_ruby:
+                    note['source_only']=True
                 if pair:
                     note.update(selected=b.target[slice(*pair)],selected_cp=list(pair))
             if any(a<span.end and z>span.start for a,z in b.local_retries):
@@ -372,10 +374,12 @@ def _render(store,book,chapter,units,blocks,scope,request,config,stage):
         notices.append('未選模型，按目前設定試算。')
     if stage=='translate' and config.get('output_mode') in ('sakura','galtransl','plain'):
         notices.append('純文字通道的唯讀內容僅供本機參照，不併入待譯正文。')
+    if stage=='translate' and config.get('backend') in ('chat','responses') and config.get('output_mode','legacy') in ('structured','legacy'):
+        notices.append('JSON 初譯只接受待譯行號。視容量附同場景前後各一段原文，僅供參照。')
     if stage=='translate' and any(e.get('ruby') for e in selected):
         notices.append('段落下方可核對原稿的讀音或著重號，中文譯文保留著重號。')
-        if config.get('output_mode') in ('sakura','galtransl'):
-            notices.append('初譯會連讀底字與前後文，格式位置不明時只補譯受影響的行。')
+        if config.get('backend') in ('chat','responses'):
+            notices.append('初譯連讀底字與前後文。一般日文讀音若無法精確對位，會保留整句譯文。其他格式只補譯受影響的行。')
     # Count each projected field once. Diagnostic UI, raw offsets and hashes
     # are not a proposal to send them to a model.
     def material(e):

@@ -138,7 +138,7 @@ def inline_text(value, mapping):
 _TAG=re.compile(r'^<(/?)(?:[\w.-]+:)?([\w-]+)\b')
 
 
-def inline_layout(raw,mapping,text):
+def inline_layout(raw,mapping,text,*,include_empty=False):
     """Match actual token events to source slots, including old-style rp delimiters."""
     readable,offsets=inline_text(raw,mapping)
     if text!=readable:
@@ -166,7 +166,7 @@ def inline_layout(raw,mapping,text):
             _,left,readings=stack.pop()
             if name in ('rt','rp'):
                 continue
-            if left==cp:
+            if left==cp and not (include_empty and name=="ruby"):
                 breaks.add(cp)
             else:
                 mark=dict(kind=name,cp=[left,cp])
@@ -192,8 +192,8 @@ def inline_layout(raw,mapping,text):
     return marks,breaks
 
 
-def ruby_targets(raw,mapping,text):
-    marks,_=inline_layout(raw,mapping,text)
+def ruby_targets(raw,mapping,text,*,include_empty=False):
+    marks,_=inline_layout(raw,mapping,text,include_empty=include_empty)
     return [m['cp'] for m in marks if m['kind']=='ruby']
 
 
@@ -291,6 +291,7 @@ class Block:
     anchors: tuple = ()
     origin_start: int = 0
     ruby_pairs: tuple = ()
+    source_only_ruby: tuple = ()
     local_retries: tuple = ()
     line_breaks: tuple = ()
 
@@ -452,19 +453,25 @@ def attach_proof(block, proof, wire, mapping):
     if not entries:
         return
     try:
-        targets = ruby_targets(wire,mapping,block.target)
+        targets = ruby_targets(wire,mapping,block.target,include_empty=True)
     except ValueError:
         return
     originals = [m['cp'] for m in block.attachments if m['kind']=='ruby']
     if len(entries)!=len(targets) or len(entries)!=len(originals):
         return
     verified = []
+    original_only = []
     for note,cp,pair in zip(entries,originals,targets,strict=True):
-        if (cp!=note.get('cp') or block.text[slice(*cp)]!=note.get('base')
-                or pair!=note.get('draft_cp') or not block.target[slice(*pair)].strip()):
+        if cp!=note.get('cp') or block.text[slice(*cp)]!=note.get('base'):
+            return
+        if note.get('source_only') is True and note.get('draft_cp') is None and pair[0]==pair[1]:
+            original_only.append(tuple(cp))
+            continue
+        if pair!=note.get('draft_cp') or not block.target[slice(*pair)].strip():
             return
         verified.append((tuple(cp),tuple(pair)))
     block.ruby_pairs = tuple(verified)
+    block.source_only_ruby = tuple(original_only)
 
 
 def project(units, version, section, *, rows=None, nodes=None, raw=None, codec=None):

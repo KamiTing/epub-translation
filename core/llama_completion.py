@@ -22,6 +22,7 @@ def generate(base, body, key, call, timeout):
     return {
         'response': reply.get('content', ''),
         'done': reason is not None,
+        'input_truncated': reply.get('truncated') is True,
         'done_reason': reason,
         'prompt_eval_count': reply.get('tokens_evaluated', timings.get('prompt_n')),
         'eval_count': reply.get('tokens_predicted', timings.get('predicted_n')),

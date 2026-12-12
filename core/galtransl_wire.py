@@ -77,6 +77,9 @@ def translate(config,assignment,system,lines,call,token_pattern):
             response=call(config['base_url'].rstrip('/')[:-3]+'/api','generate',body,config.get('api_key',''),True,timeout=600)
         emit(config,'raw_output',{'adapter':adapter,'text':response.get('response'),'stop_reason':response.get('done_reason')})
         usage.add(response)
+        if response.get('input_truncated') or response.get('truncated') is True:
+            from input_integrity import InputBlocked
+            raise InputBlocked('GalTransl 回報輸入被截斷，未採用譯文。',state='known_truncated')
         if response.get('done_reason')=='length':return None
         if response.get('done_reason')!='stop':raise ProviderError('GalTransl 輸出未完成；原稿已保留')
         text=response.get('response','').strip()

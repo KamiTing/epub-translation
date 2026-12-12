@@ -168,9 +168,12 @@ def fragment_tree(unit,text,translated):
     if translated:
         # Keep the source reading in the original / bilingual source. Do not
         # leave empty fallback parentheses or delete text following a reading.
-        for node in list(root.iter()):
+        # Children first so an unaligned phonetic-only ruby disappears after
+        # its reading, while its tail remains in the original reading order.
+        for node in reversed(list(root.iter())):
             tag=local(node)
-            if tag not in ('rt','rp'):
+            empty_ruby=tag=='ruby' and not len(node) and not node.text and not node.attrib
+            if tag not in ('rt','rp') and not empty_ruby:
                 continue
             if tag=='rt' and ruby_emphasis(''.join(node.itertext())):
                 continue

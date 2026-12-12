@@ -13,9 +13,9 @@ from usage import OllamaUsage
 
 def bind(store,unit,config):
     """Do not serialize the source tree, markup or evidence into the assignment."""
-    if (config.get('output_mode') not in ('galtransl','sakura') or
-            config.get('backend')!='chat' or config.get('task','translate')!='translate' or
-            not set(MARKER.findall(unit['source_text']))-set(unit.get('boundaries',[]))):
+    mode=config.get('output_mode','legacy')
+    if (config.get('task','translate')!='translate' or config.get('backend') not in ('chat','responses')
+            or mode not in ('galtransl','sakura','structured','plain','legacy')):
         return config
     import name_rules
     import finalization
@@ -24,10 +24,13 @@ def bind(store,unit,config):
         if now['version']!=unit['version'] or now['source_text']!=unit['source_text']:
             raise InputBlocked('來源或已選稿已改變，請重新檢查這一段。',state='version_conflict')
         finalization.guard_model_edit(store,now)
+        import draft_context
+        others=draft_context.adjacent(store,now) if mode in ('structured','legacy') else []
         rules=[]
         if store.db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='machine_name_rules'").fetchone():
-            rules=name_rules.effective(store,now['book'],[dict(now,unit_id=now['id'])])
-    return dict(config,_format_unit=now,_format_rules=rules)
+            rules=name_rules.effective(store,now['book'],[dict(u,unit_id=u['id']) for u in [now,*others]])
+        near=draft_context.neighbours(now,others,rules) if mode in ('structured','legacy') else {}
+    return dict(config,output_mode=mode,_format_unit=now,_format_rules=rules,_format_near=near)
 
 
 def _repair(lines,run):
@@ -84,12 +87,19 @@ def translate(config,assignment,system,wire,call,convert):
     verified=[]
     adapted=[]
     retries=[]
+    source_only=set()
     usage=OllamaUsage()
     recorded_groups=[]
+    signals=[]
     def send(lines,index,phase,bases):
         view=_wire_view(assignment,lines,visible)
         view['_immutable_spans']=bases
-        options=dict(config,_inline_usage=usage,_fragment_route=['inline.v1',index,phase])
+        if phase=='read' and config.get('_format_near'):
+            from draft_context import for_group
+            view['_readonly']=for_group(config['_format_near'],plan.groups[index])
+        view['source_language']=assignment['source_language']
+        view['draft_signals_requested']=phase=='read' and bool(assignment.get('draft_signals_requested'))
+        options=dict(config,_inline_usage=usage,_inline_signals=signals,_fragment_route=['inline.v2',index,phase])
         options.pop('_usage_callback',None)
         options.pop('_aligned_lines',None)
         raw,_=wire.translate(options,view,system,lines,call,MARKER)
@@ -106,6 +116,11 @@ def translate(config,assignment,system,wire,call,convert):
             bases=inline_groups.atomic_forms(group,approved)
             replies=send([line.text for line in group],i,'read',bases)
             bound=[line.restore(reply,approved) for line,reply in zip(group,replies,strict=True)]
+            for j,line in enumerate(group):
+                if (bound[j] is None and assignment.get('source_language')=='ja' and
+                        inline_groups.phonetic_only(line,unit,plan.annotations)):
+                    bound[j]=replies[j]+''.join(tags for _,tags in line.slots)
+                    source_only.update((line.block,line.cp+a,line.cp+b) for a,b,_ in line.spans)
             missing=[j for j,v in enumerate(bound) if v is None]
             if missing:
                 unresolved=[group[j] for j in missing]
@@ -127,9 +142,21 @@ def translate(config,assignment,system,wire,call,convert):
     result=''.join(translated)
     epub.validate_text(unit,result)
     manifest=adapter_manifest(unit['id'],original,translated,{})
-    notes=inline_groups.annotated_draft(unit,result,plan.annotations)
+    notes=inline_groups.annotated_draft(unit,result,plan.annotations,source_only)
     manifest['inline']={'version':1,'groups':recorded_groups,'annotations':notes,'local_retries':retries}
+    if signals:
+        missing=sum(row is None for row in signals)
+        manifest['inline']['signal_coverage']=dict(fragments=len(signals),unreported=missing)
+        if missing and callable(config.get('_signals_incomplete')):
+            config['_signals_incomplete']()
     emit(config,'aligned_output',manifest)
     emit(config,'adapted_output',dict(text='\n'.join(adapted),adapter=config['output_mode'],stage='continuous_and_local_retries'))
-    emit(config,'converted_output',dict(text=result,adapter=config['output_mode'],conversion='opencc_s2tw_preserve_approved_terms'))
-    return json.dumps({'text':result},ensure_ascii=False) if assignment.get('draft_signals_requested') else result
+    conversion='opencc_s2tw_preserve_approved_terms' if config['output_mode'] in ('sakura','galtransl') else 'none'
+    emit(config,'converted_output',dict(text=result,adapter=config['output_mode'],conversion=conversion))
+    if not assignment.get('draft_signals_requested'):
+        return result
+    reply={'text':result}
+    if signals:
+        from draft_wire import collect_signals
+        reply.update(collect_signals(signals,unit,result))
+    return json.dumps(reply,ensure_ascii=False)
