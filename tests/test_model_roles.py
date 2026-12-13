@@ -93,7 +93,7 @@ class Roles(unittest.TestCase):
                     row=book_pipeline.snapshot(upgraded,bid)[0]
                     self.assertEqual((row['id'],row['state']),(key,'paused'))
                     self.assertEqual(row['config']['translation'],snap['translation'])
-                    self.assertEqual(upgraded.db.execute('SELECT MAX(version) FROM library_migrations').fetchone()[0],5)
+                    self.assertEqual(upgraded.db.execute('SELECT MAX(version) FROM library_migrations').fetchone()[0],6)
                     self.assertFalse(upgraded.rows('SELECT * FROM local_chapter_routes'))
                     self.assertFalse(upgraded.rows('SELECT * FROM model_reports'))
                 finally:

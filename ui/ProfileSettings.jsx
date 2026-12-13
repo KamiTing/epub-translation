@@ -143,7 +143,7 @@ export function ProfileCard({role,value,onChange}){
   {status&&(status.includes('無法')||status.includes('不含'))&&<small role="alert">{status}</small>}
   {long&&value.backend==='codex'&&!value.model&&<small>請選擇 Sol、Astra 或其他可用模型。</small>}
   {reference&&<div className="reference-preview"><b>分析預覽</b> · 僅本機 JSON · 讀取 0 卷 · 外送 0 段 · 引用 0 筆
-   <small>只驗證能力，尚未開放提取。前後卷與譯本記憶均未授權。</small></div>}
+   <small>這裡只驗證模型能力。來源授權請到系列的「來源與對照」核對，目前尚未開放提取。</small></div>}
   <details className="role-detail">
   <summary>{long?'進階設定與複查思考程度':special?'進階設定與本機測試':'連線與進階設定'}</summary>
    <p>{summaries[role]}</p>

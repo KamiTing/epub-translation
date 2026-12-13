@@ -7,7 +7,7 @@ import {Formatter,autoHidden} from './Formatter.jsx';
 
 const languages = {ja:'日文','zh-Hans':'簡體中文','zh-Hant':'繁體中文',mixed:'混合語言',und:'未確認'};
 const roles = {body:'正文',extra:'特典／後記',publication:'出版資訊',illustration:'插圖頁',contents:'原版目錄頁',navigation:'導覽資源'};
-const statuses = {queued:'等待掃描',scanning:'掃描中',ready:'掃描完成',failed:'需要重試',published:'已建立工作專案',cancelled:'已取消'};
+const statuses = {queued:'等待掃描',scanning:'掃描中',ready:'掃描完成',failed:'需要重試',published:'已建立工作專案',source:'已登錄來源',cancelled:'已取消'};
 const imageActions = {original:'留在原位',appendix:'移到插圖附錄',hidden:'隱藏此處',before:'移到指定段前',after:'移到指定段後'};
 const encodings = {auto:'自動（UTF-8 或 BOM）','utf-8':'UTF-8','utf-16':'UTF-16（需 BOM）',big5:'Big5',gb18030:'GB18030',cp932:'CP932（日文）'};
 const message = err=>err.message.replace(/^Error invoking remote method.*?Error: /,'');
@@ -92,7 +92,13 @@ export function BatchWorkbench({id,api,go,Frame}){
  const lastRequest=useRef(null);
  const groups=[...new Set((batch?.entries||[]).filter(entry=>entry.stage==='ready').map(entry=>entry.group))];
  const eligible=(batch?.entries||[]).filter(entry=>entry.stage==='ready'&&(!group||entry.group===group));
- const selected=eligible.filter(entry=>edits[entry.id]?.selected!==false);
+ const suggestedReference=entry=>entry.source_format==='txt'&&/(?:正確|正确|對照|对照|參考|参考)(?:本|譯本|译本)?(?:[\s._-]|$)/.test(entry.filename);
+ const isSelected=entry=>edits[entry.id]?.selected??!suggestedReference(entry);
+ const selected=eligible.filter(isSelected);
+ function assignSource(entry){
+  writeLocal('source-title:'+id,name.trim()||entry.group);
+  go('/series/'+(seriesId||'new')+'/sources/'+id+'/'+entry.id);
+ }
  const namesKey='workshop-batch-names:'+id;
  useEffect(()=>{
   let live=true,timer;
@@ -116,7 +122,7 @@ export function BatchWorkbench({id,api,go,Frame}){
   const old=readLocal(namesKey,{});
   const owner=series?.find(item=>item.id===seriesId);
   setName(owner?.title||old[suggested]||suggested);
- },[group,groups.join('|'),seriesId]);
+ },[group,groups.join('|'),seriesId,series]);
  useEffect(()=>{
   if(!eligible.some(entry=>entry.id===active))setActive(eligible[0]?.id||'');
  },[active,eligible.map(entry=>entry.id).join()]);
@@ -162,7 +168,7 @@ export function BatchWorkbench({id,api,go,Frame}){
   });
  }
 
- return <Frame title="匯入與整理預覽" back="/import" actions={batch&&batch.stage!=='cancelled'&&<div className="workshop-actions">
+ return <Frame title="匯入與整理預覽" back="/import" actions={batch&&batch.stage!=='cancelled'&&batch.entries.some(e=>!['source','published'].includes(e.stage))&&<div className="workshop-actions">
   {!!groups.length&&<button className="primary" disabled={busy||batch.stage!=='ready'||!name.trim()||!selected.length} onClick={publish}>
    {busy?'正在處理…':'建立系列工作專案'}{selected.length?'（'+selected.length+' 本）':''}</button>}
   <button disabled={busy||batch.stage==='cancelling'||batch.stage==='publishing'} onClick={()=>{
@@ -172,9 +178,9 @@ export function BatchWorkbench({id,api,go,Frame}){
   <Notice error={error}/>
   {!batch&&!error&&<p role="status">正在載入批次…</p>}
   {batch&&<>
-   <p role="status">{batch.entries.length} 本 · {batch.entries.filter(e=>['ready','published'].includes(e.stage)).length} 本已掃描
+   <p role="status">{batch.entries.length} 本 · {batch.entries.filter(e=>['ready','published','source'].includes(e.stage)).length} 本已掃描
     {busy&&' · 正在處理'}{batch.stage==='cancelled'&&' · 已取消'}</p>
-   <details open={batch.stage==='scanning'||batch.entries.some(row=>row.stage==='failed')||undefined} className="setup-card">
+   <details open={batch.stage==='scanning'||batch.entries.some(row=>row.stage==='failed')||batch.entries.every(e=>e.stage==='source')||undefined} className="setup-card">
     <summary>各卷掃描進度</summary>
     <ul className="workshop-list">{batch.entries.map(entry=><li key={entry.id}>
      <strong>{entry.filename}</strong> <span>{statuses[entry.stage]||entry.stage}{entry.total>0&&' · '+entry.done+'／'+entry.total+' 份文件'}</span>
@@ -183,6 +189,7 @@ export function BatchWorkbench({id,api,go,Frame}){
       <TextEncodingRetry key={entry.encoding_requested} entry={entry} disabled={busy||batch.stage!=='ready'} onRetry={retryText}/>:
       <button disabled={busy||batch.stage!=='ready'} onClick={()=>action('/retry',{entry:entry.id},setBatch)}>重試這一卷</button>)}
      {entry.book&&<button onClick={()=>go('/projects/'+entry.book)}>開啟工作專案</button>}
+     {entry.series&&<button onClick={()=>go('/series/'+entry.series+'/sources')}>檢視對照來源</button>}
     </li>)}</ul>
    </details>
    {!!groups.length&&batch.stage!=='cancelled'&&<section className="setup-card">
@@ -201,7 +208,7 @@ export function BatchWorkbench({id,api,go,Frame}){
        const edit=edits[entry.id]||{};
        const suggested=entry.kind==='extra'?1+Math.max(0,...eligible.filter(r=>r.kind!=='extra').map(r=>r.order)):entry.order||index+1;
        return <article className={entry.id===active?'active':''} key={entry.id}>
-        <label><input type="checkbox" checked={edit.selected!==false} onChange={e=>modify(entry.id,{selected:e.target.checked})}/> 加入系列</label>
+        <label><input type="checkbox" checked={isSelected(entry)} onChange={e=>modify(entry.id,{selected:e.target.checked})}/> 建立翻譯工作</label>
         <button className="workshop-volume-title" aria-current={entry.id===active?'true':undefined} onClick={()=>setActive(entry.id)}>{entry.title||entry.filename}</button>
         <small>{languages[edit.settings?.language||entry.language]} · {entry.stats?.documents} 份文件 · {entry.stats?.images} 處插圖
          {entry.language_conflict&&' · 出版語言與正文不同'}</small>
@@ -215,6 +222,8 @@ export function BatchWorkbench({id,api,go,Frame}){
           <option value="main">正篇</option><option value="extra">外傳／短篇</option>
          </select>
         </div>
+         {suggestedReference(entry)&&<small>檔名可能是對照本，預設不建立翻譯工作。請核對用途。</small>}
+         <button disabled={busy||batch.stage!=='ready'} onClick={()=>assignSource(entry)}>指定來源與對照</button>
         {entry.duplicate&&<div className="workshop-actions">
          <select aria-label={'重複處理 '+entry.filename} value={edit.duplicate||(entry.duplicate.series?'skip':'independent')} onChange={e=>modify(entry.id,{duplicate:e.target.value})}>
           <option value="skip">{entry.source_format==='txt'?'略過重複文字':'略過重複原檔'}</option><option value="independent">建立獨立整理專案</option>
@@ -558,7 +567,7 @@ export function SeriesShelf({api,go,query=''}){
  const results=value?.filter(item=>item.title.toLowerCase().includes(query.toLowerCase().trim()));
  return <><Notice error={error}/>{!!results?.length&&<div className="book-grid workshop-series-shelf">
   {results.map(item=><button className="book-card" key={item.id} onClick={()=>go('/series/'+item.id)}>
-   <span className="book-cover" aria-hidden="true">冊</span><div><h2>{item.title}</h2><p>{item.volumes} 本工作專案</p></div>
+   <span className="book-cover" aria-hidden="true">冊</span><div><h2>{item.title}</h2><p>{item.volumes} 本工作專案{item.sources?' · '+item.sources+' 份來源':''}</p></div>
   </button>)}
  </div>}</>;
 }
@@ -566,21 +575,26 @@ export function SeriesShelf({api,go,query=''}){
 export function SeriesOverview({id,api,go,Frame}){
  const {value,error}=useResource(api,'/library/series/'+id);
  const back=readLocal('workshop-series-origin:'+id,'/library');
- return <Frame title={value?.title||'系列'} back={back} actions={<button onClick={()=>go('/import')}>掃描其他卷冊</button>}>
+ return <Frame title={value?.title||'系列'} back={back} actions={<div className="workshop-actions">
+   <button className="primary" onClick={()=>go('/series/'+id+'/sources')}>來源與對照</button>
+   <button onClick={()=>go('/import')}>掃描其他卷冊</button>
+  </div>}>
   <Notice error={error}/>
   {!value&&!error&&<p role="status">正在載入系列…</p>}
+  {value&&!value.books.length&&<p className="setup-card">已登錄 {value.sources} 份來源，尚未建立翻譯工作。到「來源與對照」指定翻譯正文即可建立。</p>}
   {value&&['main','extra'].map(kind=>{
-   const books=value.books.filter(book=>book.kind===kind);
+   const books=value.books.filter(book=>(book.source_kind||book.kind)===kind)
+    .sort((a,b)=>(a.source_volume||a.order)-(b.source_volume||b.order));
    return books.length>0&&<section className="setup-card" key={kind}>
     <h2>{kind==='main'?'正篇':'外傳與短篇'}</h2>
     <ol className="workshop-list workshop-series-books">{books.map(book=><li key={book.id}>
-     <div><strong>{book.order} · {book.title}</strong><span>{languages[book.language]} · 初稿 {book.done||0}／{book.total} 區塊</span>
+     <div><strong>{book.source_volume||book.order} · {book.title}</strong><span>{book.edition_name&&book.edition_name+' · '}{languages[book.language]} · 初稿 {book.done||0}／{book.total} 區塊</span>
       {book.volumes?.length>1&&<details><summary>共 {book.volumes.length} 卷</summary>{book.volumes.map(v=><p key={v.id}>{v.title} · {v.chapters.length} 章</p>)}</details>}</div>
      <div className="workshop-actions">
       <button className="primary" onClick={()=>go('/projects/'+book.id+'/workspace')}>開啟工作區</button>
       <button onClick={()=>go('/projects/'+book.id)}>{book.volumes?.length>1?'作品首頁':'單卷首頁'}</button>
       <button onClick={()=>go('/projects/'+book.id+'/layout')}>整理與匯出</button>
-      <button onClick={()=>go('/projects/'+book.id+'/setup/2')}>分析參考譯本</button>
+      <button onClick={()=>go('/projects/'+book.id+'/setup/2')}>參考提取設定</button>
       <button onClick={()=>go(book.edition?'/editions/'+book.edition+'/read':'/projects/'+book.id+'/reader')}>閱讀</button>
      </div>
     </li>)}</ol>

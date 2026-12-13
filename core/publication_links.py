@@ -15,7 +15,7 @@ class PublicationLinks:
     def __init__(self, resources, source, documents, paths, media_path=None):
         self.resources = resources
         self.paths = paths
-        self.known = {d['path'] for d in source['documents']}
+        self.known = {d['path'] for d in source['documents']} | set(source.get('outside_project',()))
         self.visible = {d['path']:d for d in documents}
         self.media_path = media_path
         self.unresolved = []

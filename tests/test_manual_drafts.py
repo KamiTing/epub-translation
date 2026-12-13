@@ -117,7 +117,7 @@ class DraftTests(unittest.TestCase):
         backups=list((self.path/'backups').glob('before-reliability-*.sqlite'))
         self.assertEqual(len(backups),1)
         db=self.store.db
-        self.assertEqual(db.execute('SELECT max(version) FROM library_migrations').fetchone()[0],5)
+        self.assertEqual(db.execute('SELECT max(version) FROM library_migrations').fetchone()[0],6)
         self.assertEqual(db.execute('SELECT state FROM request_dispatches').fetchone()[0],'started')
         self.assertEqual(self.store.unit(self.unit)['selected'],key)
         source=sqlite3.connect(backups[0])
