@@ -22,7 +22,8 @@ def conflicts(source,text,terms):
 
 def ledger(store,bid,source):
     """Reuse grounded historical observations without promoting them to terms."""
-    key=(store.db.total_changes,store.db.execute('PRAGMA data_version').fetchone()[0])
+    import progress_cache
+    key=progress_cache.name_token(store,bid)
     cache=getattr(store,'_name_observations',{})
     if cache.get(bid,())[0:1]!=(key,):
         forms={}

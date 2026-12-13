@@ -314,7 +314,9 @@ def prior_candidates(store,book,chapter,units,targets,entries,stage):
               AND json_extract(target.value,'$.unit_id')=f.unit)
         ORDER BY cr.rowid DESC, f.rowid DESC, pc.rowid DESC
         """,(chapter,book,json.dumps(sorted(ids)),chapter,chapter)):
-        latest.setdefault(row['unit'],row)
+        import reference_examples
+        if reference_examples.current_review(store,book,row['id']):
+            latest.setdefault(row['unit'],row)
     count = 0
     for s,entry_ in zip(targets,entries,strict=True):
         b = s.block
@@ -356,6 +358,10 @@ def _render(store,book,chapter,units,blocks,scope,request,config,stage):
     targets = region(spans,ids)
     by_id = {u['id']:u for u in units}
     evidence_rows = evidence(store,book,scope,by_id,targets,terms,rules,stage)
+    import reference_examples
+    target_units=[by_id[k] for k in dict.fromkeys(span.block.unit for span in targets)]
+    references=reference_examples.preview(store,book,target_units,scope['language'],config,stage,
+                                          '\n'.join(s.text for s in targets))
     series_pins=[]
     if stage=='translate':
         import reference_delivery
@@ -435,6 +441,15 @@ def _render(store,book,chapter,units,blocks,scope,request,config,stage):
                                bytes=len(span.text.encode()),id=access.digest(span.ref))))
     if not first['evidence']:
         notices.append('沒有符合這段原文及可見範圍的核准對應或參考。')
+    if references['channel'] and references['items']:
+        first['prior_examples']=dict(instruction=reference_examples.RULES,items=[])
+        for item in references['items']:
+            first['prior_examples']['items'].append(item['example'])
+            item['in_budget']=context_plan.size(first)<=costs['available']
+            if not item['in_budget']:
+                first['prior_examples']['items'].pop()
+        if not first['prior_examples']['items']:
+            first.pop('prior_examples')
     costs.update(first_bytes=context_plan.size(first),source_bytes=sum(len(e['source'].encode()) for e in selected),
                  lookup_bytes=sum(item['bytes'] for _,item in lookups))
     if costs['first_bytes']+costs['lookup_bytes']>costs['total_limit']:
@@ -448,7 +463,7 @@ def _render(store,book,chapter,units,blocks,scope,request,config,stage):
     versions = [(spans[i].block.key,spans[i].block.revision,spans[i].protect,
                  by_id[spans[i].block.unit]['version']) for i in used]
     position_hash = access.digest([scope,where['cursor'],stage,provider,config.get('model'),costs,first,
-                                   versions,blocked,[r for _,r in lookups],series_pins])
+                                   versions,blocked,[r for _,r in lookups],series_pins,references])
     if request.get('lookup') is not None:
         if request.get('plan_id')!=position_hash:
             raise Conflict('取用範圍或版本已改變，請重新預覽')
@@ -459,7 +474,7 @@ def _render(store,book,chapter,units,blocks,scope,request,config,stage):
         return lookup_page(span,request.get('offset',0),costs['page_bytes'],position_hash,request['lookup'])
     series = store.db.execute('SELECT s.title,b.volume_order FROM series_books b JOIN series s ON s.id=b.series WHERE b.book=?',(book,)).fetchone()
     volume = next(v['title'] for v in volume_plan.view(store,book,include_signals=False) if chapter['id'] in v['chapters'])
-    return dict(version='window_preview.v1',plan_id=position_hash,stage=stage,where=where,
+    return dict(references=references if series else None,version='window_preview.v1',plan_id=position_hash,stage=stage,where=where,
                 series=series[0] if series else None,volume=volume,chapter=chapter['id'],
                 language=scope['language'],role=STAGES[stage][0],decision=decision,
                 destination=provider,model=config.get('model',''),budget=costs,

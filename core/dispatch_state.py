@@ -120,6 +120,9 @@ def pin(store,rid,snap,scope,key_required=False):
 
 
 def check(store,request,snap,*,legacy=False):
+    if snap.get('_reference_pins') or snap.get('prior_examples'):
+        import reference_examples
+        reference_examples.guard_receipt(store,request,snap)
     if snap.get('_series_references'):
         import reference_delivery
         reference_delivery.guard_candidate(store,request,snap['unit_id'],snap['_series_references'])

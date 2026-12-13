@@ -114,6 +114,10 @@ def memory(store,bid,*,access=None):
                     FROM chapter_reviews r,json_each(r.snapshot,'$.draft_chapters') c
                     WHERE r.id=? AND r.book=?""",(linked[0],bid)).fetchall()
                 if not original or not all(context_access.allowed(access,c[0]) for c in original):continue
+            if linked[0]:
+                import reference_examples
+                if not reference_examples.current_review(store,bid,linked[0],background=True):
+                    continue
             facts=fact_memory.active(store,linked[0])
             if facts is not None:
                 item['review_id']=linked[0]
@@ -129,6 +133,8 @@ def check_snapshot(store,review_id,stage,audit=None,*,for_windows=False):
     row=store.db.execute('SELECT * FROM chapter_reviews WHERE id=?',(review_id,)).fetchone()
     snap=json.loads(row['snapshot']);data=json.loads(row['data']);chapter_review.verify(store,snap)
     snap=copy.deepcopy(snap);drafts=chapter_review.units(snap);candidates={c['unit_id']:c['text'] for c in data['candidates']}
+    for key in ('scene_context','_scene_index','_scene_recall','prior_examples','_reference_pool'):
+        snap.pop(key,None)
     if data.get('fact_graph'):
         snap['fact_context']=data['fact_graph'];snap['_fact_review']=review_id
         snap['_fact_entities']=data['entity_graph']['entities']

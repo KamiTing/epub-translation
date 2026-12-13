@@ -287,7 +287,7 @@ def unit_detail(id:str):
     with store.lock:
         u=store.unit(store.visible_unit_id(id))
         r=store.db.execute('SELECT text,author FROM revisions WHERE id=?',(u['selected'],)).fetchone()
-        return dict(u,translation=r['text'] if r else None,author=r['author'] if r else None,rendered_source=reader.fragment(u,u['source_text']),verification_basis=review_state.projection(store,u['book'])['_unit_basis'].get(u['id']))
+        return dict(u,translation=r['text'] if r else None,author=r['author'] if r else None,rendered_source=reader.fragment(u,u['source_text']),plain_source=understanding.plain(u),verification_basis=review_state.projection(store,u['book'])['_unit_basis'].get(u['id']))
 @app.post('/units/{id}/edit')
 def edit(id:str,body:dict):
     with store.atomic_write():
@@ -348,12 +348,20 @@ def book_usage(bid:str):
 def review_chapters(bid:str):return chapter_review.chapter_index(store,bid)
 @app.get('/books/{bid}/chapter-reviews')
 def chapter_reviews(bid:str):return chapter_review.list_results(store,bid)
+@app.post('/books/{bid}/reference-mode')
+def reference_mode(bid:str,body:dict):
+    import reference_examples
+    return reference_examples.set_mode(store,bid,body)
+
 @app.get('/books/{bid}/chapter-reviews/{review_id}/input')
 def review_input(bid:str,review_id:str):
     with store.lock:
         row=store.db.execute('SELECT snapshot FROM chapter_reviews WHERE id=? AND book=?',(review_id,bid)).fetchone()
         if not row:raise ValueError('核對結果不屬於這本書')
         snapshot=json.loads(row[0])
+        if snapshot.get('_reference_pins'):
+            import reference_examples
+            reference_examples.guard(store,bid,snapshot)
         if not review_transport.enabled(snapshot):return {'presentation':'legacy','pages':[{'page':0,'text':dumps(chapter_review.public(snapshot))}]}
         return {k:v for k,v in snapshot['_render'].items() if k!='pages'}|{'pages':[{'page':p['page'],'text':p['text']} for p in snapshot['_render']['pages']]}
 
@@ -713,6 +721,9 @@ def _submit(request_id,text,*,partial_signals=False):
         if snapshot.get('task')=='repair_terms':
             import local_repair
             text=local_repair.validate_ranges(snapshot['current_translation'],text,snapshot['term_repair_ranges'])
+        if snapshot.get('prior_examples'):
+            import reference_examples
+            reference_examples.reject_copy(snapshot,u['source_text'],text)
         basis=snapshot.get('replacement_basis')
         if basis and (u['locked'] or u['selected']!=basis['selected'] or u['version']!=basis['version'] or store.db.execute('SELECT 1 FROM workspace_drafts WHERE unit=?',(u['id'],)).fetchone()):raise Conflict('重新翻譯期間譯稿已被修改或鎖定；未更換目前稿件')
         epub.validate_text(u,text);cid=uid();author=json.loads(j['config'])['backend']
@@ -739,8 +750,8 @@ def _mcp_call(body:dict,request:Request):
         if job['epoch']!=row['epoch'] or job['state'] not in ('running','paused'):raise Conflict('STALE_EPOCH')
         snapshot=json.loads(row['snapshot'])
         chapter_routes.guard_packet(store,job['book'],snapshot,row['unit'])
-        if snapshot.get('_series_references'):
-            reference_delivery.guard_candidate(store,rid,row['unit'],snapshot['_series_references'])
+        if snapshot.get('_series_references') or snapshot.get('_reference_pins'):
+            reference_delivery.guard_candidate(store,rid,row['unit'],snapshot.get('_series_references'))
     name=body['name']
     if snapshot.get('task')==chapter_review.TASK:
         with store.lock,store.db:
@@ -770,13 +781,18 @@ def _mcp_call(body:dict,request:Request):
             if name=='epub_review_source':return chapter_review.lookup(store,rid,snapshot,args.get('unit_id'),args.get('offset',0))
             if name=='epub_review_search':return chapter_review.search(store,rid,snapshot,args.get('query'),args.get('offset',0))
     if name=='epub_get_assignment':
-        result={k:v for k,v in snapshot.items() if not k.startswith('_') and k not in ('terms','book_guidance','previous_source','chapter_context','previous_chapter_summary')}
+        result={k:v for k,v in snapshot.items() if not k.startswith('_') and k not in ('terms','book_guidance','previous_source','chapter_context','previous_chapter_summary','prior_examples')}
+        if snapshot.get('prior_examples'):
+            result['read_instruction']='請讀取 epub_get_context 的核准對應與前卷引句。引句僅供對照，不屬於本次正文。'
         if snapshot.get('task')=='understand_chapters':
             result.pop('source_chapters');result.pop('source_hashes')
             result['chapters']=[{'chapter':c['chapter'],'title':c['title']} for c in snapshot['source_chapters']]
             result['source_pages']=len(understanding.pages(snapshot));result['read_instruction']='使用 epub_get_analysis_text 讀完 page=0 到 source_pages-1 的所有全文頁。這些頁面屬於同一工作，不是獨立摘要；完整閱讀後一次提交涵蓋所有章節的結果。'
         return result
-    if name=='epub_get_context':return {k:snapshot.get(k) for k in ('terms','book_guidance','previous_source','chapter_context','previous_chapter_summary')}
+    if name=='epub_get_context':
+        context={k:snapshot.get(k) for k in ('terms','book_guidance','previous_source','chapter_context','previous_chapter_summary')}
+        if snapshot.get('prior_examples'):context['prior_examples']=snapshot['prior_examples']
+        return context
     if name=='epub_get_analysis_text':
         if snapshot.get('task')!='understand_chapters':raise ValueError('這不是長篇理解工作')
         pages=understanding.pages(snapshot);page=args.get('page')
@@ -837,10 +853,15 @@ def worker(jid,ids,config,terms_snapshot):
                 rid=uid()
                 if config['backend']!='convert':
                     chapter_routes.guard_packet(store,u['book'],snap,id)
+                    if snap.get('_reference_pins'):
+                        import reference_examples
+                        reference_examples.guard_destination(store,u['book'],snap,config)
             if config.get('task')==chapter_review.TASK:
                 snap=review_transport.prepare(snap,config)
             from review_context import digest
             fragment_scope=digest([config.get('_pipeline_id') or jid,id,u['source_sha256'],u['version']])
+            if snap.get('_reference_pins'):
+                fragment_scope=digest([fragment_scope,snap['_reference_pins']])
             if snap.get('_series_references'):
                 fragment_scope=digest([fragment_scope,snap['_series_references']])
             with store.atomic_write():

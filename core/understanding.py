@@ -212,7 +212,9 @@ def approved_context(store,bid,*,access=None):
             if not r['edited']:
                 linked=store.db.execute('SELECT id FROM chapter_reviews WHERE analysis=?',(r['id'],)).fetchone()
                 if linked:
-                    import fact_memory
+                    import fact_memory,reference_examples
+                    if not reference_examples.current_review(store,bid,linked[0],background=True):
+                        continue
                     facts=fact_memory.active(store,linked[0])
                     if facts is not None:
                         sentences=facts['summary_sentences']

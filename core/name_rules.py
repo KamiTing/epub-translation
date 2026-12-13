@@ -74,7 +74,8 @@ def effective(store,book,units):
             # Keep both records, but never choose the first row or an older rule.
             if len(identities[(review,source)])>1:continue
             if not any(source in u['source_text'] for u in selected):continue
-            import fact_memory
+            import fact_memory,reference_examples
+            if not reference_examples.current_review(store,book,review,background=True):continue
             facts=fact_memory.active(store,review)
             if facts is None or not set(rule['claim_refs'])<={c['id'] for c in facts['claims']}:continue
             applied=store.db.execute('SELECT m.data FROM pipeline_chapters c JOIN pipeline_memory m ON m.run=c.run AND m.chapter=c.chapter WHERE c.review=?',(review,)).fetchone()

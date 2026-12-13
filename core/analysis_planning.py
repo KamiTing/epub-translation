@@ -13,16 +13,25 @@ def prepare(store,bid,chapters,config,reused=None,lookup_limit=60000):
     memory_context.attach(store,bid,snap)
     person_context.attach(store,bid,snap,'understand')
     import volume_plan
+    import scene_analysis
+    scene_analysis.prepare(store,snap)
+    import reference_examples
+    reference_examples.prepare_analysis(store,bid,snap,config)
     volume_plan.enable(store,bid,snap)
     return snap
 
 def preview(snapshot,config):
     packets=analysis_windows.plan(snapshot,config)
-    import book_pipeline
+    import book_pipeline,scene_analysis
     return {'preview_revision':digest([snapshot,book_pipeline.safe_config(config)]),
         'source_windows':len(packets),'needs_synthesis':len(packets)>1 or any(p.get('_analysis_fragment') for p in packets),
         'units':len(chapter_review.units(snapshot)),
+        'scene_count':len({(s['chapter'],s['scene']) for s in scene_analysis.describe(snapshot)}),
+        'local_retry':bool(snapshot.get('_reused_units')),
         'windows':[{'units':list(chapter_review.units(p)),
+                    'scenes':scene_analysis.describe(p),
+                    'examples':len(p.get('_reference_pins',[])),
+                    'readonly':sum(len(c['units']) for c in p.get('readonly_context',[])),
                     'source_chars':sum(len(p['_sources'][key]['text']) for key in chapter_review.units(p)),
                     **({'ranges':p['_analysis_fragment']} if p.get('_analysis_fragment') else {})} for p in packets],
         'note':'來源窗口按目前初稿規劃；整合與截斷後接續次數依模型輸出決定，不是固定呼叫總數。'}

@@ -65,6 +65,18 @@ def setup(db):
     CREATE VIEW IF NOT EXISTS current_series_bindings AS SELECT c.* FROM series_bindings c
       WHERE NOT EXISTS(SELECT 1 FROM series_bindings n WHERE n.series=c.series AND n.id=c.id
                        AND n.revision>c.revision);
+    CREATE TABLE IF NOT EXISTS reference_examples(
+      series TEXT NOT NULL, binding TEXT NOT NULL, revision INTEGER NOT NULL,
+      PRIMARY KEY(series,binding,revision),
+      FOREIGN KEY(series,binding,revision) REFERENCES series_bindings(series,id,revision)
+    );
+    CREATE TABLE IF NOT EXISTS reference_modes(
+      book TEXT PRIMARY KEY REFERENCES books(id), revision INTEGER NOT NULL, mode TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS reference_uses(
+      request TEXT PRIMARY KEY, book TEXT NOT NULL, stage TEXT NOT NULL, pins TEXT NOT NULL, created REAL NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS series_bindings_work ON series_bindings(book,active);
     CREATE TABLE IF NOT EXISTS reference_receipts(
       request TEXT PRIMARY KEY,series TEXT NOT NULL REFERENCES series(id),book TEXT NOT NULL,
       unit TEXT NOT NULL, pins TEXT NOT NULL, created REAL NOT NULL
@@ -311,7 +323,9 @@ def _access(store,series,record,cache):
 
 def _binding_labels(store,series):
     result={}
-    for b in store.rows('''SELECT b.id,b.revision,b.claim,b.claim_revision,b.rule,b.rule_revision,b.book,d.data
+    for b in store.rows('''SELECT b.id,b.revision,b.claim,b.claim_revision,b.rule,b.rule_revision,b.book,d.data,
+        EXISTS(SELECT 1 FROM reference_examples q WHERE q.binding=b.id AND q.series=b.series
+               AND q.revision=b.revision) AS include_example
         FROM current_series_bindings b JOIN series_source_rules d
         ON b.series=d.series AND b.rule=d.id AND b.rule_revision=d.revision
         WHERE b.series=? AND b.active=1 AND d.active=1 AND NOT EXISTS(

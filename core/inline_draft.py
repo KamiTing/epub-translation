@@ -63,7 +63,7 @@ def _repair(lines,run):
 def _wire_view(assignment,lines,visible):
     """Keep occurrence-specific rules local to the supplied full sentence."""
     source='\n'.join(lines)
-    view={k:assignment[k] for k in ('terms','book_guidance','human_checked_context','person_context') if assignment.get(k)}
+    view={k:assignment[k] for k in ('terms','book_guidance','human_checked_context','person_context','prior_examples') if assignment.get(k)}
     people=view.get('person_context')
     if people and people.get('confirmed_occurrences'):
         allowed=[item for item in people['confirmed_occurrences'] if item.get('context') and

@@ -52,25 +52,23 @@ def merge_graph_issues(bid,issues,decisions,chapter_basis):
 
 
 def projection(store,bid):
-    with store.lock:
-        cache=getattr(store,'_review_state_cache',{})
-        stamp=(store.db.total_changes,store.db.execute('PRAGMA data_version').fetchone()[0])
+    import progress_cache
+    with progress_cache.snapshot(store):
+        cache=store.__dict__.setdefault('_review_state_cache',{})
+        stamp=progress_cache.versions(store,bid)
         if bid in cache and cache[bid][0]==stamp:return cache[bid][1]
-        value=build(store,bid);cache[bid]=(stamp,value);store._review_state_cache=cache
+        value=build(store,bid,stamp)
+        cache[bid]=(stamp,value)
         return value
 
-def build(store,bid):
-    chapters=understanding.chapter_index(store,bid);terms=store.terms(bid);term_stamp=[(t['id'],t['version']) for t in terms]
-    units={u['id']:u for u in store.rows("SELECT id,chapter,selected,version,locked,json_extract(data,'$.source_sha256') AS source_sha256 FROM units WHERE book=? AND id NOT IN (SELECT member FROM unit_groups) ORDER BY ordinal",(bid,))}
-    per_chapter={c['id']:[] for c in chapters}
-    import finalization
-    final_states={id:finalization.status(store,store.unit(id)) for id in units}
-    for u in units.values():per_chapter.setdefault(u['chapter'],[]).append(u)
-    def unit_basis(id):return digest([units.get(id),term_stamp])
-    chapter_basis={c:digest([us,term_stamp]) for c,us in per_chapter.items()}
+def build(store,bid,stamp=None):
+    import progress_cache
+    terms=store.terms(bid)
+    term_stamp=[(t['id'],t['version']) for t in terms]
+    chapters,per_chapter,units,final_states,bases,name_warnings,chapter_basis=progress_cache.details(store,bid,term_stamp,digest,stamp)
+    def unit_basis(id):return bases[id]
     decisions={}
     for d in store.rows('SELECT * FROM human_decisions WHERE book=? ORDER BY created,rowid',(bid,)):decisions[d['issue']]=d
-    human={r['unit']:r['basis'] for r in store.rows('SELECT h.* FROM human_unit_checks h JOIN units u ON u.id=h.unit WHERE u.book=?',(bid,))}
     issues=[];latest={};review_rows={}
     inflight_reviews={r['review'] for r in store.rows("SELECT c.review FROM pipeline_chapters c JOIN book_pipelines p ON p.id=c.run WHERE p.book=? AND c.stage!='done' AND c.review IS NOT NULL",(bid,))}
     # This covers independent one-chapter runs, not merely the last whole-book run.
@@ -86,8 +84,8 @@ def build(store,bid):
     def matching(basis):return bool(basis) and all(b['id'] in units and all(units[b['id']][k]==b[k] for k in ('selected','version','source_sha256')) for b in basis)
     def add(origin,chapter,kind,title,reason,unit=None,evidence='',candidate=None,payload=None,stale=False,graph=None):
         if chapter not in chapter_basis:return
-        if kind=='translation' and final_states.get(unit,{}).get('state')=='finalized':return
-        if kind=='basis' and per_chapter[chapter] and all(final_states[u['id']]['state']=='finalized' for u in per_chapter[chapter]):return
+        if kind=='translation' and final_states.get(unit)=='finalized':return
+        if kind=='basis' and per_chapter[chapter] and all(final_states[u['id']]=='finalized' for u in per_chapter[chapter]):return
         legacy_id=digest([bid,origin]);id=legacy_id
         if kind=='translation' and unit in units and legacy_id not in decisions:
             id=digest([bid,'translation-evidence-v1',unit,evidence,reason])
@@ -107,7 +105,7 @@ def build(store,bid):
             item['chapters']=sorted({chapter}|{units[id]['chapter'] for id in dependencies if id in units})
         issues.append(item)
     for c in chapters:
-        cid=c['id'];us=per_chapter[cid];c.update(translated=sum(bool(u['selected']) for u in us),human_verified=sum(final_states[u['id']]['state']=='finalized' for u in us),pipeline_stage=None,pipeline_error=None,stage_complete=False,model_passed=False,review_status='尚未核對',basis=chapter_basis[cid])
+        cid=c['id'];us=per_chapter[cid];c.update(translated=sum(bool(u['selected']) for u in us),human_verified=sum(final_states[u['id']]=='finalized' for u in us),pipeline_stage=None,pipeline_error=None,stage_complete=False,model_passed=False,review_status='尚未核對',basis=chapter_basis[cid])
         c['missing']=c['units']-c['translated'];p=pipelines.get(cid);r=latest.get(cid);active_attempt=p if p and p['stage']!='done' and p['run_state'] in ('running','paused','pausing') else None
         if p and p['run_state']=='cancelled' and not p['result']:p=completed_pipelines.get(cid)
         if active_attempt and cid in completed_pipelines:p=completed_pipelines[cid]
@@ -141,7 +139,7 @@ def build(store,bid):
                 candidates={f['unit']:f['candidate'] for f in store.rows('SELECT unit,candidate FROM review_findings WHERE review=?',(p['review'],))}
                 for id in result['pending_units']:
                     if id not in units:continue
-                    if final_states[id]['state']=='finalized':continue
+                    if final_states[id]=='finalized':continue
                     ds=checks.get('unit:'+id,[]);e=ds[-1]['evidence']['quote'] if ds else ''
                     add(['pipeline',p['run'],cid,'unit',id],cid,'translation','譯文需要人工驗證','；'.join(d['reason'] for d in ds) or {'await_human':'依本次設定等待人工確認','unresolved_findings':'仍有未解決的檢查疑點','missing_checks':'尚缺有效檢查'}.get(result.get('unit_outcomes',{}).get(id,{}).get('reason'),'尚待人工確認'),id,e,candidates.get(id),stale=not valid)
                     if result.get('workflow',{}).get('adoption')=='manual' and result.get('workflow',{}).get('manual_scope')=='all_units':
@@ -160,12 +158,21 @@ def build(store,bid):
             elif p['stage']!='done':c['review_status']='等待或處理中：'+p['stage']
         elif r:
             snap=r['snap'];entries=[u for ch in snap['draft_chapters'] if ch['chapter']==cid for u in ch['units']]
-            bases=[{'id':u['unit_id'],'selected':u['revision'],'version':u['version'],'source_sha256':snap['_sources'][u['unit_id']]['source_sha256']} for u in entries]
-            findings=store.rows('SELECT * FROM review_findings WHERE review=?',(r['id'],));valid=matching(bases) and ('_glossary' not in snap or snap['_glossary']==terms)
+            review_basis=[{'id':u['unit_id'],'selected':u['revision'],'version':u['version'],'source_sha256':snap['_sources'][u['unit_id']]['source_sha256']} for u in entries]
+            findings=store.rows('SELECT * FROM review_findings WHERE review=?',(r['id'],));valid=matching(review_basis) and ('_glossary' not in snap or snap['_glossary']==terms)
             for f in findings:
                 if f['unit'] not in units or units[f['unit']]['chapter']!=cid:continue
                 if f['state']=='rejected' or f['candidate'] and f['candidate']==units[f['unit']]['selected']:continue
                 d=json.loads(f['data']);add(['finding',f['id']],cid,'translation',d.get('kind','譯文建議'),d.get('instruction','請比較建議'),f['unit'],d.get('evidence',''),f['candidate'],stale=not valid)
+            # A standalone combined review can contain an unresolved event
+            # without any proposed text change or person entry.
+            for i,record in enumerate(r['data'].get('scene_evidence',[])):
+                if not record.get('counter') or record.get('disposition')=='unsupported':continue
+                key=record['counter'][0]['unit_id']
+                if key in units and units[key]['chapter']==cid:
+                    add(['counter',r['id'],i],cid,'claims','主張有反證，待確認',
+                        record['text']+'　'+record['reason'],key,record['counter'][0]['quote'],
+                        payload=record,stale=not valid)
             graph=r['data'].get('entity_graph',{})
             for kind in ('entities','aliases','relations'):
                 for i,v in enumerate(graph.get(kind,[])):
@@ -196,16 +203,10 @@ def build(store,bid):
         if p['state']!='pending' or id not in units:continue
         add(['catalog',p['id']],units[id]['chapter'],'term',p['source']+' → '+p['target'],p['reason'],id,p['evidence'],payload={'proposal_id':p['id'],'source':p['source'],'target':p['target'],'category':p['category']})
     issues=merge_graph_issues(bid,issues,decisions,chapter_basis)
-    import name_consistency
-    for id in units:
-        if final_states[id]['state']=='finalized':continue
-        u=store.unit(id)
-        revision=store.db.execute('SELECT id,text FROM revisions WHERE id=?',(u['selected'],)).fetchone() if u['selected'] else store.db.execute('SELECT id,text FROM revisions WHERE unit=? ORDER BY created DESC,rowid DESC LIMIT 1',(id,)).fetchone()
-        if not revision:continue
-        for conflict in name_consistency.check(store,u,revision['text']):
-            add(['name-consistency',id,revision['id'],conflict['source']],u['chapter'],'translation','人物稱呼需要確認',conflict['source']+' → '+'／'.join(conflict['targets'])+'：'+conflict['reason']+'。請比較候選、手動修正，或從名詞對應表只修正受影響區塊。',id,conflict['source'],revision['id'] if not u['selected'] else None,payload=conflict if conflict.get('kind')=='name_alignment' else None)
+    for id,cid,rid,selected,conflict in name_warnings:
+        add(['name-consistency',id,rid,conflict['source']],cid,'translation','人物稱呼需要確認',conflict['source']+' → '+'／'.join(conflict['targets'])+'：'+conflict['reason']+'。請比較候選、手動修正，或從名詞對應表只修正受影響區塊。',id,conflict['source'],rid if not selected else None,payload=conflict if conflict.get('kind')=='name_alignment' else None)
     for id,value in final_states.items():
-        if value['state']=='stale':
+        if value=='stale':
             add(['finalization-stale',id],units[id]['chapter'],'finalization','定案依據已變更','此段原文、譯稿或相關詞語已變更；請確認現稿重新定案，或明確選擇重新理解。沿用模式不會自動重跑。',id,stale=True)
     # Machine-only runs retain unresolved evidence as visible, non-blocking warnings.
     # A subsequent human policy or an explicit reopen restores the manual queue.
@@ -228,7 +229,7 @@ def build(store,bid):
         warning_count=sum(i['state']=='warning' and c['id'] in i.get('chapters',[i['chapter']]) for i in issues)
         c.update(machine_warnings=warning_count,pending=len(affected),affected_units=len({i['unit_id'] for i in affected if i['unit_id']}),workflow_complete=bool(c['units'] and c['stage_complete'] and not c['missing'] and not affected))
     status=digest([chapters,[(i['id'],i['state'],i['basis'],i['decision_version']) for i in issues]])
-    return {'book':bid,'chapters':chapters,'issues':issues,'status_revision':status,'machine_warnings':sum(i['state']=='warning' for i in issues),'pending':len(open_issues),'affected_units':len({i['unit_id'] for i in open_issues if i['unit_id']}),'missing':sum(c['missing'] for c in chapters),'complete_chapters':sum(c['workflow_complete'] for c in chapters),'_unit_basis':{id:unit_basis(id) for id in units}}
+    return {'book':bid,'chapters':chapters,'issues':issues,'status_revision':status,'machine_warnings':sum(i['state']=='warning' for i in issues),'pending':len(open_issues),'affected_units':len({i['unit_id'] for i in open_issues if i['unit_id']}),'missing':sum(c['missing'] for c in chapters),'complete_chapters':sum(c['workflow_complete'] for c in chapters),'_unit_basis':bases}
 
 def overview(store,bid):
     value=projection(store,bid)
@@ -330,7 +331,8 @@ def decide(store,bid,id,body):
             if get_draft(store,item['unit_id'])['data']:raise Conflict('此區塊有未保存的人工草稿，請先保存再採用候選')
             candidate=store.db.execute('SELECT * FROM revisions WHERE id=? AND unit=?',(item['candidate'],item['unit_id'])).fetchone()
             if not candidate:raise ValueError('候選不屬於此區塊')
-            import epub
+            import epub,reference_delivery
+            reference_delivery.guard_candidate(store,candidate['request'],item['unit_id'])
             epub.validate_text(store.unit(item['unit_id']),candidate['text'])
             store.db.execute('UPDATE units SET selected=?,version=version+1,locked=1 WHERE id=?',(candidate['id'],item['unit_id']))
             item=next(i for i in projection(store,bid)['issues'] if i['id']==id) if item['origin'][0]=='pipeline' else dict(item,basis=projection(store,bid)['_unit_basis'][item['unit_id']])

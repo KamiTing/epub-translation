@@ -132,7 +132,7 @@ def scope(snapshot,reused):
             if (rows:=[u for u in c['units'] if u['unit_id'] in neighbors])]
         snapshot['sample']=dict(snapshot.get('sample',{}),unit_ids=list(chapter_review.units(snapshot)),
             total_units=len(snapshot['_sources']),coverage=len(targets)/max(1,len(snapshot['_sources'])),
-            method='局部核對目標；相鄰已定案段落只供閱讀，其他授權原文可依需要補讀。')
+            method='局部核對目標。相鄰已定案段落只供閱讀，補讀限本次授權範圍。')
     snapshot['automatic_flags']=[f for f in snapshot['automatic_flags'] if f['unit_id'] in targets]
     snapshot['output_contract']+='\n本次為局部重試。只處理 draft_chapters 中的區塊；readonly_context 已有有效檢查或人工確認／處置且內容未變，只供理解前後文，不得修改或重新審核，也不得宣稱本次重新核對了整章。'
     if 'person_context' in snapshot:
@@ -197,6 +197,8 @@ def finish(store,run,row,reused):
                 saved=store.db.execute('SELECT snapshot FROM chapter_reviews WHERE id=?',(old['review'],)).fetchone()
                 import glossary_dependencies,fact_memory
                 if not saved or not glossary_dependencies.matches(json.loads(saved['snapshot']),store.terms(run['book'])):continue
+                import reference_examples
+                if not reference_examples.current_review(store,run['book'],old['review']):break
                 previous=fact_memory.project_graph(store,old['review'],previous)
                 inherited_review=old['review']
             if 'claims' in previous:graph['claims']=[]

@@ -1,6 +1,6 @@
 """Plan and reconcile disjoint ranges of one versioned EPUB unit."""
 import copy
-import chapter_review,person_context,stage_windows
+import chapter_review,person_context,scene_analysis
 from input_integrity import InputBlocked
 from store import Conflict
 
@@ -17,6 +17,16 @@ def packets(isolated,uid,config,*,bisect_range=None):
             if a!=ends[i] or not a<=b<=len(original[FIELDS[i]]):raise Conflict('原譯文對齊表位置不連續')
             ends[i]=b
     if not spans or ends!=[len(original[k]) for k in FIELDS]:raise InputBlocked('單一區塊超過預算且缺少可驗證的原譯文對齊')
+    from analysis_windows import fit_optional
+    edges=scene_analysis.aligned_edges(isolated['_sources'][uid])
+    def boundary(first,stop,preferred):
+        # Prefer a proved scene break. Otherwise stay close to the original
+        # cut without breaking a question/answer or a speech attribution.
+        safe=[i for i in range(first+1,stop+1) if edges.get(i,('',0))[0]]
+        if safe:
+            return min(safe,key=lambda i:abs(i-preferred))
+        return min(range(max(first+1,preferred-4),min(stop,preferred+4)+1),
+                   key=lambda i:(edges.get(i,('',0))[1],abs(i-preferred)))
     def build(first,last):
         packet=copy.deepcopy(isolated);unit=chapter_review.units(packet)[uid]
         ranges={k:[spans[first][k][0],spans[last][k][1]] for k in KEYS}
@@ -31,6 +41,7 @@ def packets(isolated,uid,config,*,bisect_range=None):
         packet['_occurrence_choices']=[r for r in isolated.get('_occurrence_choices',[]) if r['unit_id']==uid and ranges['source_cp'][0]<=r['start_cp'] and r['end_cp']<=ranges['source_cp'][1]]
         # Keep the full unit decision basis for the host's compare-and-save check.
         packet['_fragment_choices_basis']=isolated.get('_occurrence_choices',[])
+        scene_analysis.project(packet)
         person_context.attach(None,None,packet,'understand')
         return packet
     if bisect_range is not None:
@@ -41,16 +52,22 @@ def packets(isolated,uid,config,*,bisect_range=None):
         first, last = selected[0], selected[-1]
         if any([spans[first][k][0], spans[last][k][1]] != list(bisect_range[k]) for k in KEYS):
             raise Conflict('重新分片的範圍與原工作不符')
-        middle = selected[len(selected)//2]
+        middle = boundary(first,last,selected[len(selected)//2])
         return [build(first,middle-1),build(middle,last)]
     result=[];first=0
     while first<len(spans):
         lo=first;hi=len(spans)-1;best=None
         while lo<=hi:
-            mid=(lo+hi)//2;packet=build(first,mid)
-            if stage_windows.fits(packet,config):best=(mid,packet);lo=mid+1
+            mid=(lo+hi)//2;packet=fit_optional(build(first,mid),config)
+            if packet is not None:best=(mid,packet);lo=mid+1
             else:hi=mid-1
         if best is None:raise InputBlocked('單一已對齊片段仍超過預算，保留現稿')
+        if best[0]+1<len(spans):
+            cut=boundary(first,best[0]+1,best[0]+1)
+            if cut<=best[0]:
+                smaller=fit_optional(build(first,cut-1),config)
+                if smaller is not None:
+                    best=cut-1,smaller
         result.append(best[1]);first=best[0]+1
     return result
 

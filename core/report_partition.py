@@ -18,7 +18,7 @@ def components(report):
     for key in nodes:
         group, i = key
         row = report[group][i]
-        refs = [*row.get('claim_refs', []), *row.get('evidence_refs', [])]
+        refs = [*row.get('claim_refs', []), *row.get('evidence_refs', []), *row.get('counter_evidence_refs', [])]
         refs.extend(row.get(field) for field in ('subject', 'object', 'entity_id', 'subject_id',
                                                   'object_id', 'claim_ref', 'identity_claim_ref'))
         for ref in refs:
@@ -71,7 +71,7 @@ def by_claim(report):
                 return [report]
             if before == (len(people),len(needed)):
                 break
-        refs = {ref for key in needed for ref in claims[key]['evidence_refs']}
+        refs = {ref for key in needed for ref in [*claims[key]['evidence_refs'],*claims[key].get('counter_evidence_refs',[])]}
         part = dict(report,window_id=report['window_id']+'/claim'+str(len(chunks)+1),
                     claims=[claims[owner]],readonly_claims=[c for k,c in claims.items() if k in needed and k!=owner],
                     entities=[e for k,e in entities.items() if k in people],

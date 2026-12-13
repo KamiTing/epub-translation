@@ -1,0 +1,517 @@
+{
+  "version": "0.27.0",
+  "build": "bd34ff6f8a575e4aab8332062c9f96b0e49fb4bb39b3b15e7e2f7bfdf8753577",
+  "date": "2026-12-13",
+  "C04": {
+    "source": "synthetic_replay",
+    "characters": 4725,
+    "editable_units": 6,
+    "scenes_including_title": 11,
+    "provider_calls": 0,
+    "windows_by_input_context": {
+      "196608": 1,
+      "32768": 5,
+      "24000": "insufficient_for_aligned_part"
+    },
+    "pause_after": 1,
+    "resumed_windows": 4,
+    "duplicate_windows": 0,
+    "reductions": 1,
+    "extra_volume_calls": 0,
+    "published_chapter_summaries": 1,
+    "trace": 11,
+    "opposed_deferred": 5,
+    "partial_probe": {
+      "processed": 1,
+      "reused": 1,
+      "new_chapter_summary": 0
+    }
+  },
+  "V03": {
+    "units": 2001,
+    "chapters": 21,
+    "samples_per_action": 1,
+    "before": {
+      "cold": {
+        "ms": 55.597,
+        "projections": 1,
+        "chapter_rebuilds": 21,
+        "units_checked": 2001,
+        "missing": 2001,
+        "finalized": 0
+      },
+      "warm": {
+        "ms": 0.009,
+        "projections": 0,
+        "chapter_rebuilds": 0,
+        "units_checked": 0,
+        "missing": 2001,
+        "finalized": 0
+      },
+      "other_event": {
+        "ms": 54.506,
+        "projections": 1,
+        "chapter_rebuilds": 21,
+        "units_checked": 2001,
+        "missing": 2001,
+        "finalized": 0
+      },
+      "other_edit": {
+        "ms": 55.478,
+        "projections": 1,
+        "chapter_rebuilds": 21,
+        "units_checked": 2001,
+        "missing": 2001,
+        "finalized": 0
+      },
+      "own_edit": {
+        "ms": 62.634,
+        "projections": 1,
+        "chapter_rebuilds": 21,
+        "units_checked": 2001,
+        "missing": 2000,
+        "finalized": 0
+      },
+      "own_decision": {
+        "ms": 57.068,
+        "projections": 1,
+        "chapter_rebuilds": 21,
+        "units_checked": 2001,
+        "missing": 2000,
+        "finalized": 1
+      },
+      "warm_again": {
+        "ms": 0.011,
+        "projections": 0,
+        "chapter_rebuilds": 0,
+        "units_checked": 0,
+        "missing": 2000,
+        "finalized": 1
+      }
+    },
+    "after": {
+      "cold": {
+        "ms": 28.434,
+        "projections": 1,
+        "chapter_rebuilds": 21,
+        "units_checked": 2001,
+        "missing": 2001,
+        "finalized": 0
+      },
+      "warm": {
+        "ms": 0.027,
+        "projections": 0,
+        "chapter_rebuilds": 0,
+        "units_checked": 0,
+        "missing": 2001,
+        "finalized": 0
+      },
+      "other_event": {
+        "ms": 0.034,
+        "projections": 0,
+        "chapter_rebuilds": 0,
+        "units_checked": 0,
+        "missing": 2001,
+        "finalized": 0
+      },
+      "other_edit": {
+        "ms": 0.194,
+        "projections": 0,
+        "chapter_rebuilds": 0,
+        "units_checked": 0,
+        "missing": 2001,
+        "finalized": 0
+      },
+      "own_edit": {
+        "ms": 4.672,
+        "projections": 1,
+        "chapter_rebuilds": 1,
+        "units_checked": 100,
+        "missing": 2000,
+        "finalized": 0
+      },
+      "own_decision": {
+        "ms": 2.366,
+        "projections": 1,
+        "chapter_rebuilds": 1,
+        "units_checked": 100,
+        "missing": 2000,
+        "finalized": 1
+      },
+      "warm_again": {
+        "ms": 0.025,
+        "projections": 0,
+        "chapter_rebuilds": 0,
+        "units_checked": 0,
+        "missing": 2000,
+        "finalized": 1
+      }
+    }
+  },
+  "C05": {
+    "zh_only": {
+      "calls": 11,
+      "chars": 519,
+      "input_bytes": 29563,
+      "inference_ms": 109081,
+      "wall_ms": 302876,
+      "load_ms": 192869.3,
+      "candidates": 31,
+      "unsupported": 2,
+      "input_tokens": 4360,
+      "output_tokens": 11427,
+      "source_volumes": 11,
+      "examples_per_volume": 1,
+      "granted": 11,
+      "label_corrections": {
+        "short_form": 2,
+        "style": 1
+      },
+      "effort_selected": "auto",
+      "effort_reported": null
+    },
+    "volume_12": {
+      "matched": 223,
+      "available": 11,
+      "checked_units": 136,
+      "JA": 0,
+      "remote": 0,
+      "conversions": 1,
+      "converted_rules": 2,
+      "quoted_in_conversion": false,
+      "after": 0,
+      "persisted": true,
+      "old_request_blocked": true,
+      "ui_before": 2,
+      "ui_after": 0,
+      "hits_per_sample_by_reference_volume": [
+        4,
+        3,
+        3,
+        1,
+        4,
+        1,
+        4,
+        4,
+        4,
+        3,
+        3
+      ],
+      "purpose": "one_checked_excerpt_per_volume",
+      "verified_for_names_terms_titles": 10,
+      "style_as_hint": 1
+    },
+    "authentic_ja_pair": null,
+    "synthetic_ja_zh": {
+      "model": "qwen4-mtp:128k",
+      "provider": "Basalt",
+      "adapter": "structured",
+      "enable_thinking": false,
+      "temperature": 0.2,
+      "max_tokens": 2048,
+      "context_window_tokens": 32768,
+      "load_ms": 17369.9,
+      "total_ms": 30814.7,
+      "source_chars": 189,
+      "verified_mentions": 4,
+      "order": [
+        [
+          "off",
+          "terms",
+          "examples"
+        ],
+        [
+          "terms",
+          "examples",
+          "off"
+        ],
+        [
+          "examples",
+          "off",
+          "terms"
+        ]
+      ],
+      "cases": [
+        {
+          "case": 1,
+          "source_chars": 69,
+          "name_occurrences": 2,
+          "arms": {
+            "off": {
+              "calls": 1,
+              "examples_sent": 0,
+              "match": 0,
+              "verified_name_edits": 2,
+              "output_chars": 51,
+              "flagged_questions": 0,
+              "input_tokens": 442,
+              "output_tokens": 131,
+              "cached_input": 0,
+              "prompt_ms": 1150.8,
+              "generation_ms": 1164.0,
+              "wall_ms": 2875.0
+            },
+            "terms": {
+              "calls": 1,
+              "examples_sent": 0,
+              "match": 2,
+              "verified_name_edits": 0,
+              "output_chars": 53,
+              "flagged_questions": 0,
+              "input_tokens": 468,
+              "output_tokens": 61,
+              "cached_input": 0,
+              "prompt_ms": 637.2,
+              "generation_ms": 347.3,
+              "wall_ms": 1063.0
+            },
+            "examples": {
+              "calls": 1,
+              "examples_sent": 2,
+              "match": 2,
+              "verified_name_edits": 0,
+              "output_chars": 54,
+              "flagged_questions": 0,
+              "input_tokens": 669,
+              "output_tokens": 60,
+              "cached_input": 0,
+              "prompt_ms": 656.4,
+              "generation_ms": 294.0,
+              "wall_ms": 1046.0
+            }
+          }
+        },
+        {
+          "case": 2,
+          "source_chars": 62,
+          "name_occurrences": 1,
+          "arms": {
+            "off": {
+              "calls": 1,
+              "examples_sent": 0,
+              "match": 0,
+              "verified_name_edits": 1,
+              "output_chars": 44,
+              "flagged_questions": 0,
+              "input_tokens": 501,
+              "output_tokens": 100,
+              "cached_input": 0,
+              "prompt_ms": 580.6,
+              "generation_ms": 503.6,
+              "wall_ms": 1141.0
+            },
+            "terms": {
+              "calls": 1,
+              "examples_sent": 0,
+              "match": 1,
+              "verified_name_edits": 0,
+              "output_chars": 42,
+              "flagged_questions": 0,
+              "input_tokens": 515,
+              "output_tokens": 100,
+              "cached_input": 0,
+              "prompt_ms": 545.0,
+              "generation_ms": 478.8,
+              "wall_ms": 1093.0
+            },
+            "examples": {
+              "calls": 1,
+              "examples_sent": 0,
+              "match": 1,
+              "verified_name_edits": 0,
+              "output_chars": 42,
+              "flagged_questions": 0,
+              "input_tokens": 515,
+              "output_tokens": 100,
+              "cached_input": 510,
+              "prompt_ms": 31.0,
+              "generation_ms": 440.4,
+              "wall_ms": 547.0
+            }
+          }
+        },
+        {
+          "case": 3,
+          "source_chars": 58,
+          "name_occurrences": 1,
+          "arms": {
+            "off": {
+              "calls": 1,
+              "examples_sent": 0,
+              "match": 0,
+              "verified_name_edits": 1,
+              "output_chars": 47,
+              "flagged_questions": 2,
+              "input_tokens": 500,
+              "output_tokens": 245,
+              "cached_input": 0,
+              "prompt_ms": 620.0,
+              "generation_ms": 1640.9,
+              "wall_ms": 2328.0
+            },
+            "terms": {
+              "calls": 1,
+              "examples_sent": 0,
+              "match": 1,
+              "verified_name_edits": 0,
+              "output_chars": 40,
+              "flagged_questions": 1,
+              "input_tokens": 516,
+              "output_tokens": 126,
+              "cached_input": 0,
+              "prompt_ms": 720.6,
+              "generation_ms": 831.0,
+              "wall_ms": 1609.0
+            },
+            "examples": {
+              "calls": 1,
+              "examples_sent": 0,
+              "match": 1,
+              "verified_name_edits": 0,
+              "output_chars": 41,
+              "flagged_questions": 1,
+              "input_tokens": 516,
+              "output_tokens": 137,
+              "cached_input": 0,
+              "prompt_ms": 562.3,
+              "generation_ms": 896.0,
+              "wall_ms": 1532.0
+            }
+          }
+        }
+      ],
+      "totals": {
+        "off": {
+          "calls": 3,
+          "examples_sent": 0,
+          "match": 0,
+          "verified_name_edits": 4,
+          "output_chars": 142,
+          "flagged_questions": 2,
+          "input_tokens": 1443,
+          "output_tokens": 476,
+          "cached_input": 0,
+          "prompt_ms": 2351.4,
+          "generation_ms": 3308.5,
+          "wall_ms": 6344.0
+        },
+        "terms": {
+          "calls": 3,
+          "examples_sent": 0,
+          "match": 4,
+          "verified_name_edits": 0,
+          "output_chars": 135,
+          "flagged_questions": 1,
+          "input_tokens": 1499,
+          "output_tokens": 287,
+          "cached_input": 0,
+          "prompt_ms": 1902.8,
+          "generation_ms": 1657.1,
+          "wall_ms": 3765.0
+        },
+        "examples": {
+          "calls": 3,
+          "examples_sent": 2,
+          "match": 4,
+          "verified_name_edits": 0,
+          "output_chars": 137,
+          "flagged_questions": 1,
+          "input_tokens": 1700,
+          "output_tokens": 297,
+          "cached_input": 510,
+          "prompt_ms": 1249.7,
+          "generation_ms": 1630.4,
+          "wall_ms": 3125.0
+        }
+      },
+      "manual_edit_seconds": null,
+      "vs_off_name_only": {
+        "terms": [
+          3,
+          0,
+          0
+        ],
+        "examples": [
+          3,
+          0,
+          0
+        ]
+      },
+      "examples_vs_terms_name_only": [
+        0,
+        0,
+        3
+      ],
+      "examples_vs_terms_review": [
+        1,
+        0,
+        2
+      ],
+      "rating_order": [
+        "improved",
+        "worse",
+        "unchanged"
+      ]
+    }
+  },
+  "calls": {
+    "local_test_requests": 33,
+    "remote_requests": 0,
+    "usage_reported": 32,
+    "known_input_tokens": 15314,
+    "known_output_tokens": 14009,
+    "missing_usage_requests": 1,
+    "exploratory_drafts": 13,
+    "exploratory_rejected": 2,
+    "final_drafts": 9,
+    "reference_extractions": 11,
+    "offline_conversions_in_trial": 1
+  },
+  "migration": {
+    "before": {
+      "schema": 7,
+      "selected": true,
+      "draft": true,
+      "manual": true,
+      "source": true,
+      "books": 1,
+      "old_bindings": 1,
+      "quote_grants": 0,
+      "integrity": "ok"
+    },
+    "after": {
+      "schema": 8,
+      "selected": true,
+      "draft": true,
+      "manual": true,
+      "source": true,
+      "books": 1,
+      "old_bindings": 1,
+      "quote_grants": 0,
+      "integrity": "ok"
+    },
+    "reopen": {
+      "schema": 8,
+      "selected": true,
+      "draft": true,
+      "manual": true,
+      "source": true,
+      "books": 1,
+      "old_bindings": 1,
+      "quote_grants": 0,
+      "integrity": "ok"
+    },
+    "backups": 1,
+    "restored": {
+      "schema": 7,
+      "selected": true,
+      "draft": true,
+      "manual": true,
+      "source": true,
+      "books": 1,
+      "old_bindings": 1,
+      "quote_grants": 0,
+      "integrity": "ok"
+    }
+  }
+}

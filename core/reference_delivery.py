@@ -28,8 +28,8 @@ def _language(data):
 
 
 def _grant(data,item,remote):
-    if item['kind'] not in ('name','address','term'):
-        raise Conflict('本階段只引用已核准的人名、稱呼與術語')
+    if item['kind'] not in ('name','address','term','style','relation'):
+        raise Conflict('未支援的系列證據')
     if not all(m['trusted'] and m.get('read') and m['cite'] for m in data['meta']):
         raise Conflict('所有證據都需獨立授權引用。正文工作可比對，作為出處時須另指定有權限的參考本。')
     if remote and not all(m['send'] for m in data['meta']):
@@ -38,11 +38,16 @@ def _grant(data,item,remote):
 
 
 def bind(store,series,body):
-    check_fields(body,('claim','target','mode','until','confirmed'))
+    check_fields(body,('claim','target','mode','until','confirmed','include_example'))
     row=memory.get(store,series,body.get('claim'))
     data,item=memory.checked(store,series,row)
     lang=_grant(data,item,False)
     mode=body.get('mode')
+    example=catalog.flag(body.get('include_example',False))
+    if item['kind'] in ('style','relation') and not example:
+        raise Conflict('文體和關係只提供唯讀證據，請先允許引用引句')
+    if example and mode=='term':
+        raise Conflict('非劇情用語範圍不包含劇情引句')
     if mode=='term' and item['kind']!='term':
         raise Conflict('非劇情用語只適用於獨立核准的術語')
     if (item['speaker'] or item['listener']) and mode!='window':
@@ -62,7 +67,9 @@ def bind(store,series,body):
     store.db.execute('INSERT INTO series_bindings VALUES(?,?,?,?,?,?,?,?,?,?)',
                      (series,ident,1,row['id'],row['revision'],rule['id'],rule['revision'],
                       target['book'],1,time.time()))
-    return dict(id=ident,revision=1,rule=rule,language=lang)
+    if example:
+        store.db.execute('INSERT INTO reference_examples VALUES(?,?,1)',(series,ident))
+    return dict(id=ident,revision=1,rule=rule,language=lang,include_example=example)
 
 
 def withdraw(store,series,body):
@@ -96,12 +103,14 @@ def _matches(item,language,text):
     # An existing Chinese spelling may identify its simplified glyph variant.
     # This is never used to invent a Japanese original or an alias.
     source=_simplify.convert(item['original'] or item['surface'])
-    pattern='[·．・]'.join(re.escape(part) for part in re.split('[·．・]',source))
+    pattern='[·．・‧]'.join(re.escape(part) for part in re.split('[·．・‧]',source))
     return sorted(set(re.findall(pattern,text))) if source else []
 
 
 def _bindings(store,book):
-    return store.rows('''SELECT b.*,c.item,r.data,r.active AS live_rule,r.revision AS latest
+    return store.rows('''SELECT b.*,c.item,c.context,c.entity,r.data,r.active AS live_rule,r.revision AS latest,
+        EXISTS(SELECT 1 FROM reference_examples q WHERE q.series=b.series AND q.binding=b.id
+               AND q.revision=b.revision) AS include_example
         FROM current_series_bindings b JOIN current_series_claims c
         ON c.series=b.series AND c.id=b.claim AND c.revision=b.claim_revision
         JOIN series_source_rules r ON r.id=b.rule AND r.series=b.series AND r.revision=b.rule_revision
@@ -119,6 +128,10 @@ def _rules(store,unit,language,remote,terms):
     if language not in ('ja','zh-Hans'):
         return []
     book=unit['book']
+    import reference_examples
+    preference=reference_examples.mode(store,book)
+    if preference['mode']=='off':
+        return []
     rows=_bindings(store,book)
     if not rows:
         return []
@@ -137,6 +150,8 @@ def _rules(store,unit,language,remote,terms):
     meanings={}
     for r in rows:
         item=json.loads(r['item'])
+        if item['kind'] not in ('name','address','term'):
+            continue
         matches=[s for s in _matches(item,language,text) if not any(s in m or m in s for m in overrides)]
         if not matches:
             continue
@@ -178,6 +193,8 @@ def _rules(store,unit,language,remote,terms):
                          knowledge=claim['revision'],rule=r['rule'],rule_revision=r['rule_revision'],
                          evidence=record['signature'],scope=json.loads(record['spec'])['scope'],
                          language=language,remote=remote,unit=unit['id'],target_version=work['version'])
+                if preference['revision']:
+                    pin['mode_revision']=preference['revision']
                 term=dict(source=source,target=item['surface'],kind='術語' if item['kind']=='term' else '人名',
                           aliases=[],name_forms=[],note='')
                 possible.append(dict(pin=pin,term=term,entity=claim['entity']))
@@ -207,12 +224,17 @@ def attach(store,unit,config,terms,result):
         return
     remote=is_remote(config)
     matches=rules(store,unit,result.get('source_language'),remote,terms)
+    import reference_examples
+    reference_examples.attach_draft(store,unit,config,result)
     if matches:
         result['terms']=[*result['terms'],*(m['term'] for m in matches)]
         result['_series_references']=matches
 
 
 def guard(store,book,snapshot,unit_id):
+    if snapshot.get('_reference_pins') or snapshot.get('prior_examples'):
+        import reference_examples
+        reference_examples.guard(store,book,snapshot)
     matches=snapshot.get('_series_references')
     if not matches:
         return
@@ -226,9 +248,12 @@ def guard(store,book,snapshot,unit_id):
 
 
 def record(store,request,book,unit,snapshot):
+    import reference_examples
     matches=snapshot.get('_series_references')
-    if matches:
+    if matches or snapshot.get('_reference_pins'):
         guard(store,book,snapshot,unit)
+        reference_examples.record(store,request,book,snapshot)
+    if matches:
         store.db.execute('INSERT INTO reference_receipts VALUES(?,?,?,?,?,?)',
             (request,matches[0]['pin']['series'],book,unit,dumps([x['pin'] for x in matches]),time.time()))
 
@@ -240,6 +265,8 @@ def guard_candidate(store,request,unit,expected=None):
         row=store.db.execute("""SELECT r.unit AS anchor,r.snapshot,f.book,f.unit,f.pins,f.series
             FROM requests r LEFT JOIN reference_receipts f ON f.request=r.id WHERE r.id=?""",(request,)).fetchone()
         snapshot=json.loads(row['snapshot']) if row else {}
+        import reference_examples
+        reference_examples.guard_receipt(store,request,snapshot)
         saved=snapshot.get('_series_references')
         if not saved and not expected and not (row and row['pins']):
             return
@@ -264,6 +291,10 @@ def preview(store,series,body):
         unit=store.unit(block.unit)
         finalization.guard_model_edit(store,unit)
         matches=rules(store,unit,language,remote,store.terms(unit['book']))
-        return dict(unit=unit['id'],paragraph=at['paragraph'],chapter=chapter['title'],
+        import reference_examples
+        from understanding import plain
+        examples=reference_examples.preview(store,unit['book'],[unit],language,{} if remote else
+            dict(backend='convert'),'understand',plain(unit))
+        return dict(unit=unit['id'],paragraph=at['paragraph'],chapter=chapter['title'],examples=examples,
                     items=[dict(term=m['term'],claim=m['pin']['claim'],revision=m['pin']['knowledge'])
                            for m in matches],remote=remote)
