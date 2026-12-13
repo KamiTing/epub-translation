@@ -56,7 +56,7 @@ export default function ChapterLanguage({languages,summary,chapters,draftOnly=fa
     <small>只有日文章節使用模型。簡體與繁體章節只在本機處理。</small>}
   {draftOnly&&summary.multiple&&<p role="alert">「只翻譯」每次限一種語言。請分章處理，或切回「翻譯並校對」逐章分流。</p>}
   {(showAll||!!missing.length)&&<div className="language-options">
-   {!!missing.length&&<p>有些章節混有其他語言、樣本不足或與書籍標示不符。請看樣本後選擇本章的處理方式。</p>}
+   {!!missing.length&&<p>有些章節混有其他語言、樣本不足或與書籍標示不符。請查看下方段落。選擇日文會將本章交給模型，未指定前不會外送。</p>}
    {showAll&&rows.length>10&&<input type="search" placeholder="搜尋章名或章次" aria-label="搜尋章名或章次" value={filter} onChange={e=>{setFilter(e.target.value);setLimit(20);}}/>}
    {filtered.slice(0,limit).map(r=><div className="language-option" key={r.chapter}>
     <label>{title(r)}
@@ -65,7 +65,10 @@ export default function ChapterLanguage({languages,summary,chapters,draftOnly=fa
       <option value="ja">日文 · 交給模型</option><option value="zh-Hans">簡中 · 本機轉繁</option><option value="zh-Hant">繁中 · 保留原文</option>
      </select>
     </label>
-    {r.samples.map((text,i)=><blockquote key={i}>{text}</blockquote>)}
+    {r.evidence?.length?r.evidence.map((hit,i)=><blockquote key={i}>
+     <small>第 {hit.paragraph} 段{hit.offset>0?' · 第 '+(hit.offset+1)+' 字起':''} · {({ja:'日文','zh-Hans':'簡中','zh-Hant':'繁中',zh:'中文',mixed:'混合',und:'待判斷'})[hit.language]}</small>
+     <div>{hit.text}</div>
+    </blockquote>):r.samples.map((text,i)=><blockquote key={i}>{text}</blockquote>)}
    </div>)}
    {filtered.length>limit&&<button onClick={()=>setLimit(n=>n+20)}>顯示更多章節</button>}
   </div>}

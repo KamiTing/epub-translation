@@ -1,0 +1,188 @@
+{
+  "version": "0.24.1",
+  "build_id": "0bb09dbd67a001dd89926274d2d3186b83974d016f61345e43ff216c358a433a",
+  "date": "2026-12-13",
+  "baseline": "0.24.0",
+  "windows": {
+    "python": {
+      "collected": 691,
+      "passed": 691,
+      "seconds": 146.866,
+      "skipped": []
+    },
+    "node_suites": [
+      "diff_navigation.mjs",
+      "model_profiles.mjs",
+      "profile_roundtrip.mjs",
+      "test_draft_queue.mjs",
+      "test_projection.mjs",
+      "test_reader_terms.mjs",
+      "test_review_policy.mjs",
+      "test_session_store.mjs",
+      "test_text_diff.mjs",
+      "test_work_request_state.mjs"
+    ],
+    "electron_suites": [
+      "ui_integration_0241",
+      "ui_model_roles",
+      "ui_reliability",
+      "ui_context_preview",
+      "ui_formatter",
+      "ui_inline_groups"
+    ]
+  },
+  "linux": {
+    "python": {
+      "collected": 691,
+      "passed": 688,
+      "seconds": 63.632,
+      "skipped": [
+        "test_no_current_directory_executable_search",
+        "test_registered_store_install_without_path",
+        "test_actual_ui_profiles_through_save_worker_and_receipt"
+      ]
+    },
+    "runtime": "Ubuntu on WSL",
+    "skipped_covered_on_windows": true
+  },
+  "installed_windows": {
+    "python": {
+      "collected": 30,
+      "passed": 30,
+      "seconds": 4.548,
+      "skipped": []
+    },
+    "node_suites": [
+      "diff_navigation.mjs",
+      "model_profiles.mjs",
+      "profile_roundtrip.mjs",
+      "test_draft_queue.mjs",
+      "test_projection.mjs",
+      "test_reader_terms.mjs",
+      "test_review_policy.mjs",
+      "test_session_store.mjs",
+      "test_text_diff.mjs",
+      "test_work_request_state.mjs"
+    ],
+    "electron_suites": [
+      "ui_integration_0241",
+      "ui_reliability"
+    ],
+    "legacy": {
+      "previous": 5,
+      "current": 5,
+      "previous_version": "0.24.0",
+      "isolated_projects": 3,
+      "legacy_targets_restored": 4,
+      "legacy_unverified_anchors_quotable": false,
+      "remaining_only_chapter": 2,
+      "mixed_gated": true,
+      "user_library_touched": false
+    }
+  },
+  "offline": {
+    "total": {
+      "files": 17,
+      "chapters": 1668,
+      "units": 18629,
+      "automatic": {
+        "ja": 1343,
+        "zh-Hans": 146,
+        "zh-Hant": 141
+      },
+      "confirm": {
+        "mixed": 19,
+        "und": 15,
+        "zh-Hans": 2,
+        "zh-Hant": 2
+      },
+      "missing_samples": 0,
+      "locations": 143,
+      "epub_slot_checks": 138,
+      "coverage_pending": 0,
+      "unresolved_links": 0,
+      "preserved_notes": 0
+    },
+    "groups": {
+      "web_epub": {
+        "files": 2,
+        "chapters": 1343,
+        "units": 14450,
+        "automatic": {
+          "ja": 1343
+        },
+        "confirm": {},
+        "missing_samples": 0,
+        "locations": 18,
+        "epub_slot_checks": 18,
+        "coverage_pending": 0,
+        "unresolved_links": 0,
+        "preserved_notes": 0
+      },
+      "volume_epub": {
+        "files": 14,
+        "chapters": 173,
+        "units": 2268,
+        "automatic": {
+          "zh-Hans": 146,
+          "zh-Hant": 11
+        },
+        "confirm": {
+          "mixed": 10,
+          "und": 4,
+          "zh-Hans": 2
+        },
+        "missing_samples": 0,
+        "locations": 120,
+        "epub_slot_checks": 120,
+        "coverage_pending": 0,
+        "unresolved_links": 0,
+        "preserved_notes": 0
+      },
+      "reference_txt": {
+        "files": 1,
+        "chapters": 152,
+        "units": 1911,
+        "automatic": {
+          "zh-Hant": 130
+        },
+        "confirm": {
+          "zh-Hant": 2,
+          "mixed": 9,
+          "und": 11
+        },
+        "missing_samples": 0,
+        "locations": 5,
+        "epub_slot_checks": 0,
+        "coverage_pending": 0,
+        "unresolved_links": 0,
+        "preserved_notes": 0
+      }
+    },
+    "accuracy_measured": false
+  },
+  "synthetic": {
+    "legacy_basalt_mock_http_posts_per_desktop_test": 1,
+    "automatic_resends_on_effort_ack": 0,
+    "codex_fixture": {
+      "selected": "high",
+      "sent": "high",
+      "session": "high",
+      "reported": "low",
+      "initial_state": "needs_confirmation"
+    },
+    "manifest_only_note_and_backlink": true,
+    "broken_link_blocks_complete_edition": true,
+    "verified_in_builtin_reader": true
+  },
+  "coverage": {
+    "real_books_model_inputs": 0,
+    "remote_inference_calls": 0,
+    "local_inference_calls": 0,
+    "source_files_uploaded": 0,
+    "subscription_dispatch": "合成協定回覆與回執，未用真實訂閱帳號派送。",
+    "reference_extraction_enabled": false,
+    "chapter_privacy": "逐段離線分流。未確認內容禁止派送，本機與未確認章節的記憶不供後續遠端工作使用。"
+  },
+  "limitations": "語言分流統計只表示覆蓋量。原書定位為抽驗。獨立註腳用合成 EPUB 驗證，僅保留可判定範圍的簡單文字註腳。未實測第三方閱讀器、朗讀、真實模型翻譯或訂閱服務的推理回報。C01 至 C05 尚未開放。"
+}

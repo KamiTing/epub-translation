@@ -1,3 +1,4 @@
+import ExportLinks from './ExportLinks.jsx';
 import SourceCoverage,{consumeLocation,sectionFor} from './SourceCoverage.jsx';
 import React,{useEffect,useRef,useState} from 'react';
 import {readLocal,writeLocal} from './Reader.jsx';
@@ -475,6 +476,7 @@ function LayoutControls({api,result,settings,onChange,url}){
 
 export function LayoutWorkbench({id,api,go,Frame}){
  const base='/books/'+id+'/layout',key='workshop-layout-draft:'+id;
+ const [ackLinks,setAckLinks]=useState(false);
  const [record,setRecord]=useState(null),[settings,setSettings]=useState(null),[error,setError]=useState('');
  const [busy,setBusy]=useState(''),[edition,setEdition]=useState(null),[name,setName]=useState('');
  const request=useRef(null);
@@ -494,6 +496,8 @@ export function LayoutWorkbench({id,api,go,Frame}){
   if(record)writeLocal(key,{version:record.version,settings:value});
  }
  const dirty=record&&settings&&JSON.stringify(settings)!==JSON.stringify(record.settings);
+ const missingLinks=!!record?.preview?.unresolved_links?.length;
+ useEffect(()=>setAckLinks(false),[id,record?.version,dirty]);
  async function save(){
   setBusy('儲存整理版');setError('');
   try{
@@ -507,7 +511,7 @@ export function LayoutWorkbench({id,api,go,Frame}){
   setBusy('建立原文整理版');setError('');
   if(!request.current)request.current=crypto.randomUUID();
   try{
-   const result=await api(base+'/export',{version:record.version,request_key:request.current,...(name.trim()?{title:name.trim()}:{})});
+   const result=await api(base+'/export',{version:record.version,request_key:request.current,acknowledge_links:ackLinks,...(name.trim()?{title:name.trim()}:{})});
    setEdition(result);
   }catch(err){setError(message(err));}
   finally{setBusy('');}
@@ -515,7 +519,7 @@ export function LayoutWorkbench({id,api,go,Frame}){
  return <Frame title="書籍整理" back={readLocal('workshop-layout-origin:'+id,record?.series?'/series/'+record.series:'/projects/'+id)} actions={record&&settings&&
   <div className="workshop-actions">
    {dirty&&<button disabled={!!busy} onClick={()=>{update(record.settings);writeLocal(key,null);}}>還原至已發布版本</button>}
-   <button className="primary" disabled={!!busy} onClick={dirty?save:publishEdition}>
+   <button className="primary" disabled={!!busy||(!dirty&&missingLinks&&!ackLinks)} onClick={dirty?save:publishEdition}>
     {busy?'正在'+busy+'…':dirty?'發布此版整理':'建立原文整理版'}
    </button>
   </div>}>
@@ -523,6 +527,8 @@ export function LayoutWorkbench({id,api,go,Frame}){
   {record&&settings?<>
    <section className="setup-card workshop-export" aria-label="原文整理版">
     <p>整理版第 {record.version} 版 · 成品保存在書庫</p>
+    {!dirty&&<ExportLinks report={edition||record.preview} layout finished={!!edition}/>}
+    {!dirty&&missingLinks&&!edition&&<label className="checkbox"><input type="checkbox" checked={ackLinks} onChange={e=>setAckLinks(e.target.checked)}/>已檢查目標，同意略過無法保留的連結並建立原文整理版</label>}
     {!dirty&&<div className="workshop-actions">
      <label>成品名稱（選填） <input value={name} maxLength={300} onChange={e=>{setName(e.target.value);request.current=null;setEdition(null);}}/></label>
     </div>}

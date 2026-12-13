@@ -114,14 +114,15 @@ def preview(store,bid):
         running=store.rows("SELECT id,state FROM book_pipelines WHERE book=? AND state IN ('running','pausing') ORDER BY id",(bid,))
         jobs=store.rows("SELECT id,state FROM jobs WHERE book=? AND state IN ('queued','running') ORDER BY id",(bid,))
         copies=store.rows('SELECT c.id,c.version FROM draft_copies c JOIN units u ON u.id=c.unit WHERE u.book=? ORDER BY c.id',(bid,))
-        fingerprint=hashlib.sha256(dumps([overview['status_revision'],draft_rows,copies,running,jobs]).encode()).hexdigest()
         import source_coverage
-        coverage=source_coverage.preview(store,bid)
+        links={'unresolved_links':[],'preserved_notes':0}
+        coverage=source_coverage.preview(store,bid,link_report=links)
+        fingerprint=hashlib.sha256(dumps([overview['status_revision'],draft_rows,copies,running,jobs,links]).encode()).hexdigest()
         first_missing={}
         for row in store.db.execute('''SELECT chapter,id FROM units WHERE book=? AND selected IS NULL
                       AND id NOT IN (SELECT member FROM unit_groups) ORDER BY ordinal''',(bid,)):
             first_missing.setdefault(row[0],row[1])
-        return {'revision':fingerprint,'coverage':coverage,'copies':len(copies),'missing':overview['missing'],'pending':overview['pending'],'drafts':draft_rows,'running':running+jobs,'chapters':[{'id':c['id'],'title':c['title'],'missing':c['missing'],'pending':c['pending'],'first_missing':first_missing.get(c['id'])} for c in overview['chapters']]}
+        return {**links,'revision':fingerprint,'coverage':coverage,'copies':len(copies),'missing':overview['missing'],'pending':overview['pending'],'drafts':draft_rows,'running':running+jobs,'chapters':[{'id':c['id'],'title':c['title'],'missing':c['missing'],'pending':c['pending'],'first_missing':first_missing.get(c['id'])} for c in overview['chapters']]}
 
 
 def create(store,bid,body):
@@ -145,11 +146,17 @@ def create(store,bid,body):
                 if current['revision']!=body['preview_revision']:raise Conflict('稿件或品質狀態已變更，請重新檢查匯出摘要')
                 if (current['pending'] or current['drafts'] or current['copies'] or current['running']) and body.get('acknowledge_saved') is not True:raise ValueError('請確認以目前已保存版本匯出；草稿與待驗證項目會保留')
             # Freeze bytes and metadata under the same project lock. Retry uses these bytes.
-            data,missing=store.export(bid,options['bilingual'],options['draft'])
+            links={}
+            data,missing=store.export(bid,options['bilingual'],options['draft'],link_report=links)
+            if links.get('unresolved_links'):
+                if body.get('acknowledge_saved') is not True or not body.get('preview_revision'):
+                    raise ValueError('請先查看無法保留的連結，確認後才可建立試閱草稿')
+                if current['unresolved_links']!=links['unresolved_links']:
+                    raise Conflict('匯出連結與預覽不一致，請重新檢查')
             source_issues=sum(key.startswith('coverage:') for key in missing)
             if source_issues and body.get('acknowledge_saved') is not True:
                 raise ValueError('請確認來源有待處理文字，試閱草稿可能保留原文')
-            manifest={'source_issues':source_issues,'source_sha256':manuscript.source_hash(store,bid),'terms':store.terms(bid),'source_title':book['title'],'language':book['language'],'missing':len(missing),'revisions':store.rows('SELECT id,selected,version FROM units WHERE book=? AND id NOT IN (SELECT member FROM unit_groups)',(bid,))}
+            manifest={**links,'source_issues':source_issues,'source_sha256':manuscript.source_hash(store,bid),'terms':store.terms(bid),'source_title':book['title'],'language':book['language'],'missing':len(missing),'revisions':store.rows('SELECT id,selected,version FROM units WHERE book=? AND id NOT IN (SELECT member FROM unit_groups)',(bid,))}
             info=manuscript.current(store,bid)
             if info:
                 manifest.update(manuscript_sha256=info[0]['manuscript']['sha256'],layout_version=info[2])
@@ -169,6 +176,7 @@ def get(store,id):
     with store.lock:
         r=row(store,id);manifest=json.loads(r.pop('manifest'));r['options']=json.loads(r['options'])
         r.update(chapters=manifest.get('chapters',[]),terms=manifest['terms'],missing=manifest['missing'],source_title=manifest['source_title'])
+        r.update(unresolved_links=manifest.get('unresolved_links',[]),preserved_notes=manifest.get('preserved_notes',0))
         r.update(source_issues=manifest.get('source_issues',0),quality=manifest.get('quality'),edition_number=manifest.get('edition_number'),source_exists=bool(store.db.execute('SELECT 1 FROM books WHERE id=?',(r['project'],)).fetchone()))
         if 'layout_audit' in manifest:
             audit=manifest['layout_audit']

@@ -20,6 +20,7 @@ function Inference({data}){
  if(!data)return null;
  const time=key=>data[key]==null?'未知':(data[key]/1000).toFixed(2)+' 秒';
  return <small className="inference-metrics">
+  {data.effort_difference&&<b>{data.effort_state==='acknowledged'?'推理差異已確認':'推理設定不符，待確認'} · 送出 {data.effort_difference.sent}，回報 {data.effort_difference.reported}。 </b>}
   {data.protocol} · 推理選擇 {data.selected||'自動'} · 送出 {data.sent||'未指定'} · 工作階段 {data.session||'未知'} · 實際回報 {data.reported||'未知'}
   {data.queue_ms!=null&&<> · 排隊 {time('queue_ms')} · 載入與核對 {time('load_ms')} · 釋放 {time('release_ms')} · 首個位元組 {time('first_byte_ms')} · 首字 {time('first_token_ms')}</>}
   {data.total_ms!=null&&<> · 共 {time('total_ms')}</>}
@@ -38,6 +39,15 @@ export default function DispatchPanel({api,book,data,profiles,refresh,onClose}){
  const canCheck=item&&!item.cancelled&&item.state!=='expired';
  const known=item?.attempts.filter(a=>a.state==='checkpoint').length||0;
  const codex=item?.backend==='codex';
+ async function acknowledge(row){
+  if(busy)return;
+  setBusy(true);
+  try{
+   await api('/books/'+book+'/dispatches/'+row.request+'/acknowledge-effort',{updated:row.updated});
+   setMessage('已確認推理差異。未更動譯稿，也沒有重新派送。');
+   await refresh();
+  }catch(e){setMessage(e.message);}finally{setBusy(false);}
+ }
  async function act(operation){
   if(busy||!item)return;
   setBusy(true);setMessage('');
@@ -58,6 +68,15 @@ export default function DispatchPanel({api,book,data,profiles,refresh,onClose}){
  return createPortal(<div className="overlay"><section className="modal wide dispatch-panel" role="dialog" aria-modal="true" aria-label="派送紀錄">
   <button disabled={busy} className="close" aria-label="關閉派送紀錄" onClick={onClose}>×</button>
   <h2>派送紀錄</h2>
+  {!!data.effort_alerts?.length&&<section className="callout" aria-label="推理設定待確認">
+   <h3>推理設定不符 · {data.effort_alerts.length} 筆待確認</h3>
+   <p>保留原有回覆、用量及回執。確認只會更新紀錄，不會重送或更動譯稿。</p>
+   {data.effort_alerts.map(row=><article key={row.request}>
+    <b>{place(row)} · {row.model} · {stamp(row.updated)} · {row.saved?'已保存':'尚無回執'}</b>
+    <Inference data={row.inference}/>
+    <button disabled={busy} onClick={()=>acknowledge(row)}>確認已知悉差異</button>
+   </article>)}
+  </section>}
   {message&&<p role="status" className="callout">{message}</p>}
   {item?<section>
    {rows.length>1&&<label>待確認的派送<select aria-label="待確認的派送" disabled={busy} value={item.request} onChange={e=>{cancel();setChoice(e.target.value);setMessage('');}}>

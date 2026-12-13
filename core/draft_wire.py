@@ -73,9 +73,7 @@ def payload(config,messages,spec,ollama):
             body['text']={'format':dict(type='json_schema',**spec)}
         else:
             body['response_format']=dict(type='json_schema',json_schema=spec)
-    if basalt_draft.selected(config):
-        body.update(max_tokens=min(config.get('output_reserve_tokens',basalt_draft.OUTPUT_LIMIT),basalt_draft.OUTPUT_LIMIT),
-                    enable_thinking=False,temperature=0.2)
+    basalt_draft.apply_policy(config,body)
     return body
 
 

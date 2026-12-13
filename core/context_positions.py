@@ -317,26 +317,59 @@ class Block:
                    unit=self.unit,editable=editable_ranges(self.source_offsets,start,end))
         if self.bytes_at:
             loc.update(line=self.origin['line'],column=self.origin['column_cp']+self.origin_start+start,
-                       bytes=[self.bytes_at[start],self.bytes_at[end]])
+                       bytes=[self.bytes_at[start],self.bytes_at[end]],evidence_eligible=True)
         elif self.runs:
             start+=self.origin_start
             end+=self.origin_start
-            loc.update(path=self.origin['path'],xpath=self.origin['xpath'],slots=[
-                dict(path=list(path),slot=slot,cp=[max(a,start)-a,min(b,end)-a])
-                for a,b,path,slot in self.runs if a<end and b>start])
+            physical=self.origin.get('source_slots')
+            positions=[]
+            slots=[]
+            if physical and len(physical)!=len(self.runs):
+                raise Conflict('原始節點與工作段落數量不同')
+            for n,(a,b,path,slot) in enumerate(self.runs):
+                if a>=end or b<=start:
+                    continue
+                cp=[max(a,start)-a,min(b,end)-a]
+                positions.append(dict(path=list(path),slot=slot,cp=cp))
+                if physical:
+                    source=physical[n]
+                    if (source['cp']!=[0,b-a] or source['slot'] not in ('text','tail')
+                            or not source['xpath']):
+                        raise Conflict('原書定位區間無法核對')
+                    slots.append(dict(source,cp=cp))
+            loc['working']=dict(path=self.origin['path'],xpath=self.origin.get('working_xpath',
+                                self.origin.get('xpath')),slots=positions)
+            if slots:
+                loc.update(path=self.origin['path'],xpath=slots[0]['xpath'],slots=slots,
+                           evidence_eligible=True)
+            else:
+                # Before 0.24.1 XPath referred to the normalized tree only.
+                # Retain the local cursor but never advertise it as a citation.
+                loc.update(legacy=True,evidence_eligible=False,slots=positions)
         else:
-            loc['legacy']=True
+            loc.update(legacy=True,evidence_eligible=False)
         return loc
+
+    def source_evidence(self,start,end):
+        loc=self.locate(start,end)
+        if not loc['evidence_eligible']:
+            raise Conflict('舊工作沒有可核對的原書位置，不能作為來源證據。')
+        return {k:v for k,v in loc.items() if k not in ('working','unit','editable')}
 
     def from_source(self, location):
         """Round trip a physical reference. Reject hidden, wrong-slot or partial bytes."""
         if 'bytes' in location and self.bytes_at:
             a,b = [bisect.bisect_left(self.bytes_at,i) for i in location['bytes']]
         elif self.runs and location.get('slots'):
-            positions = {(tuple(path),slot):a for a,_,path,slot in self.runs}
+            physical=self.origin.get('source_slots')
+            if physical:
+                positions={(r['xpath'],r['slot']):run[0] for r,run in zip(physical,self.runs,strict=True)}
+            else:
+                positions={(tuple(path),slot):a for a,_,path,slot in self.runs}
             spans = []
             for item in location['slots']:
-                base = positions.get((tuple(item['path']),item['slot']))
+                key=item.get('xpath') if physical else tuple(item.get('path',()))
+                base = positions.get((key,item['slot']))
                 if base is None:
                     raise Conflict('找不到原始節點')
                 spans.append([base+i for i in item['cp']])
@@ -345,7 +378,7 @@ class Block:
             a,b = location['ref']['cp']
         expected = self.locate(a,b)
         # The owning unit and its markup positions may have changed with grouping.
-        if any(location.get(k)!=v for k,v in expected.items() if k not in ('unit','editable')):
+        if any(location.get(k)!=v for k,v in expected.items() if k not in ('unit','editable','working')):
             raise Conflict('段落或版本無法對齊')
         return a,b
 

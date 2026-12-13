@@ -196,6 +196,19 @@ def fragment_tree(unit,text,translated):
             parent.remove(node)
     return root
 
+def set_language(node,language,*,nested=False):
+    xml_lang = '{http://www.w3.org/XML/1998/namespace}lang'
+    if language in (None,'','mixed'):
+        language = 'und'
+    node.set('lang',language)
+    node.set(xml_lang,language)
+    if nested:
+        for child in node.iterdescendants():
+            if local(child) and (child.get('lang') or child.get(xml_lang)):
+                child.set('lang',language)
+                child.set(xml_lang,language)
+
+
 def replace_inner(node,unit,text):
     wrapper=fragment_tree(unit,text,True)
     for c in list(node):node.remove(c)
@@ -237,14 +250,17 @@ def export(data,units,selected,opf,bilingual=False,draft=False,*,layout=(None,No
                 c.attrib.pop('id',None)
             replace_inner(translation,unit,text)
             for c in translation.iter():c.attrib.pop('id',None)
-            translation.set('lang','zh-TW');translation.set('{http://www.w3.org/XML/1998/namespace}lang','zh-TW')
+            set_language(translation,'zh-Hant',nested=True)
             node.addnext(translation)
         else:
-            replace_inner(node,unit,text);node.set('lang','zh-TW')
+            replace_inner(node,unit,text);set_language(node,'zh-Hant',nested=True)
     if missing and not draft:raise EpubError(f'還有 {len(missing)} 段未選稿；請完成或使用草稿匯出')
-    for path,tree in docs.items():resources[path]=ET.tostring(tree,encoding='utf-8',xml_declaration=True)
+    for path,tree in docs.items():
+        if not missing and not bilingual:
+            set_language(tree,'zh-Hant',nested=True)
+        resources[path]=ET.tostring(tree,encoding='utf-8',xml_declaration=True)
     package=xml(resources[opf])
-    for lang in package.xpath('//*[local-name()="metadata"]/*[local-name()="language"]'):lang.text='zh-TW'
+    for lang in package.xpath('//*[local-name()="metadata"]/*[local-name()="language"]'):lang.text='zh-Hant'
     resources[opf]=ET.tostring(package,encoding='utf-8',xml_declaration=True)
     output=io.BytesIO()
     with zipfile.ZipFile(output,'w') as z:

@@ -254,4 +254,4 @@ def history(store,book):
         import model_reports
         for item in recent:item['inference']=model_reports.read(store,item.pop('report_id'))
         for item in pending:item['inference']=model_reports.read(store,item['request'])
-        return dict(pending=pending,history=recent)
+        return dict(pending=pending,history=recent,effort_alerts=list(model_reports.alerts(store,book)))

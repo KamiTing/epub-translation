@@ -169,6 +169,8 @@ def event(store,request,phase,attempt=None):
                                 ON j.id=r.job WHERE r.id=?""",(request,)).fetchone()
         if row:
             snap=json.loads(row[1])
+            import chapter_routes
+            chapter_routes.guard_packet(store,row[0],snap,row[2])
             check(store,request,snap,legacy=True)
             require_scope_ready(store,row[0],snap,row[2],exclude=request)
         attempt=uid();now=time.time()

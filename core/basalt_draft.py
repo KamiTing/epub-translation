@@ -10,9 +10,15 @@ OUTPUT_LIMIT = 2048
 
 
 def selected(config):
-    from model_routes import protocol
-    return (config.get('backend') == 'chat' and protocol(config) == 'basalt_chat'
+    from model_routes import service_kind
+    return (config.get('backend') == 'chat' and service_kind(config) == 'basalt'
             and config.get('profile_role') != 'reference' and config.get('local_only') is True)
+
+
+def apply_policy(config, payload):
+    if selected(config):
+        payload.update(max_tokens=min(config.get('output_reserve_tokens',OUTPUT_LIMIT),OUTPUT_LIMIT),
+                       enable_thinking=False,temperature=0.2)
 
 
 def installation():

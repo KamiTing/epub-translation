@@ -111,9 +111,7 @@ def translate_api(config,assignment):
         payload={'model':model,'input' if config['backend']=='responses' else 'messages':content if config['backend']=='responses' else [{'role':'user','content':content}]}
         constrain(payload,config,assignment)
         import basalt_draft
-        if basalt_draft.selected(config):
-            payload.update(max_tokens=min(config.get('output_reserve_tokens',basalt_draft.OUTPUT_LIMIT),basalt_draft.OUTPUT_LIMIT),
-                           enable_thinking=False,temperature=0.2)
+        basalt_draft.apply_policy(config,payload)
         r=call(base,'responses' if config['backend']=='responses' else 'chat/completions',payload,key,config.get('local_only',False),timeout=600)
     if callable(config.get('_usage_callback')):config['_usage_callback'](r.get('usage'))
     text=response_text(r,config['backend'])
@@ -220,7 +218,7 @@ class Codex:
         if callable(getattr(self,'remote_callback',None)):self.remote_callback('codex',self.thread_id,None)
         r=self.call('turn/start',{'threadId':self.thread_id,'model':model,'effort':effort,'input':[{'type':'text','text':'處理 request_id='+request_id+'。先使用 EPUB MCP 工具讀取任務與上下文，再依 task 和 output_contract 提交結果。不要只描述完成。'}]})
         self.turn_id=r['turn']['id']
-        model_reports.reported(r['turn'].get('reasoningEffort'))
+        # A started turn does not prove the effort used for the completed result.
         if callable(getattr(self,'remote_callback',None)):self.remote_callback('codex',self.thread_id,self.turn_id)
         deadline=time.monotonic()+timeout
         while time.monotonic()<deadline:

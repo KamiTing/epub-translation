@@ -132,22 +132,10 @@ def variant(char):
 
 
 def language(paragraphs):
-    useful = [value.strip() for value in paragraphs if len(value.strip()) >= 12]
-    if not useful:
-        return 'und', 'low', []
-    start = max(0, len(useful)//2-1)
-    picks = [useful[:3], useful[start:start+3], useful[-3:]]
-    samples = list(dict.fromkeys(value[:180] for group in picks for value in group))
-    joined = ''.join(samples)
-    han, kana = HAN.findall(joined), KANA.findall(joined)
-    if len(kana) >= 8 and len(kana)/max(1, len(han)+len(kana)) >= .14:
-        return 'ja', 'high', samples
-    simplified, traditional = map(sum, zip(*(variant(char) for char in han))) if han else (0, 0)
-    if max(simplified, traditional) >= 3:
-        if min(simplified, traditional) >= 4 and min(simplified, traditional)/max(simplified, traditional) > .53:
-            return 'mixed', 'low', samples
-        return ('zh-Hans' if simplified > traditional else 'zh-Hant'), ('high' if max(simplified, traditional) >= 8 else 'low'), samples
-    return 'und', 'low', samples
+    import language_signals
+    verdict=language_signals.scan(paragraphs)
+    samples=[hit['text'] for hit in language_signals.excerpts(paragraphs,verdict['hits'],180)]
+    return verdict['detected'],verdict['confidence'],samples
 
 
 def dimensions(data, mime):

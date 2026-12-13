@@ -418,8 +418,11 @@ def change_history(bid:str):
     with store.lock:return store.rows("SELECT id,state FROM changes WHERE book=? AND state='applied' ORDER BY rowid DESC LIMIT 10",(bid,))
 @app.post('/books/{bid}/export')
 def export(bid:str,body:dict):
-    data,missing=store.export(bid,body.get('bilingual',False),body.get('draft',False))
-    return {'data':base64.b64encode(data).decode(),'missing':len(missing),'sha256':epub.digest(data),'source_sha256':manuscript.source_hash(store,bid),'source_path':imports.jobs.get(bid,{}).get('source_path')}
+    links={}
+    data,missing=store.export(bid,body.get('bilingual',False),body.get('draft',False),link_report=links)
+    if links.get('unresolved_links') and body.get('acknowledge_saved') is not True:
+        raise ValueError('試閱草稿將略過連結，請先確認匯出摘要')
+    return {**links,'data':base64.b64encode(data).decode(),'missing':len(missing),'sha256':epub.digest(data),'source_sha256':manuscript.source_hash(store,bid),'source_path':imports.jobs.get(bid,{}).get('source_path')}
 @app.post('/context/budget')
 def context_budget(body:dict):
     import context_plan
@@ -513,7 +516,7 @@ def assignment(jid,epoch,u,config,terms):
     earlier=context_access.approved_summaries(approved,access)
     if earlier:
         previous=max(earlier);context=earlier[previous]
-        result['previous_chapter_summary']={'chapter':previous,'summary':context['chapter_summary'],'instruction':'只作前情參考，不得把摘要事件補入本段譯文。'}
+        result['previous_chapter_summary']={'chapter':previous,'scope_chapters':context.get('scope_chapters',[previous]),'summary':context['chapter_summary'],'instruction':'只作前情參考，不得把摘要事件補入本段譯文。'}
     if config.get('task','translate')=='translate' and config.get('backend')!='convert':
         result['draft_signals_requested']=True;result['output_contract']=draft_signals.CONTRACT
     if config.get('task')=='repair_review':
@@ -567,6 +570,10 @@ def recover_dispatches(jid,only=None):
 def dispatches(bid:str):
     import recovery_work
     return recovery_work.history(store,bid)
+
+@app.post('/books/{bid}/dispatches/{rid}/acknowledge-effort')
+def acknowledge_effort(bid:str,rid:str,body:dict):
+    return model_reports.acknowledge(store,bid,rid,body.get('updated'))
 
 @app.post('/books/{bid}/dispatches/{rid}/recover')
 def dispatch_recover(bid:str,rid:str):
@@ -697,8 +704,7 @@ def _mcp_call(body:dict,request:Request):
         job=store.db.execute('SELECT * FROM jobs WHERE id=?',(row['job'],)).fetchone()
         if job['epoch']!=row['epoch'] or job['state'] not in ('running','paused'):raise Conflict('STALE_EPOCH')
         snapshot=json.loads(row['snapshot'])
-        import context_access
-        context_access.check_snapshot(store,job['book'],snapshot)
+        chapter_routes.guard_packet(store,job['book'],snapshot,row['unit'])
     name=body['name']
     if snapshot.get('task')==chapter_review.TASK:
         with store.lock,store.db:
@@ -793,9 +799,9 @@ def worker(jid,ids,config,terms_snapshot):
                 u=store.unit(id)
                 snap=config['_analysis_snapshot'] if config.get('task') in ('understand_chapters',chapter_review.TASK) else assignment(jid,epoch,u,config,terms_snapshot)
                 rid=uid()
+                if config['backend']!='convert':
+                    chapter_routes.guard_packet(store,u['book'],snap,id)
             if config.get('task')==chapter_review.TASK:
-                import context_access
-                with store.lock:context_access.check_snapshot(store,u['book'],snap)
                 snap=review_transport.prepare(snap,config)
             from review_context import digest
             fragment_scope=digest([config.get('_pipeline_id') or jid,id,u['source_sha256'],u['version']])
@@ -925,6 +931,7 @@ def translation_preview(bid:str,body:dict):
 def analysis_preview(bid:str,body:dict):
     import analysis_planning
     with store.lock,store.db:
+        chapter_routes.require_model(store,bid,body.get('chapters') or [])
         return analysis_planning.read_only_preview(store,bid,body.get('chapters'),body['config'],lookup_limit=body.get('lookup_limit',60000))
 
 @app.post('/jobs')
@@ -984,6 +991,12 @@ def start_job(body:dict):
         if config.get('task')=='extract_catalog' and (len(ids)>20 or sum(len(store.unit(i)['source_text']) for i in ids)>24000):raise ValueError('辨識每次上限 20 段／24,000 字，請縮小範圍')
         config.update(_scope=scope,_chapter=body.get('chapter',0),_unit=body.get('unit'))
         config['chapter_contexts']=None
+        if backend!='convert':
+            if routes:
+                chapter_routes.record_choice(store,bid,routes,body.get('language_overrides',{}))
+            else:
+                chapters={r[0] for r in store.db.execute('SELECT DISTINCT chapter FROM units WHERE book=? AND id IN (SELECT value FROM json_each(?))',(bid,dumps(ids)))}
+                chapter_routes.require_model(store,bid,chapters)
         chapter_routes.remember(store,bid,routes)
         jid=uid();persist={k:v for k,v in config.items() if k not in ('api_key','chapter_contexts')}
         store.db.execute('INSERT INTO jobs(id,book,config,state,total,created) VALUES(?,?,?,?,?,?)',(jid,bid,dumps(persist),'queued',len(ids),time.time()))
@@ -995,6 +1008,8 @@ def start_understanding_job(body):
     model_routes.validate_job(config)
     if backend not in ('codex','chat','responses','external','antigravity') or not config.get('model'):raise ValueError('請設定長篇理解模型（Codex 或相容 API）')
     if config.get('local_only') and backend in ('codex','external','antigravity'):raise ValueError('Codex 與外部 MCP 不屬於純本機模式')
+    with store.lock:
+        chapter_routes.require_model(store,bid,body.get('chapters') or [])
     if config.get('task')==chapter_review.TASK and body.get('review_mode')=='combined':
         return manual_analysis.start(store,bid,body,worker,controls)
     with store.lock,store.db:
@@ -1256,6 +1271,11 @@ def pipeline_detail(bid:str,id:str,chapter:int):
 def chapter_languages(bid:str):
     with store.lock:return chapter_routes.catalog(store,bid)
 
+@app.post('/books/{bid}/pipeline/remaining')
+def pipeline_remaining(bid:str,body:dict):
+    with store.lock:
+        return review_state.preview(store,bid,dict(body,scope='remaining'),scope_only=True)
+
 @app.post('/books/{bid}/pipeline/preview')
 def pipeline_preview(bid:str,body:dict):
     with store.lock:return review_state.preview(store,bid,body)
@@ -1278,7 +1298,7 @@ def pipeline_start(bid:str,body:dict):
         if not plan['chapters']:raise ValueError('此範圍沒有剩餘待處理章節')
         if plan.get('chapter_languages') is not None:
             profiles['chapter_languages']=plan['chapter_languages']
-        id=book_pipeline.create(store,bid,profiles,plan['chapters'],key,intent)
+        id=book_pipeline.create(store,bid,profiles,plan['chapters'],key,intent,overrides=body.get('language_overrides',{}))
         book_pipeline.launch(store,id,profiles,pipeline_execute)
     return {'id':id}
 

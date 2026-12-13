@@ -256,13 +256,17 @@ class Roles(unittest.TestCase):
         only_second=lambda:context_access.scope(s,bid,[1])
         ctx={0:{'chapter_summary':'僅留本機的摘要','scope_chapters':[0]}}
         draft=dict(self.profiles['translation'],language='ja',chapter_contexts=ctx)
-        self.assertTrue(context_access.allowed(only_second(),0))
-        self.assertIn('previous_chapter_summary',server.assignment('x',0,following,draft,[]))
+        # Even before selecting a route, uncertain chapters stay private.
+        self.assertFalse(context_access.allowed(only_second(),0))
+        self.assertNotIn('previous_chapter_summary',server.assignment('x',0,following,draft,[]))
+        with chapter_routes.preview_scope(bid,{'0':'ja'}):
+            self.assertTrue(context_access.allowed(only_second(),0))
+            self.assertIn('previous_chapter_summary',server.assignment('x',0,following,draft,[]))
         with self.assertRaisesRegex(ValueError,'指定語言'):
             server.pipeline_preview(bid,dict(scope='book',profiles=self.profiles))
         with chapter_routes.preview_scope(bid,{'0':'zh-Hant','1':'ja'}):
             self.assertFalse(context_access.allowed(only_second(),0))
-        self.assertTrue(context_access.allowed(only_second(),0))
+        self.assertFalse(context_access.allowed(only_second(),0))
         body=dict(profiles=self.profiles,scope='chapter',chapters=[0],language_overrides={'0':'zh-Hant'})
         preview=server.pipeline_preview(bid,body)
         self.assertFalse(s.rows('SELECT * FROM local_chapter_routes'))

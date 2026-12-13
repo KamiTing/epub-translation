@@ -9,6 +9,14 @@ class DispatchTests(unittest.TestCase):
  def setUp(self):
   db=sqlite3.connect(':memory:');db.row_factory=sqlite3.Row
   db.executescript('CREATE TABLE requests(id,job,unit,snapshot,receipt); CREATE TABLE jobs(id,book);')
+  # Exercise the last pre-dispatch chapter gate as well as the transport ledger.
+  db.executescript('''CREATE TABLE books(id,language,chapters);
+                     CREATE TABLE units(id,book,chapter,ordinal,data);
+                     CREATE TABLE unit_groups(member);
+                     CREATE TABLE project_sessions(book,kind,data);
+                     CREATE TABLE local_chapter_routes(book,chapter);''')
+  db.execute('INSERT INTO books VALUES(?,?,?)',('book','ja',json.dumps([{'id':0}])))
+  db.execute('INSERT INTO units VALUES(?,?,?,?,?)',('u','book',0,0,json.dumps({'source_text':'少女は窓を開けて、空を見上げました。'})))
   self.store=SimpleNamespace(db=db,rows=lambda sql,args=():[dict(r) for r in db.execute(sql,args)])
   db.execute('INSERT INTO jobs VALUES(?,?)',('job','book'))
   db.execute('INSERT INTO requests VALUES(?,?,?,?,NULL)',('request','job','u',json.dumps({'unit_id':'u'})))

@@ -49,12 +49,13 @@ def run(root, profile, cancel, stats, notify):
     result = {'efforts':[]}
     with model_reports.observe(profile,stats=stats), probe_stream.enabled():
         with local_services.pool.hold(root,profile,cancel,stats,notify,release=True):
-            if profile['protocol']=='llama_completion':
+            if role=='translation' and (model_routes.service_kind(profile)=='llama_cpp'
+                    or profile.get('output_mode')!='structured'):
                 text=translate_api(profile,{'task':'translate','source_language':'ja',
                         'source_text':'今日はいい天気ですね。','terms':[]})
                 if not isinstance(text,str) or not text.strip() or '今日' in text and 'ですね' in text:
                     raise ProviderError('測試沒有產生有效的初譯文字。')
-                result['message']='專用轉接已回傳一行譯文。'
+                result['message']='選定的初譯格式已回傳一行譯文。'
             elif role == 'reference':
                 # Controls are verified independently from the separate draft preset.
                 notify('用固定算式測試結構化輸出與思考開關')

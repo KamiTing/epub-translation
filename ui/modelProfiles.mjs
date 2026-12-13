@@ -22,6 +22,9 @@ function base(role){
 }
 export function tag(role,profile){
  const p={...profile,profile_role:role},mode=p.output_mode;
+ if(p.protocol==='basalt_chat')p.service_kind='basalt';
+ else if(p.protocol==='llama_completion')p.service_kind='llama_cpp';
+ else if(p.protocol!=='openai_chat'||p.service_kind!=='llama_cpp')delete p.service_kind;
  p.prompt_template=p.backend==='convert'?'local_text':role==='reference'?'reference':role!=='translation'?'review':
    mode==='galtransl'?'galtransl':mode==='sakura'?'sakura_v2':'draft';
  p.output_contract=p.backend==='convert'?'text':mode==='structured'?'schema':mode==='legacy'?'json':'lines';
@@ -45,16 +48,20 @@ export const translationDefaults=presetFor('translation');
 export const understandingDefaults=presetFor('understanding');
 export function presetKey(p){
  if(p.protocol==='basalt_chat')return 'basalt';
- if(p.protocol==='llama_completion'&&['sakura','galtransl'].includes(p.output_mode))return p.output_mode;
+ if(p.service_kind==='llama_cpp'||p.protocol==='llama_completion'){
+  if(['sakura','galtransl'].includes(p.output_mode))return p.output_mode;
+  return ['sakura','galtransl'].find(key=>p.model===presets[key].model)||'llama';
+ }
  return p.backend;
 }
-const allowed=new Set([...Object.keys(common),...Object.keys(draft),...Object.keys(long),'protocol','profile_role','prompt_template','output_contract','recheck_effort',
+const allowed=new Set([...Object.keys(common),...Object.keys(draft),...Object.keys(long),'protocol','service_kind','profile_role','prompt_template','output_contract','recheck_effort',
  'context_window_tokens','input_budget_tokens','output_reserve_tokens','max_total_input_tokens','max_integrity_rounds']);
 function fromDisk(p){
  return Object.fromEntries(Object.entries(p).filter(([k])=>allowed.has(k)&&k!=='api_key'));
 }
-function legacyProtocol(p){
+function legacyProtocol(role,p){
  if(p.backend!=='chat')return presets[p.backend]?.protocol||'';
+ if(role==='understanding'||role==='audit')return 'openai_chat';
  let url;
  try{url=new URL(p.base_url);}catch{return '';}
  const native=['localhost','127.0.0.1','[::1]'].includes(url.hostname)&&url.protocol==='http:'&&url.port==='11434'&&url.pathname.replace(/\/+$/,'')==='/v1';
@@ -63,7 +70,7 @@ function legacyProtocol(p){
  if(p.model===presets.basalt.model&&p.local_only&&p.base_url.replace(/\/+$/,'')===presets.basalt.base_url)return 'basalt_chat';
  return 'openai_chat';
 }
-function identity(p){return JSON.stringify([p.backend,p.model,p.base_url,p.protocol]);}
+function identity(p){return JSON.stringify([p.backend,p.model,p.base_url,p.protocol,p.service_kind]);}
 function restore(role,saved){
  if(!saved?.backend)return presetFor(role);
  let p={...base(role),...fromDisk(saved)};
@@ -73,7 +80,7 @@ function restore(role,saved){
     /^http:\/\/(localhost|127\.0\.0\.1):11434\/v1\/?$/.test(p.base_url)){
    p={...p,base_url:presets.galtransl.base_url,model:presets.galtransl.model};
   }
-  p.protocol=legacyProtocol(p);
+  p.protocol=legacyProtocol(role,p);
   if(['ollama_generate','llama_completion','ollama_chat','basalt_chat'].includes(p.protocol))p.local_only=true;
  }
  p=tag(role,p);
@@ -114,6 +121,17 @@ export function saveProfile(role,profile){
 export function saveProfiles(values){
  safeProfiles(values);
  for(const [role,p] of Object.entries(values))saveProfile(role,p);
+}
+// Changing a response format must not reset the connection, API key, model,
+// inference options or the owner of a managed local service.
+export function changeOutput(role,p,mode){
+ const special=mode==='galtransl'||mode==='sakura';
+ const native=p.protocol==='ollama_chat'||p.protocol==='ollama_generate';
+ if(p.protocol==='basalt_chat'&&special)throw Error('Basalt 不支援日文專用模板。');
+ if(native&&!special&&mode!=='structured')throw Error('請先明確切換至相容 Chat 協定。');
+ const protocol=special?(native?'ollama_generate':'llama_completion'):
+    p.protocol==='llama_completion'?'openai_chat':native?'ollama_chat':p.protocol;
+ return tag(role,{...p,output_mode:mode,protocol,local_only:special||p.local_only});
 }
 export function changeModel(role,p,change){
  const next={...p,...change,reasoning_effort:'auto'};

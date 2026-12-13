@@ -15,6 +15,43 @@ class PipelineTests(unittest.TestCase):
   for r in list(flow.RUNTIME.values()):
    r['stop'].set();r['thread'].join(5)
   server.store=self.old;self.store.db.close();self.tmp.cleanup()
+ def test_remaining_pause_resume_and_legacy_ollama_review_never_reopen_finalized_chapter(self):
+  import review_state
+  from test_model_roles import sample,JA
+  self.bid=self.store.import_book(sample('花。',JA),'ja','source')
+  first=self.store.units(self.bid,0)['items'][0]['id']
+  self.store.edit(first,'已定案的花。',0)
+  review_state.verify_unit(self.store,first,{'basis':review_state.projection(self.store,self.bid)['_unit_basis'][first]})
+  original=self.store.unit(first)
+  second=self.store.units(self.bid,1)['items'][0]['id']
+  for role in ('understanding','audit'):
+   self.profiles[role]=dict(backend='chat',model='old-'+role,local_only=True,
+                           output_mode='structured',base_url='http://127.0.0.1:11434/v1')
+  body=dict(scope='remaining',profiles=self.profiles,language_overrides={})
+  plan=server.pipeline_preview(self.bid,body)
+  self.assertEqual(plan['chapters'],[1])
+  self.assertNotIn('已定案的花',dumps(plan))
+  def initial(cfg,snap):
+   self.assertEqual(snap['unit_id'],second)
+   self.assertNotIn('已定案的花',dumps(snap))
+   flow.action(self.store,cfg['_pipeline_id'],'pause')
+   return self.initial(cfg,snap)
+  def audit(base,route,payload,*args,**kw):
+   self.assertEqual((base,route),('http://127.0.0.1:11434/v1','chat/completions'))
+   self.assertNotIn('已定案的花',dumps(payload))
+   return self.model(base,route,payload,*args,**kw)
+  with patch.object(server,'translate_api',side_effect=initial),patch.object(review_provider,'api_call',side_effect=audit):
+   rid=server.pipeline_start(self.bid,dict(body,preview_revision=plan['preview_revision']))['id']
+   before=self.wait(rid)
+   self.assertEqual(before['state'],'paused',before.get('error'))
+   self.assertEqual(self.calls,[('translate',second)])
+   server.pipeline_action(self.bid,rid,dict(action='resume',profiles=before['config']))
+   after=self.wait(rid)
+   self.assertEqual(after['state'],'completed',after.get('error'))
+  self.assertEqual([k for k,_ in self.calls],['translate','understand','audit','recheck'])
+  self.assertEqual(self.store.unit(first),original)
+  self.assertEqual(server.pipeline_remaining(self.bid,body)['chapters'],[])
+
  def test_distinct_audit_model_reaches_provider(self):
   self.profiles['audit']={'backend':'chat','model':'independent-audit','reasoning_effort':'high'}
   seen=[]

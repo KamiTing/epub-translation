@@ -3,12 +3,12 @@ import AntigravityLogin from './AntigravityLogin.jsx';
 import ModelPicker from './ModelPicker.jsx';
 import ReasoningPicker,{levelLabel} from './ReasoningPicker.jsx';
 import ContextBudgetSettings from './ContextBudgetSettings.jsx';
-import {changeModel,destination,presetFor,presetKey,presets,roles,tag,titles} from './modelProfiles.mjs';
+import {changeModel,changeOutput,destination,presetFor,presetKey,presets,roles,tag,titles} from './modelProfiles.mjs';
 import './modelSettings.css';
 
 const api=(path,body)=>window.epub.api(body===undefined?'GET':'POST',path,body);
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
-const labels={sakura:'Sakura 14B · NVFP4',galtransl:'GalTransl 4B · Q6',basalt:'Basalt · Qwen4',codex:'Codex',antigravity:'Antigravity · 自動派送',
+const labels={llama:'自訂 llama.cpp',sakura:'Sakura 14B · NVFP4',galtransl:'GalTransl 4B · Q6',basalt:'Basalt · Qwen4',codex:'Codex',antigravity:'Antigravity · 自動派送',
  chat:'OpenAI 相容 Chat',responses:'OpenAI Responses',external:'外部 MCP · 手動領取',convert:'僅簡中轉繁'};
 const options={
  translation:['sakura','galtransl','basalt','codex','antigravity','chat','responses','external','convert'],
@@ -40,7 +40,8 @@ export function ProfileCard({role,value,onChange}){
  const generation=useRef(0),ticket=useRef(''),id=presetKey(value);
  const reference=role==='reference',draft=role==='translation',long=role==='understanding';
  const subscription=['codex','antigravity'].includes(value.backend);
- const special=['llama_completion','basalt_chat'].includes(value.protocol);
+ const special=!!value.service_kind;
+ const native=['ollama_chat','ollama_generate'].includes(value.protocol);
  const http=['chat','responses'].includes(value.backend);
  const canLaunch=special&&presets[id]?.model===value.model&&value.local_only&&
     presets[id].base_url===value.base_url?.replace(/\/+$/,'');
@@ -115,14 +116,15 @@ export function ProfileCard({role,value,onChange}){
  }
  const set=p=>onChange(tag(role,{...value,...p}));
  const apiMode=mode=>{
-  const protocol=mode==='sakura'||mode==='galtransl'?'llama_completion':value.backend==='responses'?'openai_responses':'openai_chat';
-  change({output_mode:mode,protocol,local_only:protocol==='llama_completion'||value.local_only});
+  abort();setBusy('');setResult(null);setStatus('輸出格式已變更，請重新測試。');
+  onChange(changeOutput(role,value,mode));
  };
  return <article className="setup-card role-profile" data-role={role}>
   <div className="role-main">
    <div className="role-lead">
     <h2>{titles[role]}</h2>
     {reference?<strong>{labels.basalt}</strong>:<select aria-label={titles[role]+'服務'} value={id} onChange={e=>choose(e.target.value)}>
+      {id==='llama'&&<option value="llama">{labels.llama}</option>}
       {options[role].map(k=><option key={k} value={k}>{labels[k]}</option>)}
     </select>}
    </div>
@@ -167,17 +169,18 @@ export function ProfileCard({role,value,onChange}){
     {http&&<label>服務網址<input aria-label={role+' API網址'} value={value.base_url} onChange={e=>change({base_url:e.target.value})}/></label>}
     {http&&!reference&&<>
      <label>API Key（只留本次記憶體）<input type="password" autoComplete="off" value={value.api_key||''} onChange={e=>change({api_key:e.target.value})}/></label>
-     {special&&value.protocol==='llama_completion'&&<label>本機模型 ID<input value={value.model} onChange={e=>change({model:e.target.value})}/></label>}
+     {special&&<label>本機模型 ID<input value={value.model} onChange={e=>change({model:e.target.value})}/></label>}
      <label>模型輸出格式<select value={value.output_mode} onChange={e=>apiMode(e.target.value)}>
-      <option value="legacy">既有 JSON 提示詞</option><option value="structured">結構化 JSON</option>
-      {draft&&<><option value="plain">純文字逐行驗證</option>{value.backend==='chat'&&<><option value="galtransl">GalTransl 專用轉接</option><option value="sakura">Sakura v2 專用轉接</option></>}</>}
+      <option disabled={native} value="legacy">既有 JSON 提示詞</option><option value="structured">結構化 JSON</option>
+      {draft&&<><option disabled={native} value="plain">純文字逐行驗證</option>{value.backend==='chat'&&value.service_kind!=='basalt'&&<><option value="galtransl">GalTransl 專用轉接</option><option value="sakura">Sakura v2 專用轉接</option></>}</>}
      </select></label>
+     {native&&<small>原生 Chat 只支援結構化 JSON。要改用一般 JSON 或純文字，請先切換通訊協定。</small>}
      {draft&&value.backend==='chat'&&value.protocol!=='basalt_chat'&&['sakura','galtransl','structured'].includes(value.output_mode)&&
       <label>通訊協定<select value={value.protocol} onChange={e=>change({protocol:e.target.value,local_only:true})}>
        {value.output_mode==='structured'?<><option value="openai_chat">OpenAI Chat Completions</option><option value="ollama_chat">Ollama 原生 Chat</option></>:
         <><option value="llama_completion">llama.cpp Completion</option><option value="ollama_generate">Ollama 原生 Generate</option></>}
       </select></label>}
-     {['openai_chat','openai_responses'].includes(value.protocol)&&<label className="checkbox"><input type="checkbox" checked={value.local_only} onChange={e=>change({local_only:e.target.checked})}/>僅本機端點</label>}
+     {!special&&['openai_chat','openai_responses'].includes(value.protocol)&&<label className="checkbox"><input type="checkbox" checked={value.local_only} onChange={e=>change({local_only:e.target.checked})}/>僅本機端點</label>}
     </>}
     {draft&&<label>簡中轉繁方式<select value={value.conversion_policy} onChange={e=>set({conversion_policy:e.target.value})}>
      <option value="taiwan_phrases">臺灣字形與用詞</option><option value="glyphs">只轉臺灣字形</option>
@@ -192,7 +195,7 @@ export function ProfileCard({role,value,onChange}){
      {http&&<label>API 規則訊息<select value={value.instruction_role} onChange={e=>set({instruction_role:e.target.value})}><option value="system">獨立 system 規則</option><option value="compat">相容模式</option></select></label>}
     </>}
    </div>
-   <p className="muted">協定 {value.protocol} · 模板 {value.prompt_template} · 輸出 {value.output_contract}</p>
+   <p className="muted">{special&&(value.service_kind==='basalt'?'Basalt':'llama.cpp')+' · 本機排隊與模型核對 · '}協定 {value.protocol} · 模板 {value.prompt_template} · 輸出 {value.output_contract}</p>
    {!reference&&value.backend!=='convert'&&<ContextBudgetSettings value={value} onChange={onChange} initial={draft}/>}
   </details>
  </article>;

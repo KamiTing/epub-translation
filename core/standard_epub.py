@@ -9,6 +9,7 @@ import zipfile
 from lxml import etree as ET
 
 import epub
+from publication_links import EXTERNAL, PublicationLinks
 from series_source import (
     EPUB_NS, XHTML, XML_LANG, XLINK_HREF, body_hash, content, exact_text_hash, image_type,
     package, paragraph_exclusion, reference, stable, text,
@@ -122,8 +123,6 @@ def _export(resources, source, layout, title, edition_id, *, read_body=None, tra
     chapter_edits, image_edits = layout['chapters'], layout['images']
     hidden,omitted = formatter.effective(source,layout)
     documents = [d for d in source['documents'] if d['role'] != 'navigation' and d['id'] not in hidden]
-    by_path = {d['path']:d for d in documents}
-    known_source_paths = {d['path'] for d in source['documents']}
     paths = {d['id']:f'chapter-{d["ordinal"]+1:04}.xhtml' for d in documents}
     sections = {c['id']:chapter_edits.get(c['id'], {}).get('title', c['title']) for c in source['chapters']}
     relevant = defaultdict(set)
@@ -142,7 +141,7 @@ def _export(resources, source, layout, title, edition_id, *, read_body=None, tra
     for occurrence in source['images']:
         source_images[occurrence['document']].append(occurrence)
     media, resource_names, moves, placements = {}, {}, {}, {}
-    lost_links, source_audit, section_map, excluded_paragraphs = [], [], {}, []
+    source_audit, section_map, excluded_paragraphs = [], {}, []
     appendix = []
     creators=source.get('creators')
     if creators is None:
@@ -208,24 +207,7 @@ def _export(resources, source, layout, title, edition_id, *, read_body=None, tra
             sibling.addprevious(figure)
         return figure
 
-    def rewrite_link(path, href):
-        if re.match(r'^(?:https?://|mailto:)', href, re.I):
-            return href if not any(ord(c)<32 for c in href) else None
-        try:
-            target, fragment = reference(path, href)
-        except ValueError:
-            return None
-        if target in by_path:
-            d = by_path[target]
-            if fragment and fragment not in d['anchors']:
-                return None
-            return paths[d['id']]+'#'+anchor(d['anchors'].get(fragment,0))
-        if target not in known_source_paths and target in resources:
-            # Image hyperlinks such as full-size cover links remain available.
-            if image_type(resources[target]):
-                return media_path(target)
-        return None
-
+    links = PublicationLinks(resources,source,documents,paths,media_path)
     output_docs = {}
     reading_map = {}
     for d in documents:
@@ -267,8 +249,13 @@ def _export(resources, source, layout, title, edition_id, *, read_body=None, tra
         first = document_sections[0]
         language = chapter_edits.get(first['id'],{}).get('language',first['language'])
         if language == 'und':
-            language = layout['language']
+            language = layout.get('_original_language',layout['language'])
+        original_language = language
+        translated_only = translations is not None and layout.get('_translated_only',False)
+        if translated_only:
+            language = 'zh-Hant'
         root, placeholder = xhtml(sections[first['id']],language)
+        omitted_nodes = {nodes[i] for i in excluded}
         image_nodes = {o['node']:o for o in source_images[d['id']]}
         has_svg = False
         for index,node in enumerate(nodes):
@@ -297,11 +284,10 @@ def _export(resources, source, layout, title, edition_id, *, read_body=None, tra
                         node.set(attr,original_attrib[attr])
                 if tag in ('a','area') and original_attrib.get('href'):
                     href = original_attrib['href']
-                    target = rewrite_link(path,href)
-                    if target is not None:
-                        node.set('href',target)
-                    else:
-                        lost_links.append({'path':path,'href':href[:1000]})
+                    if not excluded or not any(parent in omitted_nodes for parent in node.iterancestors()):
+                        target = links.resolve(path,href)
+                        if target is not None:
+                            node.set('href',target)
                 classes = []
                 old_classes = set(original_attrib.get('class','').lower().split())
                 if old_classes & {'tcy','tate-chu-yoko','text-combine-upright'}:
@@ -366,7 +352,7 @@ def _export(resources, source, layout, title, edition_id, *, read_body=None, tra
         for chapter in document_sections:
             chapter_id = chapter['id']
             node_index = chapter['node']
-            if chapter_id in chapter_edits and 'language' in chapter_edits[chapter_id] and node_index:
+            if not translated_only and chapter_id in chapter_edits and 'language' in chapter_edits[chapter_id] and node_index:
                 lang = chapter_edits[chapter_id]['language']
                 nodes[node_index].set(XML_LANG,'und' if lang == 'mixed' else lang)
                 nodes[node_index].set('lang','und' if lang == 'mixed' else lang)
@@ -375,6 +361,8 @@ def _export(resources, source, layout, title, edition_id, *, read_body=None, tra
             body.set('class',((body.get('class') or '')+' workshop-indent').strip())
         if is_text:
             body.set('class',((body.get('class') or '')+' workshop-txt').strip())
+        if translated_only:
+            epub.set_language(body,'zh-Hant',nested=True)
         root.replace(placeholder,body)
         ET.cleanup_namespaces(root)
         generated = xml_bytes(root)
@@ -390,6 +378,9 @@ def _export(resources, source, layout, title, edition_id, *, read_body=None, tra
                     raise epub.EpubError('譯文位置已排除或不存在')
                 node=nodes[index]
                 if bilingual:
+                    source_lang = next((n.get(XML_LANG) or n.get('lang') for n in [node,*node.iterancestors()]
+                                        if n.get(XML_LANG) or n.get('lang')),original_language)
+                    epub.set_language(node,source_lang)
                     clone=deepcopy(node)
                     clone.tail=None
                     for child in clone.iter():
@@ -410,8 +401,7 @@ def _export(resources, source, layout, title, edition_id, *, read_body=None, tra
                         raise epub.EpubError('行內圖位與文字不符')
                     mapping={t:mapping[renumber[t]] if t in renumber else '' for t in part['mapping']}
                 epub.replace_inner(node,dict(part,mapping=mapping),value)
-                node.set('lang','zh-TW')
-                node.set(XML_LANG,'zh-TW')
+                epub.set_language(node,'zh-Hant',nested=True)
             expected_hash=body_hash(body)
             if expected_text_hash:
                 expected_text_hash=exact_text_hash(body)
@@ -422,6 +412,11 @@ def _export(resources, source, layout, title, edition_id, *, read_body=None, tra
         if expected_text_hash:
             reading_map['EPUB/'+paths[d['id']]]['source_format']='txt'
             source_audit[-1]['text_sha256']=expected_text_hash
+    if links.notes:
+        root,body = xhtml('原書註腳','und')
+        body.extend(links.notes.values())
+        output_docs['notes.xhtml'] = (xml_bytes(root),False,False)
+        reading_map['EPUB/notes.xhtml'] = {'title':'原書註腳','role':'notes','language':'und'}
     if appendix:
         root,body = xhtml('插圖附錄',layout['language'])
         for occurrence in appendix:
@@ -543,7 +538,7 @@ def _export(resources, source, layout, title, edition_id, *, read_body=None, tra
     return epub_bytes, {'chapters':reading_map,'sections':section_map,'illustrations':placements,'source_documents':source_audit,
                         'hidden_documents':[d['path'] for d in source['documents'] if d['id'] in hidden], 'hidden_paragraphs':excluded_paragraphs,
                         'unresolved_toc':[e['label'] for e in source['toc'] if e['status']=='unresolved' and e['section_key'] not in layout['toc']],
-                        'unresolved_links':lost_links}
+                        **links.report()}
 
 
 def verify(data, source_documents, placements):
@@ -554,6 +549,7 @@ def verify(data, source_documents, placements):
             raise epub.EpubError('整理成品不是 EPUB 3')
         expected = {'EPUB/'+doc['output']:doc for doc in source_documents}
         present,images = {},{}
+        internal_links = []
         for d in spine:
             path = d['path']
             _,body = content(resources,path)
@@ -568,12 +564,21 @@ def verify(data, source_documents, placements):
                 raise epub.EpubError('成品片段識別碼重複：'+path)
             present[path] = set(ids)
             for node in body.iter():
+                if epub.local(node) in ('a','area') and node.get('href') and not EXTERNAL.match(node.get('href')):
+                    internal_links.append((path,node.get('href')))
                 if epub.local(node) in ('img','image'):
                     ident = node.get('id') or node.getparent().get('id')
                     href = node.get('src') or node.get(XLINK_HREF)
                     if not ident or not href:
                         raise epub.EpubError('成品插圖缺少位置或資源')
                     images[path,ident] = reference(path,href)[0]
+        media = {item['path'] for item in manifest.values() if item['media'].startswith('image/')}
+        for source_path, href in internal_links:
+            path,fragment = reference(source_path,href)
+            if path in media and not fragment:
+                continue
+            if path not in present or (fragment and fragment not in present[path]):
+                raise epub.EpubError(f'成品連結無法定位：{source_path} → {href}')
         _,nav = content(resources,'EPUB/nav.xhtml')
         for node in nav.iter():
             if epub.local(node)=='a':

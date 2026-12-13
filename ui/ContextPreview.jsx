@@ -12,7 +12,7 @@ const number=n=>n==null?'未知':n.toLocaleString('zh-TW');
 const range=cp=>cp[0]+1===cp[1]?'第 '+(cp[0]+1)+' 字':'第 '+(cp[0]+1)+'–'+cp[1]+' 字';
 
 function safeProfile(p){
- const fields=['protocol','backend','model','local_only','output_mode','draft_policy','max_source_chars',
+ const fields=['protocol','service_kind','backend','model','local_only','output_mode','draft_policy','max_source_chars',
   'context_window_tokens','output_reserve_tokens','input_budget_tokens','max_total_input_tokens','max_integrity_rounds'];
  const out=Object.fromEntries(fields.filter(k=>p[k]!=null&&p[k]!=='').map(k=>[k,p[k]]));
  if(['chat','responses'].includes(p.backend)){
@@ -198,8 +198,13 @@ function Location({where}){
  const pos=where.location;
  return <div className="wp-location">
   <p>{pos.line!=null?'TXT 第 '+pos.line+' 行 · bytes ['+pos.bytes.join(', ')+')':
-    pos.path?'EPUB · '+pos.path+' · '+pos.xpath:'舊工作檔，僅有區塊內位置'}</p>
-  <p>原文碼點 [{pos.ref.cp.join(', ')})<br/>畫面 UTF-16 [{pos.utf16.join(', ')})</p>
+    pos.path?'EPUB 原書 · '+pos.path:'舊工作檔只提供工作位置，無法作為原書引用證據。'}</p>
+  {pos.path&&pos.evidence_eligible&&<details open={pos.slots.length<4}>
+   <summary>原書文字位置 · {pos.slots.length} 處</summary>
+   {pos.slots.map((s,i)=><div key={i}><code>{s.xpath}</code> · {s.slot} [{s.cp.join(', ')})</div>)}
+  </details>}
+  {pos.working&&<details><summary>整理後的工作位置</summary><code>{pos.working.xpath}</code></details>}
+  <p>段內碼點 [{pos.ref.cp.join(', ')})<br/>畫面 UTF-16 [{pos.utf16.join(', ')})</p>
   <small>從 0 起算，區間不含終點。以上為本窗定位句。選稿缺少句內對齊時，以原段落為準。</small>
   <small>來源版本 {pos.ref.source.slice(0,12)} · 段落 {pos.ref.id.slice(0,12)}</small>
  </div>;

@@ -234,7 +234,31 @@ def overview(store,bid):
     value=projection(store,bid)
     return {k:v for k,v in value.items() if k not in ('issues','_unit_basis')}
 
-def preview(store,bid,body):
+def _remaining(store,bid,valid,profiles,body):
+    """Only reconsider completed chapters when the requested checks need work.
+
+    Reuse evidence is evaluated locally, before the language or model gate.
+    A completed conversion stays local unless the user explicitly changes it.
+    A new local override must not make an outstanding review look complete.
+    """
+    import chapter_routes,reuse_plan,translation_plan
+    if translation_plan.policy(profiles['translation'])!='reuse':
+        return [c['id'] for c in valid]
+    complete=[c for c in valid if c['workflow_complete']]
+    overrides=body.get('language_overrides',{})
+    chapter_routes.validate_overrides(overrides)
+    remaining={c['id'] for c in valid if not c['workflow_complete']}
+    if complete:
+        run={'id':'preview','book':bid,'config':dumps(profiles)}
+        for c in complete:
+            if c.get('completion_basis')=='local_text' and overrides.get(str(c['id']))!='ja':
+                continue
+            if reuse_plan.build(store,run,c['id'])['next_stage']!='done':
+                remaining.add(c['id'])
+    return [c['id'] for c in valid if c['id'] in remaining]
+
+
+def preview(store,bid,body,*,scope_only=False):
     import book_pipeline
     value=projection(store,bid);book=store.db.execute('SELECT language FROM books WHERE id=?',(bid,)).fetchone()
     profiles=dict(body.get('profiles',{}));profiles['workflow']=book_pipeline.workflow_policy.normalize(body.get('workflow',profiles.get('workflow')))
@@ -247,18 +271,25 @@ def preview(store,bid,body):
     import chapter_routes
     profiles.pop('chapter_languages',None)
     profiles.pop('reference',None)
+    required=_remaining(store,bid,valid,profiles,body) if scope=='remaining' else chosen
+    required_set=set(required)
+    included=[c for c in valid if c['id'] in required_set]
+    excluded=[c for c in valid if c['id'] in chosen and c['id'] not in required_set]
+    if scope_only:
+        return {'chapters':required,'excluded':[c['id'] for c in excluded]}
     if chapter_routes.automatic(profiles.get('translation',{}),body):
-        profiles['chapter_languages']=chapter_routes.resolve(store,bid,chosen,body.get('language_overrides',{}))
-    book_pipeline.validate_profiles(profiles,book['language'])
+        profiles['chapter_languages']=chapter_routes.resolve(store,bid,required,body.get('language_overrides',{}))
+    elif required:
+        chapter_routes.require_model(store,bid,required)
+    if required:
+        book_pipeline.validate_profiles(profiles,book['language'])
     with chapter_routes.preview_scope(bid,profiles.get('chapter_languages',{})):
         import reuse_plan
-        raw_plans={c['id']:reuse_plan.build(store,{'id':'preview','book':bid,'config':dumps(profiles)},c['id']) for c in valid if c['id'] in chosen}
+        raw_plans={c['id']:reuse_plan.build(store,{'id':'preview','book':bid,'config':dumps(profiles)},c['id']) for c in included}
         plans={key:reuse_plan.public(plan) for key,plan in raw_plans.items()}
-        included=[c for c in valid if c['id'] in chosen and (scope!='remaining' or profiles.get('translation',{}).get('draft_policy','reuse')!='reuse' or not c['workflow_complete'] or plans[c['id']]['next_stage']!='done')]
-        excluded=[c for c in valid if c['id'] in chosen and c not in included]
         safe={k:book_pipeline.safe_config(profiles[k]) for k in ('translation','understanding','audit') if k in profiles}
         import translation_plan
-        ids=[r['id'] for r in store.rows('SELECT id,chapter FROM units WHERE book=? AND id NOT IN (SELECT member FROM unit_groups)',(bid,)) if r['chapter'] in [c['id'] for c in included]]
+        ids=[r['id'] for r in store.rows('SELECT id,chapter FROM units WHERE book=? AND id NOT IN (SELECT member FROM unit_groups)',(bid,)) if r['chapter'] in required_set]
         draft_plan=translation_plan.plan(store,ids,profiles['translation'])
         import reuse_plan
         planned=[plans[c['id']] for c in included]
