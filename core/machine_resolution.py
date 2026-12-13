@@ -137,7 +137,7 @@ def save(store,request,job,snap,value,body_hash):
 def compact_snapshot(snap,ids):
     result=copy.deepcopy(snap)
     for key in list(result):
-        if key in ('_render','transport_version','output_contract_version','_pipeline_check','check_stage','check_items','term_candidates','_candidate_occurrences','_derived_from'):result.pop(key,None)
+        if key in ('_render','transport_version','output_contract_version','_pipeline_check','check_stage','check_items','term_candidates','_candidate_occurrences','_derived_from','prior_examples','_reference_pool','scene_context','_scene_recall'):result.pop(key,None)
     originals=chapter_review.units(result)
     nearby=[]
     ordered=list(originals)

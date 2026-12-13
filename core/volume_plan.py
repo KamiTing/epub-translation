@@ -69,7 +69,7 @@ def signals(store,bid):
     # Check the latest basis BEFORE accepting an older chapter's evidence.
     rows=db.execute("""
       WITH latest AS (SELECT max(rowid) AS rid FROM pipeline_memory WHERE book=? GROUP BY chapter)
-      SELECT m.chapter, json_extract(f.data,'$.volume_signal'),f.active
+      SELECT m.chapter, json_extract(f.data,'$.volume_signal'),f.active,c.review
       FROM latest JOIN pipeline_memory m ON m.rowid=latest.rid
       JOIN pipeline_chapters c ON c.run=m.run AND c.chapter=m.chapter
       JOIN fact_memories f ON f.review=c.review AND f.book=m.book
@@ -83,7 +83,10 @@ def signals(store,bid):
           AND NOT EXISTS (SELECT 1 FROM unit_groups g WHERE g.member=u.id))
     """,(bid,))
     results={}
-    for chapter,raw,active in rows:
+    import reference_examples
+    for chapter,raw,active,review in rows:
+        if not reference_examples.current_review(store,bid,review):
+            continue
         signal=json.loads(raw)
         refs={s['id']:s['text'] for s in json.loads(active) if s['chapter']==chapter}
         for key in ('opening','ending'):

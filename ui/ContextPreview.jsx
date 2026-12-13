@@ -3,6 +3,7 @@ import {createPortal} from 'react-dom';
 import {rawSelection} from './textProjection.mjs';
 import {partRanges} from './editorParts.mjs';
 import './contextPreview.css';
+import ReferenceChoice from './ReferenceChoice.jsx';
 
 const stages=[
  ['translate','初譯','translation'],['understand','長篇理解','understanding'],
@@ -130,6 +131,7 @@ function PlanDialog({api,session,close}){
       {local?<p>沒有模型請求。只整理目前區塊，畫面中的前後文供本機閱讀。</p>:<>
       <p><strong>{data.model||'未指定模型'}</strong><br/>{data.destination}</p>
       <Budget value={data.budget}/></>}
+      {['translate','understand'].includes(stage)&&<ReferenceChoice info={data.references} session={session} api={api} onSaved={()=>refresh(n=>n+1)}/>}
       <h3>稱呼與證據 · {data.evidence.length} 筆</h3>
       {data.evidence.map((r,i)=><div className="wp-evidence" key={i}><b>{r.source} → {r.target}</b><small>{r.required?'必讀':'選配'} · {r.kind} · {r.location}</small></div>)}
       {data.notices.map(m=><p className="wp-note" key={m}>{m}</p>)}

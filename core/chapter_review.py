@@ -82,6 +82,11 @@ def prepare(store,bid,selected,max_chars,terms,mode='selective',lookup_limit=600
         return snap
 
 def verify(store,snapshot):
+    import scene_analysis
+    scene_analysis.verify(store,snapshot)
+    if snapshot.get('_reference_pins') or snapshot.get('prior_examples'):
+        import reference_examples
+        reference_examples.guard(store,snapshot['_book'],snapshot)
     for uid,basis in snapshot.get('_window_basis',{}).items():
         current=store.unit(uid)
         if (current['source_sha256'],current['selected'],current['version'])!=(snapshot['_sources'][uid]['source_sha256'],basis['revision'],basis['version']):raise Conflict('分窗原文或背景譯稿基準已變更')
@@ -130,7 +135,8 @@ def charge_lookup(store,rid,snapshot,chars):
     store.db.execute('INSERT INTO review_access VALUES(?,?,?,?)',(rid,'lookup_call',uid(),dumps({'charged_chars':chars})))
 
 def lookup(store,rid,snapshot,unit_id,offset=0):
-    if unit_id not in snapshot['_sources']:raise ValueError('原文回查超出本次授權章節')
+    import scene_analysis
+    if unit_id not in snapshot['_sources'] or not scene_analysis.allowed(snapshot,unit_id):raise ValueError('原文回查超出本次授權章節')
     text=snapshot['_sources'][unit_id]['text']
     if type(offset) is not int or offset<0 or offset>=max(1,len(text)):raise ValueError('原文回查位置無效')
     verify(store,snapshot);key=unit_id+':'+str(offset)
@@ -172,7 +178,9 @@ def search(store,rid,snapshot,query,offset=0):
     if cached:
         result=json.loads(cached[0]);charge_lookup(store,rid,snapshot,result['charged_chars']);return result
     hits=[]
+    import scene_analysis
     for id,source in snapshot['_sources'].items():
+        if not scene_analysis.allowed(snapshot,id):continue
         index=source['text'].find(query)
         if index>=0:hits.append({'unit_id':id,'offset':max(0,index-100),'source_text':source['text'][max(0,index-100):index+len(query)+100]})
         if len(hits)==12:break
@@ -214,9 +222,14 @@ def parse(store,rid,snapshot,text,require_pages=False):
     if snapshot.get('mode')=='combined':
         from analysis_windows import parse_coverage
         value,coverage=parse_coverage(snapshot,value)
+        import scene_evidence
+        value,opposition=scene_evidence.extract(value)
         result=combined_review.parse(store,snapshot,value)
+        scene_evidence.attach(result,opposition)
         if coverage is not None:result['analysis_coverage']=coverage
-        if snapshot.get('analysis_window',{}).get('version')=='analysis_window.v1':
+        is_window=snapshot.get('analysis_window',{}).get('version')=='analysis_window.v1'
+        if is_window or (not snapshot.get('_analysis_plan') and (
+                opposition or snapshot.get('scene_context') and result.get('fact_graph'))):
             import evidence_visibility
             if not result.get('fact_graph'):raise InputBlocked('長篇分窗需要 v3 原文證據契約；未將舊版回覆當作已完成窗口')
             visible=evidence_visibility.spans(store,rid,snapshot)
@@ -257,22 +270,29 @@ def save_result(store,request,job,snapshot,text,body_hash):
     if snapshot.get('_pipeline_check'):
         from book_pipeline import save_check
         return save_check(store,request,job,snapshot,result,body_hash)
+    intermediate=snapshot.get('_analysis_intermediate') or snapshot.get('_analysis_node',{}).get('final') is False
     if snapshot.get('_analysis_plan'):
         from analysis_windows import finish
         snapshot,result=finish(store,request['id'],snapshot,result)
-    if snapshot.get('_analysis_fragment'):
-        fragment=snapshot['_analysis_fragment'];rid='fragment:'+uid()
-        for ev in result['fact_graph']['evidence']:
-            ev['start_cp']+=fragment['source_cp'][0];ev['end_cp']+=fragment['source_cp'][0]
+    if snapshot.get('_analysis_fragment') or intermediate:
+        fragment=snapshot.get('_analysis_fragment');rid='fragment:'+uid()
+        if fragment:
+            for ev in result['fact_graph']['evidence']:
+                ev['start_cp']+=fragment['source_cp'][0];ev['end_cp']+=fragment['source_cp'][0]
         store.db.execute('INSERT INTO fragment_reviews VALUES(?,?)',(rid,dumps(result)))
-        receipt={'review_id':rid,'hash':body_hash,'saved':True,'partial_unit':True}
+        receipt={'review_id':rid,'hash':body_hash,'saved':True,'partial_unit':bool(fragment),'partial_window':True}
         store.db.execute('UPDATE requests SET receipt=? WHERE id=?',(dumps(receipt),request['id']))
         store.db.execute('UPDATE jobs SET done=done+1 WHERE id=?',(job['id'],))
         return receipt
-    review_id=uid();analysis_id=uid();chapter_ids=[c['chapter'] for c in snapshot['draft_chapters']]
+    if snapshot.get('mode')=='combined':
+        import scene_evidence
+        if 'scene_evidence' not in result:
+            scene_evidence.finalize(snapshot,result)
+        scene_evidence.pending(result)
+    review_id=uid();analysis_id=None if snapshot.get('_reused_units') else uid();chapter_ids=[c['chapter'] for c in snapshot['draft_chapters']]
     hashes={id:s['source_sha256'] for id,s in snapshot['_sources'].items()}
     config=json.loads(job['config'])
-    store.db.execute('INSERT INTO understandings(id,book,request,chapters,source_hashes,data,model,created) VALUES(?,?,?,?,?,?,?,?)',(analysis_id,job['book'],request['id'],dumps(chapter_ids),dumps(hashes),dumps(result['context']),dumps({'backend':config['backend'],'model':config.get('model')}),time.time()))
+    if analysis_id:store.db.execute('INSERT INTO understandings(id,book,request,chapters,source_hashes,data,model,created) VALUES(?,?,?,?,?,?,?,?)',(analysis_id,job['book'],request['id'],dumps(chapter_ids),dumps(hashes),dumps(result['context']),dumps({'backend':config['backend'],'model':config.get('model')}),time.time()))
     store.db.execute('INSERT INTO chapter_reviews VALUES(?,?,?,?,?,?,?)',(review_id,job['book'],request['id'],dumps(snapshot),dumps(result),analysis_id,time.time()))
     if result.get('fact_graph'):
         import fact_memory
@@ -310,7 +330,8 @@ def list_results(store,bid):
             row['evidence_locations']={u['unit_id']:{'chapter':c['chapter'],'ordinal':i} for c in snap['draft_chapters'] for i,u in enumerate(c['units'])}
             if 'term_candidates' in snap:row['term_candidates']=snap['term_candidates']
             try:verify(store,snap);row['stale']=False
-            except Conflict:row['stale']=True
+            except Conflict as exc:
+                row.update(stale=True,stale_reason=str(exc))
             row['findings']=store.rows('SELECT * FROM review_findings WHERE review=? ORDER BY rowid',(row['id'],))
             for finding in row['findings']:
                 finding['data']=json.loads(finding['data']);u=store.unit(finding['unit']);base=units(snap)[finding['unit']]
@@ -331,6 +352,8 @@ def revise_finding(store,bid,fid,body):
         elif action in ('accept','reject','defer'):state={'accept':'accepted','reject':'rejected','defer':'pending'}[action]
         else:raise ValueError('未知問題操作')
         if state=='accepted':
+            import reference_examples
+            reference_examples.guard(store,bid,json.loads(row['snapshot']))
             snap=json.loads(row['snapshot']);u=store.unit(row['unit']);base=units(snap)[u['id']]
             if u['selected']!=base['revision'] or u['version']!=base['version'] or u['source_sha256']!=snap['_sources'][u['id']]['source_sha256']:raise Conflict('問題對應的譯稿已改版，請重新核對')
         store.db.execute('UPDATE review_findings SET data=?,state=?,version=version+1 WHERE id=?',(dumps(data),state,fid))
@@ -343,7 +366,9 @@ def repair_plan(store,bid,ids):
     for id in ids:
         row=store.db.execute('SELECT f.*,r.book,r.snapshot FROM review_findings f JOIN chapter_reviews r ON r.id=f.review WHERE f.id=?',(id,)).fetchone()
         if not row or row['book']!=bid or row['state']!='accepted':raise ValueError('只能修正這本書已確認的問題')
+        import reference_examples
         snap=json.loads(row['snapshot']);u=store.unit(row['unit']);base=units(snap)[u['id']]
+        reference_examples.guard(store,bid,snap)
         if u['selected']!=base['revision'] or u['version']!=base['version'] or u['source_sha256']!=snap['_sources'][u['id']]['source_sha256']:raise Conflict('問題對應的譯稿已改版，請重新核對')
         import finalization,local_repair
         finalization.guard_model_edit(store,u)

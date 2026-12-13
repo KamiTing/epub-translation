@@ -20,7 +20,7 @@ SYSTEM = ('你是臺灣輕小說譯者。把指定原文逐行譯成自然的臺
           '稱呼的長短、敬稱及對話引號。套用核准對應，假名人名不可擅猜本名；同名譯法前後一致。'
           '相鄰行可能是同一句，不能合併、換序、重複或補完。不要輸出解釋或格式標記。')
 ORDER = ('只翻譯 targets，before 和 after 僅供理解，禁止翻譯、抄錄或加入回覆。'
-         '每個目標各回一項，依原順序保留整數 id，每個 text 僅一行。')
+         '每個目標各回一項，依原順序保留整數 id，每個 text 僅一行。同一行即使有多人依序對話，也要讓引號和敘述直接相接，禁止插入換行。')
 SIGNALS = ('疑點和暫定人名另列，僅限待譯行。evidence 須逐字摘錄該行原文，'
            'source 要在引句，target 要在該行譯文。不要推測，沒有就用空陣列。')
 
@@ -217,7 +217,7 @@ def translate(config,assignment,system,lines,call,token_pattern):
             return False
         return context_plan.size(body)<=budget['effective_input_budget_tokens']
 
-    def build(part,offset,refs):
+    def build(part,offset,refs,examples=()):
         context=context_for(assignment,part)
         if context.get('human_checked_context')=={'items':[]}:
             context.pop('human_checked_context')
@@ -232,6 +232,8 @@ def translate(config,assignment,system,lines,call,token_pattern):
             user=('核准規則（僅供對照）\n'+dump(context)+'\n' if context else '')+'正文\n'+'\n'.join(part)
         else:
             data={'rules':context}
+            if examples:
+                data['prior_examples']=dict(instruction=assignment['prior_examples']['instruction'],items=examples)
             if 'before' in refs:
                 data['before']=refs['before']['text']
             data['targets']=[dict(id=i,text=line) for i,line in enumerate(part,offset+1)]
@@ -250,13 +252,23 @@ def translate(config,assignment,system,lines,call,token_pattern):
                 body=build(part,offset,refs)
         if not fits(body):
             raise InputBlocked('必要原文與核准規則超過輸入上限，未派送。')
-        return dict(payload=body,offset=offset,readonly=refs)
+        examples=[]
+        if spec and assignment.get('prior_examples'):
+            for example in assignment['prior_examples']['items']:
+                if not any(example['match'] in text for text in part):
+                    continue
+                trial=build(part,offset,refs,[*examples,example])
+                if fits(trial):
+                    examples.append(example)
+                    body=trial
+        return dict(payload=body,offset=offset,readonly=refs,
+                    examples=[assignment['prior_examples']['items'].index(e) for e in examples])
 
     def invoke(request,part):
         body=request['payload']
         offset=request['offset']
         emit(config,'provider_input',dict(adapter=adapter,target_ids=list(range(offset+1,offset+1+len(part))),
-                                         readonly=request['readonly'],rendered_bytes=context_plan.size(body),
+                                         readonly=request['readonly'],reference_indices=request['examples'],rendered_bytes=context_plan.size(body),
                                          output_reserve_tokens=budget['output_reserve_tokens']))
         base=config['base_url']
         route='responses' if config['backend']=='responses' else 'chat/completions'
@@ -296,6 +308,9 @@ def translate(config,assignment,system,lines,call,token_pattern):
         for original,row in zip(part,rows,strict=True):
             text=row['text']
             check_visible(text)
+            if assignment.get('prior_examples'):
+                import reference_examples
+                reference_examples.reject_copy(assignment,original,text)
             if len(text.splitlines())!=1 or any(x['text'] in text and x['text'] not in original for x in near.values()):
                 raise InputBlocked('譯文夾帶唯讀參照或額外換行，未採用候選。')
 

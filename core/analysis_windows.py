@@ -1,6 +1,6 @@
 """Whole-unit long-analysis windows and provenance-preserving synthesis input."""
 from fact_refs import alias_claim
-import copy,json
+import copy,json,scene_analysis
 import chapter_review,person_context,stage_windows
 from review_context import digest
 from input_integrity import InputBlocked
@@ -14,8 +14,13 @@ def scope(snapshot,selected,*,include_neighbors=True):
     original=chapter_review.units(snapshot);selected=set(selected)
     if not selected or not selected<=original.keys():raise ValueError('長篇窗口範圍無效')
     from review_reuse import adjacent_sources
-    result=copy.deepcopy(snapshot);order=list(original)
+    # The host-only ranking pool is read-only. Each window gets its own
+    # selected quotes. Never mutate the pool by editing a window.
+    ranking=snapshot.get('_reference_pool')
+    result=copy.deepcopy(snapshot,{id(ranking):ranking} if ranking else {})
+    order=list(original)
     neighbors=adjacent_sources(snapshot,selected) if include_neighbors else set()
+    neighbors=scene_analysis.neighborhood(snapshot,selected,neighbors)
     result['readonly_context']=copy.deepcopy(snapshot.get('readonly_context',[]))
     for chapter in result['draft_chapters']:
         rows=chapter['units'];chapter['units']=[u for u in rows if u['unit_id'] in selected]
@@ -28,6 +33,7 @@ def scope(snapshot,selected,*,include_neighbors=True):
             if u['unit_id'] in neighbors and u['unit_id'] not in seen:rows.append(u);seen.add(u['unit_id'])
         if rows:readonly.append(dict(chapter,units=rows))
     result['readonly_context']=readonly
+    result['draft_chapters']=[c for c in result['draft_chapters'] if c['units']]
     result['automatic_flags']=[r for r in result.get('automatic_flags',[]) if r['unit_id'] in selected]
     for key in ('_render','transport_version','_context_plan','_person_manifest'):result.pop(key,None)
     involved=[*chapter_review.units(result).values(),*(u for c in readonly for u in c['units'])]
@@ -42,13 +48,20 @@ def scope(snapshot,selected,*,include_neighbors=True):
     if result.get('_volume_signal'):
         from volume_plan import INSTRUCTION
         result['output_contract']=result['output_contract'].replace(INSTRUCTION,'')
-    result['output_contract']+='\n'+WINDOW_INSTRUCTION
+    if WINDOW_INSTRUCTION not in result['output_contract']:
+        result['output_contract']+='\n'+WINDOW_INSTRUCTION
+    scene_analysis.project(result)
     person_context.attach(None,None,result,'understand')
     return result
 
 def fit_optional(packet,config):
     if stage_windows.fits(packet,config):
         return packet
+    while packet.get('prior_examples'):
+        import reference_examples
+        packet=reference_examples.shrink(packet)
+        if stage_windows.fits(packet,config):
+            return packet
     if packet.get('_volume_signal'):
         from volume_plan import INSTRUCTION
         plain=dict(packet,output_contract=packet['output_contract'].replace(INSTRUCTION,''))
@@ -61,22 +74,8 @@ def plan(snapshot,config):
     if snapshot.get('mode')!='combined':raise ValueError('長篇分窗需要合併理解契約')
     whole=fit_optional(snapshot,config)
     if whole is not None:return [whole]
-    packets=[];chosen=[]
-    for uid in chapter_review.units(snapshot):
-        candidate=scope(snapshot,chosen+[uid])
-        if stage_windows.fits(candidate,config):chosen.append(uid);continue
-        if chosen:packets.append(scope(snapshot,chosen));chosen=[]
-        if not stage_windows.fits(scope(snapshot,[uid]),config):
-            isolated=scope(snapshot,[uid],include_neighbors=False)
-            if stage_windows.fits(isolated,config):
-                packets.append(isolated);continue
-            from analysis_fragments import packets as fragment_packets
-            packets.extend(fragment_packets(isolated,uid,config));continue
-        chosen=[uid]
-    if chosen:packets.append(scope(snapshot,chosen))
-    actual=[uid for packet in packets for uid in chapter_review.units(packet)]
-    if list(dict.fromkeys(actual))!=list(chapter_review.units(snapshot)):raise ValueError('長篇窗口覆蓋缺漏或重複')
-    return packets
+    return scene_analysis.plan(snapshot,config,scope,fit_optional)
+
 
 def report(window_id,snapshot,result):
     """Namespace typed IDs; never rewrite free-form text that happens to match."""
@@ -90,8 +89,14 @@ def report(window_id,snapshot,result):
         item=copy.deepcopy(e);item['id']=ids['entity'][e['id']]
         item['claim_refs']=[ids['claim'][cid] for cid in facts['entity_dependencies'][e['id']]];entities.append(item)
     claims=[]
+    opposing={r['claim_id']:r for r in result.get('counter_evidence',[])}
     for c in facts['claims']:
-        item=copy.deepcopy(c);item['id']=ids['claim'][c['id']]
+        item=copy.deepcopy(c)
+        if c['id'] in opposing:
+            entry=opposing[c['id']]
+            item['counter_evidence_refs']=[ids['evidence'][ev] for ev in entry['evidence_refs']]
+            item['counter_reason']=entry['reason']
+        item['id']=ids['claim'][c['id']]
         for key in ('subject','object'):item[key]=ids['entity'].get(c[key],c[key])
         item['evidence_refs']=[ids['evidence'][ev] for ev in c['evidence_refs']];claims.append(item)
     aliases=[]
@@ -146,11 +151,23 @@ def create(store,run,chapter,snapshot,config):
     previous=store.db.execute('SELECT id FROM analysis_plans WHERE run=? AND chapter=?',(run,chapter)).fetchone()
     if previous:return previous[0]
     packets=plan(snapshot,config);pid='analysis:'+uid()
+    snapshot=dict(packets[0] if len(packets)==1 and not packets[0].get('_analysis_fragment') else snapshot)
+    snapshot.pop('_reference_pool',None)
+    pins=[]
+    for packet in packets:
+        packet.pop('_reference_pool',None)
+        for pin in packet.get('_reference_pins',[]):
+            if pin not in pins:pins.append(pin)
+    if len(packets)>1 or packets[0].get('_analysis_fragment'):
+        snapshot.pop('prior_examples',None)
+        snapshot.pop('_reference_pins',None)
+        if pins:snapshot['_reference_pins']=pins
     store.db.execute('INSERT INTO analysis_plans VALUES(?,?,?,?,NULL)',(pid,run,chapter,dumps(snapshot)))
     data={'version':'analysis_windows.v2','windows':len(packets),'source_ordinals':list(range(len(packets))),
           'source_basis':{key:{'source_sha256':snapshot['_sources'][key]['source_sha256'],'revision':u['revision'],'version':u['version']} for key,u in chapter_review.units(snapshot).items()}}
     store.db.execute('INSERT INTO stage_window_plans VALUES(?,?,?,?,?,?)',(pid,run,chapter,'understand','',dumps(data)))
     for n,packet in enumerate(packets):
+        if len(packets)>1:packet['_analysis_intermediate']=True
         store.db.execute("INSERT INTO stage_tasks VALUES(?,?,?,'pending',NULL,NULL)",(pid,n,dumps(packet)))
     if len(packets)>1 or packets[0].get('_analysis_fragment'):store.db.execute("INSERT INTO stage_tasks VALUES(?,?,NULL,'pending',NULL,NULL)",(pid,len(packets)))
     return pid
@@ -189,18 +206,32 @@ def split_failed(store,pid,ordinal):
         if not parent['_sources'][unit_id].get('part_alignment',{}).get('spans'):
             return False
         isolated=scope(parent,owned,include_neighbors=False)
+        if snapshot.get('prior_examples'):
+            isolated.update(prior_examples=snapshot['prior_examples'],_reference_pins=snapshot['_reference_pins'])
         unit=chapter_review.units(isolated)[unit_id]
         bounds=snapshot.get('_analysis_fragment') or {k:[0,len(unit[f])] for k,f in zip(analysis_fragments.KEYS,analysis_fragments.FIELDS)}
         children=analysis_fragments.packets(isolated,unit_id,{},bisect_range=bounds)
         if not children:return False
     else:
-        middle=len(owned)//2
+        middle=scene_analysis.split_at(snapshot,owned)
         children=[scope(snapshot,owned[:middle]),scope(snapshot,owned[middle:])]
     start=store.db.execute('SELECT COALESCE(MAX(ordinal),-1)+1 FROM stage_tasks WHERE plan=?',(pid,)).fetchone()[0]
+    for child in children:child['_analysis_intermediate']=True
     for i,child in enumerate(children):store.db.execute("INSERT INTO stage_tasks VALUES(?,?,?,'pending',NULL,NULL)",(pid,start+i,dumps(child)))
     position=source_ordinals.index(ordinal)
     source_ordinals[position:position+1]=[start,start+1]
     data.update(source_ordinals=source_ordinals,windows=len(source_ordinals))
+    if snapshot.get('_reference_pins'):
+        parent=json.loads(store.db.execute('SELECT parent FROM analysis_plans WHERE id=?',(pid,)).fetchone()[0])
+        pins=[]
+        for r in store.rows('SELECT ordinal,snapshot FROM stage_tasks WHERE plan=?',(pid,)):
+            if r['ordinal'] in source_ordinals:
+                for pin in json.loads(r['snapshot']).get('_reference_pins',[]):
+                    if pin not in pins:pins.append(pin)
+        parent.pop('prior_examples',None)
+        parent.pop('_reference_pins',None)
+        if pins:parent['_reference_pins']=pins
+        store.db.execute('UPDATE analysis_plans SET parent=? WHERE id=?',(dumps(parent),pid))
     data.setdefault('replans',[]).append({'parent':ordinal,'children':[start,start+1],'reason':'output_truncated'})
     store.db.execute('UPDATE stage_window_plans SET data=? WHERE id=?',(dumps(data),pid))
     store.db.execute("UPDATE stage_tasks SET state='superseded' WHERE plan=? AND ordinal=?",(pid,ordinal))
@@ -219,9 +250,16 @@ def synthesis(store,pid,config):
 
 def synthesis_packet(parent,pid,reports,node=None):
     packet=copy.deepcopy(parent)
+    packet.pop('_reference_pool',None)
+    packet.pop('prior_examples',None)
     for chapter in packet['draft_chapters']:chapter['units']=[]
     for key in ('_render','transport_version','_person_manifest','_context_plan','readonly_context','person_context','source_name_candidates','_source_name_occurrences','automatic_flags','sample'):
         packet.pop(key,None)
+    # Use the reports to select the necessary background. A partial
+    # synthesis never requests the whole chapter's previous summary.
+    packet.pop('scene_context',None)
+    if packet.get('_scene_index'):
+        scene_analysis.relevant(packet,'\n'.join(e['quote'] for r in reports for e in r['evidence']))
     packet['analysis_reports']=reports
     packet['analysis_window']={'version':'analysis_synthesis.v1','target_unit_ids':[],
         'recoverable_source_ids':list(chapter_review.units(parent)),'ownership':'graph_only_no_patches',
@@ -237,6 +275,8 @@ def synthesis_packet(parent,pid,reports,node=None):
         from volume_plan import INSTRUCTION
         packet['output_contract']=packet['output_contract'].replace(INSTRUCTION,'')
     packet['output_contract']+='\n'+SYNTHESIS_INSTRUCTION
+    if any(c.get('counter_evidence_refs') for r in reports for c in r['claims']):
+        packet['output_contract']+='\n有 counter_evidence_refs 的主張尚有反證，只能 deferred 或 unsupported，不能直接承接成事實。'
     if any('readonly_claims' in r for r in reports):
         packet['output_contract']+='\nreadonly_claims 是其他片段負責的身分或摘要依據，可供理解。analysis_coverage 只列各報告 claims 中的主張。'
     if node is not None:packet['output_contract']+='\n'+COVERAGE_INSTRUCTION
@@ -246,10 +286,12 @@ def next_task(store,pid,config):
     """Append an immutable reduction level only after all its children commit."""
     setup(store);stage_windows.verify(store,pid)
     tasks=store.rows('SELECT * FROM stage_tasks WHERE plan=? ORDER BY ordinal',(pid,))
-    for task in tasks:
-        if task['state'] not in ('completed','superseded') and task['snapshot'] is not None:return task
     data=json.loads(store.db.execute('SELECT data FROM stage_window_plans WHERE id=?',(pid,)).fetchone()[0])
     count=data['windows'];source_ordinals=data.get('source_ordinals',list(range(count)))
+    order={v:i for i,v in enumerate(source_ordinals)}
+    for task in sorted(tasks,key=lambda t:order.get(t['ordinal'],count+t['ordinal'])):
+        if task['state'] not in ('completed','superseded') and task['snapshot'] is not None:
+            return scene_analysis.bridge(store,pid,task,config)
     if count==1 and not json.loads(tasks[0]['snapshot']).get('_analysis_fragment'):return None
     # Existing single-level requests retain their old output contract on resume.
     for task in reversed(tasks):
@@ -320,6 +362,7 @@ def parse_coverage(snapshot,value):
     if not isinstance(value,dict):raise ValueError('整合回覆格式無效')
     value=dict(value);coverage=value.pop('analysis_coverage',None)
     expected={c['id'] for r in snapshot['analysis_reports'] for c in r['claims']}
+    opposed={c['id'] for r in snapshot['analysis_reports'] for c in r['claims'] if c.get('counter_evidence_refs')}
     outputs={c.get('id') for c in value.get('claims',[]) if isinstance(c,dict)}
     if not isinstance(coverage,list) or len(coverage)!=len(expected):raise ValueError('整合必須交代全部輸入主張，不能省略')
     seen=set()
@@ -330,6 +373,7 @@ def parse_coverage(snapshot,value):
         if decision not in ('carried','deferred','unsupported') or not isinstance(row['reason'],str) or not 1<=len(row['reason'].strip())<=2000:raise ValueError('主張承接缺少有效判定或理由')
         if not isinstance(refs,list) or any(not isinstance(ref,str) or ref not in outputs for ref in refs) or len(set(refs))!=len(refs):raise ValueError('主張承接引用無效')
         if (decision=='carried')!=bool(refs):raise ValueError('承接主張必須指向本次輸出，未承接主張不可假裝有輸出')
+        if key in opposed and decision=='carried':raise ValueError('未解反證不可直接承接為事實')
         seen.add(key)
     return value,coverage
 
@@ -360,7 +404,9 @@ def finish(store,rid,snapshot,result):
         records=[]
         for task in store.rows("SELECT ordinal,snapshot,result FROM stage_tasks WHERE plan=? AND state='completed' ORDER BY ordinal",(pid,)):
             saved=store.db.execute('SELECT data FROM chapter_reviews WHERE id=? UNION ALL SELECT data FROM fragment_reviews WHERE id=?',(json.loads(task['result'])['review_id'],)*2).fetchone()
-            if saved:records.append((str(task['ordinal']),json.loads(task['snapshot']),json.loads(saved[0])))
+            if not saved:
+                raise InputBlocked('缺少已完成窗口的原始回執，未發布整合結果')
+            records.append((str(task['ordinal']),json.loads(task['snapshot']),json.loads(saved[0])))
         records.append(('final',snapshot,result))
         for ordinal,packet,answer in records:
             reports=packet.get('analysis_reports',[])
@@ -373,6 +419,8 @@ def finish(store,rid,snapshot,result):
                 claim['evidence']={k:ev[k] for k in ('unit_id','quote')}
                 claim['analysis_reason']=decision['reason']
                 pending.append({'id':'analysis-deferred:'+digest([pid,ordinal,claim['id']]),'kind':'claims','value':claim})
+        import scene_evidence
+        scene_evidence.finalize(parent,result,records)
         result['analysis_dispositions']=ledger
         result['analysis_deferred']=pending
     return parent,result

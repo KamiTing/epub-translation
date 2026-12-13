@@ -71,3 +71,19 @@
 .wp-passage .wp-ruby>div{display:flex;gap:.3rem 1rem;justify-content:space-between;align-items:baseline;flex-wrap:wrap;margin:.45rem 0}
 .wp-passage .wp-ruby b{color:#e5f3ee;font-weight:600}
 .wp-passage .wp-ruby>small{display:block;margin:.35rem 0}
+
+.wp-refs{margin-block:1.1rem;padding-block:1rem;border-block:1px solid #334451}
+.wp-refs label,.wp-refs small{display:block}
+.wp-refs select{margin:.45rem 0;width:100%;max-width:100%}
+.wp-refs small,.scene-window small{color:#abc2ce;line-height:1.65}
+.wp-refs .wp-evidence p{white-space:pre-wrap;margin:.45rem 0;overflow-wrap:anywhere}
+.scene-history,.scene-plan{margin:.7rem 0}
+.scene-history summary,.scene-plan summary{cursor:pointer;color:#9bddce}
+.scene-window{display:grid;gap:.5rem;margin:.75rem 0;padding:.8rem 1rem;border:1px solid #344651;background:#111c24;border-radius:9px;overflow-wrap:anywhere}
+.scene-proof{border-left:3px solid #63c6b3;padding:.4rem .75rem;line-height:1.8;white-space:pre-wrap}
+.scene-proof.counter{border-color:#ffbe74}
+.scene-proof button{padding:.3rem .5rem;font-size:.87em}
+
+.scene-return{display:flex;align-items:center;gap:.75rem;flex-wrap:wrap;margin:4px 0 8px}
+.scene-return button{padding:5px 10px}
+.source .scene-highlight{background:#574c24;color:#fff4c7;border-bottom:2px solid #f4c06b;scroll-margin-block:80px}

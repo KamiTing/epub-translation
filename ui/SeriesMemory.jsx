@@ -110,35 +110,44 @@ function UseEvidence({api,base,data,claim,commit,dirty,problem}){
  const works=workOptions(data);
  const [key,choose]=useState(''),[at,pick]=useState(null),[until,end]=useState(null);
  const restricted=!!(claim?.item.speaker||claim?.item.listener);
+ const quoteOnly=['style','relation'].includes(claim?.item.kind);
+ const [quote,setQuote]=useState(quoteOnly);
  const [mode,change]=useState(restricted?'window':'mapping'),[remote,toggle]=useState(false),[ok,confirmUse]=useState(false);
  const [language,setLanguage]=useState('ja');
  const book=works.find(o=>o.key===key);
  const test=useResource(api,base+'/reference/lookup',!claim&&at?{at,remote,language}:null);
  const modes=restricted?{window:'限指定起訖區間'}:{mapping:'從這一段開始',window:'限指定起訖區間',...(claim?.item.kind==='term'?{term:'非劇情用語'}:{})};
  return <>
-  {claim&&<><h3>{present(claim.item)}</h3><p>核准只代表證據已核對。請明確指定這個稱呼或術語能出現在哪份工作。</p></>}
+  {claim&&<><h3>{present(claim.item)}</h3><p>核准只代表證據已核對。請指定可使用這項資料的工作和讀者已知的範圍。</p></>}
   {restricted&&<p className="src-warning">這項稱呼限定說話者或對象，請只指定適用的對話範圍，終點所在的字不包括在內。</p>}
   <p>一個初譯區塊必須完整落在可見區間內。工作內的人名與術語設定優先。已定案的譯文不會重跑。</p>
   <div className="src-fields">
    <Choice label="引用工作" empty="請選擇已建立的工作" items={works} value={key} change={v=>{choose(v);pick(null);end(null);confirmUse(false);}}/>
    {claim?<Choice label="適用範圍" value={mode} items={options(modes)} change={v=>{change(v);end(null);confirmUse(false);}}/>:
-    <Choice label="預覽初譯語言" items={options({ja:'日文', 'zh-Hans':'簡中'})} value={language} change={setLanguage}/>}
+    <Choice label="預覽原文語言" items={options({ja:'日文', 'zh-Hans':'簡中'})} value={language} change={setLanguage}/>}
   </div>
   {book&&<div className={mode==='window'?'src-points':''} key={book.key}>
    <div><Point {...{api,base}} choice={book} label={claim?'可見起點':'核對位置'} onPick={v=>{pick(v);confirmUse(false);}}/></div>
    {mode==='window'&&<div><Point {...{api,base}} choice={book} label="終點之前" onPick={v=>{end(v);confirmUse(false);}}/></div>}
   </div>}
   {claim?<footer>
-   <label className="src-ack"><input type="checkbox" disabled={!at} checked={ok} onChange={e=>{dirty();confirmUse(e.target.checked);}}/>核准這項譯名在指定位置使用，外送仍須另有授權</label>
+   {mode!=='term'&&<div className="src-note">
+    <label className="src-ack"><input type="checkbox" checked={quote} disabled={quoteOnly}
+     onChange={e=>{setQuote(e.target.checked);confirmUse(false);dirty();}}/>允許引用已核對的原句</label>
+    <p>{quoteOnly?'文體與關係只供查證，關係只交給長篇理解。':'未勾選時只用精簡對應。'}只有已確認的雙語配對才有雙側引句。Sakura、GalTransl 及本機簡轉繁只用精簡對應。</p>
+   </div>}
+   <label className="src-ack"><input type="checkbox" disabled={!at} checked={ok} onChange={e=>{dirty();confirmUse(e.target.checked);}}/>核准在指定位置使用，外送仍須另有授權</label>
    {problem&&<p role="alert" className="src-warning">{problem}</p>}
    <button className="primary" disabled={!at||!ok||mode==='window'&&!until}
-    onClick={()=>commit('bind',{claim:pin(claim),mode,target:at,until,confirmed:true})}>儲存引用範圍</button>
+    onClick={()=>commit('bind',{claim:pin(claim),mode,target:at,until,confirmed:true,include_example:mode!=='term'&&quote})}>儲存引用範圍</button>
   </footer>:<>
    <label className="src-ack"><input type="checkbox" checked={remote} onChange={e=>toggle(e.target.checked)}/>模擬遠端派送，只檢查授權</label>
    {at&&(test.value?<div className="src-note" role="status">
     <b>本區塊可引用 {test.value.items.length} 筆</b>
     {test.value.items.map(x=><p key={x.claim}>{x.term.source} → {x.term.target}</p>)}
-    {!test.value.items.length&&<p>沒有命中。請檢查原文表記、語言、授權、工作對應表及整個區塊的起訖位置。</p>}
+    {!!test.value.examples?.items.length&&<><b>長篇理解可參考的前卷引句</b>
+     {test.value.examples.items.map(r=><p key={r.binding}>第 {r.citations[0].volume} 卷 · 第 {r.citations[0].paragraph} 段　{r.example.target_quote}</p>)}</>}
+    {!test.value.items.length&&!test.value.examples?.items.length&&<p>沒有命中。請檢查原文表記、語言、授權、工作對應表及整個區塊的起訖位置。</p>}
    </div>:<Loading state={test}/>)}
   </>}
  </>;
@@ -168,7 +177,7 @@ export default function SeriesMemory({api,base,data,save,initial,refresh,fail,di
     </>}
    </div></div>
    {view==='items'&&<>
-    <p>先核對原句與身分，再決定從哪裡開始引用。關係與文體只供查閱，不直接改寫譯稿。</p>
+    <p>先核對原句與身分，再決定從哪裡開始引用。另行允許後，文體與關係可作唯讀參考。</p>
     <div className="src-fields">
      <Choice label="審查狀態" items={options(states)} value={state} change={v=>{filter(v);clear();}}/>
      <label>搜尋表記、說明或引句<input type="search" value={query} onChange={e=>{type(e.target.value);clear();}}/></label>
@@ -193,7 +202,7 @@ export default function SeriesMemory({api,base,data,save,initial,refresh,fail,di
        </div>
        {r.state!=='inactive'&&<div className="src-presets">
         <button onClick={()=>modal({kind:'detail',claim:r})}>核對原句與身分</button>
-        {r.state==='approved'&&['name','address','term'].includes(r.item.kind)&&r.citable&&
+        {r.state==='approved'&&r.citable&&
          <button onClick={()=>modal({kind:'bind',claim:r})}>指定引用位置</button>}
        </div>}
       </div>
@@ -201,7 +210,7 @@ export default function SeriesMemory({api,base,data,save,initial,refresh,fail,di
       {(r.issue||r.flags?.length>0)&&<small className="src-warning">{r.issue||r.flags.join(' · ')}</small>}
       {r.state==='approved'&&<small>{r.citable?'已指定 '+r.bindings.length+' 處引用範圍':'僅供查閱 · '+r.restriction}</small>}
       {r.bindings.map(b=><div key={b.id} className="src-presets">
-       <small>{data.works.find(w=>w.book===b.book)?.title} · {b.description}</small>
+       <small>{data.works.find(w=>w.book===b.book)?.title} · {b.description} · {b.include_example?'含核准引句':'僅精簡對應'}</small>
        <button onClick={()=>{if(confirm('撤回這個引用範圍？已保存的譯文不變。'))commit('unbind',pin(b));}}>撤回引用</button></div>)}
      </article>)}
      <Pages count={found.total} offset={offset} size={30} change={i=>{page(i);tick([]);}}/>

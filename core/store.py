@@ -58,6 +58,8 @@ class Store:
         import dispatch_state
         dispatch_state.startup(self)
         self.upgrade_segmentation()
+        import progress_cache
+        progress_cache.setup(self)
         complete_migration(self.db,migration_backup)
     def visible_unit_id(self,id):
         with self.lock:

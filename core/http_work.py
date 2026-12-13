@@ -26,7 +26,7 @@ def execute(store,rid,unit,snapshot,config,scope,translate,submit,*,mode='live',
         if cancel.is_set():
             raise Conflict('工作已取消，先前保存內容仍保留')
         state.live(store,rid)
-        if snapshot.get('_series_references'):
+        if snapshot.get('_series_references') or snapshot.get('_reference_pins'):
             state.check(store,rid,snapshot)
 
     def artifact(kind,data):

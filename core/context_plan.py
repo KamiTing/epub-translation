@@ -98,7 +98,7 @@ def local_fits(config,prompt,context,reserve,legacy_limit):
 
 def build(snapshot,config,stage=None,request_id=None,book_id=None):
     public={k:v for k,v in snapshot.items() if not k.startswith('_')}
-    optional={'previous_source','previous_chapter_summary'}
+    optional={'previous_source','previous_chapter_summary','prior_examples'}
     targets=[]
     for chapter in snapshot.get('draft_chapters',[]):
         for unit in chapter['units']:
@@ -109,7 +109,7 @@ def build(snapshot,config,stage=None,request_id=None,book_id=None):
     sources=snapshot.get('_sources',{})
     refs=[{'field':k,'content_ref':'ctx:'+digest([k,v]),'bytes':size(v),'requirement':'optional' if k in optional else 'mandatory'} for k,v in sorted(public.items())]
     plan={'schema_version':'context_plan.v3','request_id':request_id,'book_id':book_id,'stage':stage or snapshot.get('check_stage',config.get('_pipeline_stage',snapshot.get('task','translate'))),
-          'scope':{'target_unit_ids':[t['unit_id'] for t in targets],'readonly_unit_ids':readonly,'authorized_source_ids':list(sources) or [t['unit_id'] for t in targets]},
+          'scope':{'target_unit_ids':[t['unit_id'] for t in targets],'readonly_unit_ids':readonly,'authorized_source_ids':snapshot.get('_scene_read',list(sources) or [t['unit_id'] for t in targets])},
           'targets':targets,'context_refs':refs,'mandatory_context_refs':[r['content_ref'] for r in refs if r['requirement']=='mandatory'],
           'optional_context_refs':[r['content_ref'] for r in refs if r['requirement']=='optional'],'omitted_optional_refs':[],
           'required_coverage':[{'unit_id':uid,'source_sha256':row.get('source_sha256'),'source_chars':len(row['text'])} for uid,row in sources.items() if uid in snapshot.get('window_scope',{}).get('required_source_ids',[t['unit_id'] for t in targets])],

@@ -15,13 +15,13 @@ class NameRuleTests(unittest.TestCase):
         for key,chapter,ordinal in [('before',0,0),('after',0,3),('other',1,4)]:
             self.units[key]={'id':key,'unit_id':key,'book':'b','chapter':chapter,'ordinal':ordinal,'source_sha256':'hash-'+key,'source_text':'涼は歩いた。','mapping':{}}
         self.store=SimpleNamespace(db=sqlite3.connect(':memory:'),unit=lambda key:self.units[key])
-        self.store.db.executescript('CREATE TABLE chapter_reviews(id TEXT,created INTEGER);CREATE TABLE pipeline_chapters(run TEXT,chapter INTEGER,review TEXT);CREATE TABLE pipeline_memory(run TEXT,chapter INTEGER,data TEXT);')
+        self.store.db.executescript('CREATE TABLE chapter_reviews(id TEXT,created INTEGER,book TEXT,snapshot TEXT);CREATE TABLE pipeline_chapters(run TEXT,chapter INTEGER,review TEXT);CREATE TABLE pipeline_memory(run TEXT,chapter INTEGER,data TEXT);')
         self.result={'entity_graph':graph,'fact_graph':facts}
         self.snapshot={'_sources':{k:{'text':v,'source_sha256':'hash-'+k} for k,v in sources.items()}}
         self.save('r',1)
     def tearDown(self):self.store.db.close()
     def save(self,review,created):
-        self.store.db.execute('INSERT INTO chapter_reviews VALUES(?,?)',(review,created))
+        self.store.db.execute('INSERT INTO chapter_reviews VALUES(?,?,?,?)',(review,created,'b',dumps(self.snapshot)))
         name_rules.save(self.store,review,'b',self.result,self.snapshot)
         fact_memory.save(self.store,review,'b',self.result['fact_graph'])
     def approve(self,review='r'):
@@ -38,6 +38,13 @@ class NameRuleTests(unittest.TestCase):
         self.assertEqual(view['name_forms'][0]['approval'],'machine_checked')
         self.assertNotIn('三原',str(view))
         self.assertEqual(translation_rules({'person_context':view},self.units['after']['source_text'])[0]['target'],'涼')
+    def test_approval_from_prior_quote_is_not_a_blanket_name_permission(self):
+        self.approve()
+        self.assertTrue(self.rules('after'))
+        self.snapshot['_reference_pins']=[dict(claim='private')]
+        self.store.db.execute('UPDATE chapter_reviews SET snapshot=? WHERE id=?',(dumps(self.snapshot),'r'))
+        self.assertEqual(self.rules('after'),[])
+
     def test_rejection_or_source_change_revokes_effective_rule(self):
         self.approve();self.assertTrue(self.rules('after'))
         fact_memory.reject(self.store,'r',{'c2'});self.assertEqual(self.rules('after'),[])
@@ -59,7 +66,7 @@ class NameRuleTests(unittest.TestCase):
         terms=[{'id':'human','version':1,'kind':'人物','source':'涼','target':'小涼'}]
         view=project(terms,[self.units['after']],'translate',machine_rules=rules)
         self.assertEqual([f['target'] for f in view['name_forms']],['小涼'])
-        self.store.db.execute('INSERT INTO chapter_reviews VALUES(?,2)',('copy',))
+        self.store.db.execute('INSERT INTO chapter_reviews VALUES(?,2,?,?)',('copy','b',dumps(self.snapshot)))
         name_rules.clone(self.store,'r','copy')
         old=self.store.db.execute('SELECT id FROM machine_name_rules WHERE review=? ORDER BY id',('r',)).fetchall()
         new=self.store.db.execute('SELECT id FROM machine_name_rules WHERE review=? ORDER BY id',('copy',)).fetchall()

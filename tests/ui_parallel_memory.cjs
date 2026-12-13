@@ -139,12 +139,15 @@ async function run(){
  await button('核准此項').click();await button('指定引用位置').click();
  await field('引用工作').selectOption({index:1});
  await selectBlock('可見起點',1);
- await field('核准這項譯名在指定位置使用，外送仍須另有授權').check();
+ assert.equal(await field('允許引用已核對的原句').isChecked(),false);
+ await field('允許引用已核對的原句').check();
+ await field('核准在指定位置使用，外送仍須另有授權').check();
  await button('儲存引用範圍').click();
  await button('撤回引用').waitFor();await button('預覽實際引用').click();
- await field('引用工作').selectOption({index:1});await field('預覽初譯語言').selectOption('zh-Hans');
+ await field('引用工作').selectOption({index:1});await field('預覽原文語言').selectOption('zh-Hans');
  await selectBlock('核對位置',2);
- await text('本區塊可引用 1 筆').waitFor();await shot('04-use');
+ await text('本區塊可引用 1 筆').waitFor();
+ await text('長篇理解可參考的前卷引句').waitFor();await fit();await shot('04-use');
  await field('模擬遠端派送，只檢查授權').check();
  await text('本區塊可引用 0 筆').waitFor();await button('關閉視窗').click();
  console.log('Alignment, exact local payload, evidence, approval, reference preview and remote denial PASS');
