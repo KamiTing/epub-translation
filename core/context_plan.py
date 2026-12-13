@@ -126,6 +126,13 @@ def build(snapshot,config,stage=None,request_id=None,book_id=None):
         plan['check_versions']={i['id']:i['target_version'] for i in snapshot['check_items']}
         plan['required_proofs']=[{k:v for k,v in e.items() if k!='quote'} for p in snapshot['proofs'].values()
                                 for e in p['support']+p['counter']]
+    if snapshot.get('_resolution',{}).get('graph_version'):
+        context=snapshot['resolution_context']
+        plan['scope']['readonly_unit_ids']=snapshot['window_scope']['required_source_ids']
+        plan['check_versions']={i['id']:i['target_version'] for i in context['graph_items']}
+        plan['required_coverage']=[dict(unit_id=e['unit_id'],start_cp=e['start_cp'],end_cp=e['end_cp'],
+            source_sha256=sources[e['unit_id']]['source_sha256'],source_chars=e['end_cp']-e['start_cp'])
+            for e in context['citations'].values()]
     plan['plan_id']='plan:'+digest(plan)
     return plan
 

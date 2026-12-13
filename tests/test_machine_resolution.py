@@ -20,12 +20,15 @@ class MachineResolutionTests(unittest.TestCase):
   if not phase:return fixtures.PipelineTests.model(self,base,route,payload,*args,**kwargs)
   ctx=snap['resolution_context'];drafts=review.units(snap)
   self.steps.append((phase,ctx.get('unit_id'),payload['model']))
-  id=ctx.get('unit_id') or next(iter(drafts));e={'unit_id':id,'quote':snap['draft_chapters'][0]['units'][0]['source_text'][:8]}
+  if phase!='graph':e={'unit_id':ctx['unit_id'],'quote':drafts[ctx['unit_id']]['source_text'][:8]}
   if phase=='judge':
    value={'decision':self.decision,'reason':'測試分歧判斷','evidence':e,'spans':[{'before':'初稿：','instruction':'修正測試前綴'}] if self.decision=='repair' else []}
   elif phase=='repair':value={'replacements':[{'before':'不存在的片段' if self.bad_patch else s['before'],'after':'局修：'} for s in ctx['spans']]}
   elif phase=='verify':value={'verdict':self.verdict,'reason':'測試局部驗證','evidence':e}
-  else:value={'decisions':[{'id':i['id'],'verdict':'uncertain','reason':'證據不足','evidence':e} for i in ctx['graph_items']]}
+  else:
+   self.assertFalse(drafts)
+   value={'decisions':[{'id':i['id'],'target_version':i['target_version'],'verdict':'uncertain','reason':'證據不足',
+                        'citation_id':ctx['proofs'][i['proof_ids'][0]]['support'][0]} for i in ctx['graph_items']]}
   if self.pause_on==phase:
    self.pause_on=None;run=self.store.db.execute("SELECT id FROM book_pipelines WHERE state='running'").fetchone()
    flow.action(self.store,run['id'],'pause')

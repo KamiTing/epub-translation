@@ -214,7 +214,9 @@ class ChapterReviewTests(unittest.TestCase):
   self.assertEqual(args[1],[u['id']]);self.assertEqual(args[2]['model'],'small')
   config=self.store.db.execute('SELECT config FROM jobs WHERE id=?',(result['id'],)).fetchone()[0];self.assertNotIn('not-persisted',config)
   captured=[]
-  def translate(config,snapshot):captured.append(snapshot);return snapshot['current_translation'].replace('初稿：','已修正：')
+  def translate(config,snapshot):
+   captured.append(snapshot);issue=snapshot['repair_spec']['issues'][0]
+   return dumps({'replacements':[dict(span_id=issue['span_id'],before=issue['before'],after='已修正：')]})
   with patch.object(server,'translate_api',side_effect=translate):server.worker(*args)
   self.assertEqual(len(captured),1);self.assertEqual(captured[0]['repair_spec']['issues'][0]['id'],f['id'])
   self.assertEqual(len(self.store.rows('SELECT * FROM revisions')),count+1);self.assertEqual(self.store.unit(u['id'])['selected'],before)

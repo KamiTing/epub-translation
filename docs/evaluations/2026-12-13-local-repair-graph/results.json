@@ -1,0 +1,301 @@
+{
+  "graph_volume": {
+    "build": "1b2c88775dd9",
+    "synthetic": true,
+    "additional_hypotheses": 120,
+    "items": 125,
+    "shared_unique_quotes": 3,
+    "stages": {
+      "audit": {
+        "format": "markdown",
+        "source_character_cap": 8500,
+        "output_reserve": 2048,
+        "batches": 14,
+        "max_batch": 9,
+        "verified": 125,
+        "duplicates": 0,
+        "missing": 0
+      },
+      "recheck": {
+        "format": "json",
+        "source_character_cap": 18000,
+        "output_reserve": 4096,
+        "batches": 7,
+        "max_batch": 18,
+        "verified": 125,
+        "duplicates": 0,
+        "missing": 0
+      }
+    },
+    "provider_calls": 0
+  },
+  "date": "2026-12-13",
+  "version": "0.30.0",
+  "build": "1b2c88775dd996de500de9e9674d6f84371597630684bd2c50bdf524cbf1c8f9",
+  "previous": "0.29.0",
+  "schema": 9,
+  "tests": {
+    "windows": {
+      "total": 834,
+      "passed": 834,
+      "skipped": 0,
+      "skip_cases": [],
+      "seconds": 217.87
+    },
+    "ubuntu": {
+      "total": 834,
+      "passed": 831,
+      "skipped": 3,
+      "skip_cases": [
+        "test_no_current_directory_executable_search",
+        "test_registered_store_install_without_path",
+        "test_actual_ui_profiles_through_save_worker_and_receipt"
+      ],
+      "seconds": 72.909
+    },
+    "node": 12,
+    "desktop": [
+      "ui_hierarchy_028",
+      "ui_integration_0271",
+      "ui_scene_reference",
+      "ui_parallel_memory",
+      "ui_context_preview",
+      "ui_series_sources",
+      "ui_integration_0241",
+      "ui_model_roles",
+      "ui_reliability",
+      "ui_formatter",
+      "ui_inline_groups",
+      "ui_independent_checks_029",
+      "ui_resolution_030"
+    ],
+    "official_windows": {
+      "total": 834,
+      "passed": 834,
+      "skipped": 0,
+      "skip_cases": [],
+      "seconds": 226.666
+    },
+    "official_node": 12,
+    "official_desktop": [
+      "ui_hierarchy_028",
+      "ui_integration_0271",
+      "ui_scene_reference",
+      "ui_parallel_memory",
+      "ui_context_preview",
+      "ui_series_sources",
+      "ui_integration_0241",
+      "ui_model_roles",
+      "ui_reliability",
+      "ui_formatter",
+      "ui_inline_groups",
+      "ui_independent_checks_029",
+      "ui_resolution_030"
+    ]
+  },
+  "resolution": {
+    "suites": 18,
+    "contracts": [
+      "span_repair.v1",
+      "graph_disputes.v1"
+    ],
+    "current_warning_in_prompt": true,
+    "prior_decision_key_preserved": true,
+    "second_of_three": true,
+    "unlocated_held": true,
+    "source_read_only": true,
+    "manual_finalization_protected": true,
+    "graph_partial_restart": true,
+    "gap_prevents_approval": true,
+    "shared_citations_deduplicated": true,
+    "unknown_not_redispatched": true
+  },
+  "new_tests": [
+    "test_bad_seal_on_resume_blocks_publication_before_any_new_call",
+    "test_malformed_reply_is_not_resent_or_promoted",
+    "test_only_verified_output_truncation_bisects",
+    "test_pause_restart_only_remaining_and_dependency_aware_adoption",
+    "test_unknown_outcome_blocks_automatic_redispatch",
+    "test_no_coordinate_never_guesses_or_retries_a_whole_chapter",
+    "test_paused_after_repair_does_not_reissue_or_expand_a_repeated_name",
+    "test_warning_can_be_addressed_by_manual_position_without_finalizing_unit",
+    "test_coordinates_overlap_format_and_forged_edits",
+    "test_repair_review_schema_and_legacy_read",
+    "test_second_of_three_and_out_of_order_disjoint_replacements",
+    "test_unique_source_required_for_automatic_choice",
+    "test_independent_splitting_and_dependency_gating",
+    "test_local_window_is_read_only_outside_one_target_and_no_later_reveal",
+    "test_mandatory_counterquote_pages_must_be_delivered_without_gaps",
+    "test_repeated_long_analysis_before_keeps_exact_candidate_position",
+    "test_shared_proofs_deduplicated_and_no_foreign_prose_or_votes",
+    "test_wrong_stage_evidence_remaining_ids_and_target_version_cannot_pass"
+  ],
+  "legacy_resume": [
+    {
+      "scenario": "judge",
+      "prior_calls": [
+        [
+          "judge",
+          "judge"
+        ]
+      ],
+      "resumed_calls": [
+        [
+          "repair",
+          "long"
+        ],
+        [
+          "verify",
+          "judge"
+        ],
+        [
+          "verify",
+          "long"
+        ],
+        [
+          "judge",
+          "judge"
+        ],
+        [
+          "repair",
+          "long"
+        ],
+        [
+          "verify",
+          "judge"
+        ],
+        [
+          "verify",
+          "long"
+        ],
+        [
+          "judge",
+          "judge"
+        ],
+        [
+          "repair",
+          "long"
+        ],
+        [
+          "verify",
+          "judge"
+        ],
+        [
+          "verify",
+          "long"
+        ],
+        [
+          "judge",
+          "judge"
+        ],
+        [
+          "repair",
+          "long"
+        ],
+        [
+          "verify",
+          "judge"
+        ],
+        [
+          "verify",
+          "long"
+        ]
+      ],
+      "state": "completed",
+      "initial_or_analysis_repeated": false
+    },
+    {
+      "scenario": "repair",
+      "prior_calls": [
+        [
+          "judge",
+          "judge"
+        ],
+        [
+          "repair",
+          "long"
+        ]
+      ],
+      "resumed_calls": [
+        [
+          "verify",
+          "judge"
+        ],
+        [
+          "verify",
+          "long"
+        ],
+        [
+          "judge",
+          "judge"
+        ],
+        [
+          "repair",
+          "long"
+        ],
+        [
+          "verify",
+          "judge"
+        ],
+        [
+          "verify",
+          "long"
+        ],
+        [
+          "judge",
+          "judge"
+        ],
+        [
+          "repair",
+          "long"
+        ],
+        [
+          "verify",
+          "judge"
+        ],
+        [
+          "verify",
+          "long"
+        ],
+        [
+          "judge",
+          "judge"
+        ],
+        [
+          "repair",
+          "long"
+        ],
+        [
+          "verify",
+          "judge"
+        ],
+        [
+          "verify",
+          "long"
+        ]
+      ],
+      "state": "completed",
+      "initial_or_analysis_repeated": false
+    },
+    {
+      "scenario": "graph",
+      "prior_calls": [
+        [
+          "graph",
+          "judge"
+        ]
+      ],
+      "resumed_calls": [
+        [
+          "graph",
+          "long"
+        ]
+      ],
+      "state": "completed",
+      "initial_or_analysis_repeated": false
+    }
+  ],
+  "source": "isolated_synthetic_fixtures",
+  "model_calls": 0,
+  "limitations": "以自製資料、模擬模型回覆及本機測試端點驗證傳輸、位置、交付、判定保存和介面操作。沒有評測真實模型的翻譯品質、速度或額度。主張和必要證據合計超過預算，或來源無法唯一定位時，保留疑點。"
+}

@@ -83,13 +83,14 @@ def build(store,bid,stamp=None):
             history.setdefault(r['chapter'],[]).append(r)
     memories={(r['run'],r['chapter']):json.loads(r['basis']) for r in store.rows('SELECT run,chapter,basis FROM pipeline_memory WHERE book=?',(bid,))}
     def matching(basis):return bool(basis) and all(b['id'] in units and all(units[b['id']][k]==b[k] for k in ('selected','version','source_sha256')) for b in basis)
-    def add(origin,chapter,kind,title,reason,unit=None,evidence='',candidate=None,payload=None,stale=False,graph=None):
+    def add(origin,chapter,kind,title,reason,unit=None,evidence='',candidate=None,payload=None,stale=False,graph=None,*,key_reason=None):
         if chapter not in chapter_basis:return
         if kind=='translation' and final_states.get(unit)=='finalized':return
         if kind=='basis' and per_chapter[chapter] and all(final_states[u['id']]=='finalized' for u in per_chapter[chapter]):return
         legacy_id=digest([bid,origin]);id=legacy_id
         if kind=='translation' and unit in units and legacy_id not in decisions:
-            id=digest([bid,'translation-evidence-v1',unit,evidence,reason])
+            # A clearer repair prompt must not invalidate an existing human decision.
+            id=digest([bid,'translation-evidence-v1',unit,evidence,reason if key_reason is None else key_reason])
         basis=unit_basis(unit) if kind=='translation' and unit in units else chapter_basis[chapter]
         old=decisions.get(id);valid_decision=old and old['basis']==basis
         if old and kind=='translation' and unit in units:
@@ -161,18 +162,32 @@ def build(store,bid,stamp=None):
                         for d in json.loads(p[stage] or '{}').get('decisions',[]):
                             if d['verdict']!='approved':checks.setdefault(d['id'],[]).append(d)
                     candidates={f['unit']:f['candidate'] for f in store.rows('SELECT unit,candidate FROM review_findings WHERE review=?',(p['review'],))}
+                    warnings={w['unit_id']:w['reason'] for w in result.get('machine_warnings',[]) if w.get('reason')}
                     for id in result['pending_units']:
                         if id not in units or id in covered:continue
                         if final_states[id]=='finalized':continue
                         ds=checks.get('unit:'+id,[]);e=ds[-1]['evidence']['quote'] if ds else ''
-                        add(['pipeline',p['run'],cid,'unit',id],cid,'translation','譯文需要人工驗證','；'.join(d['reason'] for d in ds) or {'await_human':'依本次設定等待人工確認','unresolved_findings':'仍有未解決的檢查疑點','missing_checks':'尚缺有效檢查'}.get(result.get('unit_outcomes',{}).get(id,{}).get('reason'),'尚待人工確認'),id,e,candidates.get(id),stale=not valid)
+                        outcome=result.get('unit_outcomes',{}).get(id,{})
+                        position=outcome.get('reason')=='position_required'
+                        if position:e=outcome.get('evidence','')
+                        fallback={'await_human':'依本次設定等待人工確認','unresolved_findings':'仍有未解決的檢查疑點',
+                                  'missing_checks':'尚缺有效檢查'}.get(outcome.get('reason'),'尚待人工確認')
+                        reasons=[d['reason'] for d in ds]
+                        raw=outcome['detail'] if position else '；'.join(reasons) or fallback
+                        # Keep diagnostics out of the next model's rewrite instructions.
+                        repair_reason=warnings.get(id,'')
+                        if repair_reason.startswith('自動處理未完成，保留現稿') or repair_reason in ('自動修正已達上限，保留現稿','無有效自動處理結果，保留現稿','仍有疑點'):
+                            repair_reason=''
+                        reason=raw if position else repair_reason or '；'.join(dict.fromkeys(reasons)) or fallback
+                        add(['pipeline',p['run'],cid,'unit',id],cid,'translation','譯文需要人工驗證',reason,
+                            id,e,candidates.get(id),stale=not valid,key_reason=raw)
                         if result.get('workflow',{}).get('adoption')=='manual' and result.get('workflow',{}).get('manual_scope')=='all_units':
                             issues[-1]['requires_unit_approval']=True
                             if issues[-1]['state'] in ('resolved','dismissed'):issues[-1]['state']='open'
                     for item in result['pending_relationships']:
                         v=item['value'];e=v.get('evidence',{});ds=checks.get(item['id'],[])
                         if e.get('unit_id') in covered:continue
-                        add(['pipeline',p['run'],cid,item['id']],cid,item['kind'],'人物／別名／關係待確認','；'.join(d['reason'] for d in ds) or v.get('analysis_reason') or '依賴實體尚未通過、跨章衝突或關係仍屬推測',e.get('unit_id'),e.get('quote',''),payload=v,stale=not valid,graph=pipeline_review['data'].get('entity_graph',{}) if pipeline_review else None)
+                        add(['pipeline',p['run'],cid,item['id']],cid,item['kind'],'人物／別名／關係待確認',result.get('relationship_warnings',{}).get(item['id']) or '；'.join(dict.fromkeys(d['reason'] for d in ds)) or v.get('analysis_reason') or '依賴實體尚未通過、跨章衝突或關係仍屬推測',e.get('unit_id'),e.get('quote',''),payload=v,stale=not valid,graph=pipeline_review['data'].get('entity_graph',{}) if pipeline_review else None)
                     if not valid:add(['basis',p['run'],cid],cid,'basis','譯稿、詞庫或引用權限已變更','先前檢查依據已失效。請核對目前稿件與允許引用的內容。',relevant[0]['id'] if relevant else us[0]['id'] if us else None,stale=True)
                     c['review_status']='人工處置與有效成果已沿用' if valid and human_reused and not result['pending_units'] and not result['pending_relationships'] else '模型檢查通過' if c['model_passed'] else '依本次設定完成，未經兩次模型檢查' if valid and not result['pending_units'] and not result['pending_relationships'] else '所選階段已執行，有待確認事項' if valid else '稿件已變更，需重新確認'
                     if valid and result.get('local_language'):

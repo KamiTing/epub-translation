@@ -19,6 +19,7 @@ def prepare(unit,current,selection):
 def merge(snapshot,unit,replacement):
     selected=snapshot['selection'];base=snapshot['current_translation']
     if unit['id']!=selected['unit_id'] or unit['selected']!=selected['base_revision_id'] or unit['version']!=selected['unit_version']:raise Conflict('選稿已變更，選段重寫未套用；請重新框選')
-    if not isinstance(replacement,str) or len(replacement)>16000:raise ValueError('替換片段無效或過長')
+    if not isinstance(replacement,str) or not replacement.strip() or len(replacement)>16000:raise ValueError('替換片段無效或過長')
+    if re.findall(r'\r\n|\r|\n',replacement)!=re.findall(r'\r\n|\r|\n',selected['text']):raise ValueError('替換片段不得更動換行')
     if TOKEN.findall(replacement)!=TOKEN.findall(selected['text']):raise ValueError('替換片段的格式標記不一致')
     return base[:selected['start']]+replacement+base[selected['end']:]

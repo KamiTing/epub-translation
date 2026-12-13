@@ -268,6 +268,9 @@ def unit_outcome(store,run,row,snap,data,id):
     hints=[{'source':e['canonical_source'],'target':e['target']} for e in data['entity_graph']['entities'] if e['kind']=='person']+data['entity_graph']['aliases']
     naming=name_consistency.check(store,u,target,hints)
     if naming and not protected:outcome=dict(outcome,can_apply=False,reason='name_conflict',name_conflicts=naming)
+    position=next((i for i in data.get('issues',[]) if i.get('needs_position') and i['unit_id']==id),None)
+    if position and not protected:
+        outcome=dict(can_apply=False,reason='position_required',detail=position['instruction'],evidence=position['evidence'])
     return outcome,target
 
 
@@ -283,7 +286,7 @@ def apply_result(store,run,row):
         applied=[];pending=[];locked=[];outcomes={};warnings=[]
         for id,draft in chapter_review.units(snap).items():
             u=store.unit(id);outcome,target=unit_outcome(store,run,row,snap,data,id)
-            resolution=resolved.get(id)
+            resolution=resolved.get(id) if outcome['reason']!='position_required' else None
             if outcome['reason']=='write_protected':
                 locked.append(id);outcomes[id]=outcome;continue
             if resolution:
@@ -300,7 +303,7 @@ def apply_result(store,run,row):
             outcomes[id]=outcome
             if not outcome['can_apply']:
                 pending.append(id)
-                if policy['review_mode']=='machine' and not any(w['unit_id']==id for w in warnings):warnings.append({'unit_id':id,'reason':'無有效自動處理結果，保留現稿'})
+                if policy['review_mode']=='machine' and not any(w['unit_id']==id for w in warnings):warnings.append({'unit_id':id,'reason':outcome.get('detail','無有效自動處理結果，保留現稿')})
                 continue
             current=store.db.execute('SELECT text FROM revisions WHERE id=?',(u['selected'],)).fetchone()
             if not current or current['text']!=target:
@@ -339,6 +342,10 @@ def apply_result(store,run,row):
         # must not silently turn it into an accepted relationship or disappear.
         held.extend(data.get('analysis_deferred',[]))
         result={'machine_warnings':warnings,'review_mode':policy['review_mode'],'workflow':policy,'unit_outcomes':outcomes,'applied':applied,'pending_units':pending,'locked':locked,'pending_relationships':held,'machine_reviewed_graph':graph,'cross_chapter_conflict':conflict}
+        # Explain held claims using the final graph verdict, not an earlier vote.
+        if resolved.get('@graph'):
+            result['relationship_warnings']={k:v['reason'] for k,v in judged.items()
+                                             if v.get('verdict')!='approved' and v.get('reason')}
         reused=snap.get('_reused_units',{})
         warnings.extend({'unit_id':id,'reason':v['warning']} for id,v in reused.items() if v.get('warning'))
         pending.extend(w['unit_id'] for w in warnings if w['unit_id'] not in pending)

@@ -26,6 +26,10 @@ def describe(store,chapter):
     import stage_windows
     windows=stage_windows.progress(store,chapter.get('run'),chapter.get('chapter'),chapter.get('stage'))
     if windows:out['windows']=windows
+    if chapter.get('stage')=='resolve':
+        from resolution_queue import progress
+        disputes=progress(store,chapter)
+        if disputes:out['graph_resolution']=disputes
     if chapter.get('stage')=='apply' and not result:
         for id in passed&candidates:
             if store.unit(id)['locked'] or store.db.execute('SELECT 1 FROM workspace_drafts WHERE unit=?',(id,)).fetchone():out['protected']+=1
