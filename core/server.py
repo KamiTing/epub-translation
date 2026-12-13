@@ -1192,6 +1192,9 @@ def resolution_execute(run,row,profiles,attempt,step,snapshot):
         config=dict(book_pipeline.profile_for_stage(profiles,'understand' if phase=='repair' else check_stage))
         if config.get('output_mode') in ('plain','galtransl','sakura'):raise ValueError('自動處理需要支援 JSON 的理解與審核模型')
         config.update(task=chapter_review.TASK,language=snapshot['source_language'],_pipeline_id=run['id'],_pipeline_chapter=row['chapter'],_pipeline_stage='resolve_'+phase,_scope='chapter',_chapter=row['chapter'])
+        if phase=='verify' and snapshot['resolution_context'].get('target_version'):
+            import hierarchy_context
+            hierarchy_context.attach(store,run['book'],snapshot,check_stage,config)
         if len(dumps(chapter_review.public(snapshot)))>config.get('max_source_chars',80000):raise ValueError('自動處理資料超過模型字元上限')
         jid=uid();saved={k:v for k,v in config.items() if k!='api_key'}
         store.db.execute('INSERT INTO jobs(id,book,config,state,total,created) VALUES(?,?,?,?,?,?)',(jid,run['book'],dumps(saved),'queued',1,time.time()))
@@ -1389,6 +1392,9 @@ def pipeline_detail(bid:str,id:str,chapter:int):
                 snap=json.loads(req['snapshot'])
                 if 'draft_chapters' in snap:value['review_scope']={'processing':len(chapter_review.units(snap)),'reused':len(snap.get('_reused_units',{}))}
         value['progress']=describe(store,value)
+        config=store.db.execute('SELECT config FROM book_pipelines WHERE id=?',(id,)).fetchone()[0]
+        workflow=book_pipeline.workflow_policy.normalize(json.loads(config).get('workflow'))
+        value['enabled_checks']={stage:workflow[stage] for stage in ('audit','recheck')}
         import machine_resolution
         value['machine_resolution']=machine_resolution.details(store,id,chapter)
         return enrich(store,value)

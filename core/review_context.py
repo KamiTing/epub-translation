@@ -3,7 +3,9 @@ import hashlib,json
 
 FIELDS={'machine_context_coverage','check_stage','check_items','resolution_phase','resolution_context','analysis_reports','machine_reviewed_context','analysis_window','window_scope','readonly_graph','fact_context','source_name_candidates','person_context','readonly_context','human_checked_context','task','mode','source_language','target_language','draft_chapters','terms','book_guidance','automatic_flags','sample','lookup_limit','max_lookup_calls'}
 CONTROL={'_analysis_fragment','_fragment_choices_basis','_occurrence_choices','_memory_catalog','_fact_entities','_analysis_node','_analysis_plan','_window_basis','_context_plan','_machine_name_rules','_person_manifest','_fact_review','_verification_stage','_source_name_occurrences','_transport_limits','_reused_units','output_contract','context_contract','data_contract_version','output_contract_version','input_presentation','transport_version','_glossary','_book','_render','_candidate_occurrences'}
-FIELDS.update({'scene_context','prior_examples'})
+FIELDS.update({'scene_context','prior_examples','proofs'})
+CONTROL.update({'_check_review','_checked_candidates','_check_zones','_check_anchors','_check_dependencies',
+                '_volume_grant','_limited_scope','_machine_evidence'})
 CONTROL.update({'_reference_pins','_reference_pool'})
 CONTROL.update({'_analysis_intermediate','_scene_index','_scene_read','_scene_recall','_derived_from'})
 CONTROL.update({'_volume_signal','_pipeline_check','_resolution','_fact_source_basis','_candidate_edits'})
@@ -14,6 +16,11 @@ def digest(value):return hashlib.sha256(canonical(value).encode('utf8')).hexdige
 def build_context(snapshot):
     unknown=set(snapshot)-FIELDS-CONTROL-{'_sources','term_candidates'}
     if unknown:raise ValueError('未定義的核對資料欄位：'+','.join(sorted(unknown)))
+    import check_targets
+    independent=check_targets.modern(snapshot)
+    if independent:
+        import check_windows
+        snapshot=dict(snapshot,**check_windows.present(snapshot))
     blocks=[]
     def add(kind,path,payload,source=None):
         row={'id':'b'+str(len(blocks)),'kind':kind,'path':path,'payload':payload}
@@ -32,6 +39,8 @@ def build_context(snapshot):
             p=['draft_chapters',ci,'units',ui]
             fields=('translation','editable_translation','proposed_translation','current_translation') if snapshot.get('data_contract_version')=='review_data.v3' else ('translation',)
             add('unit',p,{k:v for k,v in u.items() if k not in (*fields,'source_text')})
+            if independent:
+                add('source',p+['source_text'],u['source_text'],{'unit_id':u['unit_id'],'source_sha256':snapshot['_sources'][u['unit_id']]['source_sha256']})
             written={}
             for field in fields:
                 if field not in u:continue
@@ -42,6 +51,6 @@ def build_context(snapshot):
                 else:
                     add('draft',path,value)
                     if isinstance(value,str):written.setdefault(value,path)
-            if 'source_text' in u:add('source',p+['source_text'],u['source_text'],{'unit_id':u['unit_id'],'source_sha256':snapshot['_sources'][u['unit_id']]['source_sha256']})
+            if not independent and 'source_text' in u:add('source',p+['source_text'],u['source_text'],{'unit_id':u['unit_id'],'source_sha256':snapshot['_sources'][u['unit_id']]['source_sha256']})
     if 'term_candidates' in snapshot:add('candidates',['term_candidates'],snapshot['term_candidates'])
     return {'blocks':blocks,'semantic_hash':digest(blocks)}

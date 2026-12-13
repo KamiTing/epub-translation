@@ -52,8 +52,9 @@ def reusable(store,bid,chapter,policy):
 def record(store,run,row,unit,outcome,warning=''):
     u=store.unit(unit)
     if not u['selected'] or finalization.status(store,u)['state']!='none':return
-    data={'completion_basis':'machine_with_warnings' if warning else 'machine_verified',
-          'requirements':list(workflow_policy.requirements(json.loads(run['config']).get('workflow'))),
+    stages=list(workflow_policy.requirements(json.loads(run['config']).get('workflow')))
+    data={'completion_basis':'machine_with_warnings' if warning else 'machine_verified' if stages else 'unchecked_by_policy',
+          'requirements':stages,
           'outcome':outcome,'warning':warning,'checked_terms':store.terms(run['book']),
           'source_context':source_context(store,run['book'],row['chapter'])}
     store.db.execute('INSERT INTO machine_unit_evidence VALUES(?,?,?,?,?,?,?,?)',(uid(),run['book'],row['chapter'],unit,run['id'],dumps(finalization.stamp(store,u)),dumps(data),time.time()))
@@ -62,11 +63,16 @@ def source_context(store,bid,chapter):
     return fingerprint(store.rows("SELECT id,json_extract(data,'$.source_sha256') AS source FROM units WHERE book=? AND chapter=? ORDER BY ordinal,id",(bid,chapter)))
 
 def snapshot(store,plan,attempt,step,context):
-    snap=copy.deepcopy(plan['snapshot']);phase=step.rstrip('0123456789').split('_')[0]
+    phase=step.rstrip('0123456789').split('_')[0]
+    independent=phase=='verify' and 'verify_input' in plan
+    snap=copy.deepcopy(plan['verify_input'] if independent else plan['snapshot'])
     if '_recheck' in step:snap['_verification_stage']='recheck'
     elif phase in ('verify','graph') and plan.get('verification_stages'):snap['_verification_stage']=plan['verification_stages'][0]
     snap.update(_resolution={'attempt':attempt,'step':step},resolution_phase=phase,resolution_context=context,
                 output_contract=CONTRACTS[phase],max_lookup_calls=0)
+    if independent:
+        import check_windows
+        check_windows.repair_view(snap,context,snap['_verification_stage'])
     if snap.get('fact_context') and '_fact_entities' in snap:
         import fact_projection
         targets=list(chapter_review.units(snap))
@@ -82,6 +88,7 @@ def snapshot(store,plan,attempt,step,context):
     import person_context
     bid=store.unit(next(iter(chapter_review.units(snap))))['book']
     person_context.attach(store,bid,snap,{'judge':'audit','graph':'understand','repair':'repair','verify':'verify'}[phase])
+    if independent:chapter_review.units(snap)[context['unit_id']].pop('proposed_translation',None)
     return snap
 
 def parse(snapshot,value):
@@ -131,7 +138,11 @@ def save(store,request,job,snap,value,body_hash):
     ref=snap['_resolution']
     row=store.db.execute('SELECT job FROM machine_resolution_steps WHERE attempt=? AND step=?',(ref['attempt'],ref['step'])).fetchone()
     if not row or row['job']!=job['id']:raise Conflict('自動處理請求已失效')
-    if snap.get('resolution_phase')=='verify' and value.get('verdict')!='approved':name_alignment.invalidate(store,snap['resolution_context']['unit_id'])
+    if snap.get('resolution_phase')=='verify':
+        target=snap['resolution_context']
+        if value.get('verdict')!='approved':name_alignment.invalidate(store,target['unit_id'])
+        if 'target_version' in target:
+            value=dict(value,target_version=target['target_version'],target_hash=fingerprint(target['proposed_translation']))
     store.db.execute('UPDATE machine_resolution_steps SET result=? WHERE attempt=? AND step=?',(dumps(value),ref['attempt'],ref['step']))
     receipt={'saved':True,'hash':body_hash,'resolution':ref}
     store.db.execute('UPDATE requests SET receipt=? WHERE id=?',(dumps(receipt),request['id']))
@@ -174,7 +185,11 @@ def process(store,run,row,profiles,execute,stopped):
             if not outcome['can_apply'] and outcome['reason']!='write_protected':targets.append((id,outcome,target))
         checks={s:json.loads(row[s] or '{"decisions":[]}') for s in ('audit','recheck')}
         graph=flow.items(data['entity_graph']);policy=workflow_policy.normalize(profiles.get('workflow'))
-        unresolved=[i for i in graph if not workflow_policy.requirements(policy) or any(next((d['verdict'] for d in checks[s]['decisions'] if d['id']==i['id']),None)!='approved' for s in workflow_policy.requirements(policy)) or (i['kind']=='relations' and i['value']['certainty']!='explicit')]
+        import check_targets
+        votes=[check_targets.graph_verdicts(graph,checks[s],s) for s in workflow_policy.requirements(policy)]
+        unresolved=[i for i in graph if not votes or any(v.get(i['id'])!='approved' for v in votes)
+                    or (i['kind']=='relations' and i['value']['certainty']!='explicit')]
+    verification_input=None
     for id,outcome,target in targets+([('@graph',{},None)] if unresolved else []):
         if stopped():return False
         with store.lock,store.db:
@@ -188,6 +203,10 @@ def process(store,run,row,profiles,execute,stopped):
                 else:
                     u=store.unit(id);finalization.guard_model_edit(store,u)
                     if u['locked']:continue
+                    import check_windows
+                    if verification_input is None:
+                        verification_input=check_windows.build(store,row['review'],snap,data,'audit',None,graph)
+                    plan['verify_input']=check_windows.repair_input(verification_input,id)
                     draft=chapter_review.units(snap)[id]
                     plan['context']={'unit_id':id,'current_translation':draft['editable_translation'],'candidate':target if target!=draft['editable_translation'] else None,
                                      'problem':outcome,'prior_checks':{s:[d for d in v['decisions'] if d['id']=='unit:'+id] for s,v in checks.items()},'name_context':name_consistency.context(store,u)}
@@ -211,6 +230,7 @@ def process(store,run,row,profiles,execute,stopped):
                     judged=call('judge'+str(n),context)
                     if judged['decision']=='defer':result={'status':'warning','reason':judged['reason']};break
                     proposed=context['current_translation'] if judged['decision']=='keep' else context['candidate']
+                    patches=None
                     if judged['decision']=='repair':
                         repair=call('repair'+str(n),dict(context,spans=judged['spans']))
                         base=context['current_translation'];patches=[]
@@ -226,7 +246,11 @@ def process(store,run,row,profiles,execute,stopped):
                     verifications={}
                     for check_stage in workflow_policy.requirements(policy):
                         step=('verify' if check_stage=='audit' else 'verify_recheck')+str(n)
-                        verified=call(step,dict(context,proposed_translation=proposed,decision=judged,**({'name_alignment':required} if required else {})))
+                        verified=call(step,dict(context,proposed_translation=proposed,decision=judged,
+                                           verified_edits=sorted(patches) if patches else None,
+                                           **({'name_alignment':required} if required else {})))
+                        if plan.get('verify_input'):
+                            require_version(verified,check_stage,id,proposed,u['source_sha256'])
                         verifications[check_stage]=verified
                         if verified['verdict']!='approved':break
                     pending_conflicts=name_alignment.remaining(conflicts,u['source_text'],proposed,verifications,workflow_policy.requirements(policy))
@@ -246,8 +270,27 @@ def process(store,run,row,profiles,execute,stopped):
             with store.lock,store.db:store.db.execute('UPDATE machine_resolution_attempts SET result=? WHERE id=?',(dumps({'status':'warning','reason':'自動處理未完成，保留現稿：'+str(e)[:500]}),attempt))
     return True
 
+def require_version(decision,stage,uid,text,source):
+    import check_targets
+    expected=check_targets.version(stage,'unit:'+uid,text,source)
+    if decision.get('target_version')!=expected or decision.get('target_hash')!=fingerprint(text):
+        raise Conflict('局部修正與驗證版本不同，未套用')
+
 def results(store,run,row):
-    return {r['unit']:json.loads(r['result']) for r in store.rows('SELECT unit,result FROM machine_resolution_attempts WHERE run=? AND chapter=? AND review=? AND result IS NOT NULL',(run['id'],row['chapter'],row['review']))}
+    stages=workflow_policy.requirements(json.loads(run['config']).get('workflow'))
+    results={}
+    for r in store.rows("""SELECT unit,result,json_type(plan,'$.verify_input') independent
+            FROM machine_resolution_attempts WHERE run=? AND chapter=? AND review=? AND result IS NOT NULL""",
+            (run['id'],row['chapter'],row['review'])):
+        uid=r['unit'];result=json.loads(r['result'])
+        if r['independent'] and result.get('status')=='approved':
+            if not stages:raise Conflict('未啟用驗證，不能套用局部修正')
+            for stage in stages:
+                decision=result.get('checks',{}).get(stage,{})
+                if decision.get('verdict')!='approved':raise Conflict('局部修正缺少同版判定，未套用')
+                require_version(decision,stage,uid,result['text'],store.unit(uid)['source_sha256'])
+        results[uid]=result
+    return results
 
 def details(store,run,chapter):
     result=[]

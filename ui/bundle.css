@@ -2886,6 +2886,53 @@ button:focus-visible,
   gap: 8px;
   align-items: center;
 }
+.audit-decision h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .6rem;
+}
+.audit-decision h3 span {
+  font-size: .88em;
+  color: #ffc591;
+  font-weight: 500;
+}
+.audit-decision[data-verdict=approved] h3 span {
+  color: #88dbbd;
+}
+.audit-decision small {
+  font-weight: 400;
+  color: var(--muted);
+}
+.audit-decision .adoption-note {
+  color: #ffd79e;
+}
+.decision-objection {
+  background: #2d2721;
+  border-left: 3px solid #e7b579;
+  padding: 12px 16px;
+  margin: 12px 0;
+  border-radius: 0 8px 8px 0;
+}
+.decision-objection strong {
+  color: #ffdaae;
+}
+.decision-objection p {
+  margin: 6px 0;
+  line-height: 1.65;
+}
+.decision-links {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+.decision-proofs blockquote {
+  margin: 12px 0;
+}
+.decision-proofs button {
+  padding: 6px 12px;
+}
 
 /* ui/hierarchy.css */
 .tree-shelf-card {

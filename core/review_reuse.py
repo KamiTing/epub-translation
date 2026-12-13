@@ -70,12 +70,15 @@ def prepare(store,run,chapter):
             if not rev:continue
             import name_consistency
             if name_consistency.check(store,u,text):continue
-            finding=store.db.execute('SELECT candidate FROM review_findings WHERE review=? AND unit=?',(row['review'],id)).fetchone()
+            finding=store.db.execute("""SELECT f.candidate FROM review_findings f JOIN revisions r ON f.candidate=r.id AND r.unit=f.unit
+                WHERE f.review=? AND f.unit=? AND f.state='generated' AND r.text=?""",(row['review'],id,text)).fetchone()
             candidate=finding['candidate'] if finding else None
             original=u['selected']==draft['revision'] and u['version']==draft['version']
             if rev['text']!=text and (not original or not candidate or u['locked']):continue
             # No-check reuse still requires a completed analysis, not merely an initial draft.
-            checks={stage:entries[id] for stage,entries in evidence.items() if id in entries}
+            import check_targets
+            checks={stage:entries[id] for stage,entries in evidence.items() if id in entries and
+                    check_targets.matches(entries[id],stage,'unit:'+id,text,u['source_sha256'])}
             from book_pipeline import disabled_check_has_finding
             adverse=disabled_check_has_finding(store,run,row,policy,id,text,snap)
             outcome=workflow_policy.adoption_decision(policy,fingerprint(text),checks,changed=rev['text']!=text,open_issue=adverse)
@@ -102,6 +105,10 @@ def apply_prepared(store,reused):
             if u['locked']:raise Conflict('人工稿已鎖定，不能套用歷史候選')
             revision=store.db.execute('SELECT text FROM revisions WHERE id=? AND unit=?',(candidate,id)).fetchone()
             if not revision:raise Conflict('歷史候選不存在')
+            if not store.db.execute("""SELECT 1 FROM review_findings f JOIN pipeline_chapters p ON p.review=f.review
+                    WHERE p.run=? AND f.unit=? AND f.candidate=? AND f.state='generated'""",
+                    (entry['from_run'],id,candidate)).fetchone():
+                raise Conflict('歷史候選已被改動或駁回，沒有套用')
             epub.validate_text(u,revision['text'])
             import name_consistency
             if name_consistency.check(store,u,revision['text']):raise Conflict('歷史候選與目前核准稱呼衝突，未自動套用')

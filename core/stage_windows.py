@@ -1,6 +1,6 @@
 """Durable whole-unit audit/recheck windows. EPUB units are never rewritten."""
 import copy,json
-import chapter_review,person_context,context_plan
+import chapter_review,person_context,context_plan,check_targets
 from review_context import digest
 from input_integrity import InputBlocked
 from store import dumps,Conflict
@@ -26,6 +26,9 @@ def fits(snapshot,config):
     return len(dumps(public))<=config.get('max_source_chars',80000) and context_plan.size(payload)<=context_plan.budgets(config)['effective_input_budget_tokens']
 
 def scope(snapshot,items):
+    if check_targets.modern(snapshot):
+        import check_windows
+        return check_windows.scope(snapshot,items)
     result=copy.deepcopy(snapshot);all_units=chapter_review.units(snapshot)
     target={i['unit_id'] for i in items if i['kind']=='unit'}
     support={i['value'].get('evidence',{}).get('unit_id') for i in items if i['kind']!='unit'}-{None}
@@ -68,6 +71,12 @@ def scope(snapshot,items):
 def plan(snapshot,config):
     if snapshot.get('check_stage') not in ('audit','recheck'):raise ValueError('目前分窗僅支援審核與複查')
     if not snapshot['check_items']:return []
+    if check_targets.modern(snapshot):
+        import check_windows
+        packets=check_windows.plan(snapshot,config,fits)
+        expected=[i['id'] for i in snapshot['check_items']]
+        if sorted(covered(packets))!=sorted(expected):raise InputBlocked('核對窗口有重複或遺漏項目')
+        return packets
     if fits(snapshot,config):return [snapshot]
     packets=[];selected=[]
     for item in snapshot['check_items']:
@@ -93,6 +102,10 @@ def plan(snapshot,config):
         selected=[item]
     if selected:packets.append(scope(snapshot,selected))
     expected=[i['id'] for i in snapshot['check_items']]
+    if covered(packets)!=expected:raise ValueError('分窗核對範圍缺漏或重複')
+    return packets
+
+def covered(packets):
     actual=[]
     for packet in packets:
         for item in packet['check_items']:
@@ -100,26 +113,34 @@ def plan(snapshot,config):
                 parent='unit:'+item['unit_id']
                 if not actual or actual[-1]!=parent:actual.append(parent)
             else:actual.append(item['id'])
-    if actual!=expected:raise ValueError('分窗核對範圍缺漏或重複')
-    return packets
+    return actual
 
 def create(store,run,chapter,stage,review,snapshot,config):
     setup(store)
     # A stage's saved plan is immutable. Rebuilding a paused plan from changing
     # derived memory would repeat calls; verify its source/write bases instead.
     existing=store.db.execute('SELECT id FROM stage_window_plans WHERE run=? AND chapter=? AND stage=? AND review=? ORDER BY rowid DESC LIMIT 1',(run,chapter,stage,review)).fetchone()
-    if existing:return existing[0]
+    if existing:
+        saved=json.loads(store.db.execute('SELECT data FROM stage_window_plans WHERE id=?',existing).fetchone()[0])
+        if saved.get('check_signature') and saved['check_signature']!=check_targets.signature(snapshot):
+            raise Conflict('待核對版本已改變，未重送或沿用舊窗口')
+        return existing[0]
     packets=plan(snapshot,config);pid='windows:'+digest([run,chapter,stage,review,[chapter_review.public(p) for p in packets]])
     data={'version':'stage_windows.v1','expected_check_ids':[i['id'] for i in snapshot['check_items']],
           'source_basis':{uid:{'source_sha256':snapshot['_sources'][uid]['source_sha256'],'revision':u['revision'],'version':u['version']} for uid,u in chapter_review.units(snapshot).items()},
           'windows':len(packets)}
+    if check_targets.modern(snapshot):
+        data['check_signature']=check_targets.signature(snapshot)
+        data['check_versions']={i['id']:i['target_version'] for p in packets for i in p['check_items']}
     from reuse_evidence import fingerprint
+    versions={i['id']:i.get('target_version') for i in snapshot['check_items']}
     for packet in packets:
         for item in packet['check_items']:
             if item['id'].startswith('part:'):
                 uid=item['unit_id']
                 group=data.setdefault('fragments',{}).setdefault('unit:'+uid,{'ids':[],'target_hash':fingerprint(chapter_review.units(snapshot)[uid]['proposed_translation'])})
                 group['ids'].append(item['id'])
+                if versions['unit:'+uid]:group['target_version']=versions['unit:'+uid]
     store.db.execute('INSERT INTO stage_window_plans VALUES(?,?,?,?,?,?)',(pid,run,chapter,stage,review,dumps(data)))
     if len(packets)>1 or data.get('fragments'):
         store.db.execute('INSERT INTO check_window_inputs VALUES(?,?)',(pid,dumps(snapshot)))
@@ -153,8 +174,17 @@ def complete(store,pid,ordinal,result):
     snapshot=json.loads(row[0]);remaining=result.get('remaining_ids',[])
     expected=[i['id'] for i in snapshot['check_items']];decided=[d['id'] for d in result['decisions']]
     if len(decided)!=len(set(decided)) or set(decided)-set(expected) or remaining!=[i for i in expected if i not in decided]:raise InputBlocked('核對接續範圍缺漏或重複')
+    if check_targets.modern(snapshot):
+        by_id={i['id']:i for i in snapshot['check_items']}
+        units=chapter_review.units(snapshot)
+        for decision in result['decisions']:
+            item=by_id[decision['id']]
+            target=units[item['unit_id']]['proposed_translation'] if item['kind']=='unit' else item['value']
+            sha=snapshot['_sources'][item['unit_id']]['source_sha256'] if item['kind']=='unit' else None
+            if not decision.get('target_version') or not check_targets.matches(decision,snapshot['check_stage'],item['id'],target,sha):
+                raise Conflict('分窗回執不屬於受驗版本，未整合')
     if remaining:
-        if not decided or snapshot.get('output_contract_version')!='check_output.v2':raise InputBlocked('此窗口不接受未完成判定')
+        if not decided or snapshot.get('output_contract_version') not in ('check_output.v2',check_targets.VERSION):raise InputBlocked('此窗口不接受未完成判定')
         next_packet=scope(snapshot,[i for i in snapshot['check_items'] if i['id'] in remaining])
         next_ordinal=store.db.execute('SELECT COALESCE(MAX(ordinal),-1)+1 FROM stage_tasks WHERE plan=?',(pid,)).fetchone()[0]
         store.db.execute("INSERT INTO stage_tasks VALUES(?,?,?,'pending',NULL,NULL)",(pid,next_ordinal,dumps(next_packet)))
@@ -186,10 +216,14 @@ def merged(store,pid):
     decisions=[d for _,result in tasks for d in json.loads(result)['decisions']]
     expected=plan_data['expected_check_ids'];by_id={d['id']:d for d in decisions}
     if len(by_id)!=len(decisions):raise InputBlocked('分窗判定重複，未整合')
+    versions=plan_data.get('check_versions')
+    if versions is not None and (set(versions)!=set(by_id) or any(d.get('target_version')!=versions[k] for k,d in by_id.items())):
+        raise InputBlocked('分窗回執版本不相符，未整合')
     import check_fragments
     for parent,group in plan_data.get('fragments',{}).items():
         if parent in by_id or not set(group['ids'])<=by_id.keys():raise InputBlocked('片段判定覆蓋不完整')
         check_fragments.combine(parent,group['ids'],by_id,group['target_hash'])
+        if group.get('target_version'):by_id[parent]['target_version']=group['target_version']
     if set(by_id)!=set(expected):raise InputBlocked('分窗判定覆蓋缺漏，未整合')
     return {'decisions':[by_id[key] for key in expected]}
 

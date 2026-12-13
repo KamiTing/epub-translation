@@ -1,0 +1,146 @@
+{
+  "date": "2026-12-13",
+  "version": "0.29.0",
+  "build": "3df5f4bc26aef1bd045d9b98f09aafc6175759b4155b846399d2863d5aa3909d",
+  "previous": "0.28.0",
+  "schema": 9,
+  "tests": {
+    "windows": {
+      "total": 816,
+      "passed": 816,
+      "skipped": 0,
+      "skip_cases": [],
+      "seconds": 211.329
+    },
+    "ubuntu": {
+      "total": 816,
+      "passed": 813,
+      "skipped": 3,
+      "skip_cases": [
+        "test_no_current_directory_executable_search",
+        "test_registered_store_install_without_path",
+        "test_actual_ui_profiles_through_save_worker_and_receipt"
+      ],
+      "seconds": 75.531
+    },
+    "node": 12,
+    "desktop": [
+      "ui_hierarchy_028",
+      "ui_integration_0271",
+      "ui_scene_reference",
+      "ui_parallel_memory",
+      "ui_context_preview",
+      "ui_series_sources",
+      "ui_integration_0241",
+      "ui_model_roles",
+      "ui_reliability",
+      "ui_formatter",
+      "ui_inline_groups",
+      "ui_independent_checks_029"
+    ],
+    "official_windows": {
+      "total": 816,
+      "passed": 816,
+      "skipped": 0,
+      "skip_cases": [],
+      "seconds": 235.2
+    },
+    "official_node": 12,
+    "official_desktop": [
+      "ui_hierarchy_028",
+      "ui_integration_0271",
+      "ui_scene_reference",
+      "ui_parallel_memory",
+      "ui_context_preview",
+      "ui_series_sources",
+      "ui_integration_0241",
+      "ui_model_roles",
+      "ui_reliability",
+      "ui_formatter",
+      "ui_inline_groups",
+      "ui_independent_checks_029"
+    ]
+  },
+  "independent_checks": {
+    "suites": 15,
+    "contract": "check_output.v3",
+    "audit_recheck_switch_combinations": 4,
+    "versioned_new_tasks": true,
+    "retained_draft_does_not_approve_rejection": true,
+    "manual_finalization_protected": true,
+    "read_only_evidence": true
+  },
+  "new_tests": [
+    "test_finalized_targets_stay_out_of_both_passes_after_pause",
+    "test_new_adverse_vote_beats_historical_machine_approval",
+    "test_no_checks_never_produce_machine_verified_examples_or_published_facts",
+    "test_no_prior_audit_means_no_invented_report_and_later_only_add_missing_check",
+    "test_rendered_pipeline_rejection_is_not_reversed_by_a_positive_recheck",
+    "test_withdrawn_candidate_cannot_be_adopted_after_both_votes_or_by_future_reuse",
+    "test_candidate_swap_after_dispatch_or_during_pause_cannot_reuse",
+    "test_changed_graph_ordinals_cannot_borrow_an_old_verdict",
+    "test_distinct_current_proposal_and_recheck_only_at_every_wire",
+    "test_local_retry_reads_verified_opposition_but_cannot_recheck_settled_speaker_or_reveal",
+    "test_missing_required_pages_and_wrong_version_or_unsupported_writes_are_refused",
+    "test_same_name_speaker_turns_and_cross_window_contradiction",
+    "test_same_version_required_after_repair_and_on_adoption",
+    "test_checked_alignment_fragments_cannot_lend_each_other_versions",
+    "test_no_split_inside_a_change_that_spans_a_scene"
+  ],
+  "legacy_resume": [
+    {
+      "scenario": "normal",
+      "stages": [
+        "recheck"
+      ],
+      "items": 29,
+      "resumed": [
+        {
+          "stage": "recheck",
+          "count": 29,
+          "versioned": true
+        }
+      ],
+      "state": "completed"
+    },
+    {
+      "scenario": "partial",
+      "stages": [
+        "audit",
+        "recheck"
+      ],
+      "items": 29,
+      "resumed": [
+        {
+          "stage": "audit",
+          "count": 28,
+          "versioned": false
+        },
+        {
+          "stage": "recheck",
+          "count": 29,
+          "versioned": true
+        }
+      ],
+      "state": "completed"
+    },
+    {
+      "scenario": "denied",
+      "stages": [
+        "recheck"
+      ],
+      "items": 29,
+      "resumed": [
+        {
+          "stage": "recheck",
+          "count": 29,
+          "versioned": true
+        }
+      ],
+      "state": "completed_with_issues"
+    }
+  ],
+  "source": "isolated_synthetic_fixtures",
+  "model_calls": 0,
+  "limitations": "以模擬回覆驗證實際傳輸內容、分窗、判定保存、採用與介面行為。未量測實際模型的語意準確度、速度或用量。跨場景且無法安全對齊的單一修改會暫停，保留現稿。"
+}
