@@ -595,9 +595,9 @@ class PipelineTests(unittest.TestCase):
    for i in snap['check_items']:
     id=i.get('unit_id') or i['value']['evidence']['unit_id']
     readonly={u['unit_id']:u for c in snap.get('readonly_context',[]) for u in c['units']}
-    quote=(drafts.get(id) or readonly[id])['source_text'][:20]
+    quote=(drafts.get(id) or readonly[id])['source_text'][:20] if i['kind']=='unit' else i['value']['evidence']['quote'][:20]
     verdict='uncertain' if self.uncertain_entities and i['kind']!='unit' else 'rejected' if self.reject_units and stage=='recheck' and i['kind']=='unit' else 'approved'
-    rows.append({'id':i['id'],'verdict':verdict,'reason':'合成測試判斷','evidence':{'unit_id':id,'quote':quote}})
+    rows.append({'id':i['id'],**({'target_version':i['target_version']} if 'target_version' in i else {}),'verdict':verdict,'reason':'合成測試判斷','evidence':{'unit_id':id,'quote':quote}})
    value={'decisions':rows}
   return {'choices':[{'message':{'content':dumps(value)}}],'usage':{'prompt_tokens':100,'completion_tokens':50}}
  def launch(self,chapters=None):

@@ -58,7 +58,14 @@ def packets(snapshot, item, config, fits):
         cuts.append((*ends, pos + delta))
     if len(cuts) < 2 or cuts[-1] != tuple(len(row[k]) for k in fields):
         raise InputBlocked('單一核對區塊超過預算，缺少完整的原譯文對齊')
-    def build(left, right):
+    import check_targets
+    breaks = ({r[0] for r in snapshot['_scene_index'][uid].get('inside', [])}
+              if check_targets.modern(snapshot) else set())
+    if not breaks <= {c[0] for c in cuts}:
+        raise InputBlocked('候選跨越場景或揭露界線，無安全對齊位置，沒有拆散改稿')
+    borders = sorted({0, len(cuts)-1, *(n for n, cut in enumerate(cuts) if cut[0] in breaks)})
+
+    def build(left, right, bounds):
         packet = copy.deepcopy(snapshot)
         part = chapter_review.units(packet)[uid]
         for i, field in enumerate(fields):
@@ -79,17 +86,23 @@ def packets(snapshot, item, config, fits):
             packet['fact_context'],packet['readonly_graph']=fact_projection.project(
                 snapshot['fact_context'],[item],snapshot['readonly_graph'],{uid:(left[0],right[0])})
         packet['window_scope'].update(check_ids=[check_id], source_cp=[left[0],right[0]])
-        packet['output_contract'] += '\n只核對此片段的原文、初稿與候選稿。請使用片段的 check_items id，引用本片段原文。'
+        if check_targets.modern(packet):
+            import check_windows
+            check_windows.fragment(packet,snapshot,left,right,edits,bounds)
+        else:
+            packet['output_contract'] += '\n只核對此片段的原文、初稿與候選稿。請使用片段的 check_items id，引用本片段原文。'
         person_context.attach(None, None, packet, packet['check_stage'])
         return packet
     result = []
     first = 0
     while first < len(cuts) - 1:
-        lo, hi = first + 1, len(cuts) - 1
+        stop = next(i for i in borders if i > first)
+        bounds = (cuts[max(i for i in borders if i <= first)], cuts[stop])
+        lo, hi = first + 1, stop
         best = None
         while lo <= hi:
             mid = (lo + hi) // 2
-            packet = build(cuts[first], cuts[mid])
+            packet = build(cuts[first], cuts[mid], bounds)
             if fits(packet, config):
                 best = (mid, packet)
                 lo = mid + 1

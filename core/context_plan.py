@@ -97,7 +97,11 @@ def local_fits(config,prompt,context,reserve,legacy_limit):
     return len(prompt.encode('utf8'))<=legacy_limit and size(payload)<=effective['effective_input_budget_tokens']
 
 def build(snapshot,config,stage=None,request_id=None,book_id=None):
-    public={k:v for k,v in snapshot.items() if not k.startswith('_')}
+    import check_targets
+    if check_targets.modern(snapshot):
+        import chapter_review
+        public=chapter_review.public(snapshot)
+    else:public={k:v for k,v in snapshot.items() if not k.startswith('_')}
     optional={'previous_source','previous_chapter_summary','prior_examples'}
     targets=[]
     for chapter in snapshot.get('draft_chapters',[]):
@@ -114,6 +118,14 @@ def build(snapshot,config,stage=None,request_id=None,book_id=None):
           'optional_context_refs':[r['content_ref'] for r in refs if r['requirement']=='optional'],'omitted_optional_refs':[],
           'required_coverage':[{'unit_id':uid,'source_sha256':row.get('source_sha256'),'source_chars':len(row['text'])} for uid,row in sources.items() if uid in snapshot.get('window_scope',{}).get('required_source_ids',[t['unit_id'] for t in targets])],
           'budget':budgets(initial_budget_config(config) if snapshot.get('task')!='review_chapters' else config),'semantic_hash':digest(public),'observation':'refs describe stored material; they do not prove model delivery'}
+    if check_targets.modern(snapshot):
+        obligations={item['unit_id']:item for item in snapshot['check_items'] if item['kind']=='unit'}
+        for row in targets:
+            item=obligations[row['unit_id']]
+            row.update(candidate_ref=item['target_version'],target_kind=item['target_kind'])
+        plan['check_versions']={i['id']:i['target_version'] for i in snapshot['check_items']}
+        plan['required_proofs']=[{k:v for k,v in e.items() if k!='quote'} for p in snapshot['proofs'].values()
+                                for e in p['support']+p['counter']]
     plan['plan_id']='plan:'+digest(plan)
     return plan
 

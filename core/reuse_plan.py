@@ -66,10 +66,10 @@ def build(store,run,chapter):
             import reference_examples
             if not reference_examples.current_review(store,run['book'],row['review']):break
         artifact=None
+        import machine_resolution
+        machine=machine_resolution.evidence(store,run['book'],chapter,workflow)
         try:
             chapter_review.verify(store,snap)
-            import machine_resolution
-            machine=machine_resolution.evidence(store,run['book'],chapter,workflow)
             if set(chapter_review.units(snap))!=set(targets) or set(snap.get('_reused_units',{}))!=set(reused) or set(targets)&machine.keys():
                 artifact=checkpoint_artifacts.derive(store,row,targets,reused)
         except Conflict:
@@ -83,11 +83,11 @@ def build(store,run,chapter):
         if negative and not (mode_changed or workflow['review_mode']=='machine'):return plan
         effective_snap=artifact['snapshot'] if artifact else snap
         effective_data=artifact['data'] if artifact else json.loads(row['data'])
-        saved={stage:checkpoint_artifacts.checks_for_target(store,row,stage,effective_snap,effective_data) for stage in ('audit','recheck')}
-        if mode_changed or workflow['review_mode']=='machine':
-            # Rejections are evidence for resolution, not a reason to repeat analysis.
-            for stage in ('audit','recheck'):
-                if row[stage] and previous[stage]:saved[stage]=row[stage]
+        # A change of review mode can reuse adverse *evidence*, never
+        # a verdict for different text. Recheck can target a retained draft.
+        saved={'audit':checkpoint_artifacts.checks_for_target(store,row,'audit',effective_snap,effective_data,machine=machine)}
+        saved['recheck']=checkpoint_artifacts.checks_for_target(store,row,'recheck',effective_snap,effective_data,
+                audit=saved['audit'] if workflow['audit'] else None,machine=machine)
         next_stage='audit' if workflow['audit'] and not saved['audit'] else 'recheck' if workflow['recheck'] and not saved['recheck'] else 'resolve' if workflow['review_mode']=='machine' and workflow_policy.requirements(workflow) else 'apply'
         plan.update(next_stage=next_stage,long_calls=sum(workflow[stage] and not saved[stage] for stage in ('audit','recheck')),
                     checkpoint={'review':row['review'],**saved,'artifact':artifact})

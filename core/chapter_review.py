@@ -86,6 +86,9 @@ def prepare(store,bid,selected,max_chars,terms,mode='selective',lookup_limit=600
         return snap
 
 def verify(store,snapshot):
+    import check_targets
+    if check_targets.modern(snapshot):
+        check_targets.verify(store,snapshot)
     if snapshot.get('_limited_scope') and not set(snapshot.get('_sources',{}))<=set(snapshot['_limited_scope']):
         raise Conflict('局部工作包含未選取的原文')
     if snapshot.get('_volume_grant'):
@@ -113,7 +116,8 @@ def verify(store,snapshot):
         if not glossary_dependencies.matches(snapshot,store.terms(snapshot['_book'])):raise Conflict('本次範圍使用的核准詞語或人工指引已變更，請重新核對')
 
 def public(snapshot):
-    result={k:v for k,v in snapshot.items() if not k.startswith('_')}
+    import check_targets,check_windows
+    result=check_windows.present(snapshot) if check_targets.modern(snapshot) else {k:v for k,v in snapshot.items() if not k.startswith('_')}
     if snapshot.get('_transport_limits') and 'person_context' in result:
         from context_encoding import model_view
         result['person_context']=model_view(result['person_context'])

@@ -68,11 +68,16 @@ def has_receipt(store,review_id):
     return False
 
 
-def checks_for_target(store,row,stage,snapshot,data):
+def checks_for_target(store,row,stage,snapshot,data,*,audit=None,machine=None):
     """Normalize legacy checks from their request, and reject a different target."""
     from reuse_evidence import fingerprint
     if not row[stage]:return None
+    import book_pipeline,check_targets
     checks=json.loads(row[stage]);drafts=chapter_review.units(snapshot)
+    graph=book_pipeline.items(data['entity_graph'])
+    valid=check_targets.graph_verdicts(graph,checks,stage)
+    prior={d['id']:d for d in json.loads(audit or '{}').get('decisions',[])} if stage=='recheck' else {}
+    if any(d['id'] not in valid for d in checks['decisions'] if not d['id'].startswith('unit:')):return None
     candidates={c['unit_id']:c['text'] for c in data['candidates']}
     request=store.db.execute('''SELECT r.snapshot FROM pipeline_checks c JOIN requests r ON r.id=c.request
         WHERE c.run=? AND c.chapter=? AND c.stage=? AND c.data=? ORDER BY c.created DESC LIMIT 1''',
@@ -80,12 +85,21 @@ def checks_for_target(store,row,stage,snapshot,data):
     old=chapter_review.units(json.loads(request['snapshot'])) if request else {}
     by_id={d['id']:d for d in checks['decisions']}
     for id,draft in drafts.items():
+        # A separately verified repair has its own evidence, checked against
+        # the requested policy and the selected source/revision. Keep the
+        # original adverse decisions as history, not approval of the repair.
+        if (machine and id in machine and id not in candidates and
+                snapshot.get('_machine_evidence',{}).get(id,{}).get('machine_evidence')==machine[id]['machine_evidence']):
+            continue
         decision=by_id.get('unit:'+id)
         if not decision:return None
         if 'target_hash' not in decision:
             text=old.get(id,{}).get('proposed_translation')
             if text is None:return None
             decision['target_hash']=fingerprint(text)
-        if decision['target_hash']!=fingerprint(candidates.get(id,draft['editable_translation'])):return None
+        target=candidates.get(id,draft['editable_translation'])
+        if stage=='recheck' and (store.unit(id)['locked'] or prior.get('unit:'+id,{}).get('verdict','approved')!='approved'):
+            target=draft['editable_translation']
+        if not check_targets.matches(decision,stage,'unit:'+id,target,snapshot['_sources'][id]['source_sha256']):return None
     checks['decisions']=[d for d in checks['decisions'] if not d['id'].startswith('unit:') or d['id'][5:] in drafts]
     return dumps(checks)
