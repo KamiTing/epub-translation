@@ -27,13 +27,13 @@ def setup(db):
 def units(snapshot):
     return {u['unit_id']:u for c in snapshot['draft_chapters'] for u in c['units']}
 
-def prepare(store,bid,selected,max_chars,terms,mode='selective',lookup_limit=60000,*,for_windows=False):
+def prepare(store,bid,selected,max_chars,terms,mode='selective',lookup_limit=60000,*,for_windows=False,only=None):
     if mode not in ('selective','full','combined'):raise ValueError('核對模式無效')
     if for_windows and mode!='combined':raise ValueError('分窗準備僅供合併理解流程使用')
     if type(max_chars) is not int or not 1000<=max_chars<=understanding.MAX_CHARS:raise ValueError('核對字元上限須介於 1,000 與 400,000')
     if type(lookup_limit) is not int or not 5000<=lookup_limit<=400000:raise ValueError('原文回查上限須為 5,000～400,000 字元')
     with store.lock:
-        source=understanding.prepare(store,bid,selected,understanding.MAX_CHARS,terms,for_windows=for_windows)
+        source=understanding.prepare(store,bid,selected,understanding.MAX_CHARS,terms,for_windows=for_windows,only=only)
         import context_access
         access=context_access.scope(store,bid,[c['chapter'] for c in source['source_chapters']])
         private={};chapters=[];sampled=[];flags=[];total=0
@@ -76,12 +76,21 @@ def prepare(store,bid,selected,max_chars,terms,mode='selective',lookup_limit=600
             if not for_windows and len(dumps(public(snap)))>max_chars:raise ValueError('合併校對資料與規則超過字元上限，請減少章節或提高上限')
         import finalization,review_reuse
         finalized={id:e for c in chapters for id,e in finalization.evidence(store,bid,c['chapter']).items()}
+        if only is not None:
+            finalized={k:v for k,v in finalized.items() if k in only}
+            snap['_limited_scope']=sorted(only)
+            snap['output_contract']+='\n僅核對勾選的部分段落。缺少的前後文未知，不得推定整章內容或補寫未選段落。'
         snap=review_reuse.scope(snap,finalized)
         import person_context
         person_context.attach(store,bid,snap,'understand')
         return snap
 
 def verify(store,snapshot):
+    if snapshot.get('_limited_scope') and not set(snapshot.get('_sources',{}))<=set(snapshot['_limited_scope']):
+        raise Conflict('局部工作包含未選取的原文')
+    if snapshot.get('_volume_grant'):
+        import hierarchy_context
+        hierarchy_context.verify(store,snapshot)
     import scene_analysis
     scene_analysis.verify(store,snapshot)
     if snapshot.get('_reference_pins') or snapshot.get('prior_examples'):

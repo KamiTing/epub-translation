@@ -52,6 +52,10 @@ class Store:
         setup_impacts(self.db)
         from series_workshop import setup as setup_series
         setup_series(self.db)
+        import paragraph_drafts
+        paragraph_drafts.setup(self.db)
+        import hierarchy_context
+        hierarchy_context.setup(self.db)
         self.db.execute('CREATE TABLE IF NOT EXISTS term_name_forms(term TEXT PRIMARY KEY REFERENCES terms,data TEXT NOT NULL)')
         self.db.execute("UPDATE review_findings SET state='accepted' WHERE state='repairing'")
         self.db.execute("UPDATE jobs SET state='interrupted',error='上次程序已結束，可建立續翻工作' WHERE state IN ('running','queued','paused')");self.db.commit()

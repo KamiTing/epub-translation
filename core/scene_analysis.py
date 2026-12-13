@@ -70,7 +70,7 @@ def index(snapshot, store=None):
         *snapshot['draft_chapters'],*snapshot.get('readonly_context',[])) for u in c['units']}
     hints={}
     if store is not None and snapshot.get('_book'):
-        hints={r['id']:r for r in store.rows("""SELECT id,chapter,json_extract(data,'$.tag') tag,
+        hints={r['id']:r for r in store.rows("""SELECT id,chapter,ordinal,json_extract(data,'$.tag') tag,
             json_extract(data,'$.kind') kind FROM units WHERE book=? AND id IN
             (SELECT value FROM json_each(?))""",(snapshot['_book'],dumps(list(snapshot['_sources']))))}
     result={}
@@ -87,6 +87,10 @@ def index(snapshot, store=None):
         if previous is None or previous['chapter']!=chapter:
             number=1
             reason,weight='章首',0
+        elif (snapshot.get('_limited_scope') and row.get('ordinal') is not None
+                and previous['ordinal'] is not None and row['ordinal']!=previous['ordinal']+1):
+            number+=1
+            reason,weight='選取不連續',0
         else:
             reason,weight=_edge(previous,current)
             number+=int(bool(reason))
@@ -96,7 +100,7 @@ def index(snapshot, store=None):
             if boundary:
                 number+=1
                 item.setdefault('inside',[]).append((parts[n]['source_cp'][0],number,boundary))
-        previous=dict(_features(spans[-1],kind) if spans else current,chapter=chapter)
+        previous=dict(_features(spans[-1],kind) if spans else current,chapter=chapter,ordinal=row.get('ordinal'))
     return result
 
 
@@ -157,7 +161,7 @@ def allowed(snapshot,key):
 
 
 def intent(snapshot):
-    return 'local' if snapshot.get('_reused_units') else 'complete'
+    return 'local' if snapshot.get('_reused_units') or snapshot.get('_limited_scope') else 'complete'
 
 
 def prepare(store, snapshot):
@@ -181,7 +185,7 @@ def project(snapshot):
                                   if (rows:=[u for u in c['units'] if u['unit_id'] in keep])]
     desc=describe(snapshot)
     active={group(idx[uid]) for uid in ids}
-    local=bool(snapshot.get('_reused_units'))
+    local=intent(snapshot)=='local'
     if ids:
         # A partial run may read its targets and their immediate neighbours.
         # A source window may additionally look back inside the current scene.
@@ -366,7 +370,7 @@ def bridge(store,plan,task,config):
     if task['job'] or not task['snapshot']:
         return task
     packet=json.loads(task['snapshot'])
-    if packet.get('_reused_units') or not packet.get('scene_context') or packet.get('_analysis_plan') or packet.get('_analysis_fragment'):
+    if intent(packet)=='local' or not packet.get('scene_context') or packet.get('_analysis_plan') or packet.get('_analysis_fragment'):
         return task
     data=json.loads(store.db.execute('SELECT data FROM stage_window_plans WHERE id=?',(plan,)).fetchone()[0])
     order=data.get('source_ordinals',list(range(data['windows'])))

@@ -771,6 +771,11 @@ class Workshop:
             if source.get('manuscript'):
                 manuscript.refresh(self.store,book,path,source,previous,result['settings'])
             self.store.db.execute('INSERT INTO workshop_layouts VALUES(?,?,?,?)',(book,current+1,dumps(result['settings']),time.time()))
+            appearance={'standard_indent','collapse_spaces','toc'}
+            if all(previous.get(k)==result['settings'].get(k) for k in (previous.keys() | result['settings'].keys())-appearance):
+                self.store.db.execute("""INSERT INTO layout_bindings VALUES(?,?,COALESCE(
+                    (SELECT content_version FROM layout_bindings WHERE book=? AND version=?),?))""",
+                    (book,current+1,book,current,current))
             self.store.event('layout.published',{'book':book,'version':current+1})
         return dict(result,version=current+1)
 

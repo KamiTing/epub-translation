@@ -25,7 +25,7 @@ def bind(store,unit,config):
             raise InputBlocked('來源或已選稿已改變，請重新檢查這一段。',state='version_conflict')
         finalization.guard_model_edit(store,now)
         import draft_context
-        others=draft_context.adjacent(store,now) if mode in ('structured','legacy') else []
+        others=draft_context.adjacent(store,now) if mode in ('structured','legacy') and not config.get('_selected_only') else []
         rules=[]
         if store.db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='machine_name_rules'").fetchone():
             rules=name_rules.effective(store,now['book'],[dict(u,unit_id=u['id']) for u in [now,*others]])

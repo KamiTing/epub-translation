@@ -92,7 +92,13 @@ def execute(store,rid,unit,snapshot,config,scope,translate,submit,*,mode='live',
             chapter_review.verify(store,snapshot)
         text=review_api(options,snapshot,access,fallback,cancel,pause,deliver)
     else:
-        bound=inline_draft.bind(store,unit,options)
+        if snapshot.get('_paragraph_scope'):
+            import paragraph_drafts
+            with store.lock:
+                projected=paragraph_drafts.verified(store.unit(unit['id']),snapshot)
+            bound=dict(options,_format_unit=projected,_format_rules=[],_format_near={})
+        else:
+            bound=inline_draft.bind(store,unit,options)
         journal.bind_inputs(scope,bound)
         text=translate(bound,snapshot)
     journal.require_consumed()

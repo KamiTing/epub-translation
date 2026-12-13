@@ -1,22 +1,23 @@
 {
-  "version": "0.27.1",
+  "version": "0.28.0",
   "components": {
-    "core": "357d26ef9178f59004c5a77f99d7f5056ce746583292e6cc27bf2067c9207e61",
+    "core": "cc43550476b874f4d32f8ef3f1dc8e7bb89051dba2ee67b45802e383f26dacb9",
     "desktop": "996f06a8e77d275a7144e6d197917deb8968054390909f0b6db8d6d6db9689ad",
-    "ui": "6a953810339feb2bfff8141912e61fc30177c4e248a0f6c6f6c21ed81d7a6f62"
+    "ui": "c6df429a791f66a92bdc5eada7bd425246c21852edf6d482872d7c66708b2c42"
   },
-  "build_id": "c259eb39ba081143178b09dedaf448ae84545aaaeae79939402fde71eff66e74",
+  "build_id": "6f4ebe01f37c598186dfffa003cd0be7c30d1d905aa863136756f798b71e4be0",
   "date": "2026-12-13",
-  "previous_version": "0.27.0",
-  "scope": "A 對齊與收據交易、B 稱呼待辦、C 長章重算、D 提取場景、E 本機服務與來源驗證、F 插圖限制及取圖。",
-  "python_tests": 787,
+  "previous_version": "0.27.1",
+  "scope": "H01 四層資料與來源位置、H02 樹狀導覽、H03 進度與分層選取、H04 分卷預覽與還原、H05 階段權限與記憶繼承。",
+  "python_tests": 801,
   "full_regression": true,
   "frontend_suites": 12,
-  "official_targeted": 324,
-  "regression_detail": "Windows 787 項通過。Ubuntu 784 項通過，2 項 Windows 安裝偵測及 1 項需要 Node 的來回測試跳過，3 項都已在 Windows 通過。Node 12 組、Electron 10 組通過。正式目錄另驗 Windows 324 項、Node 12 組、Electron 10 組，以及舊版工作檔的人工定案與引用。",
+  "official_targeted": 801,
+  "regression_detail": "Windows 801 項通過。Ubuntu 798 項通過，2 項 Windows 安裝偵測及 1 項需 Node 的測試跳過。3 項已在 Windows 通過。Node 12 組、Electron 11 組通過。正式目錄另驗 Windows 801 項、Node 12 組、Electron 11 組、17 份實書結構及舊版工作檔。",
   "desktop": {
     "synthetic": true,
     "verified": [
+      "ui_hierarchy_028",
       "ui_integration_0271",
       "ui_scene_reference",
       "ui_parallel_memory",
@@ -29,6 +30,7 @@
       "ui_inline_groups"
     ],
     "official_verified": [
+      "ui_hierarchy_028",
       "ui_integration_0271",
       "ui_scene_reference",
       "ui_parallel_memory",
@@ -44,64 +46,44 @@
   "coverage": {
     "real_books_model_inputs": 0,
     "remote_inference_calls": 0,
-    "local_inference_calls": 6,
+    "local_inference_calls": 0,
     "source_files_uploaded": 0,
     "reference_extraction_enabled": true,
     "reference_dispatch_enabled": true,
-    "subscription_dispatch": "以隔離測試及離線回放檢查派送、授權與撤回，未向訂閱模型送出文字。"
+    "subscription_dispatch": "模型回覆採合成測試。實際執行桌面離線轉繁，未向訂閱模型送出文字。"
   },
   "migration": {
     "previous": 8,
-    "current": 8,
-    "previous_version": "0.27.0",
+    "current": 9,
+    "previous_version": "0.27.1",
     "isolated_projects": 1,
     "finalized_kept": 1,
     "approved_alignment_kept": true,
     "preview_signature_preserved": true,
-    "additional_checks": "以較舊書庫的隔離副本驗證自動備份、內容比對和重開。正式程式沿用第 8 版書庫。"
+    "additional_checks": "隔離複製含未合併紀錄的舊書庫，驗證自動備份前後的資料表、完整性與重開。原書庫未更動。"
   },
   "sources": {
     "synthetic": true,
-    "progress_units": 2001,
-    "terms": 50,
-    "chapter_sizes": [
-      100,
-      2001
-    ],
-    "rebuild": {
-      "chapter_size": 2001,
-      "selected": true,
-      "terms": 50,
-      "sql": 16,
-      "forms_queries": 1,
-      "ms_median": 50.796,
-      "samples_ms": [
-        49.221,
-        52.822,
-        51.123,
-        50.796,
-        49.08
-      ]
-    },
-    "source_reads": [
-      5,
-      5,
-      5
-    ],
-    "zip_opens": [
-      9,
-      1
-    ]
+    "real_import": {
+      "works": 17,
+      "chapters": 1725,
+      "units": 18629,
+      "paragraphs": 263450,
+      "anchors_checked": 49,
+      "epub": 16,
+      "txt": 1,
+      "reopened": 17,
+      "longest_chapter": 786
+    }
   },
-  "model_calls": 6,
+  "model_calls": 0,
   "model_usage": {
-    "usage_reported": 6,
-    "known_input_tokens": 2271,
-    "known_output_tokens": 7121,
-    "missing_usage_requests": 0,
-    "reference_extractions": 6
+    "usage_reported": 0,
+    "known_input_tokens": 0,
+    "known_output_tokens": 0,
+    "missing_usage_requests": 0
   },
-  "model_calls_scope": "Basalt Qwen4 使用兩段自製繁中短文。0.27.0 兩次，0.27.1 間隔提取兩次、緊接提取兩次。每筆獨立確認及重取收據，沒有重複派送。只記錄已回報用量。",
-  "limitations": "小樣本耗時與整張顯卡的取樣峰值只供參考。新版兩輪第二筆各有一項須補證。未評估整書翻譯品質、雲端模型或第三方閱讀器。插圖檢查限容器結構、尺寸與影格，靜態 SVG 採限制性規則。",
+  "model_calls_scope": "本次只驗證四層結構、離線轉繁、權限、模型輸入與回執契約。沒有下載或啟動推論模型。",
+  "limitations": "跨工作檔選取後須逐檔確認啟動。只選編輯區塊的部分段落時先保存初稿，完整區塊才可校對。連載切點測試使用模擬理解訊號。未驗證實際模型的翻譯品質、切點品質或跨工作檔自動接續。",
   "package_scope": "程式、說明、合成測試及相依清單。排除個人環境、原書、實書節錄、實際譯稿、工作庫及模型。私人 GitHub 另附去除書稿的進度與驗收統計。"
 }

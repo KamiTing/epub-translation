@@ -9,6 +9,7 @@ import formatter
 import manuscript
 import series_source
 import source_catalog as catalog
+import volume_plan
 from series_workshop import check_fields, identifier
 from store import Conflict, dumps, uid
 
@@ -216,6 +217,9 @@ def _rule(store,series,body):
 def _save(store,series,body,kind,data):
     ident,revision=_rule(store,series,body)
     left,right=data['origin'],data['target']
+    if right.get('book'):
+        record=store.db.execute('SELECT revision FROM volume_plans WHERE book=?',(right['book'],)).fetchone()
+        data['volume_revision']=record[0] if record else 0
     if revision>1:
         old=store.db.execute('SELECT kind,source FROM series_source_rules WHERE series=? AND id=? AND revision=?',
                              (series,ident,revision-1)).fetchone()
@@ -309,7 +313,18 @@ def list_rules(store,series,records,works):
         valid=all(sources.get(r.get('source'),{}).get('enabled') and
                   sources[r['source']]['revision']==r['revision'] for r in (origin,target) if 'source' in r)
         if row['book']:
-            valid=valid and targets.get(row['book'],{}).get('version')==target['version']
+            work=targets.get(row['book'],{})
+            valid=valid and work.get('version')==target['version']
+            moved=volume_plan.changed_sections(store,row['book'],info.pop('volume_revision',0))
+            if valid and moved:
+                sections=[s['id'] for s in work['sections']]
+                affected=volume_plan.affected(info,sections,moved)
+                if affected:
+                    info['moved_sections']=sorted(affected)
+                    # A moved start/end affects the entire rule. Otherwise only
+                    # the changed destination is excluded, exactly as in check().
+                    valid=('section' in target and target['section'] not in moved
+                           and (info.get('until') or {}).get('section') not in moved)
         for ref in (origin,target,info.get('until')):
             if ref is not None:
                 ref.pop('location',None)
@@ -356,6 +371,9 @@ def check(store,series,body):
             # Compare positions inside one confirmed target, never across two books.
             if at['version']!=target['version']:
                 return verdict('目標版本已變更')
+            moved=volume_plan.changed_sections(store,target['book'],data.get('volume_revision',0))
+            if moved and volume_plan.affected(data,[],moved,at=at['section']):
+                return verdict('揭露起訖或本章已移卷，請重新核對這個位置')
             if at['order']<target['order']:
                 return verdict('尚未到達可見起點')
             if end and at['order']>=end['order']:

@@ -96,6 +96,22 @@ def is_remote(config):
     return urlsplit(config.get('base_url','')).hostname not in ('127.0.0.1','::1','localhost')
 
 
+def review_destination(store,book,config):
+    """Include downstream reviewers in permission checks before analysis."""
+    remote=is_remote(config)
+    if not remote and config.get('_pipeline_id'):
+        # A local analysis may be followed by an external audit. Avoid
+        # deriving proposals from citations that cannot follow the workflow.
+        import book_pipeline,workflow_policy
+        row=store.db.execute('SELECT config FROM book_pipelines WHERE id=? AND book=?',
+                             (config['_pipeline_id'],book)).fetchone()
+        if row:
+            profiles=json.loads(row[0])
+            required=workflow_policy.requirements(workflow_policy.normalize(profiles.get('workflow')))
+            remote=any(is_remote(book_pipeline.profile_for_stage(profiles,stage)) for stage in required)
+    return remote or bool(config.get('_remote_review'))
+
+
 def _matches(item,language,text):
     if language=='ja':
         source=item['original']

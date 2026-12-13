@@ -222,11 +222,12 @@ def pool(store,book,units,language,remote,stage,*,omissions=None):
                 if (pos['start']<rule['target']['order'] or
                         rule.get('until') and pos['end']>=rule['until']['order']):
                     continue
-                if r['id'] not in checked:
+                position=(r['id'],unit['chapter'])
+                if position not in checked:
                     opts=dict(id=r['rule'],revision=r['rule_revision'],at=pos['point'],
                               remote=remote and shareable,usage='term' if rule['mode']=='term' else 'plot')
-                    checked[r['id']]=visibility.check(store,series,opts)['eligible']
-                if not checked[r['id']]:
+                    checked[position]=visibility.check(store,series,opts)['eligible']
+                if not checked[position]:
                     continue
                 if protected:
                     meanings.setdefault((key,match),set()).add((claim['entity'],item['surface']))
@@ -300,17 +301,7 @@ def prepare_analysis(store,book,snapshot,config):
         ON q.series=b.series AND q.binding=b.id AND q.revision=b.revision WHERE b.book=? LIMIT 1""",(book,)).fetchone():
         return
     rows=[store.unit(k) for k in units(snapshot)]
-    remote=delivery.is_remote(config)
-    if not remote and config.get('_pipeline_id'):
-        # A local analysis may be followed by an external audit. Avoid
-        # deriving proposals from citations that cannot follow the workflow.
-        import book_pipeline,workflow_policy
-        row=store.db.execute('SELECT config FROM book_pipelines WHERE id=? AND book=?',
-                             (config['_pipeline_id'],book)).fetchone()
-        if row:
-            profiles=json.loads(row[0])
-            required=workflow_policy.requirements(workflow_policy.normalize(profiles.get('workflow')))
-            remote=any(delivery.is_remote(book_pipeline.profile_for_stage(profiles,stage)) for stage in required)
+    remote=delivery.review_destination(store,book,config)
     hits=pool(store,book,rows,snapshot['source_language'],remote,'understand')
     if not hits:
         return
@@ -426,17 +417,32 @@ def current_review(store,book,review,*,background=False):
     # A prior work grant never authorizes replaying an inferred event, in a
     # later chapter or at a different provider. Re-select approved quotations
     # against the new reading range; keep the historical review available.
-    row=store.db.execute("""SELECT json_extract(snapshot,'$._reference_pins')
+    row=store.db.execute("""SELECT json_extract(snapshot,'$._reference_pins'),
+            json_extract(snapshot,'$._volume_grant'),json_type(snapshot,'$._limited_scope')
             FROM chapter_reviews WHERE book=? AND id=?""",(book,review)).fetchone()
-    if not row or not row[0]:
+    if not row:
         return True
-    if background:
+    # A partial review does not establish the chapter-wide facts. Keep scoped
+    # inputs at their source and resolve the current volume grant afresh.
+    if background and any(row):
         return False
     try:
-        guard(store,book,dict(_reference_pins=json.loads(row[0])))
+        if row[1]:
+            import hierarchy_context
+            hierarchy_context.verify(store,dict(_volume_grant=json.loads(row[1])))
+        if row[0]:
+            guard(store,book,dict(_reference_pins=json.loads(row[0])))
         return True
     except (ValueError,OSError):
         return False
+
+
+def current_run(store,book,chapter,run):
+    """Check a machine receipt against its original review, not a later replay."""
+    row=store.db.execute("""SELECT c.review FROM pipeline_chapters c
+        JOIN book_pipelines p ON p.id=c.run WHERE c.run=? AND p.book=? AND c.chapter=?""",
+        (run,book,chapter)).fetchone()
+    return bool(row and (not row[0] or current_review(store,book,row[0])))
 
 
 def reject_copy(assignment,original,text):

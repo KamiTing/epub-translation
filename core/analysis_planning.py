@@ -4,12 +4,16 @@ from review_context import digest
 from store import Conflict
 
 def prepare(store,bid,chapters,config,reused=None,lookup_limit=60000):
-    snap=chapter_review.prepare(store,bid,chapters,understanding.MAX_CHARS,store.terms(bid),mode='combined',lookup_limit=lookup_limit,for_windows=True)
+    only=set(config['_only_units']) if '_only_units' in config else None
+    snap=chapter_review.prepare(store,bid,chapters,understanding.MAX_CHARS,store.terms(bid),
+                                mode='combined',lookup_limit=lookup_limit,for_windows=True,only=only)
     if config.get('language'):snap['source_language']=config['language']
     if reused:
         import review_reuse
         snap=review_reuse.scope(snap,reused)
     if not chapter_review.units(snap):raise Conflict('所選內容已人工定案，不需重新呼叫模型')
+    import hierarchy_context
+    hierarchy_context.attach(store,bid,snap,'understand',config)
     memory_context.attach(store,bid,snap)
     person_context.attach(store,bid,snap,'understand')
     import volume_plan

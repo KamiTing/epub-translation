@@ -197,6 +197,9 @@ def require_model(store,bid,chapters):
 def guard_packet(store,bid,snapshot,anchor):
     """Last gate for frozen, resumed and multi-chapter payloads and MCP reads."""
     import context_access,reference_delivery
+    if snapshot.get('_volume_grant'):
+        import hierarchy_context
+        hierarchy_context.verify(store,snapshot)
     reference_delivery.guard(store,bid,snapshot,anchor)
     row=store.db.execute('SELECT chapter FROM units WHERE id=? AND book=?',(anchor,bid)).fetchone()
     if not row:
@@ -260,9 +263,12 @@ def finish(store,run,row,language):
     rows=store.rows('''SELECT id,selected,version,locked FROM units WHERE book=? AND chapter=?
                         AND id NOT IN (SELECT member FROM unit_groups) ORDER BY ordinal''',
                     (run['book'],row['chapter']))
-    missing=[u['id'] for u in rows if not u['selected']]
+    spec=json.loads(run['config']).get('unit_scope',{}).get(str(row['chapter']))
+    if spec:
+        rows=[u for u in rows if u['id'] in spec['units']]
+    missing=[u['id'] for u in rows if not u['selected'] and not (spec and u['id'] in spec['pieces'])]
     basis=[{k:store.unit(u['id'])[k] for k in ('id','selected','version','source_sha256')} for u in rows]
-    result=dict(local_language=language,local_basis=basis,workflow={'audit':False,'recheck':False},
+    result=dict(local_language=language,local_basis=basis,limited=bool(spec),workflow={'audit':False,'recheck':False},
                 review_mode='human',machine_warnings=[],applied=[],reused_units=[],
                 pending_units=missing,pending_relationships=[],locked=[u['id'] for u in rows if u['locked']],
                 machine_reviewed_graph={},cross_chapter_conflict=False)
