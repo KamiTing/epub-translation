@@ -136,24 +136,47 @@ def build(store,bid,stamp=None):
                 if covered and not relevant:continue
                 if p is not newest:primary=dict(c)
                 c.update(pipeline_stage=p['stage'],pipeline_state=p['state'],pipeline_error=p['error'],run=p['run'],run_state=p['run_state'])
-                valid=matching(relevant)
+                waiting=(result or {}).get('waiting_reasons',{})
+                # A newly verified selection supersedes this unit's old text
+                # verdict. It does not confirm any graph claim or another unit.
+                live=[b for b in relevant if final_states.get(b['id'])!='finalized']
+                settled_now=len(live)<len(relevant)
+                valid=matching(live) or (not live and bool(settled_now or (waiting and not basis)))
                 import glossary_dependencies
                 if valid and pipeline_review:
-                    import reference_examples
-                    valid=reference_examples.current_review(store,bid,pipeline_review['id'],snapshot=pipeline_review['snap'])
-                if pipeline_review and not glossary_dependencies.matches(pipeline_review['snap'],terms):valid=False
+                    import receipt_scope
+                    snapshot=pipeline_review['snap']
+                    invalid=receipt_scope.invalid_units(store,bid,pipeline_review['id'],snapshot,result)
+                    relevant_keys={b['id'] for b in live}
+                    valid=not (relevant_keys & invalid) and all(
+                        glossary_dependencies.matches_unit(snapshot,terms,k)
+                        for k in relevant_keys.intersection(snapshot.get('_sources',{})))
                 if valid and pipeline_review:
                     from person_search import matches as occurrence_matches
                     snapshot=pipeline_review['snap']
                     valid=all(occurrence_matches(store,snapshot,store.unit(u['unit_id']))
-                              for ch in snapshot['draft_chapters'] for u in ch['units'] if u['unit_id'] not in covered)
+                              for ch in snapshot['draft_chapters'] for u in ch['units'] if u['unit_id'] in relevant_keys)
+                if valid and result and result.get('reuse_provenance'):
+                    import receipt_scope
+                    cache={}
+                    for key,entry in result['reuse_provenance'].items():
+                        if key in covered or final_states.get(key)=='finalized':continue
+                        if entry.get('completion_basis')=='human_verified':
+                            valid=False;break
+                        origins=entry.get('review_runs',[]) or ([entry['from_run']] if entry.get('from_run') else [])
+                        for origin in origins:
+                            invalid=receipt_scope.entry_current(store,bid,cid,origin,cache)
+                            if invalid is None or key in invalid:
+                                valid=False;break
                 if result and 'checked_terms' in result:
-                    checked=dict(pipeline_review['snap'] if pipeline_review else {},_glossary=result['checked_terms'])
-                    if not glossary_dependencies.matches(checked,terms):valid=False
+                    sources={b['id']:{'text':understanding.plain(store.unit(b['id']))}
+                             for b in relevant if b['id'] in units and final_states.get(b['id'])!='finalized'}
+                    if sources and not glossary_dependencies.matches(
+                            dict(_sources=sources,_glossary=result['checked_terms']),terms):valid=False
                 c['stage_complete']=p['stage']=='done' and result is not None and valid
                 if result:
                     if valid:completed.update(b['id'] for b in relevant if b['id'] not in pieces)
-                    human_reused=any(v.get('completion_basis') in ('human_verified','reviewed_with_human_dispositions') for v in result.get('reuse_provenance',{}).values())
+                    human_reused=settled_now or any(v.get('completion_basis') in ('human_verified','reviewed_with_human_dispositions') for v in result.get('reuse_provenance',{}).values())
                     c['model_passed']=bool(valid and not human_reused and result.get('workflow',{}).get('audit',True) and result.get('workflow',{}).get('recheck',True) and not result['pending_units'] and not result['pending_relationships'])
                     c['completion_basis']='reviewed_with_human_dispositions' if human_reused else 'machine_verified' if c['model_passed'] else 'incomplete'
                     checks={}
@@ -186,12 +209,30 @@ def build(store,bid,stamp=None):
                     for item in result['pending_relationships']:
                         v=item['value'];e=v.get('evidence',{});ds=checks.get(item['id'],[])
                         if e.get('unit_id') in covered:continue
-                        add(['pipeline',p['run'],cid,item['id']],cid,item['kind'],'人物／別名／關係待確認',result.get('relationship_warnings',{}).get(item['id']) or '；'.join(dict.fromkeys(d['reason'] for d in ds)) or v.get('analysis_reason') or '依賴實體尚未通過、跨章衝突或關係仍屬推測',e.get('unit_id'),e.get('quote',''),payload=v,stale=not valid,graph=pipeline_review['data'].get('entity_graph',{}) if pipeline_review else None)
-                    if not valid:add(['basis',p['run'],cid],cid,'basis','譯稿、詞庫或引用權限已變更','先前檢查依據已失效。請核對目前稿件與允許引用的內容。',relevant[0]['id'] if relevant else us[0]['id'] if us else None,stale=True)
+                        add(['pipeline',p['run'],cid,item['id']],cid,item['kind'],'人物／別名／關係待確認',result.get('relationship_warnings',{}).get(item['id']) or '；'.join(dict.fromkeys(d['reason'] for d in ds)) or v.get('analysis_reason') or '依賴實體尚未通過、跨章衝突或關係仍屬推測',e.get('unit_id'),e.get('quote',''),payload=v,stale=not valid or (settled_now and not matching(relevant)),graph=pipeline_review['data'].get('entity_graph',{}) if pipeline_review else None)
+                    if not valid:add(['basis',p['run'],cid],cid,'basis','譯稿、詞庫或引用權限已變更','先前檢查依據已失效。請核對目前稿件與允許引用的內容。',live[0]['id'] if live else us[0]['id'] if us else None,stale=True)
                     c['review_status']='人工處置與有效成果已沿用' if valid and human_reused and not result['pending_units'] and not result['pending_relationships'] else '模型檢查通過' if c['model_passed'] else '依本次設定完成，未經兩次模型檢查' if valid and not result['pending_units'] and not result['pending_relationships'] else '所選階段已執行，有待確認事項' if valid else '稿件已變更，需重新確認'
+                    if valid and human_reused and not result['pending_relationships'] and all(
+                            final_states.get(k)=='finalized' for k in result['pending_units']):
+                        c['review_status']='人工定案與有效成果已沿用'
                     if valid and result.get('local_language'):
                         c['completion_basis']='local_text'
                         c['review_status']=('本機轉繁' if result['local_language']=='zh-Hans' else '保留繁中原文')+'，未呼叫模型'
+                    if waiting:
+                        # Historical waiting is evidence of a skipped unit, not a
+                        # permanent blocker once the editor has settled it.
+                        waiting={k:v for k,v in waiting.items() if k not in covered and final_states.get(k)!='finalized'}
+                        if not waiting and valid:
+                            c.update(model_passed=False,completion_basis='reviewed_with_human_dispositions',
+                                     review_status='人工定案與有效成果已沿用')
+                    if waiting:
+                        import work_obligations
+                        for key,reason in waiting.items():
+                            if key not in units or key in covered or final_states[key] in ('stale','finalized'):continue
+                            add(['wait',p['run'],key],cid,'workflow','此段尚未處理',
+                                work_obligations.waiting_text(reason['reason']),key)
+                        c.update(stage_complete=False,model_passed=False,completion_basis='incomplete',awaiting_confirmation=len(waiting),
+                                 review_status=f'已處理可執行的範圍，另有 {len(waiting)} 段待確認')
                 elif p['stage']=='done' and p['error']:
                     add(['incomplete',p['run'],cid],cid,'workflow','本章未完成',p['error'],us[0]['id'] if us else None)
                 elif p['stage']!='done':c['review_status']='等待或處理中：'+p['stage']
@@ -257,7 +298,7 @@ def build(store,bid,stamp=None):
         add(['name-consistency',id,rid,conflict['source']],cid,'translation','人物稱呼需要確認',conflict['source']+' → '+'／'.join(conflict['targets'])+'：'+conflict['reason']+'。請比較候選、手動修正，或從名詞對應表只修正受影響區塊。',id,conflict['source'],rid if not selected else None,payload=conflict if conflict.get('kind')=='name_alignment' else None)
     for id,value in final_states.items():
         if value=='stale':
-            add(['finalization-stale',id],units[id]['chapter'],'finalization','定案依據已變更','此段原文、譯稿或相關詞語已變更；請確認現稿重新定案，或明確選擇重新理解。沿用模式不會自動重跑。',id,stale=True)
+            add(['finalization-stale',id],units[id]['chapter'],'finalization','定案依據已變更','此段原文、譯稿或相關詞語已變更。請確認現稿重新定案，或先重新開啟人工審查。其他無關段落可以繼續。',id,stale=True)
     # Machine-only runs retain unresolved evidence as visible, non-blocking warnings.
     # A subsequent human policy or an explicit reopen restores the manual queue.
     for c in chapters:
@@ -354,7 +395,10 @@ def preview(store,bid,body,*,scope_only=False):
         limits=profiles.get('unit_scope',{})
         counts=hierarchy.stats(store,bid,required,limits,value)
         counts['processing']=sum(len(set(p['targets'])|set(p['drafts']['translate'])) for p in raw_plans.values())
-        counts['reused']=counts['units']-counts['processing']
+        counts['carried_analysis']=sum(p['carried_analysis'] for p in plans.values())
+        counts['pending_apply']=sum(p['pending_apply'] for p in plans.values())
+        counts['waiting']=sum(len(p['waiting']) for p in raw_plans.values())
+        counts['reused']=counts['units']-counts['processing']-counts['waiting']
         if chosen_scope:
             counts['paragraphs']=chosen_scope['paragraphs']
             included=[dict(c,**hierarchy.stats(store,bid,[c['id']],limits,value)) if str(c['id']) in limits else c for c in included]
@@ -369,13 +413,16 @@ def preview(store,bid,body,*,scope_only=False):
                 cfg=dict(profiles['understanding'],_remote_review=any(
                     reference_delivery.is_remote(book_pipeline.profile_for_stage(profiles,stage))
                     for stage in book_pipeline.workflow_policy.requirements(profiles['workflow'])))
-                if str(p['chapter']) in limits:
-                    cfg=dict(cfg,_only_units=hierarchy.chapter_units(store,bid,p['chapter'],limits,whole_only=True))
+                import work_obligations
+                work_obligations.review_config(store,bid,p['chapter'],profiles,cfg,p['waiting_reasons'])
                 if profiles.get('chapter_languages'):
                     cfg=dict(cfg,language=profiles['chapter_languages'][str(p['chapter'])])
-                window=analysis_planning.read_only_preview(store,bid,[p['chapter']],cfg,raw_plans[p['chapter']]['reused'])
+                raw=raw_plans[p['chapter']]
+                if raw.get('fresh'):cfg['_only_units']=raw['fresh']
+                window=analysis_planning.read_only_preview(store,bid,[p['chapter']],cfg,{} if raw.get('fresh') else raw['reused'],
+                                                          resume_analysis=raw['policy']=='reuse')
                 p['analysis_windows']={'status':'ready',**window}
-                p['long_calls']+=max(0,window['source_windows']-1)+int(window['needs_synthesis'])
+                p['long_calls']+=window['source_windows']-1-window.get('retained_windows',0)+int(window['needs_synthesis'])
             except input_integrity.InputBlocked as e:
                 p['analysis_windows']={'status':'blocked','note':str(e)}
         languages={str(c['id']):profiles['chapter_languages'][str(c['id'])] for c in included} if 'chapter_languages' in profiles else None
@@ -391,7 +438,7 @@ def issues(store,bid,chapter=None,state='pending',offset=0,limit=50):
 def decide(store,bid,id,body):
     action=body.get('action');note=body.get('note','')
     if action not in ('resolve','dismiss','confirm','reopen','adopt') or not isinstance(note,str) or len(note)>2000:raise ValueError('人工判定無效')
-    with store.lock,store.db:
+    with store.atomic_write():
         item=next((i for i in projection(store,bid)['issues'] if i['id']==id),None)
         if not item:raise Conflict('此問題已被新結果取代，請重新載入')
         if body.get('basis')!=item['basis'] or body.get('decision_version')!=item['decision_version']:raise Conflict('問題或稿件已變更，請重新確認')
@@ -404,7 +451,7 @@ def decide(store,bid,id,body):
             import epub,reference_delivery
             reference_delivery.guard_candidate(store,candidate['request'],item['unit_id'])
             epub.validate_text(store.unit(item['unit_id']),candidate['text'])
-            store.db.execute('UPDATE units SET selected=?,version=version+1,locked=1 WHERE id=?',(candidate['id'],item['unit_id']))
+            store.select(item['unit_id'],candidate['id'],store.unit(item['unit_id'])['version'],True)
             item=next(i for i in projection(store,bid)['issues'] if i['id']==id) if item['origin'][0]=='pipeline' else dict(item,basis=projection(store,bid)['_unit_basis'][item['unit_id']])
         if item['kind']=='translation' and item.get('unit_id'):
             from human_reuse import content_stamp
@@ -417,9 +464,9 @@ def history(store,bid,id):
     with store.lock:return store.rows('SELECT id,basis,action,note,created FROM human_decisions WHERE book=? AND issue=? ORDER BY created DESC',(bid,id))
 
 def verify_unit(store,id,body):
-    with store.lock,store.db:
+    with store.atomic_write():
         u=store.unit(id);basis=projection(store,u['book'])['_unit_basis'].get(id)
-        import book_pipeline,finalization
+        import book_pipeline,finalization,work_obligations
         book_pipeline.block_manual(store,u['book'])
         if store.db.execute('SELECT 1 FROM workspace_drafts WHERE unit=?',(id,)).fetchone():raise Conflict('請先保存或捨棄未保存的修改，再定案')
         note=body.get('note','')
@@ -428,7 +475,7 @@ def verify_unit(store,id,body):
         if not u['selected']:raise ValueError('請先保存選稿，再進行人工確認')
         if body.get('basis')!=basis:raise Conflict('稿件已變更，請重新確認')
         store.db.execute('INSERT INTO human_unit_checks VALUES(?,?,?) ON CONFLICT(unit) DO UPDATE SET basis=excluded.basis,created=excluded.created',(id,basis,time.time()))
-        store.db.execute('INSERT INTO human_decisions VALUES(?,?,?,?,?,?,?,?)',(uid(),u['book'],'unit:'+id,basis,'confirm',note,dumps({'unit_id':id,'selected':u['selected'],'chapter':u['chapter'],'title':'目前整段譯稿已定案','_finalization':{'version':1,'scope':'whole_selected_unit','stamp':finalization.stamp(store,u)},'_content_stamp':__import__('human_reuse').content_stamp(store,u)}),time.time()))
+        store.db.execute('INSERT INTO human_decisions VALUES(?,?,?,?,?,?,?,?)',(uid(),u['book'],'unit:'+id,basis,'confirm',note,dumps({'unit_id':id,'selected':u['selected'],'chapter':u['chapter'],'title':'目前整段譯稿已定案','_finalization':{'version':1,'scope':'whole_selected_unit','stamp':finalization.stamp(store,u),'identities':work_obligations.identities(store.terms(u['book']),u['source_text'])},'_content_stamp':__import__('human_reuse').content_stamp(store,u)}),time.time()))
         store.event('unit.human_verified',{'unit':id,'basis':basis})
         return {'saved':True,'basis':basis}
 

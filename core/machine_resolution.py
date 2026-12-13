@@ -29,17 +29,16 @@ def evidence(store,bid,chapter,policy):
     for r in store.rows('SELECT * FROM machine_unit_evidence WHERE book=? AND chapter=? ORDER BY created DESC,rowid DESC',(bid,chapter)):
         if r['unit'] in seen:continue
         seen.add(r['unit']);u=store.unit(r['unit']);data=json.loads(r['data'])
-        if r['run'] not in grants:
-            import reference_examples
-            grants[r['run']]=reference_examples.current_run(store,bid,chapter,r['run'])
-        if not grants[r['run']]:continue
+        import receipt_scope
+        invalid=receipt_scope.entry_current(store,bid,chapter,r['run'],grants)
+        if invalid is None or u['id'] in invalid:continue
         if json.loads(r['basis'])!=finalization.stamp(store,u):continue
         if store.db.execute('SELECT 1 FROM workspace_drafts WHERE unit=?',(u['id'],)).fetchone():continue
         if finalization.status(store,u)['state'] in ('stale','reopened'):continue
         reopened=store.rows("SELECT item FROM human_decisions WHERE book=? AND action='reopen' AND created>?",(bid,r['created']))
         if any(json.loads(d['item']).get('unit_id')==u['id'] for d in reopened):continue
         if not set(workflow_policy.requirements(policy))<=set(data['requirements']):continue
-        if data.get('source_context')!=source_context(store,bid,chapter):continue
+        if data.get('source_context')!='receipt_scope.v1' and data.get('source_context')!=source_context(store,bid,chapter):continue
         result[u['id']]={'basis':{k:u[k] for k in ('id','selected','version','source_sha256')},'completion_basis':data['completion_basis'],'machine_evidence':r['id'],'from_run':r['run'],'warning':data.get('warning',''),'changed':data['outcome'].get('changed',False),'checked_terms':data.get('checked_terms',[])}
     return result
 
@@ -57,7 +56,7 @@ def record(store,run,row,unit,outcome,warning=''):
     data={'completion_basis':'machine_with_warnings' if warning else 'machine_verified' if stages else 'unchecked_by_policy',
           'requirements':stages,
           'outcome':outcome,'warning':warning,'checked_terms':store.terms(run['book']),
-          'source_context':source_context(store,run['book'],row['chapter'])}
+          'source_context':'receipt_scope.v1' if row.get('review') else source_context(store,run['book'],row['chapter'])}
     store.db.execute('INSERT INTO machine_unit_evidence VALUES(?,?,?,?,?,?,?,?)',(uid(),run['book'],row['chapter'],unit,run['id'],dumps(finalization.stamp(store,u)),dumps(data),time.time()))
 
 def source_context(store,bid,chapter):

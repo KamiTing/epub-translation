@@ -24,27 +24,32 @@ def prepare(store,bid,chapters,config,reused=None,lookup_limit=60000):
     volume_plan.enable(store,bid,snap)
     return snap
 
-def preview(snapshot,config):
-    packets=analysis_windows.plan(snapshot,config)
+def preview(snapshot,config,*,resume=None):
+    packets=resume['packets'] if resume else analysis_windows.plan(snapshot,config)
+    saved=resume['saved'] if resume else {}
     import book_pipeline,scene_analysis
     return {'preview_revision':digest([snapshot,book_pipeline.safe_config(config)]),
-        'source_windows':len(packets),'needs_synthesis':len(packets)>1 or any(p.get('_analysis_fragment') for p in packets),
+        'retained_windows':len(saved),'source_windows':len(packets),'needs_synthesis':len(packets)>1 or any(p.get('_analysis_fragment') for p in packets),
         'units':len(chapter_review.units(snapshot)),
         'scene_count':len({(s['chapter'],s['scene']) for s in scene_analysis.describe(snapshot)}),
         'local_retry':bool(snapshot.get('_reused_units')),
-        'windows':[{'units':list(chapter_review.units(p)),
+        'windows':[{'retained':i in saved,'units':list(chapter_review.units(p)),
                     'scenes':scene_analysis.describe(p),
                     'examples':len(p.get('_reference_pins',[])),
                     'readonly':sum(len(c['units']) for c in p.get('readonly_context',[])),
                     'source_chars':sum(len(p['_sources'][key]['text']) for key in chapter_review.units(p)),
-                    **({'ranges':p['_analysis_fragment']} if p.get('_analysis_fragment') else {})} for p in packets],
+                    **({'ranges':p['_analysis_fragment']} if p.get('_analysis_fragment') else {})} for i,p in enumerate(packets)],
         'note':'來源窗口按目前初稿規劃；整合與截斷後接續次數依模型輸出決定，不是固定呼叫總數。'}
 
-def read_only_preview(store,bid,chapters,config,reused=None,lookup_limit=60000):
+def read_only_preview(store,bid,chapters,config,reused=None,lookup_limit=60000,*,resume_analysis=False):
     # Preparation pins derived artifacts for real requests. A preview must not
     # create durable versions or catalogs merely because a dropdown changed.
     store.db.execute('SAVEPOINT analysis_preview')
-    try:return preview(prepare(store,bid,chapters,config,reused,lookup_limit),config)
+    try:
+        import analysis_resume
+        snap=prepare(store,bid,chapters,config,reused,lookup_limit)
+        resume=analysis_resume.previous(store,chapters[0],snap,config) if resume_analysis and len(chapters)==1 else None
+        return preview(snap,config,resume=resume)
     finally:
         store.db.execute('ROLLBACK TO analysis_preview')
         store.db.execute('RELEASE analysis_preview')

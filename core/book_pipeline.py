@@ -7,6 +7,8 @@ STAGES=('translate','understand','audit','recheck','resolve','apply')
 RUNTIME={}
 import check_targets
 
+import work_obligations
+
 def setup(db):
     if db.execute("SELECT 1 FROM sqlite_master WHERE name='pipeline_stage_times'").fetchone():return
     db.executescript('''
@@ -91,12 +93,15 @@ def create(store,bid,profiles,chapters=None,request_key=None,intent=None,*,overr
         if request_key:store.db.execute('INSERT INTO pipeline_start_keys VALUES(?,?,?,?)',(bid,request_key,id,intent))
         return id
 
-def memory(store,bid,*,access=None):
+def memory(store,bid,*,access=None,only=None,_parents=None):
     # Local conflict detection still sees the whole book. Only model-facing
     # projections have an order limit, applied before deserializing any graph.
     import context_access
     if access and access['book']!=bid:raise Conflict('記憶不屬於本書')
     clause,args=context_access.sql(access) if access else ('1',[])
+    if only is not None:
+        clause+=' AND chapter IN (SELECT value FROM json_each(?))'
+        args.append(dumps(sorted(only)))
     result=[];seen=set()
     for row in store.rows('SELECT * FROM pipeline_memory WHERE book=? AND '+clause+' ORDER BY rowid DESC',(bid,*args)):
         if row['chapter'] in seen:continue
@@ -118,7 +123,9 @@ def memory(store,bid,*,access=None):
                 if not original or not all(context_access.allowed(access,c[0]) for c in original):continue
             if linked[0]:
                 import reference_examples
-                if not reference_examples.current_review(store,bid,linked[0],background=True):
+                if _parents is not None:
+                    _parents.append(linked[0])
+                elif not reference_examples.current_review(store,bid,linked[0],background=True):
                     continue
             facts=fact_memory.active(store,linked[0])
             if facts is not None:
@@ -233,7 +240,7 @@ def disabled_check_has_finding(store,run,row,policy,unit_id,target,snapshot):
                 draft=chapter_review.units(old).get(unit_id,{})
             if draft.get('proposed_translation')!=target:continue
             import glossary_dependencies
-            if old.get('_sources',{}).get(unit_id)!=snapshot.get('_sources',{}).get(unit_id) or not glossary_dependencies.matches(old,snapshot.get('_glossary')):continue
+            if old.get('_sources',{}).get(unit_id)!=snapshot.get('_sources',{}).get(unit_id) or not glossary_dependencies.matches_unit(old,snapshot.get('_glossary'),unit_id):continue
             decision=next((d for d in result['decisions'] if d['id']=='unit:'+unit_id),None)
             if decision:
                 if decision['verdict'] in ('rejected','uncertain'):return True
@@ -359,7 +366,10 @@ def apply_result(store,run,row):
                 if id in locked:continue
                 warning=next((w['reason'] for w in warnings if w['unit_id']==id),'')
                 machine_resolution.record(store,run,row,id,outcome,warning)
-        state='needs_attention' if locked else 'completed_with_warnings' if policy['review_mode']=='machine' and (pending or held) else 'needs_attention' if pending or held else 'completed'
+        waiting=work_obligations.attach(store,run,dict(row),result)
+        import receipt_scope
+        result['obligations']['dependencies']=receipt_scope.capture(store,dict(row),snap)
+        state='needs_attention' if locked or waiting else 'completed_with_warnings' if policy['review_mode']=='machine' and (pending or held) else 'needs_attention' if pending or held else 'completed'
         store.db.execute("UPDATE pipeline_chapters SET stage='done',state=?,result=? WHERE run=? AND chapter=?",(state,dumps(result),run['id'],row['chapter']))
         store.event('pipeline.chapter_finished',{'run':run['id'],'chapter':row['chapter'],**result})
 
@@ -441,23 +451,35 @@ def loop(store,id,execute,runtime):
                 import hierarchy
                 limits=json.loads(run['config']).get('unit_scope',{})
                 limited=limits.get(str(row['chapter']))
-                ids=set(hierarchy.chapter_units(store,run['book'],row['chapter'],limits,whole_only=stage!='translate'))
-                settled={k:v for k,v in finalization.evidence(store,run['book'],row['chapter']).items() if k in ids}
-                if any(finalization.status(store,store.unit(unit))['state']=='stale' for unit in ids):raise Conflict('已定案內容的依據變更，請重新確認；未自動呼叫模型')
+                with store.lock:
+                    requested,waiting,settled=work_obligations.scope(store,run,row['chapter'])
+                    row['_waiting']=waiting
+                    ids=set(work_obligations.allowed(requested,waiting))
+                    if stage!='translate' and limited:
+                        ids-=set(limited['pieces'])
+                        settled={k:v for k,v in settled.items() if k in ids}
+                if not ids and waiting and stage!='translate':
+                    with store.lock,store.db:review_reuse.finish(store,run,row,settled)
+                    continue
                 if ids and ids<=settled.keys():
                     with store.lock,store.db:review_reuse.finish(store,run,row,settled)
                     continue
-                if settled and row['review'] and stage in ('audit','recheck','resolve','apply'):
+                if (settled or waiting) and row['review'] and stage in ('audit','recheck','resolve','apply'):
                     import checkpoint_artifacts
                     review=store.db.execute('SELECT snapshot,data FROM chapter_reviews WHERE id=?',(row['review'],)).fetchone()
                     snap=json.loads(review['snapshot'])
-                    if set(settled)&set(chapter_review.units(snap)):
+                    if waiting.keys() & snap.get('_sources',{}).keys() or set(settled)&set(chapter_review.units(snap)):
                         with store.lock,store.db:
                             combined=dict(snap.get('_reused_units',{}),**settled)
-                            try:artifact=checkpoint_artifacts.derive(store,dict(row,snapshot=review['snapshot'],data=review['data']),list(ids-combined.keys()),combined)
+                            try:
+                                if waiting.keys() & snap.get('_sources',{}).keys():
+                                    raise Conflict('已保存的上下文包含新的人工待確認內容')
+                                artifact=checkpoint_artifacts.derive(store,dict(row,snapshot=review['snapshot'],data=review['data']),list(ids-combined.keys()),combined)
                             except Conflict:
                                 # Changed finalized prose is readonly context, not an
                                 # old model input. Replan only the remaining units.
+                                import analysis_windows
+                                analysis_windows.retire_for_protection(store,id,row['chapter'],force=True)
                                 store.db.execute("UPDATE pipeline_chapters SET stage='understand',review=NULL,audit=NULL,recheck=NULL,job=NULL WHERE run=? AND chapter=?",(id,row['chapter']))
                                 continue
                             row['review']=checkpoint_artifacts.materialize(store,artifact)
@@ -466,13 +488,18 @@ def loop(store,id,execute,runtime):
                 if stage=='apply':apply_result(store,run,row);continue
                 if stage=='understand':
                     with store.lock,store.db:
+                        if waiting or settled:
+                            import analysis_windows
+                            if analysis_windows.retire_for_protection(store,id,row['chapter'],waiting=waiting,settled=settled):
+                                store.db.execute('UPDATE pipeline_chapters SET job=NULL WHERE run=? AND chapter=?',(id,row['chapter']))
+                                row['job']=None
                         saved_job=store.db.execute('SELECT state,config FROM jobs WHERE id=?',(row['job'],)).fetchone() if row['job'] else None
                         checkpoint=saved_job and saved_job['state']=='completed' and json.loads(saved_job['config']).get('_pipeline_stage')=='understand'
                         import reuse_plan
-                        plan=None if checkpoint else reuse_plan.build(store,run,row['chapter'])
-                        if plan and plan['next_stage']=='await_human':raise Conflict('定案依據已變更，請確認現稿或明確選擇重新理解')
+                        plan=reuse_plan.build(store,run,row['chapter'])
+                        row['_waiting']=plan['waiting']
                         reused=review_reuse.apply_prepared(store,plan['reused'] if plan else {})
-                        if plan and plan['checkpoint']:
+                        if plan['checkpoint'] and not checkpoint:
                             cp=dict(plan['checkpoint'])
                             if cp.pop('artifact',None):
                                 import checkpoint_artifacts
@@ -483,10 +510,19 @@ def loop(store,id,execute,runtime):
                         if ids and ids<=reused.keys():
                             review_reuse.finish(store,run,row,reused);continue
                         row['_reused_units']=reused
-                result=json.loads(row[stage]) if stage in ('audit','recheck') and row[stage] else execute(run,row,runtime['profiles'])
+                        if plan.get('carry'):
+                            plan['reused']=reused
+                            row['_fresh']=plan['fresh']
+                if stage=='understand' and row.get('_fresh')==[]:
+                    result=None  # All analysis has durable receipts.
+                else:
+                    result=json.loads(row[stage]) if stage in ('audit','recheck') and row[stage] else execute(run,row,runtime['profiles'])
                 if result is False:continue # Paused between durable stage windows.
                 with store.lock,store.db:
                     store.db.execute("UPDATE book_pipelines SET error=NULL WHERE id=?",(id,))
+                    if stage=='understand' and plan.get('carry'):
+                        import scope_checkpoint
+                        result=scope_checkpoint.combine(store,run,row,plan,result)
                     import chapter_routes
                     if limited and stage=='translate' and set(limited['units'])==set(limited['pieces']):
                         chapter_routes.finish(store,run,row,None)
@@ -536,13 +572,12 @@ def change_policy(store,id,body,apply=False):
         for row,plan in planned:
             # Retain historical calls and candidates; only move the execution cursor.
             cp=plan.get('checkpoint');stage='translate' if plan['drafts']['translate'] else plan['next_stage']
-            if stage=='done':
+            if plan.get('carry'):stage='understand'
+            if stage in ('done','await_human'):
                 if any(v.get('pending_candidate') for v in plan['reused'].values()) and row['review']:
                     store.db.execute("UPDATE pipeline_chapters SET stage='apply',state='pending',job=NULL,result=NULL,error=NULL WHERE run=? AND chapter=?",(id,row['chapter']))
                     continue
                 review_reuse.finish(store,dict(saved,config=dumps(new)),row,plan['reused']);continue
-            if stage=='await_human':
-                store.db.execute("UPDATE pipeline_chapters SET stage='done',state='needs_attention',error='已人工定案的依據改變，保留現稿等待確認' WHERE run=? AND chapter=?",(id,row['chapter']));continue
             review=checkpoint_artifacts.materialize(store,cp['artifact']) if cp and cp.get('artifact') else cp['review'] if cp else None
             store.db.execute("UPDATE pipeline_chapters SET stage=?,state='pending',review=?,audit=?,recheck=?,job=NULL,result=NULL,error=NULL WHERE run=? AND chapter=?",(stage,review,cp['audit'] if cp else None,cp['recheck'] if cp else None,id,row['chapter']))
         store.event('pipeline.policy_changed',{'run':id,'before':previous,'after':new['workflow']})

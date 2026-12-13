@@ -23,8 +23,15 @@ def execute(store,pid,bid,config,worker,controls,stopped,on_job=lambda jid:None,
                     on_progress();continue
                 dispatch_state.require_job_ready(store,task['job'])
                 if replan(task['job'],ordinal):continue
-            packet=json.loads(task['snapshot']);chapter_review.verify(store,packet)
-            if not stage_windows.fits(packet,config):raise input_integrity.InputBlocked('已保存長篇窗口超過目前預算，未重送模型')
+            packet=json.loads(task['snapshot'])
+            import receipt_scope
+            receipt_scope.pin_lookups(store,None,packet,plan=pid)
+            chapter_review.verify(store,packet)
+            if not stage_windows.fits(packet,config):
+                prior=store.db.execute("SELECT json_extract(data,'$.prior') FROM stage_window_plans WHERE id=?",(pid,)).fetchone()
+                if prior and prior[0] and analysis_windows.split_failed(store,pid,ordinal):
+                    continue
+                raise input_integrity.InputBlocked('已保存長篇窗口超過目前預算，未重送模型')
             cfg=dict(config,_analysis_snapshot=packet,_stage_window={'plan':pid,'ordinal':ordinal,'kind':'synthesis' if packet.get('_analysis_plan') else 'analysis'})
             ids=list(chapter_review.units(packet)) or list(packet['_sources'])
             if not ids:raise ValueError('長篇窗口缺少來源')

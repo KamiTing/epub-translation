@@ -429,6 +429,10 @@ def current_review(store,book,review,*,background=False,snapshot=None):
     try:
         import context_access
         context_access.check_snapshot(store,book,snapshot,history=True)
+        import receipt_scope
+        receipt_scope.verify_background(store,book,snapshot)
+        if snapshot.get('_unit_origins'):
+            receipt_scope.verify_origins(store,book,snapshot)
         guard(store,book,snapshot)
         return True
     except (ValueError,OSError):

@@ -52,12 +52,15 @@ def status(store,u,*,decisions=None,inputs=None):
     from human_reuse import matches
     return {'state':'finalized' if matches(store,u,d) else 'stale','changed':['legacy_basis'],'decision':d}
 
+def verified_basis(u,d):
+    return {'basis':{k:u[k] for k in ('id','selected','version','source_sha256')},'completion_basis':'human_verified','decision_ids':[d['id']],'decision_refs':{d['issue']:d['id']}}
+
 def evidence(store,bid,chapter):
     out={}
     for r in store.rows('SELECT id FROM units WHERE book=? AND chapter=? AND id NOT IN (SELECT member FROM unit_groups)',(bid,chapter)):
         u=store.unit(r['id']);value=status(store,u)
         if value['state']!='finalized' or not u['selected'] or store.db.execute('SELECT 1 FROM workspace_drafts WHERE unit=?',(u['id'],)).fetchone():continue
-        d=value['decision'];out[u['id']]={'basis':{k:u[k] for k in ('id','selected','version','source_sha256')},'completion_basis':'human_verified','decision_ids':[d['id']],'decision_refs':{d['issue']:d['id']}}
+        out[u['id']]=verified_basis(u,value['decision'])
     return out
 
 
