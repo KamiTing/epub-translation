@@ -81,7 +81,7 @@ def preview(store,series,body):
     with store.lock:
         spec,data,signature,previous=_prepare(store,series,body)
         request=payload(data,spec['profile'])
-        return dict(signature=signature,chars=data['chars'],direction=data['direction'],
+        return dict(signature=signature,chars=data['chars'],direction=data['direction'],warnings=data['warnings'],
                     languages=data['languages'],model=request['model'],messages=request['messages'],
                     previous=_public(previous) if previous else None,profile=spec['profile'],
                     max_tokens=request['max_tokens'],bytes=len(dumps(request).encode()))
@@ -125,7 +125,7 @@ def _worker(store,root,series,ident,cancel):
     def dispatch(phase,*args):
         nonlocal sent,returned
         if phase=='started':
-            with store.lock,store.db:
+            with store.atomic_write():
                 if cancel.is_set() or sent:
                     raise Conflict('本次提取已取消或送出')
                 memory.material(store,series,memory.run(store,series,ident))
@@ -143,22 +143,28 @@ def _worker(store,root,series,ident,cancel):
             request=payload(data,config)
             stats.update(chars=data['chars'],input_bytes=len(dumps(request).encode()))
         with model_reports.observe(config,stats=stats), local_services.pool.hold(
-                root,config,cancel,stats,notify,release=True):
+                root,config,cancel,stats,notify,release=False):
+            # Release the queue slot after every durable result. The worker's
+            # own idle service can then be reused briefly by another approved
+            # request; queued models can immediately take the GPU instead.
             now=time.perf_counter()
             response=providers.api_call(config['base_url'],'chat/completions',request,'',True,
                                         timeout=240,dispatch=dispatch)
             stats['inference_ms']=round((time.perf_counter()-now)*1000)
             returned=True
             items=_parse(response,config,stats)
-            with store.lock,store.db:
+            with store.atomic_write():
                 if cancel.is_set() or memory.run(store,series,ident)['state']!='sent':
                     raise Conflict('已取消，不採用晚到結果')
                 data=memory.material(store,series,record)
                 stats.update(memory.ingest(store,series,ident,data,items))
-                final=('completed',f"提取完成 · {stats['candidates']} 項候選 · {stats['unsupported']} 項須補證")
-                _update(store,series,ident,*final,stats)
+                success=('completed',f"提取完成 · {stats['candidates']} 項候選 · {stats['unsupported']} 項須補證")
+                _update(store,series,ident,*success,stats)
+            final=success  # Only report success once the candidates and receipt committed.
     except Exception as e:
         if final is None:
+            stats.pop('candidates',None)
+            stats.pop('unsupported',None)
             if cancel.is_set():
                 final=('cancelled','已停止，不採用回覆')
             elif sent and not returned:
@@ -180,23 +186,23 @@ def start(store,root,series,body):
     if body.get('confirmed') is not True:
         raise ValueError('請先確認送往本機的段落')
     with store.lock:
-        spec,data,signature,previous=_prepare(store,series,body)
-        if body.get('signature')!=signature:
-            raise Conflict('原文、對齊或模型已變更，請重新預覽')
-        prior=store.db.execute('SELECT * FROM reference_runs WHERE series=? AND request_key=?',(series,key)).fetchone()
-        if prior:
-            if prior['signature']!=signature:
-                raise Conflict('相同識別碼不能更改提取內容')
-            return dict(_public(prior),reused=True)
-        if previous:
-            if previous['state'] in (*ACTIVE,'completed'):
-                return dict(_public(previous),reused=True)
-            if previous['state']=='unknown' and body.get('retry')!=previous['id']:
-                raise Conflict('上次請求結果不明，須明確確認才能重新派送')
-        if store.db.execute("SELECT 1 FROM reference_runs WHERE state IN ('queued','running','sent')").fetchone():
-            raise Conflict('已有參考提取進行中，請先等候或取消')
-        ident=uid()
-        with store.db:
+        with store.atomic_write():
+            spec,data,signature,previous=_prepare(store,series,body)
+            if body.get('signature')!=signature:
+                raise Conflict('原文、對齊或模型已變更，請重新預覽')
+            prior=store.db.execute('SELECT * FROM reference_runs WHERE series=? AND request_key=?',(series,key)).fetchone()
+            if prior:
+                if prior['signature']!=signature:
+                    raise Conflict('相同識別碼不能更改提取內容')
+                return dict(_public(prior),reused=True)
+            if previous:
+                if previous['state'] in (*ACTIVE,'completed'):
+                    return dict(_public(previous),reused=True)
+                if previous['state']=='unknown' and body.get('retry')!=previous['id']:
+                    raise Conflict('上次請求結果不明，須明確確認才能重新派送')
+            if store.db.execute("SELECT 1 FROM reference_runs WHERE state IN ('queued','running','sent')").fetchone():
+                raise Conflict('已有參考提取進行中，請先等候或取消')
+            ident=uid()
             store.db.execute('INSERT INTO reference_runs VALUES(?,?,?,?,?,?,?,?,?,?)',
                 (series,ident,key,signature,dumps(spec),'queued','等待本機模型','{}',time.time(),time.time()))
         cancel=_cancels[ident]=threading.Event()

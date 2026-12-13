@@ -175,6 +175,7 @@ def _risk(example,text):
             return '對話的提問語氣不同，初譯略過這筆引句。'
 
 
+@visibility.read_scope
 def pool(store,book,units,language,remote,stage,*,omissions=None):
     if stage not in LIMITS or language not in ('ja','zh-Hans') or not units:
         return []

@@ -219,6 +219,7 @@ def rules(store,unit,language,remote,terms):
         return _rules(store,unit,language,remote,terms)
 
 
+@visibility.read_scope
 def attach(store,unit,config,terms,result):
     if result.get('task')!='translate':
         return
@@ -232,6 +233,14 @@ def attach(store,unit,config,terms,result):
 
 
 def guard(store,book,snapshot,unit_id):
+    # A job without a reference never opens the series library or a second
+    # snapshot. This includes legacy dispatch ledgers with no such tables.
+    if snapshot.get('_series_references') or snapshot.get('_reference_pins') or snapshot.get('prior_examples'):
+        _guard_references(store,book,snapshot,unit_id)
+
+
+@visibility.read_scope
+def _guard_references(store,book,snapshot,unit_id):
     if snapshot.get('_reference_pins') or snapshot.get('prior_examples'):
         import reference_examples
         reference_examples.guard(store,book,snapshot)
@@ -258,6 +267,7 @@ def record(store,request,book,unit,snapshot):
             (request,matches[0]['pin']['series'],book,unit,dumps([x['pin'] for x in matches]),time.time()))
 
 
+@visibility.read_scope
 def guard_candidate(store,request,unit,expected=None):
     if not request and not expected:
         return
@@ -278,6 +288,7 @@ def guard_candidate(store,request,unit,expected=None):
         guard(store,row['book'],snapshot,unit)
 
 
+@visibility.read_scope
 def preview(store,series,body):
     check_fields(body,('at','remote','language'))
     with store.lock:

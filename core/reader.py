@@ -114,11 +114,8 @@ def window(store,bid,chapter=0,offset=0,anchor=None):
 
 def image_data(data,resource):
     """Only inert raster bytes from the validated archive; never returns book URLs."""
-    if not isinstance(resource,str) or len(resource)>2000 or epub.resolve('',resource)!=resource:raise ValueError('圖片資源路徑無效')
-    resources=epub.container(data,lazy=True)
-    if resource not in resources:raise ValueError('書內圖片不存在')
-    raw=resources[resource]
-    if len(raw)>8*1024*1024:raise ValueError('圖片超過8 MiB閱讀上限')
-    mime='image/png' if raw.startswith(b'\x89PNG\r\n\x1a\n') else 'image/jpeg' if raw.startswith(b'\xff\xd8\xff') else 'image/gif' if raw[:6] in (b'GIF87a',b'GIF89a') else 'image/webp' if raw[:4]==b'RIFF' and raw[8:12]==b'WEBP' else None
+    import raster_limits
+    raw=epub.image_resource(data,resource)
+    mime,_=raster_limits.inspect(raw,display=True)
     if not mime:raise ValueError('閱讀器僅顯示 PNG、JPEG、GIF、WebP 圖片；原資源仍保留在 EPUB')
     return {'data_url':'data:'+mime+';base64,'+base64.b64encode(raw).decode()}

@@ -4,7 +4,7 @@ from collections import Counter, defaultdict
 from functools import lru_cache
 from pathlib import PurePosixPath
 import re
-import struct
+import raster_limits
 import unicodedata
 from urllib.parse import unquote
 
@@ -138,37 +138,8 @@ def language(paragraphs):
     return verdict['detected'],verdict['confidence'],samples
 
 
-def dimensions(data, mime):
-    if mime == 'image/png' and len(data) >= 24:
-        return list(struct.unpack('>II', data[16:24]))
-    if mime == 'image/gif' and len(data) >= 10:
-        return list(struct.unpack('<HH', data[6:10]))
-    if mime == 'image/jpeg':
-        offset = 2
-        while offset + 9 < len(data) and data[offset] == 255:
-            marker = data[offset+1]
-            if marker == 255:
-                offset += 1
-                continue
-            size = int.from_bytes(data[offset+2:offset+4], 'big')
-            if marker in (0xC0, 0xC1, 0xC2, 0xC3):
-                return [int.from_bytes(data[offset+7:offset+9], 'big'), int.from_bytes(data[offset+5:offset+7], 'big')]
-            if size < 2:
-                break
-            offset += size+2
-    return None
-
-
 def image_type(data):
-    if data.startswith(b'\x89PNG\r\n\x1a\n'):
-        return 'image/png'
-    if data.startswith(b'\xff\xd8\xff'):
-        return 'image/jpeg'
-    if data[:6] in (b'GIF87a', b'GIF89a'):
-        return 'image/gif'
-    if data[:4] == b'RIFF' and data[8:12] == b'WEBP':
-        return 'image/webp'
-    return None
+    return raster_limits.inspect(data)[0]
 
 
 def reference(path, href):
@@ -348,8 +319,18 @@ def scan_content(source, title, spine, toc, load, progress, cancelled, capture, 
                 target = None
             if target in resources and target not in assets:
                 raw = resources[target]
-                mime = image_type(raw) or mimes.get(target)
-                assets[target] = {'sha256': epub.digest(raw), 'mime': mime, 'size': len(raw), 'dimensions': dimensions(raw,mime)}
+                asset=assets[target]=dict(sha256=epub.digest(raw),size=len(raw),mime=mimes.get(target),dimensions=None)
+                try:
+                    mime,geometry=raster_limits.inspect(raw)
+                    if mime:
+                        asset.update(mime=mime,dimensions=geometry)
+                        if len(raw)>raster_limits.DISPLAY_BYTES:
+                            asset['image_warning']='圖檔超過 8 MiB，無法在工房預覽'
+                    elif target.lower().endswith('.svg') or asset['mime']=='image/svg+xml':
+                        import svg_policy
+                        svg_policy.validate(raw)
+                except (epub.EpubError, SyntaxError) as error:
+                    asset['image_warning']=str(error) if isinstance(error,epub.EpubError) else '無法解析 SVG'
             asset = assets.get(target)
             entry = next(s for s in reversed(document_sections) if s['node'] <= index)
             previous = bisect_left(text_indices, index)-1
@@ -370,6 +351,8 @@ def scan_content(source, title, spine, toc, load, progress, cancelled, capture, 
             images.append(occurrence)
             if not asset:
                 notes.append({'kind': 'missing_image', 'path': path, 'id': occurrence['id'], 'text': '圖片資源遺失或使用非本機參照'})
+            elif asset.get('image_warning'):
+                notes.append({'kind':'image_format','path':path,'id':occurrence['id'],'text':asset['image_warning']})
             elif complex_svg or asset['mime'] not in ('image/jpeg','image/png','image/gif','image/webp'):
                 notes.append({'kind': 'image_format', 'path': path, 'id': occurrence['id'], 'text': '此圖使用複雜 SVG 或閱讀器可能不支援的格式'})
         if any(re.search(r'background[^;]*url\(', n.get('style') or '', re.I) for n in nodes):

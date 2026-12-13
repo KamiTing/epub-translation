@@ -8,6 +8,7 @@ import json
 import re
 
 import context_positions as positions
+from reference_boundaries import index as block_index
 import parallel_text as parallel
 import source_catalog as catalog
 from series_source import stable
@@ -78,6 +79,12 @@ def _show(row):
                 **{k:[b.text for b in row[k]] for k in ('target','other')})
 
 
+def _page_row(row):
+    # These cues are UI-only. Do not alter stored signatures or model text.
+    return dict(_show(row),break_before=any(row[k] and row[k][0].hard_break for k in ('target','other')),
+                possible_shift=any(b.possible_shift for k in ('target','other') for b in row[k]))
+
+
 def page(store,series,body):
     check_fields(body,('scope','offset','locate'))
     with store.lock:
@@ -95,11 +102,11 @@ def page(store,series,body):
                 raise Conflict('上次的範圍或段落順序已改變，請重新選取')
             offset=located[0]['index']//30*30
         return dict(total=len(rows),offset=offset,located=located,direction=data['direction'],languages=data['languages'],
-                    meta=data['meta'],items=[_show(row) for row in rows[offset:offset+30]])
+                    meta=data['meta'],items=[_page_row(row) for row in rows[offset:offset+30]])
 
 
 def select(store,series,spec,selected,cache=None,*,prior=False):
-    key=(json.dumps(spec,sort_keys=True),prior)
+    key=(series,json.dumps(spec,sort_keys=True),prior)
     cache={} if cache is None else cache
     if key not in cache:
         cache[key]=scope(store,series,spec,prior=prior)
@@ -112,15 +119,19 @@ def select(store,series,spec,selected,cache=None,*,prior=False):
         raise Conflict('包含未確認或已失效的段落')
     rows=[lookup[k] for k in selected]
     total=0
+    warnings=[]
     for side in ('target','other'):
         items=[b for r in rows for b in r[side]]
         total+=sum(len(b.text) for b in items)
-        if len(items)>24 or any(b.ordinal!=a.ordinal+1 or b.hard_break and b.unit!=a.unit
+        if len(items)>24 or any(block_index(b)!=block_index(a)+1 or b.hard_break
                                 for a,b in zip(items,items[1:])):
             raise Conflict('不可跨越缺段、場景分隔或順序變動，請分開選取')
+        if any(b.possible_shift for b in items[1:]):
+            language=data['languages'][0 if side=='target' else 1]
+            warnings.append(language+' 原文有異常留白及時間或視角變化，建議分開提取。')
     if total>MAX_CHARS:
         raise ValueError('這次超過 3,600 字，請縮小選取範圍。沒有截斷或送出文字。')
-    return dict(data,rows=rows,chars=total)
+    return dict(data,rows=rows,chars=total,warnings=warnings)
 
 
 def packet(data):

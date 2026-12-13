@@ -71,13 +71,16 @@ def record(store,unit,required,result):
     setup(store)
     store.db.execute("INSERT OR REPLACE INTO name_alignment_reviews VALUES(?,?,?,'approved')",(unit,required['basis'],json.dumps(result,ensure_ascii=False)))
 
-def filter_saved(store,unit,source,text,conflicts):
+def filter_saved(store,unit,source,text,conflicts,*,approvals=None):
     required=requirement(conflicts,source,text)
     if not required:return conflicts
-    setup(store)
-    row=store.db.execute("SELECT data FROM name_alignment_reviews WHERE unit=? AND basis=? AND state='approved'",(unit,required['basis'])).fetchone()
-    if not row:return conflicts
-    result=json.loads(row[0])
+    if approvals is not None:
+        data=approvals().get((unit,required['basis']))
+    else:
+        row=store.db.execute("SELECT data FROM name_alignment_reviews WHERE unit=? AND basis=? AND state='approved'",(unit,required['basis'])).fetchone()
+        data=row[0] if row else None
+    if data is None:return conflicts
+    result=json.loads(data)
     return remaining(conflicts,source,text,result.get('checks',{}),result.get('requirements',[]))
 
 def inspect(projection,unit_id,text,source_text=None):

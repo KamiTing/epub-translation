@@ -52,9 +52,10 @@ def raw_boundary(unit,plain_cp):
         if visible>=plain_cp:return cursor
     return min(len(raw),cursor+plain_cp-visible)
 
-def effective(store,book,units):
+def effective(store,book,units,*,matching_only=False):
     """Only the newest decision source can supply a rule; no rejected fallback."""
-    setup(store)
+    if not matching_only:
+        setup(store)
     chapters={u.get('chapter') for u in units};result=[]
     if None in chapters:
         units=[dict(u,chapter=store.unit(u['unit_id'])['chapter'],ordinal=store.unit(u['unit_id'])['ordinal']) for u in units]
@@ -96,6 +97,7 @@ def effective(store,book,units):
             if not valid:continue
             eligible=[]
             for unit in selected:
+                if matching_only and source not in unit['source_text']:continue
                 ordinal=unit.get('ordinal')
                 if ordinal is None:ordinal=store.unit(unit['unit_id'])['ordinal']
                 if ordinal<rule['revealed_at']['ordinal']:continue

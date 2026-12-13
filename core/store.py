@@ -201,11 +201,12 @@ class Store:
             clear_saved(self,id,r['text'])
     def terms(self,bid):
         with self.lock:
-            rows=self.rows('SELECT * FROM terms WHERE book=? ORDER BY kind,source',(bid,))
+            rows=self.rows("""SELECT t.*, f.data AS forms FROM terms t
+                LEFT JOIN term_name_forms f ON f.term=t.id WHERE t.book=?
+                ORDER BY t.kind,t.source,t.rowid""",(bid,))
             for t in rows:
                 t['aliases']=json.loads(t['aliases'])
-                forms=self.db.execute('SELECT data FROM term_name_forms WHERE term=?',(t['id'],)).fetchone()
-                t['name_forms']=json.loads(forms[0]) if forms else []
+                t['name_forms']=json.loads(t.pop('forms') or '[]')
             return rows
     def save_term(self,bid,t):
         if not t.get('source','').strip() or not t.get('target','').strip():raise ValueError('請填入表記與譯名')

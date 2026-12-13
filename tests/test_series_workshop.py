@@ -16,7 +16,7 @@ from series_workshop import Workshop
 from store import Conflict, Store
 
 
-IMAGE = bytes.fromhex('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c489')
+IMAGE = bytes.fromhex('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d49444154789c63e0ffdff01f00053d028e16d67bfe0000000049454e44ae426082')
 DECLARATION = '<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.1//EN" "http://www.w3.org/TR/xhtml11/DTD/xhtml11.dtd">'
 NCX_DECLARATION = '<!DOCTYPE ncx PUBLIC "-//NISO//DTD ncx 2005-1//EN" "http://www.daisy.org/z3986/2005/ncx-2005-1.dtd">'
 
