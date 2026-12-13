@@ -89,8 +89,14 @@ def collapse(parent,windows):
             if len(candidates)>1 or any(c['unit_id']!=uid for c in candidates):raise Conflict('片段候選不屬於此位置')
             texts.append(candidates[0]['text'] if candidates else unit['editable_translation'])
             if candidates:
+                import local_repair
                 for patch in candidates[0]['finding']['patches']:
-                    positions.append(fragment['editable_cp'][0]+unit['editable_translation'].index(patch['before']))
+                    start,_=local_repair.locate(unit['editable_translation'],patch['before'],patch,single_line=False)
+                    pos=fragment['editable_cp'][0]+start
+                    positions.append(pos)
+                    if any(k in patch for k in ('start_cp','end_cp','occurrence')):
+                        patch=dict(patch,start_cp=pos,end_cp=pos+len(patch['before']))
+                        patch.pop('occurrence',None)
                     patches.append(patch)
         if ends!=[len(original[k]) for k in FIELDS]:raise InputBlocked('片段涵蓋不完整，不能合併')
         from analysis_windows import scope

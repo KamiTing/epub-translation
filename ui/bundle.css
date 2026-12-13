@@ -2790,7 +2790,7 @@ button:focus-visible,
   border-radius: 8px;
 }
 .local-repair-modal textarea[readonly] {
-  min-height: 240px;
+  min-height: 100px;
 }
 .local-repair-modal pre {
   white-space: pre-wrap;
@@ -2932,6 +2932,59 @@ button:focus-visible,
 }
 .decision-proofs button {
   padding: 6px 12px;
+}
+.repair-hits {
+  display: grid;
+  gap: .45rem;
+  margin: 1rem 0;
+}
+.repair-hits > button {
+  display: grid;
+  grid-template-columns: 5em 1fr;
+  gap: .6rem;
+  text-align: left;
+  white-space: normal;
+  line-height: 1.6;
+}
+.repair-hits > button span:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.repair-hits > button[aria-pressed=true] {
+  background: #163b34;
+  border-color: #77d7bc;
+  color: var(--text);
+}
+.repair-hits mark {
+  color: #f2d695;
+  background: #584329;
+  border-radius: .18em;
+  padding: 0 .12em;
+}
+.repair-hits [aria-pressed=true] mark {
+  background: #87dfc1;
+  color: #0a231e;
+}
+.local-repair-modal textarea[rows="2"] {
+  min-height: 4.2rem;
+}
+.machine-resolution-record .graph-dispute {
+  margin: .5rem 0;
+  overflow-wrap: anywhere;
+}
+.machine-resolution-record .graph-dispute summary {
+  cursor: pointer;
+  line-height: 1.7;
+}
+.machine-resolution-record pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.machine-resolution-record mark {
+  background: #345748;
+  color: #d7ffef;
+  border-radius: 3px;
+  padding: 0 .08em;
 }
 
 /* ui/hierarchy.css */

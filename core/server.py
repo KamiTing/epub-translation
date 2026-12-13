@@ -416,7 +416,8 @@ def review_finding(bid:str,fid:str,body:dict):return chapter_review.revise_findi
 @app.post('/books/{bid}/repair-findings')
 def repair_findings(bid:str,body:dict):
     config=dict(body.get('config',{}));backend=config.get('backend')
-    if backend not in ('codex','chat','responses','external','antigravity') or not config.get('model'):raise ValueError('請先設定小段翻譯模型')
+    if backend not in ('codex','chat','responses','external','antigravity') or not config.get('model'):raise ValueError('請先設定局部修正模型')
+    if config.get('output_mode') in ('plain','galtransl','sakura'):raise ValueError('此初譯轉接無法產生指定片段的 JSON，請選擇支援 JSON 的修正模型')
     if config.get('local_only') and backend in ('codex','external','antigravity'):raise ValueError('Codex 與外部 MCP 不屬於純本機模式')
     with store.lock,store.db:
         book_pipeline.block_manual(store,bid)
@@ -435,12 +436,16 @@ def local_issue_repair(bid:str,iid:str,body:dict):
     import finalization,local_repair
     with store.lock:
         item=next((i for i in review_state.projection(store,bid)['issues'] if i['id']==iid),None)
-        if not item or item['kind']!='translation' or item['state'] not in ('open','stale'):raise Conflict('此問題不再需要修正，請重新載入')
+        if not item or item['kind']!='translation' or item['state'] not in ('open','stale','warning'):raise Conflict('此問題不再需要修正，請重新載入')
         if body.get('basis')!=item['basis'] or body.get('decision_version')!=item['decision_version']:raise Conflict('問題或稿件已變更，請重新選取')
         u=store.unit(item['unit_id']);finalization.guard_model_edit(store,u)
         current=store.db.execute('SELECT text FROM revisions WHERE id=?',(u['selected'],)).fetchone()
         if not current:raise Conflict('請先選用初稿，再進行局部修正')
-        quote=body.get('before');a,b=local_repair.ranges(current['text'],[quote])[0]
+        quote=body.get('before')
+        if u['book']!=bid:raise Conflict('局部修正不屬於這本書')
+        a,b=local_repair.locate(current['text'],quote,body)
+        if ('start_cp' in body or 'occurrence' in body) and (body.get('revision')!=u['selected'] or body.get('unit_version')!=u['version']):
+            raise Conflict('本段譯稿已更新，請重新框選')
         config=dict(body.get('config',{}))
         if config.get('output_mode') in ('plain','galtransl','sakura') or config.get('backend')=='convert':raise ValueError('局部修正請使用支援 JSON 的理解模型；純文字 GalTransl 保留供初譯')
         config['task']='rewrite_selection'
@@ -471,7 +476,11 @@ def apply_local_repair(jid:str,body:dict):
         book_pipeline.block_manual(store,u['book']);finalization.guard_model_edit(store,u)
         req=store.db.execute('SELECT snapshot FROM requests WHERE job=?',(jid,)).fetchone();snap=json.loads(req['snapshot'])
         if body.get('version')!=u['version']:raise Conflict('稿件已更新，請重新比較')
-        selection_edit.prepare(u,{'text':u['translation']},snap['selection'])
+        span=selection_edit.prepare(u,{'text':u['translation']},snap['selection'])
+        if candidate['unit']!=u['id'] or snap['current_translation']!=u['translation']:
+            raise Conflict('局部修正基準不同，未套用')
+        import local_repair
+        local_repair.validate_ranges(u['translation'],candidate['text'],[(span['start'],span['end'])])
         if name_consistency.introduced(store,u,u['translation'],candidate['text']):raise Conflict('候選新增稱呼分歧，請先確認人物對應；未套用')
         store.select(u['id'],candidate['id'],u['version'],True)
         store.event('issue.partial_repair_applied',{'unit':u['id'],'job':jid,'candidate':candidate['id'],'whole_unit_finalized':False})
@@ -594,9 +603,11 @@ def assignment(jid,epoch,u,config,terms):
         spec=config['_repair_specs'][u['id']]
         if u['selected']!=spec['revision'] or u['version']!=spec['version']:raise Conflict('待修正譯稿已改版，請重新核對')
         import local_repair
-        local_repair.ranges(current['text'],[i['before'] for i in spec['issues']])
+        local_repair.ranges(current['text'],spec['issues'])
         result['repair_spec']=spec
-        result['output_contract']='只修正 repair_spec.issues 列出的問題。依原文與修正理由產生完整區塊繁中候選，保持其餘內容與格式；不覆寫人工選稿。提交完整譯文文字。'
+        result.pop('segmentation',None)
+        result.pop('format_contract',None)
+        result['output_contract']=local_repair.CONTRACT
     if config.get('task')=='repair_terms':
         spec=config['_term_specs'][u['id']];term_impacts.verify_item(store,u['book'],{'term':spec['term']},dict(spec,unit_id=u['id']))
         result['term_repair']=spec
@@ -763,7 +774,7 @@ def _submit(request_id,text,*,partial_signals=False):
         if snapshot.get('task')=='rewrite_selection':text=selection_edit.merge(snapshot,u,text)
         if snapshot.get('task')=='repair_review':
             import local_repair
-            text=local_repair.validate(snapshot['current_translation'],text,[i['before'] for i in snapshot['repair_spec']['issues']])
+            text=local_repair.merge_review(snapshot,text)
         if snapshot.get('task')=='repair_terms':
             import local_repair
             text=local_repair.validate_ranges(snapshot['current_translation'],text,snapshot['term_repair_ranges'])
@@ -1089,7 +1100,8 @@ def start_job(body:dict):
             if backend=='convert':raise ValueError('自動辨識需要模型，請先選擇 Codex 或相容 API')
             if scope not in ('selected','chapter','book'):raise ValueError('辨識範圍無效')
         if config.get('task')=='rewrite_selection':
-            if backend=='convert':raise ValueError('選段重寫需要模型，請先切換翻譯後端')
+            if backend=='convert' or config.get('output_mode') in ('plain','galtransl','sakura'):
+                raise ValueError('選段重寫需要支援 JSON 的修正模型')
             if scope!='selected' or body.get('only_missing',True):raise ValueError('選段重寫限目前已選稿段落')
             u=store.unit(body.get('unit'))
             import finalization
@@ -1183,6 +1195,8 @@ def resolution_execute(run,row,profiles,attempt,step,snapshot):
         old=store.db.execute('SELECT * FROM machine_resolution_steps WHERE attempt=? AND step=?',(attempt,step)).fetchone()
         if old:
             if old['result']:return json.loads(old['result'])
+            import dispatch_state
+            dispatch_state.require_job_ready(store,old['job'])
             raise ValueError('先前請求未留下可確認結果；不自動重複呼叫，可另選重試未解決疑點')
         phase=snapshot['resolution_phase'];policy=book_pipeline.workflow_policy.normalize(profiles.get('workflow'))
         if not book_pipeline.workflow_policy.requirements(policy):raise ValueError('審核與複查均停用，不派送自動語意判斷')
@@ -1192,7 +1206,7 @@ def resolution_execute(run,row,profiles,attempt,step,snapshot):
         config=dict(book_pipeline.profile_for_stage(profiles,'understand' if phase=='repair' else check_stage))
         if config.get('output_mode') in ('plain','galtransl','sakura'):raise ValueError('自動處理需要支援 JSON 的理解與審核模型')
         config.update(task=chapter_review.TASK,language=snapshot['source_language'],_pipeline_id=run['id'],_pipeline_chapter=row['chapter'],_pipeline_stage='resolve_'+phase,_scope='chapter',_chapter=row['chapter'])
-        if phase=='verify' and snapshot['resolution_context'].get('target_version'):
+        if phase!='graph' and (snapshot['resolution_context'].get('target_version') or 'lookup_ids' in snapshot.get('window_scope',{})):
             import hierarchy_context
             hierarchy_context.attach(store,run['book'],snapshot,check_stage,config)
         if len(dumps(chapter_review.public(snapshot)))>config.get('max_source_chars',80000):raise ValueError('自動處理資料超過模型字元上限')
@@ -1202,11 +1216,14 @@ def resolution_execute(run,row,profiles,attempt,step,snapshot):
         store.db.execute("UPDATE pipeline_chapters SET job=?,state='running' WHERE run=? AND chapter=?",(jid,run['id'],row['chapter']))
         config['_analysis_snapshot']=snapshot
         controls[jid]={'cancel':threading.Event(),'pause':threading.Event(),'finished':False}
-    started=time.time();worker(jid,[next(iter(chapter_review.units(snapshot)))],config,store.terms(run['book']))
+    anchor=next(iter(chapter_review.units(snapshot) or snapshot['_window_basis']))
+    started=time.time();worker(jid,[anchor],config,store.terms(run['book']))
     with store.lock,store.db:
         store.db.execute('INSERT OR REPLACE INTO pipeline_stage_times VALUES(?,?,?,?)',(jid,started,time.time(),time.time()-started))
         result=store.db.execute('SELECT result FROM machine_resolution_steps WHERE attempt=? AND step=?',(attempt,step)).fetchone()
         if result and result['result']:return json.loads(result['result'])
+        import dispatch_state
+        dispatch_state.require_job_ready(store,jid)
         job=store.db.execute('SELECT error FROM jobs WHERE id=?',(jid,)).fetchone()
         raise ValueError(job['error'] or '自動處理未保存結果')
 

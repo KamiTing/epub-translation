@@ -18,6 +18,12 @@ export function pipelineProgress(chapter){
  if(chapter.stage==='apply')return chapter.progress?`等待套用校對稿 ${chapter.progress.waiting_apply} 段 · ${outcomeText(chapter)}`:name;
  if(chapter.stage==='done'&&chapter.state==='completed_with_warnings')return `自動處理完成，尚有疑點 · ${outcomeText(chapter)}`;
  if(chapter.stage==='done')return `${chapter.state==='completed'?(chapter.progress?.human_reused?'本章已完成，含人工處置':chapter.progress?.check_count===0?'依設定完成，未經模型檢查':'本章所選模型檢查通過'):'本章仍待處理'}${chapter.progress?' · '+outcomeText(chapter):''}`;
+ const disputes=chapter.progress?.graph_resolution;
+ if(disputes){
+  if(disputes.complete)return '人物與關係判定已保存 · 待確認 '+disputes.held+' 項';
+  const parts=Object.entries(disputes.counts).map(([stage,n])=>(stage==='audit'?'審核':'複查')+' '+n+'/'+disputes.total+' 項');
+  return '人物與關係 · '+parts.join(' · ')+' · 已保存 '+disputes.batches+' 批'+(disputes.held?' · 保留 '+disputes.held+' 項':'');
+ }
  const scope=chapter.review_scope;
  const windows=chapter.progress?.windows;
  if(windows?.check_total!=null)return `${name} · 已判定 ${windows.check_completed}/${windows.check_total} 項${windows.check_remaining?` · 尚有 ${windows.check_remaining} 項未完成`:' · 正在整合本階段判定'}${windows.replanned?` · ${windows.replanned} 個輸出窗口已重新分小`:''}`;

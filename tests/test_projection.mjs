@@ -28,3 +28,20 @@ const selected=textSelection(projectText(raw,unit),0,view.indexOf('\n')+1);asser
  assert.equal(projectText('前（普通括號）後',rubyUnit).text,'前（普通括號）後');
 }
 console.log(JSON.stringify({passed:true,checks:17,coverage:['paired ruby fallback','hidden paragraph and ruby markers','visible to stored selection offsets','Unicode edits','inline formatting preservation','boundary deletion rejection','cross paragraph replacement','plain text paste','undo','fabricated marker rejection']}));
+
+import {repairView,occurrences,canRepair} from '../ui/repairSelection.mjs';
+{
+ const raw='𠮷🪷\r\n茂先生？'+o+'茂先生'+c+'說：「茂先生。」';
+ const u={mapping:{[o]:'<em>',[c]:'</em>'},translation:raw,selected:'saved',version:42};
+ const v=repairView(u);
+ assert.equal(v.text,'𠮷🪷\n茂先生？茂先生說：「茂先生。」');
+ const starts=occurrences(v.text,'茂先生');
+ assert.equal(starts.length,3);
+ const expected=Array.from(raw.split(o)[0]+o).length;
+ assert.deepEqual(v.range(starts[1],starts[1]+3),{before:'茂先生',start_cp:expected,end_cp:expected+3,revision:'saved',unit_version:42});
+ assert.equal(v.range(starts[0],starts[1]+3),null);
+ assert.equal(v.range(0,starts[0]+3),null);
+ assert.deepEqual(occurrences('人人人','人人'),[0,1]);
+ assert(!canRepair({backend:'chat',model:'sakura',output_mode:'sakura'}));
+ assert(canRepair({backend:'codex',model:'long'}));
+}

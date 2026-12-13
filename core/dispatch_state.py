@@ -90,6 +90,8 @@ def targets(snapshot,anchor):
     ids={u['unit_id'] for c in snapshot.get('draft_chapters',[]) for u in c['units']}
     ids.update(snapshot.get('analysis_window',{}).get('recoverable_source_ids',[]))
     ids.update(snapshot.get('source_hashes',{}))
+    if snapshot.get('_resolution',{}).get('graph_version'):
+        ids.update(snapshot['window_scope']['required_source_ids'])
     if snapshot.get('task')=='understand_chapters':
         ids.update(u['unit_id'] for c in snapshot.get('chapters',[]) if isinstance(c,dict)
                    for u in c.get('units',[]) if isinstance(u,dict) and 'unit_id' in u)

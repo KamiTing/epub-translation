@@ -1,19 +1,19 @@
 {
-  "version": "0.29.0",
+  "version": "0.30.0",
   "components": {
-    "core": "e4077abca3d70eca98434ce95268385d7c752323f1fcf028f59eb88f8766ebc3",
+    "core": "fd74031f447345d3a6258121820a24c4fbc50dda9accf1d42c47378c1dfff348",
     "desktop": "996f06a8e77d275a7144e6d197917deb8968054390909f0b6db8d6d6db9689ad",
-    "ui": "93ba989093ae36e99c41b5385d40df5eb0618ae821895bdb1cf76bb8f2d331ef"
+    "ui": "a363a9ab079e05ef9b276cea0528796551c199171194705b89cf3edf6a0c078d"
   },
-  "build_id": "3df5f4bc26aef1bd045d9b98f09aafc6175759b4155b846399d2863d5aa3909d",
+  "build_id": "1b2c88775dd996de500de9e9674d6f84371597630684bd2c50bdf524cbf1c8f9",
   "date": "2026-12-13",
-  "previous_version": "0.28.0",
-  "scope": "D01 獨立審核、按版本複查、差異與必要正反證據、沿用及歷史對照。",
-  "python_tests": 816,
+  "previous_version": "0.29.0",
+  "scope": "D02 指定位置局部修正、D03 依必要正反證據分批核對關係與續接。",
+  "python_tests": 834,
   "full_regression": true,
   "frontend_suites": 12,
-  "official_targeted": 816,
-  "regression_detail": "Windows 816 項通過，包含 D01 新增 15 項。Ubuntu 813 項通過，跳過 2 項 Windows 安裝偵測及 1 項需 Node 的測試。3 項已在 Windows 通過。Node 12 組、Electron 12 組通過。正式程式另驗 Windows 816 項、Node 12 組、Electron 12 組與三份 0.28.0 暫停工作。",
+  "official_targeted": 834,
+  "regression_detail": "Windows 834 項通過，包含 D02、D03 新增 18 項。Ubuntu 831 項通過，跳過 2 項 Windows 安裝偵測及 1 項需 Node 的測試。3 項已在 Windows 通過。Node 12 組、Electron 13 組通過。正式程式複驗 Windows 834 項、Node 12 組、Electron 13 組與三份 0.29.0 暫停工作。",
   "desktop": {
     "synthetic": true,
     "verified": [
@@ -28,7 +28,8 @@
       "ui_reliability",
       "ui_formatter",
       "ui_inline_groups",
-      "ui_independent_checks_029"
+      "ui_independent_checks_029",
+      "ui_resolution_030"
     ],
     "official_verified": [
       "ui_hierarchy_028",
@@ -42,7 +43,8 @@
       "ui_reliability",
       "ui_formatter",
       "ui_inline_groups",
-      "ui_independent_checks_029"
+      "ui_independent_checks_029",
+      "ui_resolution_030"
     ]
   },
   "coverage": {
@@ -52,78 +54,198 @@
     "source_files_uploaded": 0,
     "reference_extraction_enabled": true,
     "reference_dispatch_enabled": true,
-    "subscription_dispatch": "初譯、理解、審核和複查採用模擬模型回覆。未連線至推論供應商。"
+    "subscription_dispatch": "使用合成回覆和隔離測試端點。未連線至推論供應商。"
   },
   "migration": {
     "previous": 9,
     "current": 9,
-    "previous_version": "0.28.0",
+    "previous_version": "0.29.0",
     "isolated_projects": 3,
     "schema_changed": false,
     "resumed_checks": [
       {
-        "scenario": "normal",
-        "stages": [
-          "recheck"
+        "scenario": "judge",
+        "prior_calls": [
+          [
+            "judge",
+            "judge"
+          ]
         ],
-        "items": 29,
-        "resumed": [
-          {
-            "stage": "recheck",
-            "count": 29,
-            "versioned": true
-          }
+        "resumed_calls": [
+          [
+            "repair",
+            "long"
+          ],
+          [
+            "verify",
+            "judge"
+          ],
+          [
+            "verify",
+            "long"
+          ],
+          [
+            "judge",
+            "judge"
+          ],
+          [
+            "repair",
+            "long"
+          ],
+          [
+            "verify",
+            "judge"
+          ],
+          [
+            "verify",
+            "long"
+          ],
+          [
+            "judge",
+            "judge"
+          ],
+          [
+            "repair",
+            "long"
+          ],
+          [
+            "verify",
+            "judge"
+          ],
+          [
+            "verify",
+            "long"
+          ],
+          [
+            "judge",
+            "judge"
+          ],
+          [
+            "repair",
+            "long"
+          ],
+          [
+            "verify",
+            "judge"
+          ],
+          [
+            "verify",
+            "long"
+          ]
         ],
-        "state": "completed"
+        "state": "completed",
+        "initial_or_analysis_repeated": false
       },
       {
-        "scenario": "partial",
-        "stages": [
-          "audit",
-          "recheck"
+        "scenario": "repair",
+        "prior_calls": [
+          [
+            "judge",
+            "judge"
+          ],
+          [
+            "repair",
+            "long"
+          ]
         ],
-        "items": 29,
-        "resumed": [
-          {
-            "stage": "audit",
-            "count": 28,
-            "versioned": false
-          },
-          {
-            "stage": "recheck",
-            "count": 29,
-            "versioned": true
-          }
+        "resumed_calls": [
+          [
+            "verify",
+            "judge"
+          ],
+          [
+            "verify",
+            "long"
+          ],
+          [
+            "judge",
+            "judge"
+          ],
+          [
+            "repair",
+            "long"
+          ],
+          [
+            "verify",
+            "judge"
+          ],
+          [
+            "verify",
+            "long"
+          ],
+          [
+            "judge",
+            "judge"
+          ],
+          [
+            "repair",
+            "long"
+          ],
+          [
+            "verify",
+            "judge"
+          ],
+          [
+            "verify",
+            "long"
+          ],
+          [
+            "judge",
+            "judge"
+          ],
+          [
+            "repair",
+            "long"
+          ],
+          [
+            "verify",
+            "judge"
+          ],
+          [
+            "verify",
+            "long"
+          ]
         ],
-        "state": "completed"
+        "state": "completed",
+        "initial_or_analysis_repeated": false
       },
       {
-        "scenario": "denied",
-        "stages": [
-          "recheck"
+        "scenario": "graph",
+        "prior_calls": [
+          [
+            "graph",
+            "judge"
+          ]
         ],
-        "items": 29,
-        "resumed": [
-          {
-            "stage": "recheck",
-            "count": 29,
-            "versioned": true
-          }
+        "resumed_calls": [
+          [
+            "graph",
+            "long"
+          ]
         ],
-        "state": "completed_with_issues"
+        "state": "completed",
+        "initial_or_analysis_repeated": false
       }
     ],
     "initial_translation_repeated": false,
     "understanding_repeated": false
   },
-  "independent_checks": {
-    "suites": 15,
-    "contract": "check_output.v3",
-    "audit_recheck_switch_combinations": 4,
-    "versioned_new_tasks": true,
-    "retained_draft_does_not_approve_rejection": true,
+  "resolution": {
+    "suites": 18,
+    "contracts": [
+      "span_repair.v1",
+      "graph_disputes.v1"
+    ],
+    "current_warning_in_prompt": true,
+    "prior_decision_key_preserved": true,
+    "second_of_three": true,
+    "unlocated_held": true,
+    "source_read_only": true,
     "manual_finalization_protected": true,
-    "read_only_evidence": true
+    "graph_partial_restart": true,
+    "gap_prevents_approval": true,
+    "shared_citations_deduplicated": true,
+    "unknown_not_redispatched": true
   },
   "sources": {
     "synthetic": true,
@@ -137,6 +259,6 @@
     "missing_usage_requests": 0
   },
   "model_calls_scope": "本次只驗證軟體行為，未啟動或下載模型。",
-  "limitations": "以模擬回覆驗證實際傳輸內容、分窗、判定保存、採用與介面行為。未量測實際模型的語意準確度、速度或用量。跨場景且無法安全對齊的單一修改會暫停，保留現稿。",
+  "limitations": "以自製資料、模擬模型回覆及本機測試端點驗證傳輸、位置、交付、判定保存和介面操作。沒有評測真實模型的翻譯品質、速度或額度。主張和必要證據合計超過預算，或來源無法唯一定位時，保留疑點。",
   "package_scope": "程式、說明、合成測試及相依清單。排除個人環境、原書、實書節錄、實際譯稿、工作庫及模型。私人 GitHub 另附去除書稿的進度與驗收統計。"
 }

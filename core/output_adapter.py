@@ -11,6 +11,11 @@ def mode(config):
 
 def schema(assignment):
     if assignment.get('task') in ('understand_chapters','extract_catalog','review_chapters'):return None
+    if assignment.get('repair_spec',{}).get('contract')=='span_repair.v1':
+        props={k:{'type':'string'} for k in ('span_id','before','after')}
+        item={'type':'object','properties':props,'required':list(props),'additionalProperties':False}
+        return {'type':'object','properties':{'replacements':{'type':'array','items':item}},
+                'required':['replacements'],'additionalProperties':False}
     fields={'text':{'type':'string'}}
     if assignment.get('draft_signals_requested'):
         for name,keys,limit in [('doubts',('kind','evidence','reason'),20),('names',('source','target','evidence'),40)]:

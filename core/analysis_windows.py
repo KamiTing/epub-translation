@@ -391,6 +391,14 @@ def finish(store,rid,snapshot,result):
             raise InputBlocked('整合主張引用尚未交付的原文，請補讀後提交')
     node=snapshot.get('_analysis_node')
     result['candidates']=collect_candidates(parent,windows) if node is None or node['final'] else []
+    if node is None or node['final']:
+        for packet, answer in windows:
+            for issue in answer.get('issues',[]):
+                if not issue.get('needs_position'):continue
+                if issue['unit_id'] not in chapter_review.units(packet):
+                    raise Conflict('待確認位置不屬於此窗口')
+                result.setdefault('issues',[]).append(issue)
+                result['expand_check']=True
     for candidate in result['candidates']:
         import epub
         epub.validate_text(store.unit(candidate['unit_id']),candidate['text'])
