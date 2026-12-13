@@ -26,6 +26,8 @@ def matches(store,u,decision,stamp=None):
 def human_evidence(store,bid,chapter,policy=None):
     import workflow_policy
     required=set(workflow_policy.requirements(policy))
+    import receipt_scope
+    grants={}
     import finalization
     result=finalization.evidence(store,bid,chapter);latest={}
     for row in store.rows('SELECT * FROM human_decisions WHERE book=? ORDER BY created,rowid',(bid,)):
@@ -50,6 +52,8 @@ def human_evidence(store,bid,chapter,policy=None):
             item=json.loads(decision['item']);origin=item.get('origin',[])
             if item.get('unit_id')!=u['id'] or item.get('kind')!='translation' or not matches(store,u,decision,stamp):continue
             if len(origin)!=5 or origin[0]!='pipeline' or origin[3]!='unit':continue
+            invalid=receipt_scope.entry_current(store,bid,chapter,origin[1],grants)
+            if invalid is None or u['id'] in invalid:continue
             prior=store.db.execute('SELECT config FROM book_pipelines WHERE id=?',(origin[1],)).fetchone()
             prior_policy=workflow_policy.normalize(json.loads(prior['config']).get('workflow')) if prior else workflow_policy.normalize()
             if not required<=set(workflow_policy.requirements(prior_policy)):continue
@@ -74,12 +78,12 @@ def human_evidence(store,bid,chapter,policy=None):
                     snap=json.loads(analysis['snapshot']);draft=chapter_review.units(snap).get(u['id'])
                     candidates={c['unit_id']:c['text'] for c in json.loads(analysis['data'])['candidates']}
                     if draft and text in (draft['editable_translation'],candidates.get(u['id'])) and snap['_sources'][u['id']]['source_sha256']==u['source_sha256']:covered=True
-            groups.append({'id':decision['id'],'resolution':{'resolve':'resolved','dismiss':'dismissed','adopt':'resolved'}.get(decision['action'],'open'),'covered':covered})
+            groups.append({'id':decision['id'],'run':origin[1],'resolution':{'resolve':'resolved','dismiss':'dismissed','adopt':'resolved'}.get(decision['action'],'open'),'covered':covered})
         if not groups:continue
         decided_items=[json.loads(d['item']) for d in latest.values() if d['id'] in {g['id'] for g in groups} and d['action'] in ('resolve','dismiss','adopt')]
         unhandled=[i for i in projected if i['kind']=='translation' and i.get('unit_id')==u['id'] and i['state'] in ('open','stale') and not any(i.get('reason')==d.get('reason') and i.get('evidence')==d.get('evidence') for d in decided_items)]
         if unhandled:continue
         evidence={'basis':current,'dependencies':[],'target_covered':all(g['covered'] for g in groups),'findings':groups}
         planned=unit_plan(current,evidence,[])
-        if planned['next_action']=='none':result[u['id']]={'basis':{k:u[k] for k in ('id','selected','version','source_sha256')},'completion_basis':planned['completion_basis'],'decision_ids':[g['id'] for g in groups],'decision_refs':{d['issue']:d['id'] for d in latest.values() if d['id'] in {g['id'] for g in groups}}}
+        if planned['next_action']=='none':result[u['id']]={'basis':{k:u[k] for k in ('id','selected','version','source_sha256')},'completion_basis':planned['completion_basis'],'review_runs':sorted({g['run'] for g in groups}),'decision_ids':[g['id'] for g in groups],'decision_refs':{d['issue']:d['id'] for d in latest.values() if d['id'] in {g['id'] for g in groups}}}
     return result

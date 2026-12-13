@@ -49,10 +49,14 @@ def materialize(store,artifact):
         import name_rules
         name_rules.clone(store,artifact['from_review'],id)
     targets={c['unit_id'] for c in artifact['data']['candidates']}
-    for finding in store.rows('SELECT * FROM review_findings WHERE review=?',(original['id'],)):
-        if finding['candidate'] and finding['unit'] not in targets:continue
-        if finding['unit'] not in chapter_review.units(artifact['snapshot']):continue
-        store.db.execute('INSERT INTO review_findings VALUES(?,?,?,?,?,?,?)',(uid(),id,finding['unit'],finding['data'],finding['state'],finding['version'],finding['candidate']))
+    links=artifact['snapshot'].get('_unit_origins') or [
+        dict(review=original['id'],units=chapter_review.units(artifact['snapshot']))]
+    for link in links:
+        keys=set(link['units']) & chapter_review.units(artifact['snapshot']).keys()
+        for finding in store.rows('SELECT * FROM review_findings WHERE review=?',(link['review'],)):
+            if finding['unit'] not in keys:continue
+            if finding['candidate'] and finding['unit'] not in targets:continue
+            store.db.execute('INSERT INTO review_findings VALUES(?,?,?,?,?,?,?)',(uid(),id,finding['unit'],finding['data'],finding['state'],finding['version'],finding['candidate']))
     return id
 
 

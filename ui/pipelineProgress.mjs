@@ -3,6 +3,7 @@ export function outcomeText(chapter){
  const p=chapter.progress;
  if(!p)return '';
  const parts=[`已套用 ${p.applied} 段`,`沿用 ${p.reused} 段${p.human_reused?`（人工確認／處置 ${p.human_reused} 段）`:""}`,`未通過 ${p.not_passed} 段`];
+ if(p.awaiting_confirmation)parts.push(`待人工確認 ${p.awaiting_confirmation} 段（已保護）`);
  if(p.unchanged_passed)parts.push(`本次通過、不需修改 ${p.unchanged_passed} 段`);
  if(p.protected)parts.push(`人工稿／編輯保留 ${p.protected} 段`);
  if(p.pending_units>p.not_passed)parts.push(`譯稿待處理共 ${p.pending_units} 段`);
@@ -12,7 +13,7 @@ export function outcomeText(chapter){
 }
 export function pipelineProgress(chapter){
  if(!chapter)return '依保存進度接續';
- if(chapter.result?.local_language)return (chapter.result.local_language==='zh-Hant'?'繁中整理':'本機轉繁')+(chapter.state==='completed'?'完成':'仍有待處理項目')+' · 未呼叫模型';
+ if(chapter.result?.local_language)return (chapter.result.local_language==='zh-Hant'?'繁中整理':'本機轉繁')+(chapter.state==='completed'?'完成':'仍有待處理項目')+' · 未呼叫模型'+(chapter.progress?.awaiting_confirmation?` · 待人工確認 ${chapter.progress.awaiting_confirmation} 段（已保護）`:'');
  const name=names[chapter.stage]||chapter.stage;
  if(chapter.stage==='apply'&&chapter.progress?.review_mode==='human'&&chapter.progress?.adoption==='manual')return `整理人工確認項目 · ${outcomeText(chapter)}`;
  if(chapter.stage==='apply')return chapter.progress?`等待套用校對稿 ${chapter.progress.waiting_apply} 段 · ${outcomeText(chapter)}`:name;

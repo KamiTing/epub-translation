@@ -165,6 +165,8 @@ class Store:
         # The caller owns the writer transaction from validation to receipt.
         if not self.db.in_transaction:
             raise RuntimeError('自動選稿必須在寫入交易內進行')
+        import finalization
+        finalization.guard_model_edit(self, self.unit(unit['id']))
         changed = self.db.execute('''UPDATE units SET selected=?,version=version+1
             WHERE id=? AND version=? AND selected IS ? AND locked=0
             AND EXISTS(SELECT 1 FROM revisions WHERE id=? AND unit=units.id)

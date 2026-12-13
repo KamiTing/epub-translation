@@ -20,6 +20,7 @@ def describe(store,chapter):
          'reused':len(set(result.get('reused_units',[]))) if result else scope.get('reused',0),
          'not_passed':len(failed),'waiting_apply':0,'protected':len(set(result.get('locked',[]))),
          'pending_units':len(set(result.get('pending_units',[]))),
+         'awaiting_confirmation':len(result.get('awaiting_confirmation',[])),
          'pending_relationships':len(result.get('pending_relationships',[])),'unchanged_passed':0}
     candidates={r['unit'] for r in store.rows('SELECT unit FROM review_findings WHERE review=? AND candidate IS NOT NULL',(chapter.get('review'),))}
     out['unchanged_passed']=len(passed-candidates)

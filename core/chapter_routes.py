@@ -266,12 +266,16 @@ def finish(store,run,row,language):
     spec=json.loads(run['config']).get('unit_scope',{}).get(str(row['chapter']))
     if spec:
         rows=[u for u in rows if u['id'] in spec['units']]
+    import work_obligations
+    _,waiting,_=work_obligations.scope(store,run,row['chapter'])
+    rows=[u for u in rows if u['id'] not in waiting]
     missing=[u['id'] for u in rows if not u['selected'] and not (spec and u['id'] in spec['pieces'])]
     basis=[{k:store.unit(u['id'])[k] for k in ('id','selected','version','source_sha256')} for u in rows]
     result=dict(local_language=language,local_basis=basis,limited=bool(spec),workflow={'audit':False,'recheck':False},
                 review_mode='human',machine_warnings=[],applied=[],reused_units=[],
                 pending_units=missing,pending_relationships=[],locked=[u['id'] for u in rows if u['locked']],
                 machine_reviewed_graph={},cross_chapter_conflict=False)
+    work_obligations.attach(store,run,row,result)
     store.db.execute("""UPDATE pipeline_chapters SET stage='done',state=?,result=?,error=NULL
                         WHERE run=? AND chapter=?""",
-                    ('needs_attention' if missing else 'completed',dumps(result),run['id'],row['chapter']))
+                    ('needs_attention' if missing or waiting else 'completed',dumps(result),run['id'],row['chapter']))

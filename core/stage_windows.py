@@ -125,13 +125,26 @@ def create(store,run,chapter,stage,review,snapshot,config):
         if saved.get('check_signature') and saved['check_signature']!=check_targets.signature(snapshot):
             raise Conflict('待核對版本已改變，未重送或沿用舊窗口')
         return existing[0]
-    packets=plan(snapshot,config);pid='windows:'+digest([run,chapter,stage,review,[chapter_review.public(p) for p in packets]])
+    import check_reuse
+    saved=check_reuse.retained(store,run,chapter,stage,review,snapshot,snapshot['check_items'])
+    missing=[i for i in snapshot['check_items'] if i['id'] not in saved]
+    if not missing:
+        packets=[]
+    else:
+        work=scope(snapshot,missing) if saved else snapshot
+        packets=plan(work,config)
+    fragments=[i for packet in packets for i in packet['check_items'] if i['id'].startswith('part:')]
+    if fragments:
+        saved.update(check_reuse.retained(store,run,chapter,stage,review,snapshot,fragments))
+    pending=list(check_reuse.pending_packets(packets,saved,scope))
+    pid='windows:'+digest([run,chapter,stage,review,list(saved),[chapter_review.public(p) for p in pending]])
     data={'version':'stage_windows.v1','expected_check_ids':[i['id'] for i in snapshot['check_items']],
           'source_basis':{uid:{'source_sha256':snapshot['_sources'][uid]['source_sha256'],'revision':u['revision'],'version':u['version']} for uid,u in chapter_review.units(snapshot).items()},
-          'windows':len(packets)}
+          'windows':len(pending),'retained':saved}
     if check_targets.modern(snapshot):
         data['check_signature']=check_targets.signature(snapshot)
         data['check_versions']={i['id']:i['target_version'] for p in packets for i in p['check_items']}
+        data['check_versions'].update({k:v['decision']['target_version'] for k,v in saved.items()})
     from reuse_evidence import fingerprint
     versions={i['id']:i.get('target_version') for i in snapshot['check_items']}
     for packet in packets:
@@ -142,9 +155,9 @@ def create(store,run,chapter,stage,review,snapshot,config):
                 group['ids'].append(item['id'])
                 if versions['unit:'+uid]:group['target_version']=versions['unit:'+uid]
     store.db.execute('INSERT INTO stage_window_plans VALUES(?,?,?,?,?,?)',(pid,run,chapter,stage,review,dumps(data)))
-    if len(packets)>1 or data.get('fragments'):
+    if saved or len(packets)>1 or data.get('fragments'):
         store.db.execute('INSERT INTO check_window_inputs VALUES(?,?)',(pid,dumps(snapshot)))
-    for n,packet in enumerate(packets):store.db.execute("INSERT INTO stage_tasks VALUES(?,?,?,'pending',NULL,NULL)",(pid,n,dumps(packet)))
+    for n,packet in enumerate(pending):store.db.execute("INSERT INTO stage_tasks VALUES(?,?,?,'pending',NULL,NULL)",(pid,n,dumps(packet)))
     return pid
 
 def completed_input(store,run,chapter,stage,result):
@@ -213,7 +226,8 @@ def merged(store,pid):
     row=store.db.execute('SELECT data FROM stage_window_plans WHERE id=?',(pid,)).fetchone();plan_data=json.loads(row[0])
     tasks=store.db.execute('SELECT state,result FROM stage_tasks WHERE plan=? ORDER BY ordinal',(pid,)).fetchall()
     if len(tasks)!=plan_data['windows'] or any(state not in ('completed','superseded') or result is None for state,result in tasks):raise InputBlocked('尚有核對窗口未完成，不能標示整章通過')
-    decisions=[d for _,result in tasks for d in json.loads(result)['decisions']]
+    decisions=[v['decision'] for v in plan_data.get('retained',{}).values()]
+    decisions.extend(d for _,result in tasks for d in json.loads(result)['decisions'])
     expected=plan_data['expected_check_ids'];by_id={d['id']:d for d in decisions}
     if len(by_id)!=len(decisions):raise InputBlocked('分窗判定重複，未整合')
     versions=plan_data.get('check_versions')
@@ -239,7 +253,8 @@ def progress(store,run,chapter,stage):
            'current':next((n+1 for n,state in tasks if state!='completed'),None),'coverage':'stage_windows_not_whole_chapter_completion'}
     data=json.loads(row[1])
     if 'expected_check_ids' in data:
-        expected=set(data['expected_check_ids']);seen=set()
+        expected=set(data['expected_check_ids']);seen=set(data.get('retained',{}))
+        value['retained_checks']=len(seen)
         for saved in store.db.execute("SELECT result FROM stage_tasks WHERE plan=? AND state='completed' AND result IS NOT NULL",(row[0],)):
             seen.update(d['id'] for d in json.loads(saved[0]).get('decisions',[]))
         for parent,group in data.get('fragments',{}).items():

@@ -26,23 +26,15 @@ def prepare(store,run,chapter):
         WHERE b.book=? AND p.chapter=? AND p.run!=? ORDER BY b.created DESC''',(run['book'],chapter,run['id']))
     for row in rows:
         snap=json.loads(row['snapshot']);data=json.loads(row['data'])
-        import reference_examples
-        if not reference_examples.current_review(store,run['book'],row['review'],snapshot=snap):
-            seen.update(chapter_review.units(snap))
-            continue
         prior_result=json.loads(row['result'] or '{}')
         if not row['audit'] and not row['recheck'] and prior_result.get('reuse_provenance') and set(chapter_review.units(snap))<=set(prior_result.get('reused_units',[])):
             # A carried review link is provenance, not a newly executed check.
             # Resolve unit approvals from their original immutable receipts.
             continue
         import glossary_dependencies
-        # Analysis saw this full source context. A changed neighbouring source
-        # invalidates its claims even when the current unit text is unchanged.
-        source_valid=True
-        for source_id,source in snap.get('_sources',{}).items():
-            current=store.db.execute("SELECT json_extract(data,'$.source_sha256') FROM units WHERE id=?",(source_id,)).fetchone()
-            if not current or current[0]!=source['source_sha256']:source_valid=False;break
-        if not source_valid:continue
+        import receipt_scope
+        invalid=receipt_scope.invalid_units(store,run['book'],row['review'],snap,prior_result)
+        seen.update(invalid)
         candidates={c['unit_id']:c['text'] for c in data['candidates']}
         evidence={}
         for stage in ('audit','recheck'):
@@ -102,8 +94,10 @@ def apply_prepared(store,reused):
             if not candidate:continue
             u=store.unit(id)
             if u['locked']:raise Conflict('人工稿已鎖定，不能套用歷史候選')
-            revision=store.db.execute('SELECT text FROM revisions WHERE id=? AND unit=?',(candidate,id)).fetchone()
+            revision=store.db.execute('SELECT text,request FROM revisions WHERE id=? AND unit=?',(candidate,id)).fetchone()
             if not revision:raise Conflict('歷史候選不存在')
+            import reference_delivery
+            reference_delivery.guard_candidate(store,revision['request'],id)
             if not store.db.execute("""SELECT 1 FROM review_findings f JOIN pipeline_chapters p ON p.review=f.review
                     WHERE p.run=? AND f.unit=? AND f.candidate=? AND f.state='generated'""",
                     (entry['from_run'],id,candidate)).fetchone():
@@ -152,16 +146,19 @@ def scope(snapshot,reused):
     return snapshot
 
 def verify(store,snapshot):
-    checked=set()
+    checked={}
     for id,entry in snapshot.get('_reused_units',{}).items():
         if entry.get('from_run') and entry['completion_basis']!='human_verified':
-            import reference_examples
+            import receipt_scope
             u=store.unit(id)
-            provenance=u['book'],u['chapter'],entry['from_run']
-            if provenance not in checked:
-                if not reference_examples.current_run(store,*provenance):
-                    raise Conflict('先前引用的譯例或卷內設定已變更，請重新檢查這個範圍')
-                checked.add(provenance)
+            invalid=receipt_scope.entry_current(store,u['book'],u['chapter'],entry['from_run'],checked)
+            if invalid is None or id in invalid:
+                raise Conflict('先前引用的原文、譯例或卷內設定已變更，請重新檢查這個範圍')
+        for source_run in entry.get('review_runs',[]):
+            import receipt_scope
+            u=store.unit(id)
+            invalid=receipt_scope.entry_current(store,u['book'],u['chapter'],source_run,checked)
+            if invalid is None or id in invalid:raise Conflict('人工處置所依據的原始核對已失效')
         if 'term_basis' in entry:
             import glossary_dependencies,understanding
             unit=store.unit(id)
@@ -205,6 +202,9 @@ def finish(store,run,row,reused):
     inherited_review=None
     for old in store.rows('SELECT m.data,m.basis,p.review FROM pipeline_memory m LEFT JOIN pipeline_chapters p ON p.run=m.run AND p.chapter=m.chapter WHERE m.book=? AND m.chapter=? ORDER BY m.rowid DESC',(run['book'],row['chapter'])):
         bases=json.loads(old['basis'])
+        # Never promote a whole-book graph to a narrower scope or inherit
+        # evidence from a waiting unit merely because the text is unchanged.
+        if any(b['id'] not in reused for b in bases):break
         def unchanged(base):
             current=basis(store,base['id'])
             if current['source_sha256']!=base['source_sha256'] or store.db.execute('SELECT 1 FROM workspace_drafts WHERE unit=?',(base['id'],)).fetchone():return False
@@ -233,6 +233,8 @@ def finish(store,run,row,reused):
     result={'review_mode':policy['review_mode'],'machine_warnings':warnings,'workflow':policy,'applied':[],'reused_units':list(reused),'reuse_provenance':reused,'checked_terms':store.terms(run['book']),'pending_units':[w['unit_id'] for w in warnings],
             'locked':[],'pending_relationships':pending,'machine_reviewed_graph':graph,'cross_chapter_conflict':False}
     store.db.execute('INSERT OR REPLACE INTO pipeline_memory VALUES(?,?,?,?,?)',(run['id'],row['chapter'],run['book'],dumps(graph),dumps([v['basis'] for v in reused.values()])))
-    state='completed_with_warnings' if policy['review_mode']=='machine' and (pending or warnings) else 'needs_attention' if pending or warnings else 'completed'
+    import work_obligations
+    waiting=work_obligations.attach(store,run,dict(row,review=inherited_review),result)
+    state='needs_attention' if waiting else 'completed_with_warnings' if policy['review_mode']=='machine' and (pending or warnings) else 'needs_attention' if pending or warnings else 'completed'
     store.db.execute("UPDATE pipeline_chapters SET stage='done',state=?,result=?,review=?,error=NULL WHERE run=? AND chapter=?",(state,dumps(result),inherited_review,run['id'],row['chapter']))
     store.event('pipeline.chapter_reused',{'run':run['id'],'chapter':row['chapter'],**result})

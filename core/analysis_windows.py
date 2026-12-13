@@ -146,11 +146,42 @@ def setup(store):
     store.db.execute('CREATE TABLE IF NOT EXISTS analysis_plans(id TEXT PRIMARY KEY,run TEXT,chapter INTEGER,parent TEXT,result TEXT,UNIQUE(run,chapter))')
     store.db.execute('CREATE TABLE IF NOT EXISTS analysis_levels(plan TEXT,level INTEGER,ordinals TEXT,input_bytes INTEGER,PRIMARY KEY(plan,level))')
 
-def create(store,run,chapter,snapshot,config):
+def retire_for_protection(store, run, chapter, *, waiting=(), settled=(), force=False):
+    """Keep immutable windows and detach only the active cursor on a scope change."""
+    setup(store)
+    active = store.db.execute('SELECT id,parent FROM analysis_plans WHERE run=? AND chapter=?',
+                              (run, chapter)).fetchone()
+    if not active:
+        return False
+    pid,raw = active
+    parent = json.loads(raw)
+    if not force and not (set(waiting).intersection(parent.get('_sources', {}))
+                          or set(settled).intersection(chapter_review.units(parent))):
+        return False
+    import dispatch_state
+    for job, in store.db.execute("""SELECT t.job FROM stage_tasks t JOIN stage_window_plans p
+            ON p.id=t.plan WHERE p.run=? AND p.chapter=? AND t.job IS NOT NULL AND t.state!='completed'""",
+            (run, chapter)):
+        dispatch_state.require_job_ready(store, job)
+    # The original run and all tasks remain linked through stage_window_plans.
+    # Do not return the old result, even if it was committed just before pause.
+    store.db.execute('UPDATE analysis_plans SET run=? WHERE id=? AND run=?',
+                     ('retired:'+pid, pid, run))
+    store.event('pipeline.analysis_scope_changed', dict(run=run, chapter=chapter, previous_plan=pid))
+    return True
+
+
+def create(store,run,chapter,snapshot,config,*,reuse=False):
     setup(store)
     previous=store.db.execute('SELECT id FROM analysis_plans WHERE run=? AND chapter=?',(run,chapter)).fetchone()
     if previous:return previous[0]
-    packets=plan(snapshot,config);pid='analysis:'+uid()
+    import analysis_resume
+    resume=analysis_resume.previous(store,chapter,snapshot,config,run) if reuse else None
+    packets=resume['packets'] if resume else plan(snapshot,config)
+    pid='analysis:'+uid()
+    if resume and '_memory_catalog' in resume:
+        # All retained packets belong to this frozen, revalidated catalogue.
+        snapshot=dict(snapshot,_memory_catalog=resume['_memory_catalog'])
     snapshot=dict(packets[0] if len(packets)==1 and not packets[0].get('_analysis_fragment') else snapshot)
     snapshot.pop('_reference_pool',None)
     pins=[]
@@ -165,10 +196,17 @@ def create(store,run,chapter,snapshot,config):
     store.db.execute('INSERT INTO analysis_plans VALUES(?,?,?,?,NULL)',(pid,run,chapter,dumps(snapshot)))
     data={'version':'analysis_windows.v2','windows':len(packets),'source_ordinals':list(range(len(packets))),
           'source_basis':{key:{'source_sha256':snapshot['_sources'][key]['source_sha256'],'revision':u['revision'],'version':u['version']} for key,u in chapter_review.units(snapshot).items()}}
+    if resume:
+        data.update(prior=resume['prior'],retained_windows={str(i):r['request'] for i,r in resume['saved'].items()})
     store.db.execute('INSERT INTO stage_window_plans VALUES(?,?,?,?,?,?)',(pid,run,chapter,'understand','',dumps(data)))
     for n,packet in enumerate(packets):
         if len(packets)>1:packet['_analysis_intermediate']=True
-        store.db.execute("INSERT INTO stage_tasks VALUES(?,?,?,'pending',NULL,NULL)",(pid,n,dumps(packet)))
+        saved=resume and resume['saved'].get(n)
+        if saved:
+            store.db.execute("INSERT INTO stage_tasks VALUES(?,?,?,'completed',?,?)",
+                             (pid,n,dumps(packet),saved['job'],saved['result']))
+        else:
+            store.db.execute("INSERT INTO stage_tasks VALUES(?,?,?,'pending',NULL,NULL)",(pid,n,dumps(packet)))
     if len(packets)>1 or packets[0].get('_analysis_fragment'):store.db.execute("INSERT INTO stage_tasks VALUES(?,?,NULL,'pending',NULL,NULL)",(pid,len(packets)))
     return pid
 
@@ -383,6 +421,10 @@ def finish(store,rid,snapshot,result):
     if result.get('candidates'):raise ValueError('窗口整合不得重寫正文候選')
     if not result.get('fact_graph'):raise InputBlocked('窗口整合必須回傳 v3 主張與證據')
     parent=json.loads(store.db.execute('SELECT parent FROM analysis_plans WHERE id=?',(pid,)).fetchone()[0])
+    import receipt_scope
+    receipt_scope.pin_lookups(store,rid,parent,plan=pid)
+    if parent.get('_read_memory_chapters'):
+        receipt_scope.verify_background(store,parent['_book'],parent)
     windows=completed_windows(store,pid)
     import evidence_visibility
     exposed=evidence_visibility.spans(store,rid,snapshot,snapshot['analysis_reports'])

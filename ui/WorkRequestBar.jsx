@@ -11,9 +11,32 @@ import {resumeProfiles} from './workRequestState.mjs';
 import {sessionClient} from './sessionStore.mjs';
 import {readLocal,writeLocal} from './Reader.jsx';
 
-const phase={translate:'初譯',understand:'長篇理解',audit:'審核',recheck:'複查',resolve:'自動處理疑點',apply:'整理採用與待確認結果',done:'處理結束'};
+const phase={translate:'初譯',understand:'長篇理解',audit:'審核',recheck:'複查',resolve:'自動處理疑點',apply:'整理採用與待確認結果',await_human:'等待人工確認',done:'處理結束'};
 const names={running:'處理中',pausing:'本階段完成後暫停',paused:'已暫停',completed:'所選範圍已完成',completed_with_warnings:'自動處理完成，尚有疑點',completed_with_issues:'範圍已處理，仍有待確認項目',cancelled:'已結束，已保存稿保留'};
-export default function WorkRequestBar({go,statusRevision,languages,draftSummary,blocked=false,onDispatch,volumes=[],book,chapter,chapters,profiles,onDraftPolicy,api,runs,jobs,onSettings,onDetails,workMode,onWorkMode,customContent,onStarted,ready}){
+const waitReason={
+ stale_finalization:'人工定案的依據已變更，請重新確認現稿。',
+ working_copy:'尚有未儲存的修改，請先儲存或捨棄。',
+ identity_dependency:'稱呼依據尚待確認，請先檢查相關人物的定案。',
+ locked_missing:'鎖定的區塊沒有選稿，請先檢查內容。'
+};
+function WaitingList({preview,chapters,onOpenUnit}){
+ const [limit,setLimit]=useState(8);
+ if(!preview.counts.waiting)return null;
+ const rows=preview.execution_plan.flatMap(p=>(p.awaiting_confirmation||[]).map(key=>({
+  key,chapter:p.chapter,...p.waiting_reasons[key]
+ })));
+ return <details className="work-waiting">
+  <summary>暫不處理 {preview.counts.waiting} 個區塊 · 查看原因</summary>
+  <p>{preview.counts.processing?'其他區塊可繼續處理。':'目前沒有可派送的區塊。'}已保留現稿，重新翻譯也不會解除保護。</p>
+  <ol>{rows.slice(0,limit).map(r=><li key={r.key}><div>
+   <span>{chapters.find(c=>c.id===r.chapter)?.title||`第 ${r.chapter+1} 章`} · {waitReason[r.reason]||'需要人工確認。'}</span>
+   <button type="button" onClick={()=>onOpenUnit(r.depends_on?.[0]||r.key)}>{r.depends_on?.length?'查看依據段落':'查看段落'}</button>
+  </div></li>)}</ol>
+  {rows.length>limit&&<button type="button" onClick={()=>setLimit(n=>n+8)}>再顯示 {Math.min(rows.length-limit,8)} 個區塊</button>}
+ </details>;
+}
+
+export default function WorkRequestBar({onOpenUnit,go,statusRevision,languages,draftSummary,blocked=false,onDispatch,volumes=[],book,chapter,chapters,profiles,onDraftPolicy,api,runs,jobs,onSettings,onDetails,workMode,onWorkMode,customContent,onStarted,ready}){
  const client=sessionClient(api,`/books/${book.id}/session/setup`);
  const [scope,setScope]=useState('chapter'),[chosen,setChosen]=useState([]),[loaded,setLoaded]=useState(false),[expanded,setExpanded]=useState(false),[preview,setPreview]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false);
  const [workflow,setWorkflow]=useState(reviewPolicy());
@@ -85,14 +108,14 @@ export default function WorkRequestBar({go,statusRevision,languages,draftSummary
   catch(e){setError(e.message);await onStarted();}finally{sending.current=false;setBusy(false);}
  }
  const noWork=!!preview?.chapters.length&&preview.intent===request&&preview.counts?.processing===0&&
-  preview.execution_plan.every(p=>p.next_stage==='done'&&!p.pending_apply);
+  preview.execution_plan.every(p=>['done','await_human'].includes(p.next_stage)&&!p.pending_apply);
  const current=active?.chapters.find(c=>c.state==='running')||active?.chapters.find(c=>c.stage!=='done');
  const shown=active?.config||profiles;
  const shownWorkflow=reviewPolicy(active?.config.workflow||workflow);
  function changeWorkflow(change){const next={...workflow,...change};setWorkflow(next);client.patch({workflow:next}).catch(e=>setError(e.message));}
  async function previewPolicy(){setBusy(true);setPolicyError('');try{setPolicyPreview(await api(`/books/${book.id}/pipeline/${active.id}/policy`,{workflow:policyDraft}));}catch(e){setPolicyError(e.message);}finally{setBusy(false);}}
  async function savePolicy(){if(!policyPreview||sending.current)return;sending.current=true;setBusy(true);setPolicyError('');try{await api(`/books/${book.id}/pipeline/${active.id}/policy`,{workflow:policyDraft,preview_revision:policyPreview.preview_revision,apply:true});setWorkflow(policyDraft);await client.patch({workflow:policyDraft});setPolicyDraft(null);setPolicyPreview(null);await onStarted();}catch(e){setPolicyError(e.message);setPolicyPreview(null);}finally{sending.current=false;setBusy(false);}}
- return <section className="work-request-bar" data-active={!!active} aria-label="翻譯控制">{!active&&<label>這次要做什麼？<select aria-label="翻譯處理方式" value={workMode} onChange={e=>onWorkMode(e.target.value)}><option value="auto">翻譯並校對</option><option value="translate">只翻譯</option><option value="check">校對現有譯稿</option></select></label>}<div className="work-request-main">{active?<><div><b>{names[active.state]||active.state}</b><p>{current?`本次第 ${active.chapters.indexOf(current)+1}／${active.chapters.length} 章 · ${chapters.find(c=>c.id===current.chapter)?.title||'第 '+(current.chapter+1)+' 章'} · ${pipelineProgress(current)}`:'正在整理結果'}</p></div><div className="flex">{active.state==='running'&&<button disabled={busy} onClick={()=>action('pause')}>本階段完成後暫停</button>}{active.state==='paused'&&(blocked?<button className="primary" disabled={busy} onClick={onDispatch}>檢查待確認派送</button>:<button className="primary" disabled={busy||active.can_resume===false} onClick={()=>action('resume')}>依原設定繼續</button>)}<button aria-expanded={showRange} onClick={()=>setShowRange(v=>!v)}>{showRange?'收起原範圍':'查看原範圍'}</button>{!local&&active.state==='paused'&&<button disabled={busy||active.worker_active} onClick={()=>{setPolicyDraft(reviewPolicy(active.config.workflow));setPolicyPreview(null);setPolicyError('');}}>變更審查方式</button>}{active.state==='paused'&&<button disabled={busy||active.worker_active} onClick={reselect}>結束此工作並重選範圍</button>}<button onClick={onDetails}>本次進度</button></div></>:workMode!=='auto'?<div><b>{workMode==='translate'?'只翻譯':'校對現有譯稿'}</b><button onClick={()=>onWorkMode('auto')}>返回翻譯並校對</button></div>:<><label>翻譯範圍<select aria-label="翻譯工作範圍" value={matchVolume?.id||scope} disabled={!loaded||busy} onChange={e=>chooseScope(e.target.value)}><option value="chapter">目前章節 · {chapters.find(c=>c.id===chapter)?.title||'先選章節'}</option><option value="selected">指定章節</option><option value="hierarchy">依系列、卷或段落選取</option>{volumes.length>1&&<optgroup label="依卷選擇">{volumes.map(v=><option key={v.id} value={v.id}>{v.title} · {v.chapters.length} 章</option>)}</optgroup>}<option value="remaining">其餘未完成章節</option><option value="book">整本書（依沿用設定處理）</option></select></label><button disabled={!loaded||busy} onClick={()=>pick(true)}>{layered?'重選範圍':'分層選取'}</button><button className="primary" disabled={noWork||!ready||busy||!modelReady||!preview?.chapters.length||preview.intent!==request||!!other} onClick={start}>{busy?'正在建立工作…':noWork?'無需重跑':`${local?'開始本機整理':'開始翻譯'}${preview?.chapters.length?(layered?' '+preview.counts?.paragraphs+' 段':' '+preview.chapters.length+' 章'):''}`}</button></>}</div>
+ return <section className="work-request-bar" data-active={!!active} aria-label="翻譯控制">{!active&&<label>這次要做什麼？<select aria-label="翻譯處理方式" value={workMode} onChange={e=>onWorkMode(e.target.value)}><option value="auto">翻譯並校對</option><option value="translate">只翻譯</option><option value="check">校對現有譯稿</option></select></label>}<div className="work-request-main">{active?<><div><b>{names[active.state]||active.state}</b><p>{current?`本次第 ${active.chapters.indexOf(current)+1}／${active.chapters.length} 章 · ${chapters.find(c=>c.id===current.chapter)?.title||'第 '+(current.chapter+1)+' 章'} · ${pipelineProgress(current)}`:'正在整理結果'}</p></div><div className="flex">{active.state==='running'&&<button disabled={busy} onClick={()=>action('pause')}>本階段完成後暫停</button>}{active.state==='paused'&&(blocked?<button className="primary" disabled={busy} onClick={onDispatch}>檢查待確認派送</button>:<button className="primary" disabled={busy||active.can_resume===false} onClick={()=>action('resume')}>依原設定繼續</button>)}<button aria-expanded={showRange} onClick={()=>setShowRange(v=>!v)}>{showRange?'收起原範圍':'查看原範圍'}</button>{!local&&active.state==='paused'&&<button disabled={busy||active.worker_active} onClick={()=>{setPolicyDraft(reviewPolicy(active.config.workflow));setPolicyPreview(null);setPolicyError('');}}>變更審查方式</button>}{active.state==='paused'&&<button disabled={busy||active.worker_active} onClick={reselect}>結束此工作並重選範圍</button>}<button onClick={onDetails}>本次進度</button></div></>:workMode!=='auto'?<div><b>{workMode==='translate'?'只翻譯':'校對現有譯稿'}</b><button onClick={()=>onWorkMode('auto')}>返回翻譯並校對</button></div>:<><label>翻譯範圍<select aria-label="翻譯工作範圍" value={matchVolume?.id||scope} disabled={!loaded||busy} onChange={e=>chooseScope(e.target.value)}><option value="chapter">目前章節 · {chapters.find(c=>c.id===chapter)?.title||'先選章節'}</option><option value="selected">指定章節</option><option value="hierarchy">依系列、卷或段落選取</option>{volumes.length>1&&<optgroup label="依卷選擇">{volumes.map(v=><option key={v.id} value={v.id}>{v.title} · {v.chapters.length} 章</option>)}</optgroup>}<option value="remaining">其餘未完成章節</option><option value="book">整本書（依沿用設定處理）</option></select></label><button disabled={!loaded||busy} onClick={()=>pick(true)}>{layered?'重選範圍':'分層選取'}</button><button className="primary" disabled={noWork||!ready||busy||!modelReady||!preview?.chapters.length||preview.intent!==request||!!other} onClick={start}>{busy?'正在建立工作…':noWork?(preview.counts.waiting?'等待人工確認':'無需重跑'):`${local?'開始本機整理':'開始翻譯'}${preview?.chapters.length?(layered?' '+preview.counts?.paragraphs+' 段':' '+preview.chapters.length+' 章'):''}`}</button></>}</div>
   {picking&&<RangeDialog api={api} book={book.id} current={chapter} initial={queue} close={()=>pick(false)}
     apply={(works,first)=>{
      storePlan(works);pick(false);
@@ -107,9 +130,12 @@ export default function WorkRequestBar({go,statusRevision,languages,draftSummary
   {!active&&workMode==='auto'&&preview?.counts&&<div className="hier-preview" role="status">
    {layered&&<strong>已選 {preview.counts.paragraphs} 段 · {preview.counts.units} 區塊</strong>}
    <span>本次處理 {preview.counts.processing} 個區塊</span><span>沿用或保留 {preview.counts.reused} 個</span>
-   <span>其中人工定案 {preview.counts.human_verified} 個</span>
+   {preview.counts.human_verified>0&&<span>其中人工定案 {preview.counts.human_verified} 個</span>}
+   {preview.counts.carried_analysis>0&&<span>已保留 {preview.counts.carried_analysis} 個區塊的理解結果</span>}
+   {preview.counts.pending_apply>0&&<span>等待套用 {preview.counts.pending_apply} 個區塊</span>}
    {preview.counts.pending>0&&<span className="tree-attention">待確認 {preview.counts.pending} 項</span>}
-   {noWork&&<small>選取範圍已有可沿用的結果或受保護。你可以重選範圍或調整沿用程度。</small>}
+   <WaitingList preview={preview} chapters={chapters} onOpenUnit={onOpenUnit}/>
+   {noWork&&!preview.counts.waiting&&<small>選取範圍已有可沿用的結果或受保護。你可以重選範圍或調整沿用程度。</small>}
    {preview.execution_plan.some(p=>p.draft_only_units>0)&&<small>{local?'只整理勾選的段落。補齊同區塊後，才會合成完整選稿。':'部分勾選的區塊只做初譯。待段落補齊，選取整個區塊即可校對。'}</small>}
   </div>}
   {rangeKey&&(!remaining?<p role="status">正在排除已完成章節…</p>:remaining.error?<p role="alert">{remaining.error} <button onClick={()=>setRetry(n=>n+1)}>重新檢查範圍</button></p>:emptyRange?<p role="status">已全部完成，沒有需要接續的章節。</p>:<p role="status">待處理 {remaining.chapters.length} 章 · 略過已完成 {remaining.excluded.length} 章</p>)}

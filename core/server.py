@@ -1247,6 +1247,11 @@ def pipeline_check_windows(run,row,profiles):
                       _pipeline_id=run['id'],_pipeline_chapter=chapter,_pipeline_stage=stage,_scope='chapter',_chapter=chapter)
         audit=json.loads(row['audit']) if row['audit'] and book_pipeline.workflow_policy.normalize(profiles.get('workflow'))['audit'] else None
         snapshot=book_pipeline.check_snapshot(store,row['review'],stage,audit,for_windows=True)
+        import receipt_scope
+        original=receipt_scope.verify_packet(store,row['review'],bid)
+        receipt_scope.verify_origins(store,bid,original,config)
+        import reference_examples
+        reference_examples.guard_destination(store,bid,original,config)
         import hierarchy_context
         hierarchy_context.attach(store,bid,snapshot,stage,config)
         snapshot['source_language']=config['language']
@@ -1320,11 +1325,14 @@ def pipeline_analysis_windows(run,row,profiles):
         if existing:pid=existing['id']
         else:
             import hierarchy
-            if str(chapter) in profiles.get('unit_scope',{}):
-                config['_only_units']=hierarchy.chapter_units(store,bid,chapter,profiles['unit_scope'],whole_only=True)
+            import work_obligations
+            work_obligations.review_config(store,bid,chapter,profiles,config,row.get('_waiting',{}))
             import analysis_planning
-            snap=analysis_planning.prepare(store,bid,[chapter],config,row.get('_reused_units',{}))
-            pid=analysis_windows.create(store,run['id'],chapter,snap,config)
+            if row.get('_fresh'):
+                config['_only_units']=row['_fresh']
+            snap=analysis_planning.prepare(store,bid,[chapter],config,{} if row.get('_fresh') else row.get('_reused_units',{}))
+            pid=analysis_windows.create(store,run['id'],chapter,snap,config,
+                                        reuse=profiles['translation'].get('draft_policy','reuse')=='reuse')
     import analysis_execution
     def on_job(jid):
         store.db.execute("UPDATE pipeline_chapters SET job=?,state='running',error=NULL WHERE run=? AND chapter=?",(jid,run['id'],chapter))
@@ -1362,9 +1370,11 @@ def pipeline_execute(run,row,profiles):
         terms=store.terms(bid)
         if stage=='translate':
             import reuse_plan
-            _,drafts,blocks=reuse_plan.drafting(store,bid,chapter,profiles,run['id'])
+            import work_obligations
+            _,waiting,_=work_obligations.scope(store,run,chapter)
+            _,drafts,blocks=reuse_plan.drafting(store,bid,chapter,profiles,run['id'],waiting=waiting)
             ids=drafts['translate']
-            if str(chapter) in profiles.get('unit_scope',{}):config['_selected_only']=True
+            if waiting or str(chapter) in profiles.get('unit_scope',{}):config['_selected_only']=True
             if blocks:config['_blocks']=blocks
             if not ids:return None
             if any(store.unit(id)['locked'] for id in ids):raise Conflict('尚未翻譯的區塊已人工鎖定，請先處理')

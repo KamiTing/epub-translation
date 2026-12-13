@@ -1,0 +1,1265 @@
+{
+  "date": "2026-12-13",
+  "version": "0.31.0",
+  "components": {
+    "core": "69e224fe316bf4fd8d56333486bc9a3eff3828df0cebc30d7496914c3231a316",
+    "desktop": "996f06a8e77d275a7144e6d197917deb8968054390909f0b6db8d6d6db9689ad",
+    "ui": "227e20e0ed8fba6f4d78fe62f146423f286bdaf2922d47f01d55f62613cf4553"
+  },
+  "build_id": "be4464a600e20598d6e01032108e2805be0fa151964640ad05414af4c6405d92",
+  "basis": "synthetic and offline fixed replies",
+  "live_model_calls": 0,
+  "live_tokens": null,
+  "windows": {
+    "python_groups": [
+      65,
+      28,
+      360,
+      391,
+      24
+    ],
+    "python_total": 868,
+    "node_suites": 14,
+    "official_repeat_tests": 24,
+    "electron": [
+      "ui_obligations_031",
+      "ui_waiting_031",
+      "ui_independent_checks_029"
+    ]
+  },
+  "comparison": [
+    {
+      "version": "0.30.1",
+      "input_chars": 440,
+      "normal_first_requests": 28,
+      "all_repeat_requests": 0,
+      "scene_runs": [
+        {
+          "scene": "bridge",
+          "chars": 103,
+          "first": {
+            "state": "completed",
+            "preview": {
+              "processing": 4,
+              "waiting": null,
+              "reused": 0
+            },
+            "matched_positions": 4,
+            "request_count": 7,
+            "calls": {
+              "translate": [
+                [
+                  1
+                ],
+                [
+                  2
+                ],
+                [
+                  3
+                ],
+                [
+                  4
+                ]
+              ],
+              "understand": [
+                [
+                  1,
+                  2,
+                  3,
+                  4
+                ]
+              ],
+              "audit": [
+                [
+                  1,
+                  2,
+                  3,
+                  4
+                ]
+              ],
+              "recheck": [
+                [
+                  1,
+                  2,
+                  3,
+                  4
+                ]
+              ]
+            },
+            "host_seconds": 0.127,
+            "preview_seconds": 0.008,
+            "host_stage_seconds": {
+              "translate": 0.0376,
+              "understand": 0.02,
+              "audit": 0.0035,
+              "recheck": 0.0103
+            }
+          },
+          "repeat": {
+            "state": "completed",
+            "preview": {
+              "processing": 0,
+              "waiting": null,
+              "reused": 4
+            },
+            "matched_positions": 4,
+            "request_count": 0,
+            "calls": {
+              "translate": [],
+              "understand": [],
+              "audit": [],
+              "recheck": []
+            },
+            "host_seconds": 0.011,
+            "preview_seconds": 0.0025,
+            "host_stage_seconds": {
+              "translate": null,
+              "understand": null,
+              "audit": null,
+              "recheck": null
+            }
+          }
+        },
+        {
+          "scene": "bell",
+          "chars": 112,
+          "first": {
+            "state": "completed",
+            "preview": {
+              "processing": 4,
+              "waiting": null,
+              "reused": 0
+            },
+            "matched_positions": 4,
+            "request_count": 7,
+            "calls": {
+              "translate": [
+                [
+                  1
+                ],
+                [
+                  2
+                ],
+                [
+                  3
+                ],
+                [
+                  4
+                ]
+              ],
+              "understand": [
+                [
+                  1,
+                  2,
+                  3,
+                  4
+                ]
+              ],
+              "audit": [
+                [
+                  1,
+                  2,
+                  3,
+                  4
+                ]
+              ],
+              "recheck": [
+                [
+                  1,
+                  2,
+                  3,
+                  4
+                ]
+              ]
+            },
+            "host_seconds": 0.0956,
+            "preview_seconds": 0.0012,
+            "host_stage_seconds": {
+              "translate": 0.0223,
+              "understand": 0.0164,
+              "audit": 0.0094,
+              "recheck": 0.0109
+            }
+          },
+          "repeat": {
+            "state": "completed",
+            "preview": {
+              "processing": 0,
+              "waiting": null,
+              "reused": 4
+            },
+            "matched_positions": 4,
+            "request_count": 0,
+            "calls": {
+              "translate": [],
+              "understand": [],
+              "audit": [],
+              "recheck": []
+            },
+            "host_seconds": 0.0116,
+            "preview_seconds": 0.0026,
+            "host_stage_seconds": {
+              "translate": null,
+              "understand": null,
+              "audit": null,
+              "recheck": null
+            }
+          }
+        },
+        {
+          "scene": "twins",
+          "chars": 118,
+          "first": {
+            "state": "completed",
+            "preview": {
+              "processing": 4,
+              "waiting": null,
+              "reused": 0
+            },
+            "matched_positions": 4,
+            "request_count": 7,
+            "calls": {
+              "translate": [
+                [
+                  1
+                ],
+                [
+                  2
+                ],
+                [
+                  3
+                ],
+                [
+                  4
+                ]
+              ],
+              "understand": [
+                [
+                  1,
+                  2,
+                  3,
+                  4
+                ]
+              ],
+              "audit": [
+                [
+                  1,
+                  2,
+                  3,
+                  4
+                ]
+              ],
+              "recheck": [
+                [
+                  1,
+                  2,
+                  3,
+                  4
+                ]
+              ]
+            },
+            "host_seconds": 0.0992,
+            "preview_seconds": 0.0012,
+            "host_stage_seconds": {
+              "translate": 0.0222,
+              "understand": 0.0092,
+              "audit": 0.0111,
+              "recheck": 0.0103
+            }
+          },
+          "repeat": {
+            "state": "completed",
+            "preview": {
+              "processing": 0,
+              "waiting": null,
+              "reused": 4
+            },
+            "matched_positions": 4,
+            "request_count": 0,
+            "calls": {
+              "translate": [],
+              "understand": [],
+              "audit": [],
+              "recheck": []
+            },
+            "host_seconds": 0.0113,
+            "preview_seconds": 0.0026,
+            "host_stage_seconds": {
+              "translate": null,
+              "understand": null,
+              "audit": null,
+              "recheck": null
+            }
+          }
+        },
+        {
+          "scene": "seal",
+          "chars": 107,
+          "first": {
+            "state": "completed",
+            "preview": {
+              "processing": 4,
+              "waiting": null,
+              "reused": 0
+            },
+            "matched_positions": 4,
+            "request_count": 7,
+            "calls": {
+              "translate": [
+                [
+                  1
+                ],
+                [
+                  2
+                ],
+                [
+                  3
+                ],
+                [
+                  4
+                ]
+              ],
+              "understand": [
+                [
+                  1,
+                  2,
+                  3,
+                  4
+                ]
+              ],
+              "audit": [
+                [
+                  1,
+                  2,
+                  3,
+                  4
+                ]
+              ],
+              "recheck": [
+                [
+                  1,
+                  2,
+                  3,
+                  4
+                ]
+              ]
+            },
+            "host_seconds": 0.0891,
+            "preview_seconds": 0.0012,
+            "host_stage_seconds": {
+              "translate": 0.0219,
+              "understand": 0.0133,
+              "audit": null,
+              "recheck": 0.0081
+            }
+          },
+          "repeat": {
+            "state": "completed",
+            "preview": {
+              "processing": 0,
+              "waiting": null,
+              "reused": 4
+            },
+            "matched_positions": 4,
+            "request_count": 0,
+            "calls": {
+              "translate": [],
+              "understand": [],
+              "audit": [],
+              "recheck": []
+            },
+            "host_seconds": 0.0107,
+            "preview_seconds": 0.0026,
+            "host_stage_seconds": {
+              "translate": null,
+              "understand": null,
+              "audit": null,
+              "recheck": null
+            }
+          }
+        }
+      ],
+      "stale_manual_1_of_4": {
+        "first": {
+          "state": "completed_with_issues",
+          "preview": {
+            "processing": 4,
+            "waiting": null,
+            "reused": 0
+          },
+          "matched_positions": 1,
+          "request_count": 0,
+          "calls": {
+            "translate": [],
+            "understand": [],
+            "audit": [],
+            "recheck": []
+          },
+          "host_seconds": 0.0056,
+          "preview_seconds": 0.0016,
+          "host_stage_seconds": {
+            "translate": null,
+            "understand": null,
+            "audit": null,
+            "recheck": null
+          }
+        },
+        "repeat": {
+          "state": "completed_with_issues",
+          "preview": {
+            "processing": 4,
+            "waiting": null,
+            "reused": 0
+          },
+          "matched_positions": 1,
+          "request_count": 0,
+          "calls": {
+            "translate": [],
+            "understand": [],
+            "audit": [],
+            "recheck": []
+          },
+          "host_seconds": 0.0059,
+          "preview_seconds": 0.0012,
+          "host_stage_seconds": {
+            "translate": null,
+            "understand": null,
+            "audit": null,
+            "recheck": null
+          }
+        }
+      },
+      "hundred_blocks": {
+        "rejected_position": 51,
+        "first": {
+          "state": "completed_with_issues",
+          "preview": {
+            "processing": 100,
+            "waiting": null,
+            "reused": 0
+          },
+          "matched_positions": 100,
+          "request_count": 107,
+          "host_seconds": 1.0491,
+          "preview_seconds": 0.012,
+          "host_stage_seconds": {
+            "translate": 0.5155,
+            "understand": 0.0494,
+            "audit": 0.0852,
+            "recheck": 0.0919
+          },
+          "call_windows": {
+            "translate": 100,
+            "understand": 1,
+            "audit": 3,
+            "recheck": 3
+          },
+          "covered_positions_per_stage": {
+            "translate": 100,
+            "understand": 100,
+            "audit": 100,
+            "recheck": 100
+          }
+        },
+        "retry": {
+          "state": "completed",
+          "preview": {
+            "processing": 1,
+            "waiting": null,
+            "reused": 99
+          },
+          "matched_positions": 100,
+          "request_count": 3,
+          "calls": {
+            "translate": [],
+            "understand": [
+              [
+                51
+              ]
+            ],
+            "audit": [
+              [
+                51
+              ]
+            ],
+            "recheck": [
+              [
+                51
+              ]
+            ]
+          },
+          "host_seconds": 0.5554,
+          "preview_seconds": 0.1129,
+          "host_stage_seconds": {
+            "translate": null,
+            "understand": 0.0646,
+            "audit": 0.0584,
+            "recheck": 0.0691
+          }
+        },
+        "final": {
+          "state": "completed",
+          "preview": {
+            "processing": 0,
+            "waiting": null,
+            "reused": 100
+          },
+          "matched_positions": 100,
+          "request_count": 0,
+          "calls": {
+            "translate": [],
+            "understand": [],
+            "audit": [],
+            "recheck": []
+          },
+          "host_seconds": 0.1618,
+          "preview_seconds": 0.0417,
+          "host_stage_seconds": {
+            "translate": null,
+            "understand": null,
+            "audit": null,
+            "recheck": null
+          }
+        }
+      }
+    },
+    {
+      "version": "0.31.0",
+      "input_chars": 440,
+      "normal_first_requests": 28,
+      "all_repeat_requests": 0,
+      "scene_runs": [
+        {
+          "scene": "bridge",
+          "chars": 103,
+          "first": {
+            "state": "completed",
+            "preview": {
+              "processing": 4,
+              "waiting": 0,
+              "reused": 0
+            },
+            "matched_positions": 4,
+            "request_count": 7,
+            "calls": {
+              "translate": [
+                [
+                  1
+                ],
+                [
+                  2
+                ],
+                [
+                  3
+                ],
+                [
+                  4
+                ]
+              ],
+              "understand": [
+                [
+                  1,
+                  2,
+                  3,
+                  4
+                ]
+              ],
+              "audit": [
+                [
+                  1,
+                  2,
+                  3,
+                  4
+                ]
+              ],
+              "recheck": [
+                [
+                  1,
+                  2,
+                  3,
+                  4
+                ]
+              ]
+            },
+            "host_seconds": 0.1627,
+            "preview_seconds": 0.0135,
+            "host_stage_seconds": {
+              "translate": 0.0439,
+              "understand": 0.0204,
+              "audit": 0.0187,
+              "recheck": 0.011
+            }
+          },
+          "repeat": {
+            "state": "completed",
+            "preview": {
+              "processing": 0,
+              "waiting": 0,
+              "reused": 4
+            },
+            "matched_positions": 4,
+            "request_count": 0,
+            "calls": {
+              "translate": [],
+              "understand": [],
+              "audit": [],
+              "recheck": []
+            },
+            "host_seconds": 0.0129,
+            "preview_seconds": 0.0029,
+            "host_stage_seconds": {
+              "translate": null,
+              "understand": null,
+              "audit": null,
+              "recheck": null
+            }
+          }
+        },
+        {
+          "scene": "bell",
+          "chars": 112,
+          "first": {
+            "state": "completed",
+            "preview": {
+              "processing": 4,
+              "waiting": 0,
+              "reused": 0
+            },
+            "matched_positions": 4,
+            "request_count": 7,
+            "calls": {
+              "translate": [
+                [
+                  1
+                ],
+                [
+                  2
+                ],
+                [
+                  3
+                ],
+                [
+                  4
+                ]
+              ],
+              "understand": [
+                [
+                  1,
+                  2,
+                  3,
+                  4
+                ]
+              ],
+              "audit": [
+                [
+                  1,
+                  2,
+                  3,
+                  4
+                ]
+              ],
+              "recheck": [
+                [
+                  1,
+                  2,
+                  3,
+                  4
+                ]
+              ]
+            },
+            "host_seconds": 0.1053,
+            "preview_seconds": 0.0015,
+            "host_stage_seconds": {
+              "translate": 0.0307,
+              "understand": 0.0086,
+              "audit": 0.0099,
+              "recheck": 0.01
+            }
+          },
+          "repeat": {
+            "state": "completed",
+            "preview": {
+              "processing": 0,
+              "waiting": 0,
+              "reused": 4
+            },
+            "matched_positions": 4,
+            "request_count": 0,
+            "calls": {
+              "translate": [],
+              "understand": [],
+              "audit": [],
+              "recheck": []
+            },
+            "host_seconds": 0.0128,
+            "preview_seconds": 0.0028,
+            "host_stage_seconds": {
+              "translate": null,
+              "understand": null,
+              "audit": null,
+              "recheck": null
+            }
+          }
+        },
+        {
+          "scene": "twins",
+          "chars": 118,
+          "first": {
+            "state": "completed",
+            "preview": {
+              "processing": 4,
+              "waiting": 0,
+              "reused": 0
+            },
+            "matched_positions": 4,
+            "request_count": 7,
+            "calls": {
+              "translate": [
+                [
+                  1
+                ],
+                [
+                  2
+                ],
+                [
+                  3
+                ],
+                [
+                  4
+                ]
+              ],
+              "understand": [
+                [
+                  1,
+                  2,
+                  3,
+                  4
+                ]
+              ],
+              "audit": [
+                [
+                  1,
+                  2,
+                  3,
+                  4
+                ]
+              ],
+              "recheck": [
+                [
+                  1,
+                  2,
+                  3,
+                  4
+                ]
+              ]
+            },
+            "host_seconds": 0.1339,
+            "preview_seconds": 0.0015,
+            "host_stage_seconds": {
+              "translate": 0.0337,
+              "understand": 0.0075,
+              "audit": 0.002,
+              "recheck": 0.0142
+            }
+          },
+          "repeat": {
+            "state": "completed",
+            "preview": {
+              "processing": 0,
+              "waiting": 0,
+              "reused": 4
+            },
+            "matched_positions": 4,
+            "request_count": 0,
+            "calls": {
+              "translate": [],
+              "understand": [],
+              "audit": [],
+              "recheck": []
+            },
+            "host_seconds": 0.0132,
+            "preview_seconds": 0.0029,
+            "host_stage_seconds": {
+              "translate": null,
+              "understand": null,
+              "audit": null,
+              "recheck": null
+            }
+          }
+        },
+        {
+          "scene": "seal",
+          "chars": 107,
+          "first": {
+            "state": "completed",
+            "preview": {
+              "processing": 4,
+              "waiting": 0,
+              "reused": 0
+            },
+            "matched_positions": 4,
+            "request_count": 7,
+            "calls": {
+              "translate": [
+                [
+                  1
+                ],
+                [
+                  2
+                ],
+                [
+                  3
+                ],
+                [
+                  4
+                ]
+              ],
+              "understand": [
+                [
+                  1,
+                  2,
+                  3,
+                  4
+                ]
+              ],
+              "audit": [
+                [
+                  1,
+                  2,
+                  3,
+                  4
+                ]
+              ],
+              "recheck": [
+                [
+                  1,
+                  2,
+                  3,
+                  4
+                ]
+              ]
+            },
+            "host_seconds": 0.1428,
+            "preview_seconds": 0.002,
+            "host_stage_seconds": {
+              "translate": 0.0321,
+              "understand": 0.0248,
+              "audit": 0.0157,
+              "recheck": 0.0157
+            }
+          },
+          "repeat": {
+            "state": "completed",
+            "preview": {
+              "processing": 0,
+              "waiting": 0,
+              "reused": 4
+            },
+            "matched_positions": 4,
+            "request_count": 0,
+            "calls": {
+              "translate": [],
+              "understand": [],
+              "audit": [],
+              "recheck": []
+            },
+            "host_seconds": 0.0178,
+            "preview_seconds": 0.0042,
+            "host_stage_seconds": {
+              "translate": null,
+              "understand": null,
+              "audit": null,
+              "recheck": null
+            }
+          }
+        }
+      ],
+      "stale_manual_1_of_4": {
+        "first": {
+          "state": "completed_with_issues",
+          "preview": {
+            "processing": 3,
+            "waiting": 1,
+            "reused": 0
+          },
+          "matched_positions": 4,
+          "request_count": 6,
+          "calls": {
+            "translate": [
+              [
+                2
+              ],
+              [
+                3
+              ],
+              [
+                4
+              ]
+            ],
+            "understand": [
+              [
+                2,
+                3,
+                4
+              ]
+            ],
+            "audit": [
+              [
+                2,
+                3,
+                4
+              ]
+            ],
+            "recheck": [
+              [
+                2,
+                3,
+                4
+              ]
+            ]
+          },
+          "host_seconds": 0.1308,
+          "preview_seconds": 0.0024,
+          "host_stage_seconds": {
+            "translate": 0.0253,
+            "understand": 0.0225,
+            "audit": 0.0134,
+            "recheck": 0.0127
+          }
+        },
+        "repeat": {
+          "state": "completed_with_issues",
+          "preview": {
+            "processing": 0,
+            "waiting": 1,
+            "reused": 3
+          },
+          "matched_positions": 4,
+          "request_count": 0,
+          "calls": {
+            "translate": [],
+            "understand": [],
+            "audit": [],
+            "recheck": []
+          },
+          "host_seconds": 0.0169,
+          "preview_seconds": 0.0044,
+          "host_stage_seconds": {
+            "translate": null,
+            "understand": null,
+            "audit": null,
+            "recheck": null
+          }
+        }
+      },
+      "hundred_blocks": {
+        "rejected_position": 51,
+        "first": {
+          "state": "completed_with_issues",
+          "preview": {
+            "processing": 100,
+            "waiting": 0,
+            "reused": 0
+          },
+          "matched_positions": 100,
+          "request_count": 107,
+          "host_seconds": 1.3223,
+          "preview_seconds": 0.0136,
+          "host_stage_seconds": {
+            "translate": 0.6756,
+            "understand": 0.0568,
+            "audit": 0.1208,
+            "recheck": 0.1076
+          },
+          "call_windows": {
+            "translate": 100,
+            "understand": 1,
+            "audit": 3,
+            "recheck": 3
+          },
+          "covered_positions_per_stage": {
+            "translate": 100,
+            "understand": 100,
+            "audit": 100,
+            "recheck": 100
+          }
+        },
+        "retry": {
+          "state": "completed",
+          "preview": {
+            "processing": 1,
+            "waiting": 0,
+            "reused": 99
+          },
+          "matched_positions": 100,
+          "request_count": 3,
+          "calls": {
+            "translate": [],
+            "understand": [
+              [
+                51
+              ]
+            ],
+            "audit": [
+              [
+                51
+              ]
+            ],
+            "recheck": [
+              [
+                51
+              ]
+            ]
+          },
+          "host_seconds": 0.6234,
+          "preview_seconds": 0.0997,
+          "host_stage_seconds": {
+            "translate": null,
+            "understand": 0.069,
+            "audit": 0.0607,
+            "recheck": 0.0787
+          }
+        },
+        "final": {
+          "state": "completed",
+          "preview": {
+            "processing": 0,
+            "waiting": 0,
+            "reused": 100
+          },
+          "matched_positions": 100,
+          "request_count": 0,
+          "calls": {
+            "translate": [],
+            "understand": [],
+            "audit": [],
+            "recheck": []
+          },
+          "host_seconds": 0.1953,
+          "preview_seconds": 0.0515,
+          "host_stage_seconds": {
+            "translate": null,
+            "understand": null,
+            "audit": null,
+            "recheck": null
+          }
+        }
+      }
+    }
+  ],
+  "upgrade": [
+    {
+      "version": "0.30.1",
+      "status": "paused",
+      "draft_requests": 3,
+      "review_targets": [
+        [
+          "understand",
+          [
+            1,
+            2,
+            3
+          ]
+        ],
+        [
+          "audit",
+          [
+            1,
+            2,
+            3
+          ]
+        ]
+      ],
+      "repeat_requests": null
+    },
+    {
+      "version": "0.31.0",
+      "status": "completed",
+      "draft_requests": 0,
+      "review_targets": [
+        [
+          "audit",
+          [
+            2,
+            3
+          ]
+        ],
+        [
+          "recheck",
+          [
+            1,
+            2,
+            3
+          ]
+        ]
+      ],
+      "repeat_requests": 0
+    }
+  ],
+  "desktop": {
+    "0.30.1": {
+      "model_requests": 0,
+      "fixture_requests": {
+        "translate": 3,
+        "understand": 1,
+        "audit": 1,
+        "recheck": 1
+      },
+      "source_paragraphs_in_blocks": [
+        1,
+        7,
+        1
+      ],
+      "stored_receipts": 6,
+      "stages_elapsed_seconds_from_start": [
+        {
+          "name": "import",
+          "seconds": 2.28
+        },
+        {
+          "name": "profiles",
+          "seconds": 2.63
+        },
+        {
+          "name": "preview",
+          "seconds": 3
+        },
+        {
+          "name": "pause",
+          "seconds": 4.61
+        },
+        {
+          "name": "resume",
+          "seconds": 8.51
+        },
+        {
+          "name": "review",
+          "seconds": 8.79
+        },
+        {
+          "name": "manual",
+          "seconds": 8.93
+        },
+        {
+          "name": "edition",
+          "seconds": 9.28
+        },
+        {
+          "name": "restore",
+          "seconds": 9.53
+        },
+        {
+          "name": "reopen",
+          "seconds": 10.84
+        }
+      ],
+      "pending_after_confirmation": 1,
+      "reader_errors": 0,
+      "immutable_edition": {
+        "verified_text_blocks": 9,
+        "markers_leaked": false,
+        "navigation_uses_original_title": true,
+        "blank_layout_elements": 20,
+        "working_copy_rolled_back": true,
+        "edition_kept_confirmed_title": true
+      }
+    },
+    "0.31.0": {
+      "model_requests": 0,
+      "fixture_requests": {
+        "translate": 3,
+        "understand": 1,
+        "audit": 1,
+        "recheck": 1
+      },
+      "source_paragraphs_in_blocks": [
+        1,
+        7,
+        1
+      ],
+      "stored_receipts": 6,
+      "stages_elapsed_seconds_from_start": [
+        {
+          "name": "import",
+          "seconds": 2.33
+        },
+        {
+          "name": "profiles",
+          "seconds": 2.68
+        },
+        {
+          "name": "preview",
+          "seconds": 3.03
+        },
+        {
+          "name": "pause",
+          "seconds": 4.7
+        },
+        {
+          "name": "resume",
+          "seconds": 8.59
+        },
+        {
+          "name": "review",
+          "seconds": 8.9
+        },
+        {
+          "name": "manual",
+          "seconds": 9.06
+        },
+        {
+          "name": "edition",
+          "seconds": 9.38
+        },
+        {
+          "name": "restore",
+          "seconds": 9.62
+        },
+        {
+          "name": "reopen",
+          "seconds": 10.97
+        }
+      ],
+      "pending_after_confirmation": 0,
+      "reader_errors": 0,
+      "immutable_edition": {
+        "verified_text_blocks": 9,
+        "markers_leaked": false,
+        "navigation_uses_original_title": true,
+        "blank_layout_elements": 20,
+        "working_copy_rolled_back": true,
+        "edition_kept_confirmed_title": true
+      }
+    }
+  },
+  "waiting": {
+    "before": {
+      "ready": 0,
+      "retained": 2,
+      "protected": 1
+    },
+    "after": {
+      "ready": 0,
+      "retained": 3,
+      "protected": 0
+    },
+    "clicked": 2
+  },
+  "p4": {
+    "scenes": 4,
+    "positions_per_arm": 16,
+    "blind_rows": 32,
+    "judged": 0,
+    "additional_errors": null,
+    "fix_seconds": null,
+    "hold_full_check": true,
+    "minimum_reviewed_chars_per_arm": 10000
+  },
+  "v01": {
+    "read_only_fixture_adjacencies": 19,
+    "real_adjacencies": 0,
+    "real_decisions": 0,
+    "false_cuts": null,
+    "missed_cuts": null
+  }
+}

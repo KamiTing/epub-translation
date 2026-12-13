@@ -3320,6 +3320,42 @@ button:focus-visible,
 .focus-editor .work-request-bar > p.work-destination {
   display: none;
 }
+.hier-preview .work-waiting {
+  flex-basis: 100%;
+  min-width: 0;
+  color: #ebc391;
+}
+.work-waiting summary {
+  cursor: pointer;
+  width: fit-content;
+  padding: .36rem 0;
+}
+.work-waiting p,
+.work-waiting ol {
+  color: #c4d3da;
+  margin: .3rem 0;
+}
+.work-waiting ol {
+  padding-inline-start: 1.5rem;
+  max-height: 15rem;
+  overflow-y: auto;
+}
+.work-waiting li > div {
+  display: flex;
+  gap: .5rem;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding: .36rem 0;
+}
+.work-waiting li span {
+  flex: 1 1 17rem;
+  overflow-wrap: anywhere;
+}
+.work-waiting li button {
+  flex-shrink: 0;
+  padding: .3rem .65rem;
+}
 
 /* ui/modelSettings.css */
 .setup-models.model-role-rows {

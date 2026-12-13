@@ -199,6 +199,8 @@ def verify(store, snapshot):
                               (snapshot['_check_review'], snapshot['_book'])).fetchone()
     if not record:
         raise Conflict('找不到受驗稿的來源，保留現稿')
+    import receipt_scope
+    receipt_scope.verify_packet(store, snapshot['_check_review'], snapshot['_book'])
     data = json.loads(record[0])
     from book_pipeline import items
     drafts = chapter_review.units(snapshot)

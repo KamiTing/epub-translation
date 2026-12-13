@@ -87,6 +87,9 @@ def prepare(store,bid,selected,max_chars,terms,mode='selective',lookup_limit=600
 
 def verify(store,snapshot):
     import check_targets,resolution_graph
+    if snapshot.get('_unit_origins'):
+        import receipt_scope
+        receipt_scope.verify_origins(store,snapshot['_book'],snapshot)
     if resolution_graph.active(snapshot):resolution_graph.verify(store,snapshot)
     if check_targets.modern(snapshot):
         check_targets.verify(store,snapshot)
@@ -102,6 +105,8 @@ def verify(store,snapshot):
             if not anchor:raise Conflict('找不到歷史核對的來源書籍')
             book=store.unit(anchor)['book']
         context_access.check_snapshot(store,book,snapshot,history=True)
+        import receipt_scope
+        receipt_scope.verify_background(store,book,snapshot)
     import scene_analysis
     scene_analysis.verify(store,snapshot)
     if snapshot.get('_reference_pins') or snapshot.get('prior_examples'):
@@ -297,6 +302,8 @@ def parse(store,rid,snapshot,text,require_pages=False):
 
 def save_result(store,request,job,snapshot,text,body_hash):
     result=parse(store,request['id'],snapshot,text,json.loads(job['config'])['backend'] in ('codex','external','antigravity'))
+    import receipt_scope
+    receipt_scope.pin_lookups(store,request['id'],snapshot)
     if snapshot.get('_resolution'):
         from machine_resolution import save as save_resolution
         return save_resolution(store,request,job,snapshot,result,body_hash)
@@ -322,7 +329,7 @@ def save_result(store,request,job,snapshot,text,body_hash):
         if 'scene_evidence' not in result:
             scene_evidence.finalize(snapshot,result)
         scene_evidence.pending(result)
-    review_id=uid();analysis_id=None if snapshot.get('_reused_units') else uid();chapter_ids=[c['chapter'] for c in snapshot['draft_chapters']]
+    review_id=uid();analysis_id=None if snapshot.get('_reused_units') or '_limited_scope' in snapshot else uid();chapter_ids=[c['chapter'] for c in snapshot['draft_chapters']]
     hashes={id:s['source_sha256'] for id,s in snapshot['_sources'].items()}
     config=json.loads(job['config'])
     if analysis_id:store.db.execute('INSERT INTO understandings(id,book,request,chapters,source_hashes,data,model,created) VALUES(?,?,?,?,?,?,?,?)',(analysis_id,job['book'],request['id'],dumps(chapter_ids),dumps(hashes),dumps(result['context']),dumps({'backend':config['backend'],'model':config.get('model')}),time.time()))

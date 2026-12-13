@@ -57,6 +57,9 @@
 30. D02、D03 跑 `tests/test_resolution_windows.py`、`tests/test_projection.mjs` 及 `tests/ui_resolution_030.cjs`。同名三處只改第二處，跨換行、隱藏格式、版本錯置與範圍外寫入須攔截。確認人工定案不重跑。
 31. 核對同批引句去重、必要反證漏一字、主張相依、錯誤回執、超限拆批和部分回覆。檢查暫停後只接續未判定項目，結果未知不重送。另用 0.29.0 的隔離暫停工作驗證接續。
 
+32. E01 跑 `tests/test_work_obligations.py`、`tests/test_review_guards.py` 與 `tests/reuse_acceptance.py`。核對同章等待、爭議稱呼、跨窗補讀、反證、撤權、重切選區、只補缺票及 100 段中只重驗 1 段。用 `python -B tests/reuse_upgrade.py <舊版程式根目錄>` 在隔離書庫生成舊版暫停工作，核對新版接續與完成後零重送。
+33. E03a 跑 `tests/ui_obligations_031.cjs` 及 `tests/ui_waiting_031.cjs`，核對清理、輸入、暫停重開、人工定案、唯讀成品、工作稿回退和等待導覽。P4、V01 跑 `tests/test_validation_evidence.py`。盲評金鑰、實際譯稿和書庫留在本機。僅用固定回覆驗證流程時，品質及模型用量保持未驗。
+
 ## 發布前
 
 1. 解決需求驗收清單的剩餘項目，更新版本及使用說明。

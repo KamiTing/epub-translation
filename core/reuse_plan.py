@@ -1,15 +1,17 @@
 """One read-only chapter plan shared by preview and execution."""
 import json
-import hierarchy
+import hierarchy,work_obligations
 import paragraph_drafts
 import chapter_review,review_reuse,translation_plan,workflow_policy,checkpoint_artifacts
 from store import Conflict,dumps
 
-def drafting(store,book,chapter,profiles,run=None):
+def drafting(store,book,chapter,profiles,run=None,*,waiting=None):
     scope=profiles.get('unit_scope',{})
     ids=hierarchy.chapter_units(store,book,chapter,scope)
     config=profiles['translation']
-    drafts=translation_plan.plan(store,ids,config,run)
+    if waiting is None:waiting,_=work_obligations.partition(store,book,chapter,ids)
+    drafts=translation_plan.plan(store,work_obligations.allowed(ids,waiting),config,run)
+    drafts['protected'].extend(k for k in ids if k in waiting)
     spec=scope.get(str(chapter),{})
     blocks=paragraph_drafts.plan(store,drafts['translate'],spec,translation_plan.policy(config),run)
     for unit,remaining in list(blocks.items()):
@@ -21,36 +23,48 @@ def drafting(store,book,chapter,profiles,run=None):
 
 
 def build(store,run,chapter):
-    profiles=json.loads(run['config']);policy=translation_plan.policy(profiles['translation'])
-    workflow=workflow_policy.normalize(profiles.get('workflow'));sequence=workflow_policy.stages(workflow)
-    all_ids,drafts,blocks=drafting(store,run['book'],chapter,profiles,run.get('id'))
+    """Read-only plan. Model targets and local manual work are disjoint."""
+    profiles=json.loads(run['config'])
+    workflow=workflow_policy.normalize(profiles.get('workflow'))
+    all_ids,waiting,settled=work_obligations.scope(store,run,chapter)
+    _,drafts,blocks=drafting(store,run['book'],chapter,profiles,run.get('id'),waiting=waiting)
     spec=profiles.get('unit_scope',{}).get(str(chapter),{})
     partial=set(spec.get('pieces',{}))
-    ids=[k for k in all_ids if k not in partial]
+    ids=[k for k in all_ids if k not in waiting and k not in partial]
     import chapter_routes
-    if chapter_routes.local(profiles,chapter) or not ids:
-        import finalization
-        settled=finalization.evidence(store,run['book'],chapter)
-        settled={k:v for k,v in settled.items() if k in all_ids}
-        return dict(chapter=chapter,policy=policy,drafts=drafts,reused=settled,targets=drafts['translate'],
-                    draft_only=sorted(partial),limited=bool(spec),blocks=blocks,
-                    next_stage='translate' if drafts['translate'] else 'done',long_calls=0,
-                    auto_resolution_possible=False,checkpoint=None)
-    import finalization
-    approved=review_reuse.prepare(store,run,chapter)
-    approved.update(finalization.evidence(store,run['book'],chapter))
-    reused={k:approved[k] for k in ids if k in approved}
-    targets=[id for id in ids if id not in reused]
-    plan={'chapter':chapter,'policy':policy,'drafts':drafts,'reused':reused,'targets':targets,'next_stage':'understand','long_calls':1+len(workflow_policy.requirements(workflow)) if targets else 0,'auto_resolution_possible':workflow['review_mode']=='machine' and bool(workflow_policy.requirements(workflow)),'checkpoint':None}
-    plan.update(draft_only=sorted(partial),limited=bool(spec),blocks=blocks)
-    if policy=='reuse':
-        stale=[id for id in targets if finalization.status(store,store.unit(id))['state']=='stale']
-        if stale:
-            plan.update(next_stage='await_human',long_calls=0,awaiting_confirmation=stale)
-            return plan
-    if drafts['translate']:return plan
-    if not targets:plan['next_stage']='done';return plan
-    if policy!='reuse' or any(e.get('pending_candidate') for e in reused.values()):return plan
+    policy=translation_plan.policy(profiles['translation'])
+    local=chapter_routes.local(profiles,chapter)
+    limited=bool(spec or waiting)
+    if local or not ids:
+        plan=dict(chapter=chapter,policy=policy,drafts=drafts,reused=settled,targets=drafts['translate'],
+                  next_stage='translate' if drafts['translate'] else 'done',long_calls=0,
+                  auto_resolution_possible=False,checkpoint=None)
+    else:
+        approved=review_reuse.prepare(store,run,chapter)
+        approved.update(settled)
+        reused={k:approved[k] for k in ids if k in approved}
+        targets=[key for key in ids if key not in reused]
+        requirements=workflow_policy.requirements(workflow)
+        plan=dict(chapter=chapter,policy=policy,drafts=drafts,reused=reused,targets=targets,
+                  next_stage='understand' if targets else 'done',
+                  long_calls=1+len(requirements) if targets else 0,
+                  auto_resolution_possible=bool(targets and workflow['review_mode']=='machine' and requirements),
+                  checkpoint=None)
+        if policy=='reuse' and targets and not drafts['translate'] and not any(e.get('pending_candidate') for e in reused.values()):
+            _checkpoint(store,run,chapter,plan,workflow,ids,limited)
+        if policy=='reuse' and targets and not plan['checkpoint']:
+            import scope_checkpoint
+            scope_checkpoint.find(store,run,chapter,plan,ids)
+    plan.update(draft_only=sorted(partial),limited=limited,local=local,blocks=blocks,
+                waiting=waiting,awaiting_confirmation=[k for k in all_ids if k in waiting])
+    if waiting and plan['next_stage']=='done' and not drafts['translate']:
+        plan['next_stage']='await_human'
+    plan['obligations']=work_obligations.plan_rows(store,plan,all_ids,workflow)
+    return plan
+
+
+def _checkpoint(store,run,chapter,plan,workflow,ids,spec):
+    targets,reused=plan['targets'],plan['reused']
     # Reuse completed analysis/audit even after cancelling and creating a new run.
     # A failed quality check is not treated as a successful checkpoint.
     rows=store.rows('''SELECT p.*,r.snapshot,r.data FROM pipeline_chapters p JOIN book_pipelines b ON b.id=p.run
@@ -59,7 +73,10 @@ def build(store,run,chapter):
     for row in rows:
         snap=json.loads(row['snapshot'])
         # Never derive a local retry from a review containing other prose.
-        if (spec or snap.get('_limited_scope')) and set(snap.get('_limited_scope',[]))!=set(ids):continue
+        overlap=set(chapter_review.units(snap)) & set(targets)
+        if not overlap:continue
+        if (spec or snap.get('_limited_scope')) and set(snap.get('_limited_scope',[]))!=set(ids):return
+        if overlap!=set(targets):return
         if any(store.db.execute('SELECT 1 FROM workspace_drafts WHERE unit=?',(id,)).fetchone() for id in ids):continue
         if not checkpoint_artifacts.has_receipt(store,row['review']):continue
         import reference_examples
@@ -73,7 +90,7 @@ def build(store,run,chapter):
                 artifact=checkpoint_artifacts.derive(store,row,targets,reused)
         except Conflict:
             try:artifact=checkpoint_artifacts.derive(store,row,targets,reused)
-            except Conflict:continue
+            except Conflict:return
         # A newer current rejection cannot fall back to an older approval.
         prior=store.db.execute('SELECT config FROM book_pipelines WHERE id=?',(row['run'],)).fetchone()
         previous=workflow_policy.normalize(json.loads(prior['config']).get('workflow'))
@@ -96,6 +113,8 @@ def build(store,run,chapter):
 def public(plan):
     return {'chapter':plan['chapter'],'next_stage':plan['next_stage'],'long_calls':plan['long_calls'],'auto_resolution_possible':plan['auto_resolution_possible'],
             'awaiting_confirmation':plan.get('awaiting_confirmation',[]),
+            'waiting_reasons':plan['waiting'],'obligations':plan['obligations'],
+            'carried_analysis':sum(len(link['units']) for link in plan.get('carry',[])),
             'draft_only_units':len(plan.get('draft_only',[])),'limited':plan.get('limited',False),
             'translated_paragraphs':sum(map(len,plan.get('blocks',{}).values())),
             'processing_units':len(plan['targets']),'reused_units':len(plan['reused']),
