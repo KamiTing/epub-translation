@@ -44,14 +44,13 @@
     },
     "ubuntu": {
       "total": 834,
-      "passed": 831,
-      "skipped": 3,
+      "passed": 832,
+      "skipped": 2,
       "skip_cases": [
         "test_no_current_directory_executable_search",
-        "test_registered_store_install_without_path",
-        "test_actual_ui_profiles_through_save_worker_and_receipt"
+        "test_registered_store_install_without_path"
       ],
-      "seconds": 72.909
+      "seconds": 74.962
     },
     "node": 12,
     "desktop": [
@@ -297,5 +296,51 @@
   ],
   "source": "isolated_synthetic_fixtures",
   "model_calls": 0,
-  "limitations": "以自製資料、模擬模型回覆及本機測試端點驗證傳輸、位置、交付、判定保存和介面操作。沒有評測真實模型的翻譯品質、速度或額度。主張和必要證據合計超過預算，或來源無法唯一定位時，保留疑點。"
+  "limitations": "以自製資料、模擬模型回覆及本機測試端點驗證傳輸、位置、交付、判定保存和介面操作。沒有評測真實模型的翻譯品質、速度或額度。主張和必要證據合計超過預算，或來源無法唯一定位時，保留疑點。",
+  "platform_recheck": {
+    "ubuntu_initial": {
+      "total": 834,
+      "passed": 831,
+      "skipped": 3,
+      "skip_cases": [
+        "test_no_current_directory_executable_search",
+        "test_registered_store_install_without_path",
+        "test_actual_ui_profiles_through_save_worker_and_receipt"
+      ],
+      "seconds": 72.909
+    },
+    "ubuntu": {
+      "total": 834,
+      "passed": 832,
+      "skipped": 2,
+      "skip_cases": [
+        "test_no_current_directory_executable_search",
+        "test_registered_store_install_without_path"
+      ],
+      "seconds": 74.962
+    },
+    "ubuntu_node": "24.23.0",
+    "windows_targeted": {
+      "total": 22,
+      "passed": 22,
+      "skipped": 0,
+      "skip_cases": [],
+      "seconds": 12.256
+    },
+    "unique_methods": {
+      "total": 827,
+      "windows": 827,
+      "ubuntu": 825,
+      "windows_only": 2,
+      "unverified": 0
+    },
+    "windows_retry_methods": 21,
+    "windows_only_tests": [
+      "test_codex_login.LocationTests.test_no_current_directory_executable_search",
+      "test_codex_login.LocationTests.test_registered_store_install_without_path"
+    ],
+    "native_store_discovery_without_path": true,
+    "skipped_by_both": [],
+    "inference_calls": 0
+  }
 }

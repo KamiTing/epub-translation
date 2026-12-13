@@ -21,8 +21,8 @@
   },
   {
     "path": "RELEASE-CHECKLIST.md",
-    "bytes": 9142,
-    "sha256": "8b6f95bed6b5d84925814974dd8d3de9b19a8495005d44b7091ee5b5965d6b09"
+    "bytes": 9684,
+    "sha256": "89938bf1bab43d7780cf9c4d88424b0d083d7eb54766d8b061bf9ff3d96fc6de"
   },
   {
     "path": "REUSE-IMPLEMENTATION.md",
@@ -36,8 +36,8 @@
   },
   {
     "path": "VALIDATION.json",
-    "bytes": 6493,
-    "sha256": "00986c23dac07820b9ece45919c33ec75e97cb3787dfc1e655bf11eb06497dad"
+    "bytes": 7693,
+    "sha256": "e7036c7c1892a37fa626beada34ee38a0d80c645d5378e78e758490a37657d9c"
   },
   {
     "path": "WORKFLOW-VALIDATION.md",

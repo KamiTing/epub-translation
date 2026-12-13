@@ -13,7 +13,7 @@
   "full_regression": true,
   "frontend_suites": 12,
   "official_targeted": 834,
-  "regression_detail": "Windows 834 項通過，包含 D02、D03 新增 18 項。Ubuntu 831 項通過，跳過 2 項 Windows 安裝偵測及 1 項需 Node 的測試。3 項已在 Windows 通過。Node 12 組、Electron 13 組通過。正式程式複驗 Windows 834 項、Node 12 組、Electron 13 組與三份 0.29.0 暫停工作。",
+  "regression_detail": "Windows 834 次通過，Ubuntu 832 次通過，另外 2 次是 Windows 專用的 Codex 定位測試，已在 Windows 通過。去重後共 827 個測試方法，全部在適用平台通過。Node 12 組、Electron 13 組及三份 0.29.0 暫停工作驗收通過。",
   "desktop": {
     "synthetic": true,
     "verified": [
@@ -260,5 +260,51 @@
   },
   "model_calls_scope": "本次只驗證軟體行為，未啟動或下載模型。",
   "limitations": "以自製資料、模擬模型回覆及本機測試端點驗證傳輸、位置、交付、判定保存和介面操作。沒有評測真實模型的翻譯品質、速度或額度。主張和必要證據合計超過預算，或來源無法唯一定位時，保留疑點。",
-  "package_scope": "程式、說明、合成測試及相依清單。排除個人環境、原書、實書節錄、實際譯稿、工作庫及模型。私人 GitHub 另附去除書稿的進度與驗收統計。"
+  "package_scope": "程式、說明、合成測試及相依清單。排除個人環境、原書、實書節錄、實際譯稿、工作庫及模型。私人 GitHub 另附去除書稿的進度與驗收統計。",
+  "platform_recheck": {
+    "ubuntu_initial": {
+      "total": 834,
+      "passed": 831,
+      "skipped": 3,
+      "skip_cases": [
+        "test_no_current_directory_executable_search",
+        "test_registered_store_install_without_path",
+        "test_actual_ui_profiles_through_save_worker_and_receipt"
+      ],
+      "seconds": 72.909
+    },
+    "ubuntu": {
+      "total": 834,
+      "passed": 832,
+      "skipped": 2,
+      "skip_cases": [
+        "test_no_current_directory_executable_search",
+        "test_registered_store_install_without_path"
+      ],
+      "seconds": 74.962
+    },
+    "ubuntu_node": "24.23.0",
+    "windows_targeted": {
+      "total": 22,
+      "passed": 22,
+      "skipped": 0,
+      "skip_cases": [],
+      "seconds": 12.256
+    },
+    "unique_methods": {
+      "total": 827,
+      "windows": 827,
+      "ubuntu": 825,
+      "windows_only": 2,
+      "unverified": 0
+    },
+    "windows_retry_methods": 21,
+    "windows_only_tests": [
+      "test_codex_login.LocationTests.test_no_current_directory_executable_search",
+      "test_codex_login.LocationTests.test_registered_store_install_without_path"
+    ],
+    "native_store_discovery_without_path": true,
+    "skipped_by_both": [],
+    "inference_calls": 0
+  }
 }
