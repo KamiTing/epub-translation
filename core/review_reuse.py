@@ -26,6 +26,11 @@ def prepare(store,run,chapter):
         WHERE b.book=? AND p.chapter=? AND p.run!=? ORDER BY b.created DESC''',(run['book'],chapter,run['id']))
     for row in rows:
         snap=json.loads(row['snapshot']);data=json.loads(row['data'])
+        if snap.get('_reference_pins') or snap.get('_volume_grant'):
+            import reference_examples
+            if not reference_examples.current_review(store,run['book'],row['review']):
+                seen.update(chapter_review.units(snap))
+                continue
         prior_result=json.loads(row['result'] or '{}')
         if not row['audit'] and not row['recheck'] and prior_result.get('reuse_provenance') and set(chapter_review.units(snap))<=set(prior_result.get('reused_units',[])):
             # A carried review link is provenance, not a newly executed check.
@@ -141,7 +146,16 @@ def scope(snapshot,reused):
     return snapshot
 
 def verify(store,snapshot):
+    checked=set()
     for id,entry in snapshot.get('_reused_units',{}).items():
+        if entry.get('from_run') and entry['completion_basis']!='human_verified':
+            import reference_examples
+            u=store.unit(id)
+            provenance=u['book'],u['chapter'],entry['from_run']
+            if provenance not in checked:
+                if not reference_examples.current_run(store,*provenance):
+                    raise Conflict('先前引用的譯例或卷內設定已變更，請重新檢查這個範圍')
+                checked.add(provenance)
         if 'term_basis' in entry:
             import glossary_dependencies,understanding
             unit=store.unit(id)

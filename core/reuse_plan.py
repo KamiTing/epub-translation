@@ -1,25 +1,49 @@
 """One read-only chapter plan shared by preview and execution."""
 import json
+import hierarchy
+import paragraph_drafts
 import chapter_review,review_reuse,translation_plan,workflow_policy,checkpoint_artifacts
 from store import Conflict,dumps
+
+def drafting(store,book,chapter,profiles,run=None):
+    scope=profiles.get('unit_scope',{})
+    ids=hierarchy.chapter_units(store,book,chapter,scope)
+    config=profiles['translation']
+    drafts=translation_plan.plan(store,ids,config,run)
+    spec=scope.get(str(chapter),{})
+    blocks=paragraph_drafts.plan(store,drafts['translate'],spec,translation_plan.policy(config),run)
+    for unit,remaining in list(blocks.items()):
+        if not remaining:
+            drafts['translate'].remove(unit)
+            drafts['reuse'].append(unit)
+            del blocks[unit]
+    return ids,drafts,blocks
+
 
 def build(store,run,chapter):
     profiles=json.loads(run['config']);policy=translation_plan.policy(profiles['translation'])
     workflow=workflow_policy.normalize(profiles.get('workflow'));sequence=workflow_policy.stages(workflow)
-    ids=[r['id'] for r in store.rows('SELECT id FROM units WHERE book=? AND chapter=? AND id NOT IN (SELECT member FROM unit_groups) ORDER BY ordinal',(run['book'],chapter))]
-    drafts=translation_plan.plan(store,ids,profiles['translation'],run.get('id'))
+    all_ids,drafts,blocks=drafting(store,run['book'],chapter,profiles,run.get('id'))
+    spec=profiles.get('unit_scope',{}).get(str(chapter),{})
+    partial=set(spec.get('pieces',{}))
+    ids=[k for k in all_ids if k not in partial]
     import chapter_routes
-    if chapter_routes.local(profiles,chapter):
+    if chapter_routes.local(profiles,chapter) or not ids:
         import finalization
         settled=finalization.evidence(store,run['book'],chapter)
+        settled={k:v for k,v in settled.items() if k in all_ids}
         return dict(chapter=chapter,policy=policy,drafts=drafts,reused=settled,targets=drafts['translate'],
+                    draft_only=sorted(partial),limited=bool(spec),blocks=blocks,
                     next_stage='translate' if drafts['translate'] else 'done',long_calls=0,
                     auto_resolution_possible=False,checkpoint=None)
-    reused=review_reuse.prepare(store,run,chapter)
+    import finalization
+    approved=review_reuse.prepare(store,run,chapter)
+    approved.update(finalization.evidence(store,run['book'],chapter))
+    reused={k:approved[k] for k in ids if k in approved}
     targets=[id for id in ids if id not in reused]
     plan={'chapter':chapter,'policy':policy,'drafts':drafts,'reused':reused,'targets':targets,'next_stage':'understand','long_calls':1+len(workflow_policy.requirements(workflow)) if targets else 0,'auto_resolution_possible':workflow['review_mode']=='machine' and bool(workflow_policy.requirements(workflow)),'checkpoint':None}
+    plan.update(draft_only=sorted(partial),limited=bool(spec),blocks=blocks)
     if policy=='reuse':
-        import finalization
         stale=[id for id in targets if finalization.status(store,store.unit(id))['state']=='stale']
         if stale:
             plan.update(next_stage='await_human',long_calls=0,awaiting_confirmation=stale)
@@ -34,8 +58,13 @@ def build(store,run,chapter):
         ORDER BY b.created DESC''',(run['book'],chapter,run['id']))
     for row in rows:
         snap=json.loads(row['snapshot'])
+        # Never derive a local retry from a review containing other prose.
+        if (spec or snap.get('_limited_scope')) and set(snap.get('_limited_scope',[]))!=set(ids):continue
         if any(store.db.execute('SELECT 1 FROM workspace_drafts WHERE unit=?',(id,)).fetchone() for id in ids):continue
         if not checkpoint_artifacts.has_receipt(store,row['review']):continue
+        if snap.get('_reference_pins') or snap.get('_volume_grant'):
+            import reference_examples
+            if not reference_examples.current_review(store,run['book'],row['review']):break
         artifact=None
         try:
             chapter_review.verify(store,snap)
@@ -68,6 +97,8 @@ def build(store,run,chapter):
 def public(plan):
     return {'chapter':plan['chapter'],'next_stage':plan['next_stage'],'long_calls':plan['long_calls'],'auto_resolution_possible':plan['auto_resolution_possible'],
             'awaiting_confirmation':plan.get('awaiting_confirmation',[]),
+            'draft_only_units':len(plan.get('draft_only',[])),'limited':plan.get('limited',False),
+            'translated_paragraphs':sum(map(len,plan.get('blocks',{}).values())),
             'processing_units':len(plan['targets']),'reused_units':len(plan['reused']),
             'human_reused':sum(e.get('completion_basis','').startswith(('human_','reviewed_with_')) for e in plan['reused'].values()),
             'pending_apply':sum(bool(e.get('pending_candidate')) for e in plan['reused'].values()),

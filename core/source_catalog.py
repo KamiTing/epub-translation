@@ -278,12 +278,14 @@ def work(store,series,book):
     chapters = json.loads(row['chapters'])
     plan = volume_plan.view(store,book,chapters=chapters,include_signals=False)
     volumes = {i:(v['id'],v['title']) for v in plan for i in v['chapters']}
-    version = store.db.execute('SELECT revision FROM volume_plans WHERE book=?',(book,)).fetchone()
+    version = volume_plan.binding_version(store,book)
+    layout = store.db.execute('SELECT content_version FROM layout_bindings WHERE book=? AND version=?',
+                              (book,row['layout'])).fetchone()
     rev = data['revision'] if data else 0
     return dict(book=book,title=row['title'],language=row['language'],revision=rev,
                 edition=data['edition'] if data else '未指定版本',
                 volume=data['volume'] if data else row['volume_order'],kind=data['kind'] if data else row['kind'],
-                version=series_source.stable(book,rev,row['layout'],version[0] if version else 0),
+                version=series_source.stable(book,rev,layout[0] if layout else row['layout'],version),
                 sections=[dict(id=volume_plan.anchor(c),number=c['id'],title=c['title'],
                     volume_id=volumes[c['id']][0],volume_title=volumes[c['id']][1],
                     language=c.get('language') or row['language']) for c in chapters])

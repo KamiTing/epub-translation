@@ -25,6 +25,14 @@ def setup(store):
     # '*' covers shared glossary / name evidence. '+' only affects aggregates.
     dependencies = {
         'books': ('{r}.id', "'*'"),
+        'volume_edits': ('{r}.book', "'+'"),
+        'volume_guidance': ('{r}.book', "'+'"),
+        'series_books': ('{r}.book', "'+'"),
+        'series_work_editions': ('{r}.book', "'+'"),
+        'workshop_layouts': ('{r}.book', "'+'"),
+        'series_bindings': ('{r}.book', "'+'"),
+        'series_source_rules': ('{r}.book', "'+'"),
+        'reference_modes': ('{r}.book', "'+'"),
         'units': ('{r}.book', "'c'||{r}.chapter"),
         'term_name_forms': ('(SELECT book FROM terms WHERE id={r}.term)', "'*'"),
         'pipeline_chapters': ('(SELECT book FROM book_pipelines WHERE id={r}.run)', "'c'||{r}.chapter"),
@@ -39,10 +47,18 @@ def setup(store):
         dependencies[table] = ('{r}.book', "'*'")
     for table in ('book_pipelines','understandings'):
         dependencies[table] = ('{r}.book', "'+'")
-    for table in ('revisions','unit_groups','human_unit_checks','person_occurrence_choices','name_alignment_reviews'):
+    for table in ('revisions','unit_groups','human_unit_checks','person_occurrence_choices','name_alignment_reviews','paragraph_drafts'):
         key = '{r}.' + ('member' if table == 'unit_groups' else 'unit')
         dependencies[table] = (f'(SELECT book FROM units WHERE id={key})',
                                f"(SELECT 'c'||chapter FROM units WHERE id={key})")
+    # A source or approval may be withdrawn in a different work or window.
+    # Invalidate only aggregates that can depend on the changed series.
+    for table in ('series_sources','series_claims','parallel_chapters','reference_examples'):
+        for op,rows in [('INSERT',['NEW']),('UPDATE',['OLD','NEW']),('DELETE',['OLD'])]:
+            body=''.join(f"""INSERT INTO progress_versions(book,scope,token)
+                SELECT DISTINCT book,'+',randomblob(16) FROM series_books WHERE series={row}.series
+                ON CONFLICT(book,scope) DO UPDATE SET token=excluded.token;""" for row in rows)
+            db.execute(f"CREATE TRIGGER IF NOT EXISTS progress_{table}_{op} AFTER {op} ON {table} BEGIN {body} END")
     for table, (book, scope) in dependencies.items():
         for op, rows in [('INSERT',['NEW']),('UPDATE',['OLD','NEW']),('DELETE',['OLD'])]:
             body = ''
@@ -138,7 +154,16 @@ def _chapter(store, bid, cid, inputs, digest):
         for conflict in name_consistency.check(store,u,text,progress=inputs.names,
                 rules=by_unit.get(key,[]),choices=choices.get(key,[]),approvals=approvals):
             warnings.append((key,cid,rid,bool(u['selected']),conflict))
-    return rows, chars, states, bases, warnings, digest([rows,inputs.versions])
+    # Count original paragraphs separately from grouped units. Neither counts nor
+    # partial receipts are part of the human approval or the chapter basis.
+    sizes={key:len(u.get('parts') or [u]) for key,u in units.items()}
+    saved=store.db.execute("""SELECT DISTINCT p.unit,p.block,p.source FROM units u JOIN paragraph_drafts p
+        ON p.unit=u.id AND p.version=u.version
+        WHERE u.book=? AND u.chapter=? AND coalesce(u.selected,'')=''""",(bid,cid))
+    partial=sum(1 for key,block,source in saved if key in units and units[key]['source_sha256']==source)
+    stats=dict(paragraphs=sum(sizes.values()),partial_saved=partial,
+               translated_paragraphs=partial+sum(sizes[k] for k,u in units.items() if u['selected']))
+    return rows, chars, states, bases, warnings, digest([rows,inputs.versions]), stats
 
 
 def details(store, bid, terms, decisions, digest, stamp=None):
@@ -157,8 +182,8 @@ def details(store, bid, terms, decisions, digest, stamp=None):
             if inputs is None:inputs=_Inputs(store,bid,terms,decisions)
             entry=(token,_chapter(store,bid,cid,inputs,digest))
         new[cid]=entry
-        rows,chars,final,unit_versions,conflicts,chapter_basis[cid]=entry[1]
-        chapter.update(units=len(rows),chars=chars)
+        rows,chars,final,unit_versions,conflicts,chapter_basis[cid],counts=entry[1]
+        chapter.update(units=len(rows),chars=chars,**counts)
         per_chapter[cid]=rows
         units.update((r['id'],r) for r in rows)
         states.update(final)

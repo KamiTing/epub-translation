@@ -120,6 +120,9 @@ def pin(store,rid,snap,scope,key_required=False):
 
 
 def check(store,request,snap,*,legacy=False):
+    if snap.get('_volume_grant'):
+        import hierarchy_context
+        hierarchy_context.verify(store,snap)
     if snap.get('_reference_pins') or snap.get('prior_examples'):
         import reference_examples
         reference_examples.guard_receipt(store,request,snap)

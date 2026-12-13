@@ -35,7 +35,7 @@ def validate(kind,data):
  if 'mode' in data:choice(data['mode'],('read','edit'))
  if 'contentView' in data:choice(data['contentView'],('parallel','source','translation'))
  if 'tool' in data:choice(data['tool'],('','pipeline','translate','check','issues','catalog','understanding','discovery'))
- if 'scope' in data:choice(data['scope'],('chapter','selected','remaining','book'))
+ if 'scope' in data:choice(data['scope'],('chapter','selected','remaining','book','hierarchy'))
  if 'chapters' in data:
   if not isinstance(data['chapters'],list) or len(data['chapters'])>10000:raise ValueError('章節範圍無效')
   for c in data['chapters']:integer(c)

@@ -1,3 +1,4 @@
+import {TreeShelf} from './Hierarchy.jsx';
 import ExportLinks from './ExportLinks.jsx';
 import SourceCoverage,{consumeLocation,sectionFor} from './SourceCoverage.jsx';
 import React,{useEffect,useRef,useState} from 'react';
@@ -566,9 +567,7 @@ export function SeriesShelf({api,go,query=''}){
  const {value,error}=useResource(api,'/library/series');
  const results=value?.filter(item=>item.title.toLowerCase().includes(query.toLowerCase().trim()));
  return <><Notice error={error}/>{!!results?.length&&<div className="book-grid workshop-series-shelf">
-  {results.map(item=><button className="book-card" key={item.id} onClick={()=>go('/series/'+item.id)}>
-   <span className="book-cover" aria-hidden="true">冊</span><div><h2>{item.title}</h2><p>{item.volumes} 本工作專案{item.sources?' · '+item.sources+' 份來源':''}</p></div>
-  </button>)}
+  {results.map(item=><TreeShelf key={item.id} item={item} api={api} go={go}/>)}
  </div>}</>;
 }
 

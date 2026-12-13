@@ -47,6 +47,9 @@ def profile_for_stage(profiles,stage):
 def validate_profiles(profiles,language):
     from translation_plan import policy
     import chapter_routes,model_routes
+    if any(k in profiles.get(role,{}) for role in ('translation','understanding','audit')
+           for k in ('_pipeline_id','_pipeline_stage','_blocks','_only_units','_selected_only')):
+        raise ValueError('處理範圍須由工作預覽建立')
     policy(profiles.get('translation',{}))
     if 'chapter_languages' in profiles:
         chapter_routes.validate_overrides(profiles['chapter_languages'])
@@ -83,6 +86,8 @@ def create(store,bid,profiles,chapters=None,request_key=None,intent=None,*,overr
             import chapter_routes
             chapter_routes.record_choice(store,bid,conf['chapter_languages'],overrides)
             chapter_routes.remember(store,bid,conf['chapter_languages'])
+        if profiles.get('unit_scope'):
+            conf['unit_scope']=profiles['unit_scope']
         conf['workflow']=workflow_policy.normalize(profiles.get('workflow'))
         store.db.execute("INSERT INTO book_pipelines VALUES(?,?,?,'paused',?,NULL)",(id,bid,dumps(conf),time.time()))
         for c in sorted(selected):store.db.execute("INSERT INTO pipeline_chapters(run,chapter,stage,state) VALUES(?,?,'translate','pending')",(id,c))
@@ -394,7 +399,8 @@ def launch(store,id,profiles,execute):
         if not run or run['state'] not in ('paused','failed'):raise Conflict('流程無法續跑')
         book=store.db.execute('SELECT language FROM books WHERE id=?',(run['book'],)).fetchone();validate_profiles(profiles,book[0])
         saved=json.loads(run['config'])
-        if profiles.get('chapter_languages')!=saved.get('chapter_languages') or any(safe_config(profiles.get(k,{}))!=saved[k] for k in saved if k not in ('workflow','chapter_languages')) or workflow_policy.normalize(profiles.get('workflow'))!=workflow_policy.normalize(saved.get('workflow')):raise Conflict('續跑請使用原設定；若要換模型，請取消後建立新流程')
+        if profiles.get('unit_scope',{})!=saved.get('unit_scope',{}):raise Conflict('續跑範圍已變更，請依原段落繼續')
+        if profiles.get('chapter_languages')!=saved.get('chapter_languages') or any(safe_config(profiles.get(k,{}))!=saved[k] for k in saved if k not in ('workflow','chapter_languages','unit_scope')) or workflow_policy.normalize(profiles.get('workflow'))!=workflow_policy.normalize(saved.get('workflow')):raise Conflict('續跑請使用原設定；若要換模型，請取消後建立新流程')
         if store.db.execute("SELECT 1 FROM jobs WHERE book=? AND state IN ('running','queued','paused')",(run['book'],)).fetchone():raise Conflict('這本書已有工作')
         if id in RUNTIME and RUNTIME[id]['thread'].is_alive():raise Conflict('流程仍在處理')
         import chapter_routes
@@ -406,8 +412,8 @@ def launch(store,id,profiles,execute):
             import finalization
             withheld=chapter_routes.excluded(store,run['book'],max(pending)+1)
             for number in sorted(withheld.intersection(pending)):
-                ids={r[0] for r in store.db.execute('''SELECT id FROM units WHERE book=? AND chapter=?
-                    AND id NOT IN (SELECT member FROM unit_groups)''',(run['book'],number))}
+                import hierarchy
+                ids=set(hierarchy.chapter_units(store,run['book'],number,saved.get('unit_scope')))
                 if not ids or not ids<=finalization.evidence(store,run['book'],number).keys():
                     chapter_routes.require_model(store,run['book'],[number])
         stop=threading.Event();runtime={'stop':stop,'profiles':{k:copy.deepcopy(profiles.get(k,saved[k])) for k in saved}}
@@ -437,8 +443,11 @@ def loop(store,id,execute,runtime):
                 # Manual finalization outranks old checks, including when resuming
                 # a job paused after understanding/audit. Never recall a settled unit.
                 import finalization
-                settled=finalization.evidence(store,run['book'],row['chapter'])
-                ids={u['id'] for u in store.rows('SELECT id FROM units WHERE book=? AND chapter=? AND id NOT IN (SELECT member FROM unit_groups)',(run['book'],row['chapter']))}
+                import hierarchy
+                limits=json.loads(run['config']).get('unit_scope',{})
+                limited=limits.get(str(row['chapter']))
+                ids=set(hierarchy.chapter_units(store,run['book'],row['chapter'],limits,whole_only=stage!='translate'))
+                settled={k:v for k,v in finalization.evidence(store,run['book'],row['chapter']).items() if k in ids}
                 if any(finalization.status(store,store.unit(unit))['state']=='stale' for unit in ids):raise Conflict('已定案內容的依據變更，請重新確認；未自動呼叫模型')
                 if ids and ids<=settled.keys():
                     with store.lock,store.db:review_reuse.finish(store,run,row,settled)
@@ -476,7 +485,6 @@ def loop(store,id,execute,runtime):
                             store.db.execute("UPDATE pipeline_chapters SET stage=?,review=?,audit=?,recheck=?,job=NULL,state='pending' WHERE run=? AND chapter=?",(plan['next_stage'],cp['review'],cp['audit'],cp['recheck'],id,row['chapter']))
                             store.event('pipeline.checkpoint_reused',{'run':id,'chapter':row['chapter'],'stage':plan['next_stage'],**cp})
                             continue
-                        ids={u['id'] for u in store.rows('SELECT id FROM units WHERE book=? AND chapter=? AND id NOT IN (SELECT member FROM unit_groups)',(run['book'],row['chapter']))}
                         if ids and ids<=reused.keys():
                             review_reuse.finish(store,run,row,reused);continue
                         row['_reused_units']=reused
@@ -485,6 +493,9 @@ def loop(store,id,execute,runtime):
                 with store.lock,store.db:
                     store.db.execute("UPDATE book_pipelines SET error=NULL WHERE id=?",(id,))
                     import chapter_routes
+                    if limited and stage=='translate' and set(limited['units'])==set(limited['pieces']):
+                        chapter_routes.finish(store,run,row,None)
+                        continue
                     if chapter_routes.local(runtime['profiles'],row['chapter']):
                         chapter_routes.finish(store,run,row,runtime['profiles']['chapter_languages'][str(row['chapter'])])
                         continue

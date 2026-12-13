@@ -462,7 +462,9 @@ def _render(store,book,chapter,units,blocks,scope,request,config,stage):
     used = sorted(set(ids+[i for i,_ in nearby+lookups]))
     versions = [(spans[i].block.key,spans[i].block.revision,spans[i].protect,
                  by_id[spans[i].block.unit]['version']) for i in used]
-    position_hash = access.digest([scope,where['cursor'],stage,provider,config.get('model'),costs,first,
+    import hierarchy_context
+    permissions=hierarchy_context.describe(store,book,chapter['id'],stage,config)
+    position_hash = access.digest([scope,permissions,where['cursor'],stage,provider,config.get('model'),costs,first,
                                    versions,blocked,[r for _,r in lookups],series_pins,references])
     if request.get('lookup') is not None:
         if request.get('plan_id')!=position_hash:
@@ -474,7 +476,8 @@ def _render(store,book,chapter,units,blocks,scope,request,config,stage):
         return lookup_page(span,request.get('offset',0),costs['page_bytes'],position_hash,request['lookup'])
     series = store.db.execute('SELECT s.title,b.volume_order FROM series_books b JOIN series s ON s.id=b.series WHERE b.book=?',(book,)).fetchone()
     volume = next(v['title'] for v in volume_plan.view(store,book,include_signals=False) if chapter['id'] in v['chapters'])
-    return dict(references=references if series else None,version='window_preview.v1',plan_id=position_hash,stage=stage,where=where,
+    return dict(hierarchy=permissions,
+                references=references if series else None,version='window_preview.v1',plan_id=position_hash,stage=stage,where=where,
                 series=series[0] if series else None,volume=volume,chapter=chapter['id'],
                 language=scope['language'],role=STAGES[stage][0],decision=decision,
                 destination=provider,model=config.get('model',''),budget=costs,

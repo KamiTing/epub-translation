@@ -2887,6 +2887,340 @@ button:focus-visible,
   align-items: center;
 }
 
+/* ui/hierarchy.css */
+.tree-shelf-card {
+  min-width: 0;
+  align-self: start;
+  border: 1px solid #29404c;
+  border-radius: 14px;
+  background: #131e26;
+  overflow: hidden;
+}
+.tree-shelf-card button.book-card {
+  width: 100%;
+  border: 0;
+  border-radius: 0;
+}
+.tree-shelf-card .tree-toggle,
+.tree-shelf-card .tree-link,
+.chapter-tree .tree-volume-title {
+  width: 100%;
+  display: grid;
+  gap: .24rem;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-width: 0;
+  padding: .7rem .85rem;
+  background: #1a2b32;
+  border: 0;
+  color: #94ddc8;
+}
+.tree-shelf-card .tree-toggle {
+  border-top: 1px solid #304650;
+}
+.tree-shelf-card .tree-link {
+  background: transparent;
+  border-inline-start: 2px solid #365359;
+  color: #d5e3eb;
+}
+.tree-shelf-card .tree-link:hover,
+.tree-shelf-card .tree-toggle:hover,
+.chapter-tree .tree-volume-title:hover {
+  background: #213941;
+}
+.tree-shelf-card .shelf-branches,
+.tree-volume {
+  display: grid;
+  gap: .4rem;
+  min-width: 0;
+}
+.shelf-branches {
+  padding: .75rem;
+}
+.shelf-branches small,
+.tree-volume small,
+.hier-dialog small,
+.part-locator small {
+  display: block;
+  font-size: .85rem;
+  line-height: 1.55;
+  color: #a5beca;
+}
+.chapter-tree .tree-volume-title {
+  margin: .6rem 0 .12rem;
+  font-size: 1rem;
+  border-radius: 8px;
+}
+.tree-volume .tree-heading {
+  min-width: 0;
+}
+.tree-volume .tree-progress {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.tree-volume .tree-units {
+  border-left: 1px solid #2d464f;
+}
+.tree-volume .tree-unit {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.tree-volume .tree-unit.selected {
+  box-shadow: inset 3px 0 #82d8b8;
+}
+.tree-volume .tree-attention,
+.tree-attention {
+  color: #f6c987;
+}
+.source .tree-mark {
+  background: #8be8bf18;
+  border-radius: 4px;
+  box-shadow: inset 3px 0 #83dcb7;
+}
+.part-locator,
+.scope-contract {
+  background: #17262d;
+  border: 1px solid #304650;
+  border-radius: 8px;
+  padding: .55rem .8rem;
+  margin: .55rem 0;
+  font-size: .92rem;
+  overflow-wrap: anywhere;
+  color: #b5d2dc;
+}
+.part-locator p {
+  white-space: pre-wrap;
+}
+.hier-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  padding: 0;
+  width: min(850px, 94vw);
+  height: min(830px, 90vh);
+  max-height: 92vh;
+  background: #111a21;
+  border: 1px solid #364952;
+  border-radius: 16px;
+  color: #dfebf0;
+  box-shadow: 0 20px 74px #0009;
+}
+.hier-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+.hier-dialog::backdrop {
+  background: #03090ed6;
+}
+.hier-dialog > header,
+.hier-dialog > footer,
+.hier-dialog > .hier-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .7rem;
+  padding: .9rem 1.3rem;
+  background: #19272f;
+  position: static;
+  min-width: 0;
+}
+.hier-dialog > header h2 {
+  font-size: 1.25rem;
+  line-height: 1.5;
+  margin: 0;
+}
+.hier-dialog > .hier-filter {
+  background: #132129;
+}
+.hier-filter > input {
+  width: 16rem;
+  max-width: 100%;
+}
+.hier-dialog .hier-scroll {
+  overflow: auto;
+  flex: 1;
+  min-height: 6rem;
+  padding: 0 1.25rem 1.4rem;
+  overscroll-behavior: contain;
+}
+.hier-dialog .hier-heading {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+.hier-dialog .hier-heading > button {
+  background: transparent;
+  color: #b5d4dc;
+  border: 1px solid transparent;
+  padding: .45rem .65rem;
+}
+.hier-dialog .hier-heading > button:hover {
+  border-color: #495f6b;
+}
+.hier-dialog label.hier-check {
+  display: flex;
+  align-items: center;
+  gap: .7rem;
+  flex: 1;
+  min-width: 0;
+  padding: .6rem .45rem;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  line-height: 1.48;
+  color: #d7e3eb;
+  margin: 0;
+}
+.hier-dialog label.hier-check:hover {
+  background: #1f3038;
+}
+.hier-dialog .hier-check input {
+  margin: 0;
+  flex: none;
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: #8cddc0;
+}
+.hier-dialog .hier-check:has(:checked) > span {
+  color: #92ebce;
+}
+.hier-volume {
+  margin-top: 1rem;
+  border: 1px solid #2d3e47;
+  border-radius: 10px;
+}
+.hier-volume > .hier-heading {
+  background: #192a33;
+  border-radius: 9px;
+}
+.hier-chapter {
+  margin-left: 1rem;
+  border-top: 1px solid #23323a;
+}
+.hier-parts {
+  padding: .4rem 1rem .8rem 3.2rem;
+  background: #0e171d;
+  max-height: 44vh;
+  overflow-y: auto;
+}
+.hier-dialog > footer {
+  border-top: 1px solid #304650;
+}
+.hier-dialog > footer > div {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.hier-dialog [role=alert] {
+  color: #ffd198;
+  flex-basis: 100%;
+  margin: 0;
+}
+.hier-preview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem 1rem;
+  padding: .5rem 0;
+  font-size: .93rem;
+  color: #b5cbd5;
+  align-items: baseline;
+}
+.hier-preview strong {
+  color: #90e0c1;
+}
+.hier-preview small {
+  flex-basis: 100%;
+  color: #ecc892;
+}
+.series-queue {
+  padding: .4rem .75rem;
+  background: #132329;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+.series-queue summary {
+  cursor: pointer;
+  color: #9adcce;
+}
+.series-queue .flex {
+  justify-content: space-between;
+  margin: .4rem 0;
+}
+.volume-modal .volume-line,
+.volume-modal > footer {
+  flex-wrap: wrap;
+}
+.volume-modal label:not(.checkbox) {
+  display: grid;
+  gap: .4rem;
+  margin: .8rem 0;
+}
+.volume-modal label select,
+.volume-modal textarea {
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+}
+@media (max-width: 680px) {
+  .hier-dialog > header,
+  .hier-dialog > footer,
+  .hier-dialog > .hier-filter {
+    padding: .55rem .7rem;
+    gap: .4rem;
+  }
+  .hier-filter > input {
+    max-width: 52%;
+  }
+  .hier-filter label.hier-check {
+    flex-basis: 100%;
+    padding: 0;
+  }
+  .hier-dialog .hier-scroll {
+    padding: 0 .4rem 1rem;
+  }
+  .hier-parts {
+    padding-left: 1.1rem;
+  }
+  .hier-chapter {
+    margin-left: .3rem;
+  }
+  .hier-dialog > footer > div {
+    max-height: 7.2rem;
+    overflow: auto;
+  }
+  .volume-modal .volume-line :is(input, select) {
+    flex-basis: 55%;
+  }
+}
+.work-request-bar > p.work-destination {
+  display: block;
+  margin: .35rem 0 !important;
+  line-height: 1.7;
+}
+.work-request-bar > p.work-destination button {
+  margin-left: .65rem;
+}
+.work-request-bar > label,
+.work-request-bar > label.hier-reuse {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .35rem .7rem;
+  margin: .4rem 0;
+}
+.work-request-bar > label.hier-reuse small {
+  flex: 1 1 16rem;
+  line-height: 1.55;
+}
+.work-request-bar .hier-preview {
+  gap: .35rem 1rem;
+  padding: .55rem 0;
+}
+.focus-editor .work-request-bar > p.work-destination {
+  display: none;
+}
+
 /* ui/modelSettings.css */
 .setup-models.model-role-rows {
   display: grid;

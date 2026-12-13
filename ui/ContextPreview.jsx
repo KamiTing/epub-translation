@@ -130,6 +130,11 @@ function PlanDialog({api,session,close}){
       <h3>{session.locked?'原工作使用的模型':'目前選用的模型'}</h3>
       {local?<p>沒有模型請求。只整理目前區塊，畫面中的前後文供本機閱讀。</p>:<>
       <p><strong>{data.model||'未指定模型'}</strong><br/>{data.destination}</p>
+      {data.hierarchy&&<section className="scope-contract"><b>這一步能讀取</b><p>{data.hierarchy.read}</p>
+       <b>這一步能提交</b><p>{data.hierarchy.write}</p>
+       {data.hierarchy.volume_note&&<><b>本章適用的卷內設定</b><p>{data.hierarchy.volume_note}</p></>}
+       <small>最多可參考前面 {data.hierarchy.prior_chapters} 章，仍須符合引用權限與視窗上限。</small>
+      </section>}
       <Budget value={data.budget}/></>}
       {['translate','understand'].includes(stage)&&<ReferenceChoice info={data.references} session={session} api={api} onSaved={()=>refresh(n=>n+1)}/>}
       <h3>稱呼與證據 · {data.evidence.length} 筆</h3>

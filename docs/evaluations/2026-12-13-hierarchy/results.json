@@ -1,0 +1,195 @@
+{
+  "version": "0.28.0",
+  "build_id": "6f4ebe01f37c598186dfffa003cd0be7c30d1d905aa863136756f798b71e4be0",
+  "date": "2026-12-13",
+  "source_base": "be06b95",
+  "python": {
+    "windows": {
+      "total": 801,
+      "passed": 801,
+      "skipped": 0,
+      "skip_cases": [],
+      "seconds": 205.492
+    },
+    "ubuntu": {
+      "total": 801,
+      "passed": 798,
+      "skipped": 3,
+      "skip_cases": [
+        "test_no_current_directory_executable_search",
+        "test_registered_store_install_without_path",
+        "test_actual_ui_profiles_through_save_worker_and_receipt"
+      ],
+      "seconds": 73.817
+    },
+    "installed": {
+      "total": 801,
+      "passed": 801,
+      "skipped": 0,
+      "skip_cases": [],
+      "seconds": 210.793
+    }
+  },
+  "frontend": {
+    "node": 12,
+    "installed_node": 12,
+    "electron": [
+      "ui_hierarchy_028",
+      "ui_integration_0271",
+      "ui_scene_reference",
+      "ui_parallel_memory",
+      "ui_context_preview",
+      "ui_series_sources",
+      "ui_integration_0241",
+      "ui_model_roles",
+      "ui_reliability",
+      "ui_formatter",
+      "ui_inline_groups"
+    ],
+    "installed_electron": [
+      "ui_hierarchy_028",
+      "ui_integration_0271",
+      "ui_scene_reference",
+      "ui_parallel_memory",
+      "ui_context_preview",
+      "ui_series_sources",
+      "ui_integration_0241",
+      "ui_model_roles",
+      "ui_reliability",
+      "ui_formatter",
+      "ui_inline_groups"
+    ]
+  },
+  "books": {
+    "totals": {
+      "works": 17,
+      "chapters": 1725,
+      "units": 18629,
+      "paragraphs": 263450,
+      "anchors_checked": 49
+    },
+    "groups": [
+      {
+        "group": 0,
+        "works": 1,
+        "volumes": 1,
+        "unassigned": 1,
+        "chapters": 938,
+        "units": 11669,
+        "paragraphs": 149225,
+        "translated": 0,
+        "human_verified": 0,
+        "translated_paragraphs": 0,
+        "partial_saved": 0,
+        "complete": 0,
+        "pending": 0,
+        "missing": 11669,
+        "longest_chapter": 564,
+        "anchors_checked": 3,
+        "import_s": 25.704,
+        "tree_s": 1.562,
+        "repeat_s": 0.016,
+        "selection_s": 0.407,
+        "slowest_page_s": 0.14
+      },
+      {
+        "group": 1,
+        "works": 1,
+        "volumes": 1,
+        "unassigned": 1,
+        "chapters": 405,
+        "units": 2781,
+        "paragraphs": 38257,
+        "translated": 0,
+        "human_verified": 0,
+        "translated_paragraphs": 0,
+        "partial_saved": 0,
+        "complete": 0,
+        "pending": 0,
+        "missing": 2781,
+        "longest_chapter": 174,
+        "anchors_checked": 3,
+        "import_s": 7.375,
+        "tree_s": 0.375,
+        "repeat_s": 0.0,
+        "selection_s": 0.11,
+        "slowest_page_s": 0.032
+      },
+      {
+        "group": 2,
+        "works": 14,
+        "volumes": 14,
+        "unassigned": 0,
+        "chapters": 230,
+        "units": 2268,
+        "paragraphs": 39006,
+        "translated": 0,
+        "human_verified": 0,
+        "translated_paragraphs": 0,
+        "partial_saved": 0,
+        "complete": 0,
+        "pending": 0,
+        "missing": 2268,
+        "longest_chapter": 786,
+        "anchors_checked": 40,
+        "import_s": 11.031,
+        "tree_s": 0.281,
+        "repeat_s": 0.0,
+        "selection_s": 0.437,
+        "slowest_page_s": 0.047
+      },
+      {
+        "group": 3,
+        "works": 1,
+        "volumes": 13,
+        "unassigned": 0,
+        "chapters": 152,
+        "units": 1911,
+        "paragraphs": 36962,
+        "translated": 0,
+        "human_verified": 0,
+        "translated_paragraphs": 0,
+        "partial_saved": 0,
+        "complete": 0,
+        "pending": 0,
+        "missing": 1911,
+        "longest_chapter": 786,
+        "anchors_checked": 3,
+        "import_s": 9.609,
+        "tree_s": 0.328,
+        "repeat_s": 0.0,
+        "selection_s": 0.157,
+        "slowest_page_s": 0.062
+      }
+    ],
+    "anchors_after_restart": 17,
+    "source_files_changed": 0,
+    "remote_calls": 0,
+    "local_inference_calls": 0
+  },
+  "upgrade": {
+    "compat": {
+      "before": "0.27.1",
+      "after": "0.28.0",
+      "phase": "official",
+      "progress_equal": true,
+      "manual_preserved": true,
+      "dispatch_blocked": true,
+      "confirmed_alignment_preserved": true,
+      "preview_signature_preserved": true,
+      "model_calls": 0
+    },
+    "rehearsal": {
+      "wal_included": true,
+      "old": 8,
+      "new": 9,
+      "automatic_backup": true,
+      "quick_check": true,
+      "original_untouched": true,
+      "stored_content_and_decisions_equal": true,
+      "reopen": true,
+      "temporary_copy_disposed": true
+    }
+  },
+  "limitations": "跨工作檔選取後須逐檔確認啟動。只選編輯區塊的部分段落時先保存初稿，完整區塊才可校對。連載切點測試使用模擬理解訊號。未驗證實際模型的翻譯品質、切點品質或跨工作檔自動接續。"
+}

@@ -41,7 +41,7 @@ def chapter_index(store,bid):
         counts={r['chapter']:r for r in store.rows("SELECT chapter,COUNT(*) AS units,SUM(length(json_extract(data,'$.source_text'))) AS chars FROM units WHERE book=? AND id NOT IN (SELECT member FROM unit_groups) GROUP BY chapter",(bid,))}
         return [dict(c,units=counts.get(c['id'],{}).get('units',0),chars=counts.get(c['id'],{}).get('chars',0)) for c in json.loads(book['chapters'])]
 
-def prepare(store,bid,selected,max_chars,terms,*,for_windows=False):
+def prepare(store,bid,selected,max_chars,terms,*,for_windows=False,only=None):
     if not isinstance(selected,list) or not selected or any(type(c) is not int for c in selected) or len(selected)!=len(set(selected)):raise ValueError('請選擇一個或多個章節')
     if type(max_chars) is not int or not 1000<=max_chars<=MAX_CHARS:raise ValueError('全文字元上限須介於 1,000 與 400,000')
     with store.lock:
@@ -51,11 +51,13 @@ def prepare(store,bid,selected,max_chars,terms,*,for_windows=False):
         for c in chosen:
             units=[]
             for row in store.rows('SELECT id FROM units WHERE book=? AND chapter=? AND id NOT IN (SELECT member FROM unit_groups) ORDER BY ordinal',(bid,c['id'])):
+                if only is not None and row['id'] not in only:continue
                 u=store.unit(row['id']);text=plain(u);chars+=len(text)
                 if chars>(MAX_HOST_SOURCE_CHARS if for_windows else max_chars):
                     if for_windows:raise ValueError('章節超過本機分窗準備的資料量上限；未截斷或派送模型')
                     raise ValueError(f'所選全文超過 {max_chars:,} 字元；請減少章節或提高長篇理解上限，未截斷內容')
                 hashes[u['id']]=u['source_sha256'];units.append({'unit_id':u['id'],'source_text':text})
+            if not units:raise ValueError('選取的段落已不存在')
             chapters.append({'chapter':c['id'],'title':c['title'],'units':units})
         language=store.db.execute('SELECT language FROM books WHERE id=?',(bid,)).fetchone()[0]
     source='\n'.join(u['source_text'] for c in chapters for u in c['units'])

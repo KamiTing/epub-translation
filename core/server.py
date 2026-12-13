@@ -180,10 +180,39 @@ def context_preview(bid:str,body:dict):
     from context_preview import preview
     return preview(store,bid,body)
 
+@app.get('/books/{bid}/volumes/guidance')
+def volume_guidance(bid:str):
+    import hierarchy_context
+    return hierarchy_context.listing(store,bid)
+
+@app.post('/books/{bid}/volumes/guidance')
+def save_guidance(bid:str,body:dict):
+    import hierarchy_context
+    return hierarchy_context.save(store,bid,body)
+
+@app.get('/books/{bid}/hierarchy')
+def book_tree(bid:str,series:bool=False):
+    import hierarchy
+    return hierarchy.tree(store,bid,series=series)
+
+@app.get('/books/{bid}/hierarchy/paragraphs')
+def chapter_paragraphs(bid:str,chapter:int,offset:int=0,limit:int=50,anchor:str|None=None,ids:bool=False):
+    import hierarchy
+    return hierarchy.paragraphs(store,bid,chapter,offset,limit,anchor,ids)
+
+@app.post('/books/{bid}/hierarchy/selection')
+def series_selection(bid:str,body:dict):
+    import hierarchy
+    return hierarchy.selection_preview(store,bid,body)
+
 @app.get('/books/{bid}/volumes')
 def book_volumes(bid:str):
     import volume_plan
     with store.lock:return volume_plan.view(store,bid)
+@app.post('/books/{bid}/volumes/preview')
+def preview_volumes(bid:str,body:dict):
+    import volume_plan
+    return volume_plan.change(store,bid,body)
 @app.post('/books/{bid}/volumes')
 def save_volumes(bid:str,body:dict):
     import volume_plan
@@ -530,6 +559,7 @@ def assignment(jid,epoch,u,config,terms):
     with store.lock:
         prev=store.rows('SELECT data FROM units WHERE book=? AND ordinal<? AND chapter=? AND id NOT IN (SELECT member FROM unit_groups) ORDER BY ordinal DESC LIMIT 4',(u['book'],u['ordinal'],u['chapter']))
         current=store.db.execute('SELECT text FROM revisions WHERE id=?',(u['selected'],)).fetchone() if u['selected'] else None
+    if config.get('_selected_only'):prev=[]
     import finalization,name_consistency
     if config.get('task','translate') not in ('extract_catalog','understand_chapters',chapter_review.TASK):finalization.guard_model_edit(store,u)
     known=[t for t in terms if t['kind']!='記憶' and any(x and x in understanding.plain(u) for x in term_forms.sources(t))]
@@ -575,6 +605,8 @@ def assignment(jid,epoch,u,config,terms):
         result['output_contract']='只修改 term_repair_ranges 對應的名稱；其餘文字不可改動。回傳完整區塊候選，不自動套用。'
     import person_context
     person_context.attach(store,u['book'],result,'repair' if config.get('task') in ('repair_review','repair_terms','rewrite_selection') else 'translate')
+    import hierarchy_context
+    hierarchy_context.attach(store,u['book'],result,'translate',config,[u['chapter']])
     reference_delivery.attach(store,u,config,terms,result)
     return result
 
@@ -691,7 +723,7 @@ def _submit(request_id,text,*,partial_signals=False):
             if not matches(store,snapshot,u):raise Conflict('此段的人工稱呼已修改，舊模型回覆未套用')
         import finalization
         if snapshot.get('task')!='extract_catalog':finalization.guard_model_edit(store,u)
-        if snapshot.get('source_sha256')!=u['source_sha256']:raise Conflict('來源已變更，請重新建立工作；回覆未套用')
+        if snapshot.get('_paragraph_scope',{}).get('source',snapshot.get('source_sha256'))!=u['source_sha256']:raise Conflict('來源已變更，請重新建立工作；回覆未套用')
         if snapshot.get('task')=='repair_review':
             spec=snapshot['repair_spec']
             if u['selected']!=spec['revision'] or u['version']!=spec['version']:raise Conflict('修正基準已變更，候選未保存')
@@ -710,10 +742,24 @@ def _submit(request_id,text,*,partial_signals=False):
             store.db.execute('UPDATE jobs SET done=done+1 WHERE id=?',(j['id'],));store.event('catalog.discovered',{'request':request_id,'count':len(ids)})
             return receipt
         signals=None
+        part=snapshot.get('_paragraph_scope')
+        if part:
+            import paragraph_drafts
+            target=paragraph_drafts.verified(u,snapshot)
         if snapshot.get('draft_signals_requested'):
-            text,signals=draft_signals.parse(text,u,discard_ungrounded=basalt_draft.selected(json.loads(j['config'])))
+            text,signals=draft_signals.parse(text,target if part else u,discard_ungrounded=basalt_draft.selected(json.loads(j['config'])))
             if partial_signals:
                 signals['reported']=False
+        if part:
+            text=paragraph_drafts.assemble(store,u,snapshot,text,request_id)
+            if text is None:
+                receipt=dict(saved=True,hash=body_hash,paragraphs=part['blocks'],partial=True)
+                store.db.execute('UPDATE requests SET receipt=? WHERE id=?',(dumps(receipt),request_id))
+                store.db.execute('UPDATE jobs SET done=done+1 WHERE id=?',(j['id'],))
+                store.event('paragraph.saved',dict(request=request_id,unit=u['id'],count=len(part['blocks'])))
+                return receipt
+            # A fragment cannot attest to names or doubts in the whole unit.
+            signals=None
         if snapshot.get('task')=='rewrite_selection':text=selection_edit.merge(snapshot,u,text)
         if snapshot.get('task')=='repair_review':
             import local_repair
@@ -724,7 +770,7 @@ def _submit(request_id,text,*,partial_signals=False):
         if snapshot.get('prior_examples'):
             import reference_examples
             reference_examples.reject_copy(snapshot,u['source_text'],text)
-        basis=snapshot.get('replacement_basis')
+        basis=part or snapshot.get('replacement_basis')
         if basis and (u['locked'] or u['selected']!=basis['selected'] or u['version']!=basis['version'] or store.db.execute('SELECT 1 FROM workspace_drafts WHERE unit=?',(u['id'],)).fetchone()):raise Conflict('重新翻譯期間譯稿已被修改或鎖定；未更換目前稿件')
         epub.validate_text(u,text);cid=uid();author=json.loads(j['config'])['backend']
         import name_consistency
@@ -849,8 +895,14 @@ def worker(jid,ids,config,terms_snapshot):
             if cancel.is_set():break
             with store.lock:
                 u=store.unit(id)
-                snap=config['_analysis_snapshot'] if config.get('task') in ('understand_chapters',chapter_review.TASK) else assignment(jid,epoch,u,config,terms_snapshot)
+                if config.get('_pipeline_stage')=='translate' and id in config.get('_blocks',{}):
+                    import paragraph_drafts
+                    snap=paragraph_drafts.snapshot(store,u,config['_blocks'][id],config,terms_snapshot)
+                else:
+                    snap=config['_analysis_snapshot'] if config.get('task') in ('understand_chapters',chapter_review.TASK) else assignment(jid,epoch,u,config,terms_snapshot)
                 rid=uid()
+                import hierarchy_context
+                hierarchy_context.verify(store,snap,config)
                 if config['backend']!='convert':
                     chapter_routes.guard_packet(store,u['book'],snap,id)
                     if snap.get('_reference_pins'):
@@ -862,6 +914,8 @@ def worker(jid,ids,config,terms_snapshot):
             fragment_scope=digest([config.get('_pipeline_id') or jid,id,u['source_sha256'],u['version']])
             if snap.get('_reference_pins'):
                 fragment_scope=digest([fragment_scope,snap['_reference_pins']])
+            if snap.get('_paragraph_scope'):
+                fragment_scope=digest([fragment_scope,snap['_paragraph_scope']])
             if snap.get('_series_references'):
                 fragment_scope=digest([fragment_scope,snap['_series_references']])
             with store.atomic_write():
@@ -907,8 +961,8 @@ def worker(jid,ids,config,terms_snapshot):
             with model_reports.observe(config,store=store,rid=rid) as metrics, \
                     local_services.pool.hold(ROOT,config,cancel,metrics,lambda msg:status(jid,message=msg)):
                 if config['backend']=='convert':
-                    text=u['source_text'] if config.get('language')=='zh-Hant' else convert(
-                        u['source_text'],config.get('conversion_policy','taiwan_phrases'),
+                    text=snap['source_text'] if config.get('language')=='zh-Hant' else convert(
+                        snap['source_text'],config.get('conversion_policy','taiwan_phrases'),
                         terms_snapshot+[m['term'] for m in snap.get('_series_references',[])])
                     submit(rid,text)
                 elif config['backend']=='antigravity':
@@ -998,6 +1052,8 @@ def analysis_preview(bid:str,body:dict):
 
 @app.post('/jobs')
 def start_job(body:dict):
+    if any(k in body.get('config',{}) for k in ('_pipeline_id','_pipeline_stage','_blocks','_only_units','_selected_only')):
+        raise ValueError('分層選取範圍須由工作預覽建立')
     if body.get('config',{}).get('task') in ('repair_review','repair_terms'):raise ValueError('修正工作須從已確認問題或預覽建立')
     if body.get('config',{}).get('task') in ('understand_chapters',chapter_review.TASK):return start_understanding_job(body)
     bid=body['book'];config=body['config'];backend=config.get('backend')
@@ -1168,6 +1224,8 @@ def pipeline_check_windows(run,row,profiles):
                       _pipeline_id=run['id'],_pipeline_chapter=chapter,_pipeline_stage=stage,_scope='chapter',_chapter=chapter)
         audit=json.loads(row['audit']) if row['audit'] and book_pipeline.workflow_policy.normalize(profiles.get('workflow'))['audit'] else None
         snapshot=book_pipeline.check_snapshot(store,row['review'],stage,audit,for_windows=True)
+        import hierarchy_context
+        hierarchy_context.attach(store,bid,snapshot,stage,config)
         snapshot['source_language']=config['language']
         pid=stage_windows.create(store,run['id'],chapter,stage,row['review'],snapshot,config)
     def replan_truncated(job,ordinal):
@@ -1238,6 +1296,9 @@ def pipeline_analysis_windows(run,row,profiles):
                       task=chapter_review.TASK,_pipeline_id=run['id'],_pipeline_chapter=chapter,_pipeline_stage='understand',_scope='chapter',_chapter=chapter)
         if existing:pid=existing['id']
         else:
+            import hierarchy
+            if str(chapter) in profiles.get('unit_scope',{}):
+                config['_only_units']=hierarchy.chapter_units(store,bid,chapter,profiles['unit_scope'],whole_only=True)
             import analysis_planning
             snap=analysis_planning.prepare(store,bid,[chapter],config,row.get('_reused_units',{}))
             pid=analysis_windows.create(store,run['id'],chapter,snap,config)
@@ -1277,8 +1338,11 @@ def pipeline_execute(run,row,profiles):
         config.update(language=language,task='translate' if stage=='translate' else 'review_chapters',_pipeline_id=run['id'],_pipeline_chapter=chapter,_pipeline_stage=stage,_scope='chapter',_chapter=chapter)
         terms=store.terms(bid)
         if stage=='translate':
-            ids=[r['id'] for r in store.rows('SELECT id FROM units WHERE book=? AND chapter=? AND id NOT IN (SELECT member FROM unit_groups) ORDER BY ordinal',(bid,chapter))]
-            ids=translation_plan.plan(store,ids,config,run['id'])['translate']
+            import reuse_plan
+            _,drafts,blocks=reuse_plan.drafting(store,bid,chapter,profiles,run['id'])
+            ids=drafts['translate']
+            if str(chapter) in profiles.get('unit_scope',{}):config['_selected_only']=True
+            if blocks:config['_blocks']=blocks
             if not ids:return None
             if any(store.unit(id)['locked'] for id in ids):raise Conflict('尚未翻譯的區塊已人工鎖定，請先處理')
             config['chapter_contexts']=None
@@ -1348,7 +1412,8 @@ def pipeline_start(bid:str,body:dict):
     if key is not None and (not isinstance(key,str) or not 8<=len(key)<=100):raise ValueError('開始請求識別碼無效')
     profiles.pop('reference',None)
     profiles.pop('chapter_languages',None)
-    intent=dumps({**({'language_overrides':body['language_overrides']} if 'language_overrides' in body else {}),'profiles':{k:book_pipeline.safe_config(profiles.get(k,{})) for k in ('translation','understanding','audit') if k in profiles},'workflow':profiles['workflow'],'scope':body.get('scope'),'chapters':body.get('chapters')})
+    profiles.pop('unit_scope',None)
+    intent=dumps({**({'selection':body.get('selection')} if body.get('scope')=='hierarchy' else {}),**({'language_overrides':body['language_overrides']} if 'language_overrides' in body else {}),'profiles':{k:book_pipeline.safe_config(profiles.get(k,{})) for k in ('translation','understanding','audit') if k in profiles},'workflow':profiles['workflow'],'scope':body.get('scope'),'chapters':body.get('chapters')})
     with store.lock:
         if key:
             old=store.db.execute('SELECT * FROM pipeline_start_keys WHERE book=? AND request_key=?',(bid,key)).fetchone()
@@ -1358,6 +1423,8 @@ def pipeline_start(bid:str,body:dict):
         plan=review_state.preview(store,bid,body)
         if body.get('preview_revision') and body['preview_revision']!=plan['preview_revision']:raise Conflict('範圍或稿件已變更，請重新預覽')
         if not plan['chapters']:raise ValueError('此範圍沒有剩餘待處理章節')
+        if plan.get('unit_scope'):
+            profiles['unit_scope']=plan['unit_scope']
         if plan.get('chapter_languages') is not None:
             profiles['chapter_languages']=plan['chapter_languages']
         id=book_pipeline.create(store,bid,profiles,plan['chapters'],key,intent,overrides=body.get('language_overrides',{}))

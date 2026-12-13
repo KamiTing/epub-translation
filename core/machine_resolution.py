@@ -24,10 +24,14 @@ def setup(db):
 
 def evidence(store,bid,chapter,policy):
     """Exact current selection and dependencies; a newer record supersedes old evidence."""
-    result={};seen=set()
+    result={};seen=set();grants={}
     for r in store.rows('SELECT * FROM machine_unit_evidence WHERE book=? AND chapter=? ORDER BY created DESC,rowid DESC',(bid,chapter)):
         if r['unit'] in seen:continue
         seen.add(r['unit']);u=store.unit(r['unit']);data=json.loads(r['data'])
+        if r['run'] not in grants:
+            import reference_examples
+            grants[r['run']]=reference_examples.current_run(store,bid,chapter,r['run'])
+        if not grants[r['run']]:continue
         if json.loads(r['basis'])!=finalization.stamp(store,u):continue
         if store.db.execute('SELECT 1 FROM workspace_drafts WHERE unit=?',(u['id'],)).fetchone():continue
         if finalization.status(store,u)['state'] in ('stale','reopened'):continue

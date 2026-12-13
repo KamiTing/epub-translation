@@ -16,7 +16,7 @@ def chapters(snapshot):
 def scope(store, book, selected):
     """Cross-chapter background stops *before* the earliest recipient.
 
-    This is independent of the user-editable grouping of chapters into volumes.
+    A volume edit can exclude earlier material, never authorize later text.
     Extras, front matter and afterwords have no proven narrative ordering.
     """
     row = store.db.execute('SELECT language,chapters FROM books WHERE id=?',(book,)).fetchone()
@@ -31,6 +31,10 @@ def scope(store, book, selected):
     before = target[0] if all(body(meta[n]) for n in target) else 0
     import chapter_routes
     local_only = chapter_routes.excluded(store,book,before)
+    if before:
+        import hierarchy_context,volume_plan
+        volumes=volume_plan.view(store,book,include_signals=False,chapters=meta)
+        local_only=set(local_only)|hierarchy_context.visible_background(meta,target,volumes)
     excluded = [c['id'] for c in meta[:before] if not body(c) or c['id'] in local_only]
     branch = [[c['id'],c.get('source_section',c.get('path')),c.get('role'),c.get('language')]
               for c in meta[:max(target)+1]]
@@ -67,6 +71,9 @@ def approved_summaries(contexts, access):
 
 def check_snapshot(store, book, snapshot):
     """Reject an older unsafe first packet, even when its render was cached."""
+    if snapshot.get('_volume_grant'):
+        import hierarchy_context
+        hierarchy_context.verify(store,snapshot)
     if 'draft_chapters' not in snapshot:
         return
     access = scope(store,book,chapters(snapshot))
