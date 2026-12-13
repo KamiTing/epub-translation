@@ -188,6 +188,9 @@ class Store:
         with self.atomic_write():
             r=self.db.execute('SELECT * FROM revisions WHERE id=? AND unit=?',(rid,id)).fetchone()
             if not r:raise ValueError('候選不屬於這個段落')
+            if r['request'] and self.unit(id)['selected']!=rid:
+                from reference_delivery import guard_candidate
+                guard_candidate(self,r['request'],id)
             from drafts import get as get_draft,clear_saved
             draft=get_draft(self,id)['data']
             if draft and draft.get('text')!=r['text']:raise Conflict('此區塊有未保存的人工草稿，請先保存再選用候選')

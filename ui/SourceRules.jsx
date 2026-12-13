@@ -38,7 +38,7 @@ export function PairEditor({data,save,cancel,dirty}){
 }
 
 // Offsets shown to readers start at 1. The backend accepts half-open code point spans.
-function Cursor({base,api,refData,source,label,onPick,initial}){
+function Cursor({base,api,refData,source,label,onPick,initial,paragraphOnly}){
  const preview=!onPick;
  const [page,setPage]=useState(initial?40*Math.floor((initial.paragraph-1)/40):0);
  const [data,setData]=useState(null),[error,setError]=useState('');
@@ -68,7 +68,7 @@ function Cursor({base,api,refData,source,label,onPick,initial}){
   setKey(value);setFrom(1);setTo(picked?.length||0);setFocus(null);onPick?.(null);
  }
  function turn(n){select('');setData(null);setPage(n);}
- const chars=text&&valid&&!preview?Array.from(text):null;
+ const chars=text&&valid&&!preview&&!paragraphOnly?Array.from(text):null;
  const end=source?to:from;
  return <div className="src-cursor">
   {error?<p role="alert">{error}</p>:!data?<small>載入段落…</small>:!data.items.length?<p>這一章沒有可用的段落。</p>:<>
@@ -78,20 +78,20 @@ function Cursor({base,api,refData,source,label,onPick,initial}){
    {data.total>40&&<div className="src-presets"><button disabled={!page} onClick={()=>turn(page-40)}>上 40 段</button>
     <small>{page+1}～{page+data.items.length}／{data.total}</small><button disabled={page+40>=data.total} onClick={()=>turn(page+40)}>下 40 段</button></div>}
    {item&&<><blockquote>{text==null?'載入完整段落…':chars?<>{chars.slice(0,from-1).join('')}<mark>{chars.slice(from-1,end).join('')}</mark>{chars.slice(end).join('')}</>:text}</blockquote>
-    {!preview&&<div className="src-offsets"><label>{label}第幾字<input aria-label={label+'第幾字'} type="number" min={1} max={item.length} value={from||''} onChange={e=>setFrom(Number(e.target.value))}/></label>
+    {!preview&&!paragraphOnly&&<div className="src-offsets"><label>{label}第幾字<input aria-label={label+'第幾字'} type="number" min={1} max={item.length} value={from||''} onChange={e=>setFrom(Number(e.target.value))}/></label>
      {source&&<label>至第幾字（含）<input aria-label="至第幾字（含）" type="number" min={from} max={item.length} value={to||''} onChange={e=>setTo(Number(e.target.value))}/></label>}
      <small>共 {item.length} 字{!valid&&text!=null&&' · 請核對範圍'}</small></div>}</>}
   </>}
  </div>;
 }
-export function Point({base,api,choice,label,source=false,onPick,initial}){
+export function Point({base,api,choice,label,source=false,onPick,initial,paragraphOnly=false}){
  const chapters=choice.sections.filter(c=>!source||c.blocks&&!c.placeholder&&!['publication','contents','illustration'].includes(c.role));
  const [section,setSection]=useState(initial?.section||chapters[0]?.id||'');
  if(!chapters.length)return <p>沒有可用的原文段落。</p>;
  return <>
   <Sections label={label+'章節'} sections={chapters} value={section} onChange={v=>{onPick?.(null);setSection(v);}}/>
   <Cursor key={section} api={api} base={base} refData={{...choice.ref,section}} source={source} label={label} onPick={onPick}
-   initial={initial?.section===section?initial:null}/>
+   initial={initial?.section===section?initial:null} paragraphOnly={paragraphOnly}/>
  </>;
 }
 const modes={mapping:'已核對的跨版本揭露位置',window:'人工核准的適用區間',term:'獨立核准的非劇情用語'};
@@ -149,7 +149,7 @@ function BoundaryPreview({data,base,api,rule}){
   {result&&<p role="status">{result}</p>}
  </div>;
 }
-export function RuleList({data,kind,open,save,base,api}){
+export function RuleList({data,kind,open,save,base,api,align}){
  const rules=data.rules.filter(r=>r.kind===kind),pair=kind==='pair';
  const [checking,setChecking]=useState('');
  function title(ref){
@@ -169,13 +169,14 @@ export function RuleList({data,kind,open,save,base,api}){
   {!rules.length&&<p className="src-empty">{pair?'還沒有指定配對，所有來源維持單語。':'尚未指定揭露位置。'}</p>}
   {rules.map(r=><article className="src-range" key={r.id}>
    <div className="src-bar"><strong>{pair?(r.coverage==='partial'?'部分':'完整')+'範圍 · '+({'ja-zh':'日中','zh-zh':'中文間',unknown:'語言待核對'}[r.direction]):modes[r.mode]}</strong>
-    <span className={!r.valid?'src-warning':'src-badge'}>{!r.valid?'版本或權限已變更，設定失效':pair?'待段落對齊':'已核准位置'}</span>
+    <span className={!r.valid?'src-warning':'src-badge'}>{!r.valid?'版本或權限已變更，設定失效':pair?(r.confirmed?'已確認 '+r.confirmed+' 組 · 已儲存 '+r.documents+' 組章節':'待段落對齊'):'已核准位置'}</span>
    </div>
    <div className="src-rule"><div><small>來源</small><b>{title(r.origin)}</b><span>{section(r.origin)} {summary(r.origin)}</span></div>
     <div><small>{pair?'對應範圍':'目標可見起點'}</small><b>{title(r.target)}</b><span>{summary(r.target)}</span>
      {r.until&&<span>至 {summary(r.until)} 之前</span>}</div></div>
    <div className="src-presets">
-    {!pair&&r.valid&&<button onClick={()=>open(kind,r)}>調整揭露位置</button>}
+    {pair&&r.valid&&<button className="primary" onClick={()=>align(r)}>核對段落</button>}
+    {!pair&&r.valid&&!r.bound&&<button onClick={()=>open(kind,r)}>調整揭露位置</button>}
     {!pair&&r.valid&&<button aria-expanded={checking===r.id} onClick={()=>setChecking(checking===r.id?'':r.id)}>{checking===r.id?'收起檢查':'檢查可見範圍'}</button>}
     <button onClick={()=>{if(confirm('撤回後這份設定會立即失效，原稿與既有工作都會保留。'))save('withdraw',{id:r.id,revision:r.revision});}}>撤回設定</button>
    </div>

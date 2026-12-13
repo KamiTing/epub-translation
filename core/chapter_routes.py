@@ -196,7 +196,8 @@ def require_model(store,bid,chapters):
 
 def guard_packet(store,bid,snapshot,anchor):
     """Last gate for frozen, resumed and multi-chapter payloads and MCP reads."""
-    import context_access
+    import context_access,reference_delivery
+    reference_delivery.guard(store,bid,snapshot,anchor)
     row=store.db.execute('SELECT chapter FROM units WHERE id=? AND book=?',(anchor,bid)).fetchone()
     if not row:
         raise Conflict('找不到派送章節。')

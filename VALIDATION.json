@@ -1,22 +1,23 @@
 {
-  "version": "0.25.0",
+  "version": "0.26.0",
   "components": {
-    "core": "2ad55ca9a3ed8b766b7b97d5787af1a9ed3cb3391ec459130215a89e1841bacb",
+    "core": "d9ec2523f46d3a640e4afc6ba1ec9e9f6b508523d5339566da9610655ee71b50",
     "desktop": "996f06a8e77d275a7144e6d197917deb8968054390909f0b6db8d6d6db9689ad",
-    "ui": "43dac2a10f8b7dfb054e6dfd82545191b4cee3251959947fa92961a3ba2e3b47"
+    "ui": "78458617fcc3cb5bb54b9a5e8e64b2432e085ff079a4b189c0428c0c11b2fbc8"
   },
-  "build_id": "1c58ce5976b89d449e8ea25f89414778713630366ea93e2880c0669b798ba086",
+  "build_id": "aafe460bd83f37f35361f8384866dbc463261489dcd91154d00429920f324f5a",
   "date": "2026-12-13",
-  "previous_version": "0.24.1",
-  "scope": "C01 系列來源、正篇與短篇、版本、用途、配對範圍、原書證據、權限與讀者可見位置。",
-  "python_tests": 712,
+  "previous_version": "0.25.0",
+  "scope": "C02 跨版本段落對齊及補圖，C03 系列人物、稱呼、術語、關係與證據。含授權初譯、局部沿用及撤回檢查。",
+  "python_tests": 734,
   "full_regression": true,
-  "frontend_suites": 11,
-  "official_targeted": 62,
-  "regression_detail": "Windows Python 712 項全數通過。Linux 709 項通過，3 項跳過均已在 Windows 通過。Node 11 組與 Electron 7 組通過。正式目錄另跑 Python 62 項、Node 11 組與 Electron 3 組。正式版及開發版都以隔離副本驗證 3 個舊工作，並用舊版實際開啟備份還原的書庫。",
+  "frontend_suites": 12,
+  "official_targeted": 111,
+  "regression_detail": "Windows Python 734 項通過。Ubuntu 731 項通過，3 項限 Windows 的測試都已在 Windows 通過。Node 12 組、Electron 8 組通過。正式目錄另驗 Python 111 項、Node 12 組、Electron 5 組及實書副本。已升級、重新開啟並以舊版還原隔離書庫。",
   "desktop": {
     "synthetic": true,
     "verified": [
+      "ui_parallel_memory",
       "ui_series_sources",
       "ui_integration_0241",
       "ui_model_roles",
@@ -26,82 +27,145 @@
       "ui_inline_groups"
     ],
     "official_verified": [
+      "ui_parallel_memory",
       "ui_series_sources",
       "ui_integration_0241",
-      "ui_model_roles"
+      "ui_model_roles",
+      "ui_context_preview"
     ],
-    "errors": 0
+    "errors": 0,
+    "isolated_book": "正式目錄以副本核對段落、移圖、還原、撤回、建立及閱讀成品、查閱人物。操作時間為自動化測試紀錄。"
   },
   "coverage": {
-    "real_books_model_inputs": 0,
+    "real_books_model_inputs": 1,
     "remote_inference_calls": 0,
-    "local_inference_calls": 0,
+    "local_inference_calls": 3,
     "source_files_uploaded": 0,
-    "reference_extraction_enabled": false,
-    "reference_dispatch_enabled": false,
-    "subscription_dispatch": "只以合成資料和模擬服務驗證原有流程。"
+    "reference_extraction_enabled": true,
+    "reference_dispatch_enabled": true,
+    "subscription_dispatch": "離線驗證初譯傳入內容與 MCP 補讀，無外部模型呼叫。"
   },
   "migration": {
-    "previous": 5,
-    "current": 6,
-    "previous_version": "0.24.1",
+    "previous": 6,
+    "current": 7,
+    "previous_version": "0.25.0",
     "isolated_projects": 3,
     "finalized_kept": 3,
     "manual_drafts_kept": 3,
+    "prior_references": 2,
+    "prior_ranges": 1,
     "backup_created_once": true,
     "restored_with_previous_version": true,
     "personal_library_opened": false
   },
   "sources": {
-    "reference": {
-      "main": 11,
-      "extra": 2,
-      "sections": 151,
-      "unassigned": 1,
-      "placeholders": 12,
-      "with_text": 139,
-      "books": 0,
-      "jobs": 0
-    },
-    "byte_location": true,
-    "full_preview": true,
-    "blocked_outside_grants": 3,
-    "epub": {
-      "registered": 14,
-      "by_language": {
-        "zh-Hans": 13,
-        "zh-Hant": 1
+    "alignment": {
+      "volume9": {
+        "chapters": 12,
+        "groups": 2638,
+        "one_to_one": 2638,
+        "missing": 0,
+        "compare_ms": 843,
+        "saved_confirmations": 1,
+        "foreground_ms": 161
       },
-      "works_before_publish": 0
+      "short_story": {
+        "sections": 6,
+        "chapter_suggestions": 1
+      },
+      "labelled": [
+        {
+          "sample": "v9-ch1",
+          "labelled": 15,
+          "correct": 15,
+          "wrong": 0,
+          "missed": 0,
+          "pending": 15
+        },
+        {
+          "sample": "v10-ch3",
+          "labelled": 7,
+          "correct": 7,
+          "wrong": 0,
+          "missed": 0,
+          "pending": 7
+        },
+        {
+          "sample": "story",
+          "labelled": 8,
+          "correct": 8,
+          "wrong": 0,
+          "missed": 0,
+          "pending": 8
+        },
+        {
+          "sample": "v9-perturbed",
+          "labelled": 6,
+          "correct": 6,
+          "wrong": 0,
+          "missed": 0,
+          "pending": 6
+        },
+        {
+          "sample": "self-authored-ja-zh",
+          "labelled": 4,
+          "correct": 4,
+          "wrong": 0,
+          "missed": 0,
+          "pending": 4
+        }
+      ],
+      "human_elapsed_ms": null,
+      "real_ja_zh": null
     },
-    "images_checked": 18,
-    "works": [
-      9,
-      12,
-      13
-    ],
-    "coverage": {
-      "declared": 1,
-      "aligned": 0,
-      "unpaired_works": [
-        12,
-        13
-      ]
+    "supplement": {
+      "volume": 10,
+      "occurrences": 18,
+      "target_paragraph": 100,
+      "epub_images": [
+        3,
+        2
+      ],
+      "unchanged_text": true,
+      "chapters_compared": 10,
+      "all_images_resolved": true
     },
-    "changed_work": false,
-    "expired": true,
-    "reopen": true,
-    "actual": {
-      "extracted": 0,
-      "sent": 0,
-      "cited": 0
-    },
-    "jobs": 0,
-    "schema": 6,
-    "previous_schema": 5
+    "delivery": {
+      "volume": 12,
+      "job": {
+        "state": "completed",
+        "done": 1,
+        "total": 1
+      },
+      "full_and_short_present": true,
+      "local_terms": 2,
+      "remote_terms": 0,
+      "receipts": 1,
+      "remote_receipts": 0,
+      "revoked_in_flight": {
+        "before": 1,
+        "after": 0,
+        "lookup": 0,
+        "next_request": 0,
+        "stale_selected": false,
+        "human_preserved": true
+      }
+    }
   },
-  "model_calls": 0,
-  "model_calls_scope": "來源登錄、範圍宣告及揭露檢查全程離線。實書只在隔離本機工作庫核對位置與狀態。",
-  "limitations": "只登錄並預覽。C02 段落對齊、補圖及 C03 模型提取尚未開放。沒有將參考資料注入模型。未執行整書翻譯、真人帳號派送或第三方閱讀器測試。",
+  "model_calls": 3,
+  "model_usage": {
+    "calls": 3,
+    "chars": 304,
+    "input_tokens": 1436,
+    "output_tokens": 4514,
+    "candidates": 17,
+    "unsupported": 0,
+    "approved": 15,
+    "rejected": 2,
+    "inference_ms": 37654,
+    "wall_ms": 93224
+  },
+  "model_calls_scope": "本機 Basalt Qwen4 一次中文實書、一次自製日中對照、一次自製關係與語氣。初譯驗收為離線簡轉繁一個區塊。重播證據不另呼叫模型。",
+  "limitations": "實書採中文對照，日中配對及關係另用自製材料。未取得可核實的同作日文原稿。尚未量測使用者逐章校對時間。未執行整書提取、整書翻譯、訂閱模型派送或第三方閱讀器驗收。初譯限精簡對應，關係及文體尚未進入長篇階段。",
   "package_scope": "程式、說明、合成測試及相依清單。排除個人環境、原書、實書節錄、實際譯稿、工作庫及模型。私人 GitHub 另附去除書稿的進度與驗收統計。"
 }

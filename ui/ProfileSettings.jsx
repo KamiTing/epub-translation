@@ -19,7 +19,7 @@ const summaries={
  translation:'日文使用所選模型。簡中在本機轉繁，繁中直接整理。',
  understanding:'建議選 Sol 或 Astra。複查共用模型，可另設思考程度。',
  audit:'獨立檢查譯文與關係。停用審核時不派送。',
- reference:'僅在本機使用，獨立於初譯。現階段只驗證能力，不讀取譯本。'
+ reference:'獨立於初譯。只在選擇段落並確認後，才會交給本機模型。'
 };
 const waitCancel=id=>api('/models/test/'+id+'/cancel',{}).catch(()=>{});
 const seconds=ms=>ms==null?'未知':(ms/1000).toFixed(2)+' 秒';
@@ -142,8 +142,8 @@ export function ProfileCard({role,value,onChange}){
   </div>
   {status&&(status.includes('無法')||status.includes('不含'))&&<small role="alert">{status}</small>}
   {long&&value.backend==='codex'&&!value.model&&<small>請選擇 Sol、Astra 或其他可用模型。</small>}
-  {reference&&<div className="reference-preview"><b>分析預覽</b> · 僅本機 JSON · 讀取 0 卷 · 外送 0 段 · 引用 0 筆
-   <small>這裡只驗證模型能力。來源授權請到系列的「來源與對照」核對，目前尚未開放提取。</small></div>}
+  {reference&&<div className="reference-preview"><b>測試範圍</b> · 僅本機 JSON · 讀取 0 卷 · 外送 0 段 · 引用 0 筆
+   <small>本機測試只使用固定算式。到系列的「來源與對照」選擇人物與術語，再選取要分析的段落。</small></div>}
   <details className="role-detail">
   <summary>{long?'進階設定與複查思考程度':special?'進階設定與本機測試':'連線與進階設定'}</summary>
    <p>{summaries[role]}</p>

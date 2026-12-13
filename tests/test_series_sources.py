@@ -476,4 +476,4 @@ class VisibilityTests(SourceFixture):
             self.assertEqual(check.execute('PRAGMA integrity_check').fetchone()[0],'ok')
         finally:check.close()
         self.assertEqual(self.s.units(self.work['book']),before)
-        self.assertEqual(self.s.db.execute('SELECT MAX(version) FROM library_migrations').fetchone()[0],6)
+        self.assertEqual(self.s.db.execute('SELECT MAX(version) FROM library_migrations').fetchone()[0],7)

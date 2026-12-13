@@ -4,10 +4,14 @@ import {beforeClose} from './closeState.mjs';
 import SourceEditor,{WorkEditor} from './SourceEditor.jsx';
 import {PairEditor,DisclosureEditor,RuleList,Point} from './SourceRules.jsx';
 import {sourceRoles,langs,grants,isText,areaRef,versionRef,volumeName,span} from './sourceAssignments.mjs';
+import ParallelEditor from './ParallelEditor.jsx';
+import SeriesArtwork from './SeriesArtwork.jsx';
+import SeriesMemory from './SeriesMemory.jsx';
 import './sources.css';
+import './parallel.css';
 
 const message=e=>e.message.replace(/^Error invoking remote method.*?Error: /,'');
-const pages={sources:'來源檔案',works:'翻譯工作',pair:'配對範圍',disclosure:'揭露位置'};
+const pages={sources:'來源檔案',works:'翻譯工作',pair:'配對範圍',art:'跨版補圖',memory:'人物與術語',disclosure:'揭露位置'};
 const empty={works:[],sources:[],rules:[],publications:[]};
 const editions={auto:'自動辨識 TXT 編碼','utf-8':'UTF-8','utf-16':'UTF-16（需 BOM）',big5:'Big5',gb18030:'GB18030',cp932:'CP932（日文）'};
 
@@ -48,8 +52,8 @@ function FileDetails({record:r,data,open,save,scan,go,api,base}){
     save('enabled',{...versionRef(r),enabled:!r.enabled});}}>{r.enabled?'停用來源':'重新啟用（不恢復權限）'}</button>
   </div>
   {!r.enabled?<p className="src-warning">已關閉所有權限。重新啟用後需重新授權。</p>:
-   <div className="src-note"><strong>參考資料預覽</strong><p>已允許本機讀取 {accessible} 節 · 實際提取 {data.actual.extracted} 筆 · 外送 {data.actual.sent} 段 · 引用 {data.actual.cited} 筆</p>
-    <small>中文對照本可供後續提取中文稱呼及用語。沒有核准的日中對齊時，日文原名與雙語譯例都會留空。</small>
+   <div className="src-note"><strong>參考資料預覽</strong><p>本檔可讀 {accessible} 節 · 系列累計提取 {data.actual.extracted} 筆候選 · 已收到引用回執 {data.actual.cited} 筆（其中遠端 {data.actual.sent} 筆）</p>
+    <small>請到「人物與術語」提取中文稱呼及用語。沒有核准的日中對齊時，不會推測日文譯名。</small>
    </div>}
   {issue&&<p className="src-warning" role="alert">{issue}</p>}
   {r.areas.map(a=>{
@@ -60,7 +64,7 @@ function FileDetails({record:r,data,open,save,scan,go,api,base}){
     <div className="src-bar"><strong>{volumeName(a)} · {sourceRoles[a.role]}</strong><span>{langs[a.language]} · {a.chapters} 節</span></div>
     <p>{a.first_title}{a.first!==a.last&&' ～ '+a.last_title}</p>
     <div className="src-tags">
-     {isText(a)&&<span>{linked.length?'已指定 '+linked.length+' 個配對範圍，待對齊':'單語'}</span>}
+     {isText(a)&&<span>{linked.length?'已指定 '+linked.length+' 個配對範圍 · 已確認 '+linked.reduce((sum,t)=>sum+(t.confirmed||0),0)+' 組':'單語'}</span>}
      {a.placeholders>0&&<span className="src-warning">待補圖 {a.placeholders} 節</span>}
      {a.images>0&&<span>圖片 {a.images} 處</span>}
      {isText(a)&&<span>{flags.join(' · ')||'未授權'}</span>}
@@ -109,6 +113,7 @@ export default function SeriesSources({id,batch,entry,api,go,Frame}){
  const [data,setData]=useState(null),[screen,setScreen]=useState('sources'),[active,setActive]=useState('');
  const [draft,setDraft]=useState(null),[messageText,notice]=useState(''),[error,setError]=useState('');
  const [busy,setBusy]=useState(''),[encoding,setEncoding]=useState('auto'),[queue,setQueue]=useState(null);
+ const [aligning,align]=useState(''),[initial,prepareExtraction]=useState(null);
  const pending=useRef(null),changed=useRef(false),alive=useRef(true),status=useRef(null);
  useEffect(()=>{
   alive.current=true;
@@ -131,6 +136,13 @@ export default function SeriesSources({id,batch,entry,api,go,Frame}){
   if(changed.current||busy)throw Error('來源設定尚未儲存或掃描尚未完成。請先儲存或取消。');
  }),[busy]);
  function dirty(){changed.current=true;pending.current=null;}
+ function clean(){changed.current=false;pending.current=null;setError('');}
+ function allow(){if(busy||changed.current&&!confirm('捨棄尚未儲存的調整？'))return false;clean();return true;}
+ function switchPage(key,alignment=null){
+  if(!allow())return;
+  reset();align('');prepareExtraction(alignment);setScreen(key);
+ }
+ function refresh(){api(base).then(latest=>{if(alive.current)setData(latest);}).catch(fail);}
  function fail(e){setError(message(e));notice('');status.current?.scrollIntoView({block:'nearest'});}
  function reset(){changed.current=false;pending.current=null;setDraft(null);setError('');notice('');}
  function leave(path){
@@ -161,8 +173,11 @@ export default function SeriesSources({id,batch,entry,api,go,Frame}){
    reset();
    notice(({add:'已儲存來源。尚未開始翻譯或提取。',edit:'來源設定已儲存。',enabled:body.enabled?'已啟用，請重新授權。':'來源已停用。',
      pair:'已登錄章節範圍，尚未對齊段落。',disclosure:'已記錄揭露位置，可以檢查可見範圍。',withdraw:'已撤回設定。',edition:'已更新版本標記。',
+     align:'對齊已儲存。只有已確認的組合能用於提取。',place:'已更新圖位。先前成品不變。',illustrated:'已建立獨立的唯讀成品。',
+     decide:'核對結果已保存。',bind:'已設定引用範圍。可使用「預覽實際引用」選擇工作段落核對。',unbind:'引用已撤回。',
      publish:result.existing?'已有工作，未重複建立。':'已建立獨立翻譯工作，尚未呼叫模型。'})[action]);
-   status.current?.scrollIntoView({block:'start'});
+   if(!['decide','place','illustrated','unbind'].includes(action))status.current?.scrollIntoView({block:'start'});
+   return result;
   }catch(e){fail(e);}finally{setBusy('');}
  }
  const prepare=(b,e,settings)=>api('/imports/batches/'+b+'/entries/'+e+'/source-preview',settings?{settings}:{});
@@ -193,7 +208,8 @@ export default function SeriesSources({id,batch,entry,api,go,Frame}){
    if(q.entries.length===1&&q.entries[0].stage==='ready')await prepareItem(q,q.entries[0]);
   }catch(e){fail(e);}finally{setBusy('');}
  }
- const common={data,api,base,save,cancel,dirty};
+ const common={data,api,base,save,cancel,dirty,clean,allow,fail,refresh,problem:error};
+ const selectedRule=data?.rules.find(r=>r.id===aligning&&r.valid);
  const showAdd=!draft&&!batch&&screen==='sources';
  return <Frame title="來源與對照" back={origin} subtitle={data?.title||'先指定來源，再決定是否建立翻譯工作。'} navigate={leave}
   actions={showAdd&&<div className="src-add"><button disabled={!!busy} className="primary" onClick={()=>scan()}>加入檔案</button>
@@ -210,7 +226,7 @@ export default function SeriesSources({id,batch,entry,api,go,Frame}){
      {draft.kind==='disclosure'&&<DisclosureEditor {...common} previous={draft.record}/>}
     </>:!batch&&<>
      <nav className="src-tabs" aria-label="來源管理">{Object.entries(pages).map(([k,v])=>
-      <button key={k} aria-current={screen===k?'page':undefined} onClick={()=>{reset();setScreen(k);}}>{v}
+      <button key={k} aria-current={screen===k?'page':undefined} onClick={()=>switchPage(k)}>{v}
        {k==='sources'?' · '+data.sources.length:k==='works'?' · '+data.works.length:''}</button>)}</nav>
      {screen==='sources'&&<>
       {!!queue?.entries.length&&<section className="src-panel"><div className="src-bar"><h3>待核對的檔案</h3>
@@ -221,7 +237,12 @@ export default function SeriesSources({id,batch,entry,api,go,Frame}){
       <Files {...{data,active,open,save,go,api,base,scan}} choose={setActive}/>
      </>}
      {screen==='works'&&<Works {...{data,open,go}}/>}
-     {['pair','disclosure'].includes(screen)&&<RuleList key={screen} kind={screen} {...common} open={open}/>}
+     {screen==='art'&&<SeriesArtwork {...common} go={go}/>}
+      {screen==='memory'&&<SeriesMemory {...common} initial={initial}/>}
+      {screen==='pair'&&selectedRule&&<ParallelEditor rule={selectedRule} {...common}
+       extract={doc=>switchPage('memory',doc)} back={()=>switchPage('pair')}/>}
+      {['pair','disclosure'].includes(screen)&&!selectedRule&&<RuleList key={screen} kind={screen} {...common} open={open}
+       align={r=>{reset();align(r.id);}}/>}
     </>}
    </fieldset>:!error&&<p>正在開啟來源清單…</p>}
   </div>

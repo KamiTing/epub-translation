@@ -1,0 +1,304 @@
+{
+  "version": "0.26.0",
+  "build_id": "aafe460bd83f37f35361f8384866dbc463261489dcd91154d00429920f324f5a",
+  "date": "2026-12-13",
+  "scope": "C02 跨版本段落對齊及補圖，C03 系列人物、稱呼、術語、關係與證據。含授權初譯、局部沿用及撤回檢查。",
+  "package_tests": {
+    "windows": {
+      "total": 734,
+      "passed": 734,
+      "skipped": [],
+      "seconds": 161.67
+    },
+    "linux": {
+      "total": 734,
+      "passed": 731,
+      "skipped": [
+        "test_no_current_directory_executable_search (test_codex_login.LocationTests.test_no_current_directory_executable_search)",
+        "test_registered_store_install_without_path (test_codex_login.LocationTests.test_registered_store_install_without_path)",
+        "test_actual_ui_profiles_through_save_worker_and_receipt (test_profile_roundtrip.ProfileRoundtrip.test_actual_ui_profiles_through_save_worker_and_receipt)"
+      ],
+      "seconds": 68.111
+    },
+    "node": [
+      "diff_navigation.mjs",
+      "model_profiles.mjs",
+      "parallel_groups.mjs",
+      "profile_roundtrip.mjs",
+      "source_assignments.mjs",
+      "test_draft_queue.mjs",
+      "test_projection.mjs",
+      "test_reader_terms.mjs",
+      "test_review_policy.mjs",
+      "test_session_store.mjs",
+      "test_text_diff.mjs",
+      "test_work_request_state.mjs"
+    ],
+    "electron": [
+      "ui_parallel_memory",
+      "ui_series_sources",
+      "ui_integration_0241",
+      "ui_model_roles",
+      "ui_reliability",
+      "ui_context_preview",
+      "ui_formatter",
+      "ui_inline_groups"
+    ],
+    "source_tests": 21,
+    "parallel_memory_tests": 22
+  },
+  "official_directory": {
+    "windows": {
+      "total": 111,
+      "passed": 111,
+      "skipped": [],
+      "seconds": 16.91
+    },
+    "node": [
+      "diff_navigation.mjs",
+      "model_profiles.mjs",
+      "parallel_groups.mjs",
+      "profile_roundtrip.mjs",
+      "source_assignments.mjs",
+      "test_draft_queue.mjs",
+      "test_projection.mjs",
+      "test_reader_terms.mjs",
+      "test_review_policy.mjs",
+      "test_session_store.mjs",
+      "test_text_diff.mjs",
+      "test_work_request_state.mjs"
+    ],
+    "electron": [
+      "ui_parallel_memory",
+      "ui_series_sources",
+      "ui_integration_0241",
+      "ui_model_roles",
+      "ui_context_preview"
+    ]
+  },
+  "migration": {
+    "previous": 6,
+    "current": 7,
+    "previous_version": "0.25.0",
+    "isolated_projects": 3,
+    "finalized_kept": 3,
+    "manual_drafts_kept": 3,
+    "prior_references": 2,
+    "prior_ranges": 1,
+    "backup_created_once": true,
+    "restored_with_previous_version": true,
+    "personal_library_opened": false
+  },
+  "local_reference": {
+    "version": "0.26.0",
+    "isolated": true,
+    "library": {
+      "epub": 14,
+      "txt": 1,
+      "series": 1
+    },
+    "alignment": {
+      "volume9": {
+        "chapters": 12,
+        "groups": 2638,
+        "one_to_one": 2638,
+        "missing": 0,
+        "compare_ms": 843,
+        "saved_confirmations": 1,
+        "foreground_ms": 161
+      },
+      "short_story": {
+        "sections": 6,
+        "chapter_suggestions": 1
+      },
+      "labelled": [
+        {
+          "sample": "v9-ch1",
+          "labelled": 15,
+          "correct": 15,
+          "wrong": 0,
+          "missed": 0,
+          "pending": 15
+        },
+        {
+          "sample": "v10-ch3",
+          "labelled": 7,
+          "correct": 7,
+          "wrong": 0,
+          "missed": 0,
+          "pending": 7
+        },
+        {
+          "sample": "story",
+          "labelled": 8,
+          "correct": 8,
+          "wrong": 0,
+          "missed": 0,
+          "pending": 8
+        },
+        {
+          "sample": "v9-perturbed",
+          "labelled": 6,
+          "correct": 6,
+          "wrong": 0,
+          "missed": 0,
+          "pending": 6
+        },
+        {
+          "sample": "self-authored-ja-zh",
+          "labelled": 4,
+          "correct": 4,
+          "wrong": 0,
+          "missed": 0,
+          "pending": 4
+        }
+      ],
+      "human_elapsed_ms": null,
+      "real_ja_zh": null
+    },
+    "supplement": {
+      "volume": 10,
+      "occurrences": 18,
+      "target_paragraph": 100,
+      "epub_images": [
+        3,
+        2
+      ],
+      "unchanged_text": true,
+      "chapters_compared": 10,
+      "all_images_resolved": true
+    },
+    "scripted_desktop": {
+      "openMs": 196,
+      "editAndSaveMs": 288,
+      "image": [
+        1443,
+        2048
+      ],
+      "repositionHideRestoreAndWithdrawMs": 1090,
+      "readImage": [
+        1443,
+        2048
+      ]
+    },
+    "local_model": {
+      "engine": "Basalt",
+      "model": "qwen4-mtp:128k",
+      "reasoning": "auto",
+      "runs": [
+        {
+          "chars": 132,
+          "input_bytes": 3048,
+          "calls": 1,
+          "queue_ms": 0.0,
+          "load_ms": 19983.3,
+          "first_byte_ms": 9995.7,
+          "first_token_ms": null,
+          "inference_ms": 10031,
+          "release_ms": 1.2,
+          "wall_ms": 30091,
+          "candidates": 5,
+          "unsupported": 0,
+          "effort_state": "unknown",
+          "sample": "mono",
+          "input_tokens": 491,
+          "output_tokens": 1016,
+          "approved": 3,
+          "rejected": 2,
+          "identities": 2,
+          "inferred_japanese": 0
+        },
+        {
+          "chars": 105,
+          "input_bytes": 2991,
+          "calls": 1,
+          "queue_ms": 0.0,
+          "load_ms": 17620.3,
+          "first_byte_ms": 14055.0,
+          "first_token_ms": null,
+          "inference_ms": 14058,
+          "release_ms": 2.3,
+          "wall_ms": 31692,
+          "candidates": 4,
+          "unsupported": 0,
+          "effort_state": "unknown",
+          "sample": "jp",
+          "input_tokens": 489,
+          "output_tokens": 1614,
+          "approved": 4,
+          "identities": 2,
+          "issue": 0,
+          "mentions": 8,
+          "addresses": 2,
+          "relations": 0,
+          "styles": 0,
+          "unknown_address": 2,
+          "rejected": 0
+        },
+        {
+          "chars": 67,
+          "input_bytes": 2853,
+          "calls": 1,
+          "queue_ms": 0.0,
+          "load_ms": 17864.7,
+          "first_byte_ms": 13563.2,
+          "first_token_ms": null,
+          "inference_ms": 13565,
+          "release_ms": 2.0,
+          "wall_ms": 31441,
+          "candidates": 8,
+          "unsupported": 0,
+          "effort_state": "unknown",
+          "sample": "relation",
+          "input_tokens": 456,
+          "output_tokens": 1884,
+          "approved": 8,
+          "identities": 2,
+          "issue": 0,
+          "mentions": 8,
+          "addresses": 1,
+          "relations": 1,
+          "styles": 1,
+          "unknown_address": 0,
+          "rejected": 0
+        }
+      ],
+      "totals": {
+        "calls": 3,
+        "chars": 304,
+        "input_tokens": 1436,
+        "output_tokens": 4514,
+        "candidates": 17,
+        "unsupported": 0,
+        "approved": 15,
+        "rejected": 2,
+        "inference_ms": 37654,
+        "wall_ms": 93224
+      }
+    },
+    "delivery": {
+      "volume": 12,
+      "job": {
+        "state": "completed",
+        "done": 1,
+        "total": 1
+      },
+      "full_and_short_present": true,
+      "local_terms": 2,
+      "remote_terms": 0,
+      "receipts": 1,
+      "remote_receipts": 0,
+      "revoked_in_flight": {
+        "before": 1,
+        "after": 0,
+        "lookup": 0,
+        "next_request": 0,
+        "stale_selected": false,
+        "human_preserved": true
+      }
+    }
+  },
+  "model_calls": 3,
+  "remote_model_calls": 0,
+  "limitations": "實書採中文對照，日中配對及關係另用自製材料。未取得可核實的同作日文原稿。尚未量測使用者逐章校對時間。未執行整書提取、整書翻譯、訂閱模型派送或第三方閱讀器驗收。初譯限精簡對應，關係及文體尚未進入長篇階段。"
+}

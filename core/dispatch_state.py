@@ -120,6 +120,9 @@ def pin(store,rid,snap,scope,key_required=False):
 
 
 def check(store,request,snap,*,legacy=False):
+    if snap.get('_series_references'):
+        import reference_delivery
+        reference_delivery.guard_candidate(store,request,snap['unit_id'],snap['_series_references'])
     row=store.db.execute('SELECT * FROM dispatch_context WHERE request=?',(request,)).fetchone()
     if not row and legacy:
         return

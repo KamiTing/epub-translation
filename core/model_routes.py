@@ -77,7 +77,7 @@ def validate(role, config, *, job=False):
     if role not in ROLES:
         raise ValueError('未知的模型角色。')
     if job and (role == 'reference' or config.get('profile_role') == 'reference'):
-        raise ValueError('參考譯本提取只開放本機設定與測試，不可作為翻譯工作。')
+        raise ValueError('參考譯本提取須從系列的「來源與對照」啟動，不可作為翻譯工作。')
     backend = config.get('backend')
     mode = config.get('output_mode', 'legacy')
     explicit = any(k in config for k in FIELDS[:4]) or 'service_kind' in config
@@ -133,7 +133,7 @@ def validate_job(config):
     role = config.get('profile_role', 'translation')
     validate(role, config, job=True)
     if config.get('task') == 'extract_reference':
-        raise ValueError('參考譯本提取尚未開放。')
+        raise ValueError('請從系列的「來源與對照」開始參考提取。')
 
 
 def ollama_schema(config):
