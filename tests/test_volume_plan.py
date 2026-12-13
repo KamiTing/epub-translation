@@ -82,6 +82,10 @@ class Volumes(unittest.TestCase):
         facts=combined_review.parse(None,snap,value)['fact_graph']
         facts['summary_sentences'][0]['chapter']=i
         rid='review'+str(i)
+        # A volume suggestion needs a real review as well as its derived facts.
+        history=dict(_book='b',draft_chapters=[dict(chapter=i,units=[])])
+        self.db.execute('INSERT INTO chapter_reviews VALUES(?,?,?,?,?,?,?)',
+                        (rid,'b',None,dumps(history),dumps(value),None,1))
         fact_memory.save(self.store,rid,'b',facts)
         fact_memory.activate(self.store,rid,{'c1','c2'})
         basis=dict(id=rid,version=1,source_sha256='hash',selected='rev')

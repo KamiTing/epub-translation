@@ -275,11 +275,11 @@ def unit_outcome(store,run,row,snap,data,id):
 
 
 def apply_result(store,run,row):
-    review=store.db.execute('SELECT * FROM chapter_reviews WHERE id=?',(row['review'],)).fetchone();snap=json.loads(review['snapshot']);data=json.loads(review['data'])
-    policy=workflow_policy.normalize(json.loads(run['config']).get('workflow'))
-    graph_items=items(data['entity_graph'])
-    a,b=[check_targets.graph_verdicts(graph_items,json.loads(row[stage] or '{}'),stage) for stage in ('audit','recheck')]
-    with store.lock,store.db:
+    with store.atomic_write():
+        review=store.db.execute('SELECT * FROM chapter_reviews WHERE id=?',(row['review'],)).fetchone();snap=json.loads(review['snapshot']);data=json.loads(review['data'])
+        policy=workflow_policy.normalize(json.loads(run['config']).get('workflow'))
+        graph_items=items(data['entity_graph'])
+        a,b=[check_targets.graph_verdicts(graph_items,json.loads(row[stage] or '{}'),stage) for stage in ('audit','recheck')]
         chapter_review.verify(store,snap)
         import machine_resolution,finalization
         resolved=machine_resolution.results(store,run,row) if policy['review_mode']=='machine' else {}
@@ -311,7 +311,7 @@ def apply_result(store,run,row):
                 existing=store.db.execute('SELECT id FROM revisions WHERE unit=? AND text=? ORDER BY created DESC LIMIT 1',(id,target)).fetchone()
                 candidate=existing['id'] if existing else uid()
                 if not existing:store.db.execute('INSERT INTO revisions VALUES(?,?,?,?,?,?)',(candidate,id,target,'machine_resolution',time.time(),None))
-                store.db.execute('UPDATE units SET selected=?,version=version+1 WHERE id=?',(candidate,id));applied.append(id)
+                store.select_machine_revision(u,candidate);applied.append(id)
         graph={'entities':[],'aliases':[],'relations':[],**({'claims':[]} if data.get('fact_graph') else {})};held=[]
         for item in items(data['entity_graph']):
             k=item['id'];v=item['value']

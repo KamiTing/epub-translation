@@ -26,11 +26,10 @@ def prepare(store,run,chapter):
         WHERE b.book=? AND p.chapter=? AND p.run!=? ORDER BY b.created DESC''',(run['book'],chapter,run['id']))
     for row in rows:
         snap=json.loads(row['snapshot']);data=json.loads(row['data'])
-        if snap.get('_reference_pins') or snap.get('_volume_grant'):
-            import reference_examples
-            if not reference_examples.current_review(store,run['book'],row['review']):
-                seen.update(chapter_review.units(snap))
-                continue
+        import reference_examples
+        if not reference_examples.current_review(store,run['book'],row['review'],snapshot=snap):
+            seen.update(chapter_review.units(snap))
+            continue
         prior_result=json.loads(row['result'] or '{}')
         if not row['audit'] and not row['recheck'] and prior_result.get('reuse_provenance') and set(chapter_review.units(snap))<=set(prior_result.get('reused_units',[])):
             # A carried review link is provenance, not a newly executed check.
@@ -96,7 +95,7 @@ def apply_prepared(store,reused):
     """Explicit application step, separate from the read-only reuse plan."""
     import copy
     result=copy.deepcopy(reused)
-    with store.lock,store.db:
+    with store.atomic_write():
         verify(store,{'_reused_units':result})
         for id,entry in result.items():
             candidate=entry.pop('pending_candidate',None)
@@ -112,7 +111,7 @@ def apply_prepared(store,reused):
             epub.validate_text(u,revision['text'])
             import name_consistency
             if name_consistency.check(store,u,revision['text']):raise Conflict('歷史候選與目前核准稱呼衝突，未自動套用')
-            store.db.execute('UPDATE units SET selected=?,version=version+1 WHERE id=?',(candidate,id))
+            store.select_machine_revision(u,candidate)
             entry['basis']=basis(store,id)
     return result
 

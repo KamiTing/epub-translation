@@ -1,310 +1,34 @@
 {
-  "version": "0.30.0",
+  "version": "0.30.1",
   "components": {
-    "core": "fd74031f447345d3a6258121820a24c4fbc50dda9accf1d42c47378c1dfff348",
+    "core": "7a39c3382db23a3bec81b8086608d0a4af89834e43efcd3230b7d4486e192565",
     "desktop": "996f06a8e77d275a7144e6d197917deb8968054390909f0b6db8d6d6db9689ad",
     "ui": "a363a9ab079e05ef9b276cea0528796551c199171194705b89cf3edf6a0c078d"
   },
-  "build_id": "1b2c88775dd996de500de9e9674d6f84371597630684bd2c50bdf524cbf1c8f9",
+  "build_id": "0d3aade74836682e9a5809066bee7c3a9c75e9cfab5f5398e3778ab80bd52cb2",
   "date": "2026-12-13",
-  "previous_version": "0.29.0",
-  "scope": "D02 指定位置局部修正、D03 依必要正反證據分批核對關係與續接。",
-  "python_tests": 834,
+  "previous_version": "0.30.0",
+  "scope": "卷內指引撤權後停止關係派送、跨連線保護人工選稿、移章後重驗機器核准的閱讀邊界。",
+  "python_tests": 844,
   "full_regression": true,
-  "frontend_suites": 12,
-  "official_targeted": 834,
-  "regression_detail": "Windows 834 次通過，Ubuntu 832 次通過，另外 2 次是 Windows 專用的 Codex 定位測試，已在 Windows 通過。去重後共 827 個測試方法，全部在適用平台通過。Node 12 組、Electron 13 組及三份 0.29.0 暫停工作驗收通過。",
-  "desktop": {
-    "synthetic": true,
-    "verified": [
-      "ui_hierarchy_028",
-      "ui_integration_0271",
-      "ui_scene_reference",
-      "ui_parallel_memory",
-      "ui_context_preview",
-      "ui_series_sources",
-      "ui_integration_0241",
-      "ui_model_roles",
-      "ui_reliability",
-      "ui_formatter",
-      "ui_inline_groups",
-      "ui_independent_checks_029",
-      "ui_resolution_030"
-    ],
-    "official_verified": [
-      "ui_hierarchy_028",
-      "ui_integration_0271",
-      "ui_scene_reference",
-      "ui_parallel_memory",
-      "ui_context_preview",
-      "ui_series_sources",
-      "ui_integration_0241",
-      "ui_model_roles",
-      "ui_reliability",
-      "ui_formatter",
-      "ui_inline_groups",
-      "ui_independent_checks_029",
-      "ui_resolution_030"
-    ]
-  },
+  "frontend_suites": 13,
+  "official_targeted": 10,
+  "regression_detail": "Windows Python 全部測試模組分四組隔離跑完，844 次執行通過，含新增 10 個案例。另在正式程式目錄以隔離書庫重跑新增案例。Node 13 組通過。",
+  "desktop": "正式程式目錄以隔離書庫執行 ui_resolution_030.cjs，使用本機固定回覆。確認指定位置、關係反證、局部修正與採用。",
   "coverage": {
-    "real_books_model_inputs": 0,
-    "remote_inference_calls": 0,
-    "local_inference_calls": 0,
-    "source_files_uploaded": 0,
-    "reference_extraction_enabled": true,
-    "reference_dispatch_enabled": true,
-    "subscription_dispatch": "使用合成回覆和隔離測試端點。未連線至推論供應商。"
+    "tests": "tests/test_review_guards.py",
+    "graph": "已授權首批送出後撤權。部分回覆、完整審核、輸出截斷重分批及暫停續跑均無後續模型呼叫。另驗證本機限定資料不可交給遠端。",
+    "selection": "兩個 SQLite 連線交錯寫入。先保存的人工選稿不被覆蓋。核對中阻擋競爭寫入，過期版本明確拒絕，條件更新衝突時回滾。正常採用和歷史候選均測試。",
+    "history": "移章使已讀前情不可見時重新核對，無新初譯。改卷名或移動不影響範圍的章節沿用。另驗證人工背景和記憶目錄各自失效。"
   },
-  "migration": {
-    "previous": 9,
-    "current": 9,
-    "previous_version": "0.29.0",
-    "isolated_projects": 3,
-    "schema_changed": false,
-    "resumed_checks": [
-      {
-        "scenario": "judge",
-        "prior_calls": [
-          [
-            "judge",
-            "judge"
-          ]
-        ],
-        "resumed_calls": [
-          [
-            "repair",
-            "long"
-          ],
-          [
-            "verify",
-            "judge"
-          ],
-          [
-            "verify",
-            "long"
-          ],
-          [
-            "judge",
-            "judge"
-          ],
-          [
-            "repair",
-            "long"
-          ],
-          [
-            "verify",
-            "judge"
-          ],
-          [
-            "verify",
-            "long"
-          ],
-          [
-            "judge",
-            "judge"
-          ],
-          [
-            "repair",
-            "long"
-          ],
-          [
-            "verify",
-            "judge"
-          ],
-          [
-            "verify",
-            "long"
-          ],
-          [
-            "judge",
-            "judge"
-          ],
-          [
-            "repair",
-            "long"
-          ],
-          [
-            "verify",
-            "judge"
-          ],
-          [
-            "verify",
-            "long"
-          ]
-        ],
-        "state": "completed",
-        "initial_or_analysis_repeated": false
-      },
-      {
-        "scenario": "repair",
-        "prior_calls": [
-          [
-            "judge",
-            "judge"
-          ],
-          [
-            "repair",
-            "long"
-          ]
-        ],
-        "resumed_calls": [
-          [
-            "verify",
-            "judge"
-          ],
-          [
-            "verify",
-            "long"
-          ],
-          [
-            "judge",
-            "judge"
-          ],
-          [
-            "repair",
-            "long"
-          ],
-          [
-            "verify",
-            "judge"
-          ],
-          [
-            "verify",
-            "long"
-          ],
-          [
-            "judge",
-            "judge"
-          ],
-          [
-            "repair",
-            "long"
-          ],
-          [
-            "verify",
-            "judge"
-          ],
-          [
-            "verify",
-            "long"
-          ],
-          [
-            "judge",
-            "judge"
-          ],
-          [
-            "repair",
-            "long"
-          ],
-          [
-            "verify",
-            "judge"
-          ],
-          [
-            "verify",
-            "long"
-          ]
-        ],
-        "state": "completed",
-        "initial_or_analysis_repeated": false
-      },
-      {
-        "scenario": "graph",
-        "prior_calls": [
-          [
-            "graph",
-            "judge"
-          ]
-        ],
-        "resumed_calls": [
-          [
-            "graph",
-            "long"
-          ]
-        ],
-        "state": "completed",
-        "initial_or_analysis_repeated": false
-      }
-    ],
-    "initial_translation_repeated": false,
-    "understanding_repeated": false
-  },
-  "resolution": {
-    "suites": 18,
-    "contracts": [
-      "span_repair.v1",
-      "graph_disputes.v1"
-    ],
-    "current_warning_in_prompt": true,
-    "prior_decision_key_preserved": true,
-    "second_of_three": true,
-    "unlocated_held": true,
-    "source_read_only": true,
-    "manual_finalization_protected": true,
-    "graph_partial_restart": true,
-    "gap_prevents_approval": true,
-    "shared_citations_deduplicated": true,
-    "unknown_not_redispatched": true
-  },
-  "sources": {
-    "synthetic": true,
-    "real_import": null
-  },
+  "migration": "沿用書庫版本 9，不改歷史選稿或修訂。",
   "model_calls": 0,
-  "model_usage": {
-    "usage_reported": 0,
-    "known_input_tokens": 0,
-    "known_output_tokens": 0,
-    "missing_usage_requests": 0
-  },
-  "model_calls_scope": "本次只驗證軟體行為，未啟動或下載模型。",
-  "limitations": "以自製資料、模擬模型回覆及本機測試端點驗證傳輸、位置、交付、判定保存和介面操作。沒有評測真實模型的翻譯品質、速度或額度。主張和必要證據合計超過預算，或來源無法唯一定位時，保留疑點。",
-  "package_scope": "程式、說明、合成測試及相依清單。排除個人環境、原書、實書節錄、實際譯稿、工作庫及模型。私人 GitHub 另附去除書稿的進度與驗收統計。",
-  "platform_recheck": {
-    "ubuntu_initial": {
-      "total": 834,
-      "passed": 831,
-      "skipped": 3,
-      "skip_cases": [
-        "test_no_current_directory_executable_search",
-        "test_registered_store_install_without_path",
-        "test_actual_ui_profiles_through_save_worker_and_receipt"
-      ],
-      "seconds": 72.909
-    },
-    "ubuntu": {
-      "total": 834,
-      "passed": 832,
-      "skipped": 2,
-      "skip_cases": [
-        "test_no_current_directory_executable_search",
-        "test_registered_store_install_without_path"
-      ],
-      "seconds": 74.962
-    },
-    "ubuntu_node": "24.23.0",
-    "windows_targeted": {
-      "total": 22,
-      "passed": 22,
-      "skipped": 0,
-      "skip_cases": [],
-      "seconds": 12.256
-    },
-    "unique_methods": {
-      "total": 827,
-      "windows": 827,
-      "ubuntu": 825,
-      "windows_only": 2,
-      "unverified": 0
-    },
-    "windows_retry_methods": 21,
-    "windows_only_tests": [
-      "test_codex_login.LocationTests.test_no_current_directory_executable_search",
-      "test_codex_login.LocationTests.test_registered_store_install_without_path"
-    ],
-    "native_store_discovery_without_path": true,
-    "skipped_by_both": [],
-    "inference_calls": 0
-  }
+  "model_usage": null,
+  "model_calls_scope": "新驗收均使用合成內容與模擬回覆，未使用真實推論服務。",
+  "limitations": [
+    "僅驗證 Windows，未重跑其他平台。",
+    "已送出的內容不能收回。過去曾遭更換的選稿仍需從修訂紀錄確認。",
+    "本次只修正 E01 的閱讀範圍判定，沒有改變雙查的預設處理範圍。"
+  ],
+  "package_scope": "程式、說明、合成測試及相依清單。排除個人環境、原書、實書節錄、實際譯稿、工作庫及模型。私人 GitHub 另附去除書稿的進度與驗收統計。"
 }

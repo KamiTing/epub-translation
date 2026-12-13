@@ -123,14 +123,21 @@ class Projection(unittest.TestCase):
         scene_evidence.attach(data, counter)
         scene_evidence.finalize(snap, data)
         scene_evidence.pending(data)
-        snap['machine_reviewed_context'] = [{'chapter': -1, 'danger': '舊判定不能直接餵給審核'}]
         snap['prior_examples'] = {'items': []}
         snap['draft_chapters'][0]['units'][1]['draft_signals'] = {'doubts': ['初譯模型臆測'], 'names': []}
         self.review = record(s, self.bid, snap, data)
         self.audit = self.check()
 
     def check(self, stage='audit', audit=None):
-        return flow.check_snapshot(self.store, self.review, stage, audit, for_windows=True)
+        # Exercise the renderer's exclusion list without persisting a forged
+        # reading boundary in the review used by the dispatch tests.
+        import check_windows
+        build = check_windows.build
+        def with_sentinel(store, review, snap, *args):
+            snap['machine_reviewed_context'] = [{'chapter': -1, 'danger': '舊判定不能直接餵給審核'}]
+            return build(store, review, snap, *args)
+        with patch.object(check_windows, 'build', with_sentinel):
+            return flow.check_snapshot(self.store, self.review, stage, audit, for_windows=True)
 
     def scoped(self, packet, *ids):
         return stage_windows.scope(packet, [i for i in packet['check_items'] if i['id'] in ids])

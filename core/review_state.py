@@ -138,10 +138,9 @@ def build(store,bid,stamp=None):
                 c.update(pipeline_stage=p['stage'],pipeline_state=p['state'],pipeline_error=p['error'],run=p['run'],run_state=p['run_state'])
                 valid=matching(relevant)
                 import glossary_dependencies
-                if valid and pipeline_review and (pipeline_review['snap'].get('_reference_pins')
-                                                  or pipeline_review['snap'].get('_volume_grant')):
+                if valid and pipeline_review:
                     import reference_examples
-                    valid=reference_examples.current_review(store,bid,pipeline_review['id'])
+                    valid=reference_examples.current_review(store,bid,pipeline_review['id'],snapshot=pipeline_review['snap'])
                 if pipeline_review and not glossary_dependencies.matches(pipeline_review['snap'],terms):valid=False
                 if valid and pipeline_review:
                     from person_search import matches as occurrence_matches

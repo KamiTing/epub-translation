@@ -150,6 +150,7 @@ def _walk(store, plan, attempt, dispatch=None, stopped=lambda: False):
             step = 'graph_' + stage + '_' + fingerprint(ids)[:20]
             snap = graph.packet(plan, stage, ids, attempt, step)
             with store.lock:
+                graph.verify(store, snap)
                 saved = _read(store, attempt, step, snap)
             if saved is None:
                 if not dispatch:

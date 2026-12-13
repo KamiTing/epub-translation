@@ -23,12 +23,26 @@ def basis(data):
     return fingerprint([data.get(k) for k in ('entity_graph', 'fact_graph', 'counter_evidence', 'scene_evidence')])
 
 
-def verify(store, snap):
+def verify(store, snap, config=None):
     ref = snap['_resolution']
-    saved = store.db.execute('SELECT data FROM chapter_reviews WHERE id=? AND book=?',
+    saved = store.db.execute('SELECT data,snapshot FROM chapter_reviews WHERE id=? AND book=?',
                              (ref['review'], snap['_book'])).fetchone()
     if not saved or basis(json.loads(saved[0])) != ref['basis']:
         raise Conflict('人物、關係或必要證據已變更，未套用舊判定')
+    # Facts can quote private guidance even if that guidance is absent from
+    # the packet. Resolve the original pins for old and resumed queues too.
+    import context_access, hierarchy_context, reference_examples
+    original = json.loads(saved[1])
+    if active(original):
+        raise Conflict('關係分批缺少原始理解依據')
+    reference_examples.guard(store, snap['_book'], original)
+    context_access.check_snapshot(store, snap['_book'], original)
+    if config is not None:
+        # Check the old selection only before dispatch. When reading saved
+        # receipts, adoption itself may have advanced the selected revision.
+        chapter_review.verify(store, original)
+        hierarchy_context.verify(store, original, config)
+        reference_examples.guard_destination(store, snap['_book'], original, config)
 
 
 def catalog(store, row, original, data, unresolved):

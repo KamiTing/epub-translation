@@ -92,9 +92,16 @@ def verify(store,snapshot):
         check_targets.verify(store,snapshot)
     if snapshot.get('_limited_scope') and not set(snapshot.get('_sources',{}))<=set(snapshot['_limited_scope']):
         raise Conflict('局部工作包含未選取的原文')
-    if snapshot.get('_volume_grant'):
-        import hierarchy_context
-        hierarchy_context.verify(store,snapshot)
+    human=snapshot.get('human_checked_context',{})
+    if (snapshot.get('_volume_grant') or snapshot.get('_memory_catalog') or snapshot.get('machine_reviewed_context')
+            or (human.get('items') if isinstance(human,dict) else human)):
+        import context_access
+        book=snapshot.get('_book')
+        if not book:  # Legacy manual reviews predate _book.
+            anchor=next(iter(units(snapshot)),None)
+            if not anchor:raise Conflict('找不到歷史核對的來源書籍')
+            book=store.unit(anchor)['book']
+        context_access.check_snapshot(store,book,snapshot,history=True)
     import scene_analysis
     scene_analysis.verify(store,snapshot)
     if snapshot.get('_reference_pins') or snapshot.get('prior_examples'):

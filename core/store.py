@@ -161,6 +161,18 @@ class Store:
             finally:
                 self.db.execute('RELEASE workshop_write')
 
+    def select_machine_revision(self, unit, candidate):
+        # The caller owns the writer transaction from validation to receipt.
+        if not self.db.in_transaction:
+            raise RuntimeError('自動選稿必須在寫入交易內進行')
+        changed = self.db.execute('''UPDATE units SET selected=?,version=version+1
+            WHERE id=? AND version=? AND selected IS ? AND locked=0
+            AND EXISTS(SELECT 1 FROM revisions WHERE id=? AND unit=units.id)
+            AND NOT EXISTS(SELECT 1 FROM workspace_drafts WHERE unit=units.id)''',
+            (candidate, unit['id'], unit['version'], unit['selected'], candidate))
+        if changed.rowcount != 1:
+            raise Conflict('選稿已變更、鎖定或仍有暫存，未採用模型候選')
+
     def _revision(self,u,text,author,request=None,select=False,expected=None):
         epub.validate_text(u,text)
         now=self.unit(u['id'])
