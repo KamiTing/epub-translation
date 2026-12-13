@@ -4,7 +4,7 @@ The original + TWBook live outside the job namespace. A source revision owns its
 edition, section assignments and grants. Consumers must pin that exact revision.
 """
 from collections import Counter
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 import json
 import re
 import shutil
@@ -456,8 +456,9 @@ def catalog(store,series):
             'SELECT rule FROM current_series_bindings WHERE series=? AND active=1',(series,))}
         for rule in rules:
             if rule['kind']=='pair' and rule['valid']:
-                docs=[parallel_text.stats(c) for c in parallel_text.records(store,series,rule)]
-                rule.update(documents=len(docs),confirmed=sum(c['confirmed'] for c in docs),alignments=docs)
+                docs=parallel_text.summary(store,series,rule)
+                rule.update(documents=len(docs),confirmed=sum(c['confirmed'] for c in docs),
+                            conflicts=sum(c['conflicts'] for c in docs),alignments=docs)
             if rule['id'] in bound:
                 rule['bound']=True
         extracted=store.db.execute('SELECT COUNT(*) FROM current_series_claims WHERE series=?',(series,)).fetchone()[0]
@@ -478,7 +479,9 @@ def execute(workshop,series,payload):
         raise ValueError('請指定操作及內容')
     intent = epub.digest(json.dumps([series,action,body],sort_keys=True,ensure_ascii=False).encode())
     store = workshop.store
-    with workshop.operations, store.lock:
+    # For alignment the receipt lookup, mutable grants, version, both sets
+    # of occupied blocks and the receipt must see a single writer transaction.
+    with workshop.operations, store.lock, (store.atomic_write() if action=='align' else nullcontext()):
         prev = store.db.execute('SELECT * FROM series_source_actions WHERE id=?',(key,)).fetchone()
         if prev:
             if prev['intent']!=intent:
@@ -500,7 +503,7 @@ def execute(workshop,series,payload):
                         disclosure=source_visibility.disclose,withdraw=source_visibility.withdraw)
         if action not in handlers:
             raise ValueError('未知來源操作')
-        with store.db:
+        with (nullcontext() if action=='align' else store.db):
             result = dict(handlers[action](store,series,body),series=series)
             remember(store,key,intent,result)
             return result

@@ -34,9 +34,9 @@ def measure():
         peer = Store(root)
         counts = Counter()
         original, build = finalization.status, review_state.build
-        def detail(s,u):
+        def detail(s,u,**kwargs):
             counts[u['chapter']] += 1
-            return original(s,u)
+            return original(s,u,**kwargs)
         def total(*args,**kwargs):
             counts['all'] += 1
             return build(*args,**kwargs)

@@ -20,7 +20,7 @@ def conflicts(source,text,terms):
     return [{'source':s,'targets':sorted(forms[s]),'reason':'登錄衝突' if len(forms[s])>1 else '譯稿缺少核准稱呼'}
             for s in found if len(forms[s])>1 or not any(t in text for t in forms[s])]
 
-def ledger(store,bid,source):
+def observations(store,bid):
     """Reuse grounded historical observations without promoting them to terms."""
     import progress_cache
     key=progress_cache.name_token(store,bid)
@@ -38,7 +38,10 @@ def ledger(store,bid,source):
             for e in graph.get('entities',[]):
                 if e.get('kind')=='person':add(e.get('canonical_source'),e.get('target'))
         cache[bid]=(key,forms);store._name_observations=cache
-    forms=cache[bid][1]
+    return cache[bid][1]
+
+def ledger(store,bid,source):
+    forms=observations(store,bid)
     return [{'source':s,'targets':sorted(ts),'status':'conflicting_candidates' if len(ts)>1 else 'unapproved_candidate'} for s,ts in sorted(forms.items()) if s in source]
 
 def context(store,u,*,access=None):
@@ -51,8 +54,30 @@ def matched_sources(source,forms):
     if not forms:return set()
     return {m.group() for m in re.finditer('|'.join(re.escape(s) for s in sorted(forms,key=lambda s:(-len(s),s))),source)}
 
-def check(store,u,text,hints=(),*,access=None):
-    terms=store.terms(u['book']);result=conflicts(u['source_text'],text,terms)
+class ProgressNames:
+    """A read-only index owned by one progress snapshot. Keep all namesakes."""
+    def __init__(self,store,bid,terms):
+        self.people=[t for t in terms if t.get('kind')=='人物']
+        self.sources={}
+        for i,term in enumerate(self.people):
+            for spelling,_ in mappings(term):
+                if spelling:self.sources.setdefault(spelling,[]).append(i)
+        self.observed=observations(store,bid)
+
+    def applicable(self,raw,plain):
+        # Include overlaps: a longer machine form or a different view can
+        # change which spelling wins. The usual per-mention checks decide.
+        indices={i for s,ids in self.sources.items() if s in raw or s in plain for i in ids}
+        return [self.people[i] for i in sorted(indices)]
+
+
+def check(store,u,text,hints=(),*,access=None,progress=None,rules=None,choices=None,approvals=None):
+    import person_search,understanding
+    if choices is None:choices=person_search.current_choices(store,u)
+    raw=u['source_text']
+    plain=understanding.plain(u) if choices else raw
+    terms=store.terms(u['book']) if progress is None else progress.applicable(raw,plain)
+    result=conflicts(raw,text,terms)
     expected={}
     for term in terms:
         if term.get('kind')=='人物':
@@ -61,16 +86,19 @@ def check(store,u,text,hints=(),*,access=None):
     # remain valid. Human forms above take precedence; never mutate the catalog.
     import name_rules,person_context
     unit=dict(u,unit_id=u['id'],proposed_translation=text)
-    machine_rules=name_rules.effective(store,u['book'],[unit])
-    projection=person_context.project([], [unit], 'verify', machine_rules=machine_rules)
-    for form in projection['name_forms']:
+    machine_rules=name_rules.effective(store,u['book'],[unit]) if rules is None else rules
+    projection=person_context.project([], [unit], 'verify', machine_rules=machine_rules) if machine_rules else None
+    for form in projection['name_forms'] if projection else ():
         if form['source'] in expected:continue
         expected[form['source']]={form['target']}
         if form['target'] not in text:
             result.append({'source':form['source'],'targets':[form['target']],
                            'reason':'本位置適用的機器核准稱呼未出現，需依原文核對；不自動全域替換',
                            'mentions':[{'start_cp':m['start_cp'],'end_cp':m['end_cp']} for m in projection['mentions'] if form['id'] in m['form_refs']]})
-    variants={} if access is not None else {r['source']:set(r['targets']) for r in ledger(store,u['book'],u['source_text'])}
+    if access is not None:variants={}
+    elif progress is not None:variants={s:set(ts) for s,ts in progress.observed.items() if s in raw}
+    else:variants={r['source']:set(r['targets']) for r in ledger(store,u['book'],raw)}
+    if not (terms or variants or hints or machine_rules or choices):return []
     for h in hints:
         if h.get('source') and h.get('target'):variants.setdefault(h['source'],set()).add(h['target'])
     relevant=matched_sources(u['source_text'],set(expected)|set(variants))
@@ -88,9 +116,7 @@ def check(store,u,text,hints=(),*,access=None):
         elif len(targets)>1 and any(t in text for t in targets):
             result.append({'source':source,'targets':sorted(targets),'reason':'同一原表記出現多個未核准譯名，需確認對應，不能擅選本名'})
     import name_alignment
-    import person_search,understanding
-    choices=person_search.current_choices(store,u)
-    if choices:unit=dict(unit,source_text=understanding.plain(u))
+    if choices:unit=dict(unit,source_text=plain)
     all_forms=person_context.project(terms,[unit],'verify',machine_rules=machine_rules)
     if choices:all_forms['confirmed_occurrences']=choices
     alignment=name_alignment.inspect(all_forms,u['id'],text,unit['source_text'])
@@ -102,7 +128,7 @@ def check(store,u,text,hints=(),*,access=None):
         result=[r for r in result if r['source'] not in resolved]
     existing={r['source'] for r in result}
     result.extend(r for r in name_alignment.findings(alignment) if r['source'] not in existing)
-    return name_alignment.filter_saved(store,u['id'],u['source_text'],text,result)
+    return name_alignment.filter_saved(store,u['id'],u['source_text'],text,result,approvals=approvals)
 
 def propose(store,u,request,signals,text,state='pending'):
     """Grounded initial names remain editable proposals, never approved terms."""

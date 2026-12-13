@@ -267,7 +267,7 @@ function IllustrationDialog({image,scan,settings,url,api,onChange,onClose}){
  return <dialog ref={dialog} className="workshop-illustration" onCancel={event=>{event.preventDefault();onClose();}}>
   <header className="workshop-actions"><h2>插圖位置</h2><button onClick={onClose}>關閉</button></header>
   <p>{image.path} · {image.inline?'與文字同頁':'純圖頁'}{image.dimensions?' · '+image.dimensions.join(' × '):''}{image.cover?' · 封面':''}{image.banner?' · 橫幅':''}</p>
-  {picture?<img src={picture.data_url} alt={image.alt}/>:<p>{image.missing?'原始圖檔遺失':pictureError||'載入插圖…'}</p>}
+  {picture?<img src={picture.data_url} alt={image.alt}/>:<p>{image.missing?'原始圖檔遺失':image.image_warning||pictureError||'載入插圖…'}</p>}
   {image.before&&<p><strong>前段</strong> {image.before}</p>}
   {image.after&&<p><strong>後段</strong> {image.after}</p>}
   {matches.length>0&&<details><summary>同圖另有 {matches.length} 個位置</summary><ul>{matches.map(o=><li key={o.id}>{o.path} · {o.before||o.after||'純圖頁'}</li>)}</ul></details>}

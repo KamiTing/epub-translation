@@ -94,12 +94,47 @@ def records(store,series,pair):
             (series,pair['id'],pair['revision']))
 
 
-def stats(record):
+def conflicts(rows):
+    """Quarantine only confirmed groups sharing a position in this pair revision.
+
+    Old releases could accept overlapping confirmations. Do not choose a
+    winner based on save time or mutate historical receipts on read.
+    """
+    owners={}
+    blocked=set()
+    for row in rows:
+        for group in json.loads(row['data'])['groups']:
+            if group['state']!='confirmed':
+                continue
+            for side,col in (('left','first_section'),('right','second_section')):
+                for block in group[side]:
+                    owner=owners.setdefault((side,row[col],block),group['id'])
+                    if owner!=group['id']:
+                        blocked.update((owner,group['id']))
+    return blocked
+
+
+def summary(store,series,pair):
+    rows=records(store,series,pair)
+    blocked=conflicts(rows)
+    return [stats(row,blocked) for row in rows]
+
+
+def blocked_for(store,series,row):
+    peers=store.rows("""SELECT data,first_section,second_section FROM current_parallel_chapters
+        WHERE series=? AND pair=? AND pair_revision=? AND (first_section=? OR second_section=?)""",
+        (series,row['pair'],row['pair_revision'],row['first_section'],row['second_section']))
+    return conflicts(peers) if len(peers)>1 else set()
+
+
+def stats(record,blocked=frozenset()):
     data=json.loads(record['data'])
     groups=data['groups']
     return dict(active_ms=data.get('active_ms',0),id=record['id'],revision=record['revision'],left=record['first_section'],
                 right=record['second_section'],total=len(groups),
-                **{k:sum(x['state']==k for x in groups) for k in ('confirmed','pending','skipped')})
+                conflicts=sum(g['id'] in blocked for g in groups),
+                **{k:sum(x['state']==k and x['id'] not in blocked for x in groups)
+                   for k in ('confirmed','pending','skipped')})
 
 
 def resolve(store,series,params):
@@ -144,7 +179,7 @@ def preview(store,series,body):
             info=pair_info(store,series,body.get('pair'))
             return dict(left=info['left'],right=info['right'],direction=info['direction'],
                         proposals=parallel_match.sections(info['left'],info['right']),
-                        saved=[stats(row) for row in records(store,series,body['pair'])])
+                        saved=summary(store,series,body['pair']))
         info,refs,sides,snapshot=_bundle(store,series,body)
         doc=document_id(body)
         row=current(store,series,doc)
@@ -154,6 +189,10 @@ def preview(store,series,body):
                 raise Conflict('段落內容已變，請重新建立配對')
             groups=data['groups']
             parallel_match.restored(*sides,groups)
+            blocked=blocked_for(store,series,row)
+            for group in groups:
+                if group['id'] in blocked:
+                    group['conflict']=True
         else:
             names=[]
             if 'book' in refs[1]:
@@ -243,8 +282,9 @@ def confirmed(store,series,pin,*,prior=False):
     if not row or row['revision']<rev or (not prior and row['revision']!=rev):
         raise Conflict('對齊已修改或解除，請重新核對')
     data=json.loads(row['data'])
+    blocked=blocked_for(store,series,row)
     groups=[dict(g,since=g.get('since',row['revision'])) for g in data['groups']
-            if g['state']=='confirmed' and g.get('since',row['revision'])<=rev]
+            if g['state']=='confirmed' and g['id'] not in blocked and g.get('since',row['revision'])<=rev]
     return row,data,groups
 
 

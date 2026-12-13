@@ -4,18 +4,19 @@ from test_core import make_epub
 from store import Store
 import reader,editions
 PNG=base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jM1sAAAAASUVORK5CYII=')
-def image_book():
+def image_book(*,active=False):
  out=io.BytesIO()
  with zipfile.ZipFile(io.BytesIO(make_epub('ja'))) as original,zipfile.ZipFile(out,'w') as z:
   for item in original.infolist():
    raw=original.read(item.filename)
    if item.filename=='OEBPS/chapter.xhtml':raw=raw.replace(b'</h1>',b'</h1><p><img src="images/picture.png" alt="Standalone"/></p><svg xmlns="http://www.w3.org/2000/svg"><image href="images/picture.png"/></svg><p>Illustration <img src="images/picture.png" alt="Test illustration"/></p>')
    z.writestr(item,raw)
-  z.writestr('OEBPS/images/picture.png',PNG);z.writestr('OEBPS/images/active.svg','<svg><script>alert(1)</script></svg>')
+  z.writestr('OEBPS/images/picture.png',PNG)
+  if active:z.writestr('OEBPS/images/active.svg','<svg><script>alert(1)</script></svg>')
  return out.getvalue()
 class ReaderImageTests(unittest.TestCase):
  def test_raster_and_path_restrictions(self):
-  data=image_book();self.assertEqual(reader.image_data(data,'OEBPS/images/picture.png')['data_url'],'data:image/png;base64,'+base64.b64encode(PNG).decode())
+  data=image_book(active=True);self.assertEqual(reader.image_data(data,'OEBPS/images/picture.png')['data_url'],'data:image/png;base64,'+base64.b64encode(PNG).decode())
   for resource in ('../outside.png','https://example.com/p.png','/absolute.png','OEBPS/images/active.svg','OEBPS/content.opf'):
    with self.subTest(resource=resource),self.assertRaises(ValueError):reader.image_data(data,resource)
  def test_edition_image_reference_and_bytes_are_independent(self):

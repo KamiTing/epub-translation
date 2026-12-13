@@ -1,4 +1,6 @@
 """Versioned scope declarations and spoiler boundaries shared by local reference consumers."""
+from contextvars import ContextVar
+from functools import wraps
 import json
 import time
 
@@ -29,6 +31,50 @@ def _target(store,series,ref):
     return item
 
 
+_reads=ContextVar('reference_reads',default=None)
+
+
+def read_scope(fn):
+    """Share verified chapter views only while reading one SQLite snapshot.
+
+    No cross-request cache. Dispatch, later lookups and adoption each enter
+    afresh. Permission checks, quote spans and destinations are never memoized.
+    """
+    @wraps(fn)
+    def read(store,*args,**kwargs):
+        active=_reads.get()
+        if active and active[0] is store and store.db.in_transaction:
+            return fn(store,*args,**kwargs)
+        from progress_cache import snapshot
+        with snapshot(store):
+            token=_reads.set((store,{}))
+            try:
+                return fn(store,*args,**kwargs)
+            finally:
+                _reads.reset(token)
+    return read
+
+
+def _views(fields):
+    def wrap(fn):
+        @wraps(fn)
+        def resolve(store,series,ref):
+            active=_reads.get()
+            if not active or active[0] is not store or not store.db.in_transaction:
+                return fn(store,series,ref)
+            cache=active[1]
+            key=(fn,store.db.total_changes,series,dumps([ref.get(k) for k in (*fields,'section')]))
+            if key not in cache:
+                result=fn(store,series,ref)
+                if len(cache)>=8:
+                    cache.pop(next(iter(cache)))
+                cache[key]=result
+            return cache[key]
+        return resolve
+    return wrap
+
+
+@_views(REF)
 def _source_blocks(store,series,ref):
     record,area = catalog.pinned(store,series,ref)
     if area['role'] not in TEXT_ROLES or not area['read']:
@@ -50,7 +96,10 @@ def _source_blocks(store,series,ref):
         body=manuscript.body_for(db,ch['path'])
         nodes=list(body.iter())
         cuts,blanks=formatter.plan_document(scan,settings,body,ch['path'])
-        for r in db.execute("SELECT * FROM blocks WHERE section=? AND kind!='blank' ORDER BY node",(section['id'],)):
+        rows=list(db.execute("SELECT * FROM blocks WHERE section=? ORDER BY node",(section['id'],)))
+        for r in rows:
+            if r['kind']=='blank':
+                continue
             node = r['node']
             if node in blanks or node in omitted.get(ch['document'],()):
                 continue
@@ -72,13 +121,16 @@ def _source_blocks(store,series,ref):
             result.append(positions.Block(key,r['id'],version,section['id'],r['kind'],text,origin,
                           runs,marks,byte_positions,tuple(range(len(text)+1)),'',len(result),'readonly',
                           None,None,(),'unavailable',False,False,origin_start=a))
+        import reference_boundaries
+        reference_boundaries.annotate(result,rows,None if txt else nodes)
     return record,area,result
 
 
+@_views(WORK)
 def _work_blocks(store,series,ref):
     target=_target(store,series,ref)
     section=_chapter(target['sections'],ref.get('section'))
-    _,_,blocks=positions.load(store,target['book'],section['number'])
+    _,_,blocks=positions.load(store,target['book'],section['number'],reference=True)
     return target,section,blocks
 
 

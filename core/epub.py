@@ -1,5 +1,7 @@
 """Bounded EPUB container handling. Never extracts files to user-controlled paths."""
 import hashlib,html,io,posixpath,re,uuid,zipfile,copy
+from collections import OrderedDict
+from threading import Lock
 from urllib.parse import unquote
 from lxml import etree as ET
 from segmentation import group_units,split_parts
@@ -70,6 +72,43 @@ def container(data,lazy=False):
     if result.get('mimetype')!=b'application/epub+zip':raise EpubError('不是支援的 EPUB')
     if 'META-INF/encryption.xml' in result:raise EpubError('Demo 尚不支援加密／字型混淆 EPUB')
     return ValidatedResources(data,result) if lazy else result
+# Only successful, complete validations can populate this small index.
+# Keep names, never user files, open handles or decoded image bytes.
+_image_indexes=OrderedDict()
+_image_lock=Lock()
+
+
+def image_resource(data,resource):
+    if not isinstance(resource,str) or not resource or len(resource)>2000 or resolve('',resource)!=resource:
+        raise EpubError('圖片資源路徑無效')
+    if len(data)>128*1024*1024:
+        raise EpubError('原檔上限 128 MiB')
+    if not isinstance(data,bytes):
+        data=bytes(data)
+    key=digest(data)
+    with _image_lock:
+        names=_image_indexes.get(key)
+        if names is not None:
+            _image_indexes.move_to_end(key)
+    if names is None:
+        resources=container(data,lazy=True)
+        try:
+            names=frozenset(resources.names)
+            if resource not in names:raise EpubError('書內圖片不存在')
+            raw=resources[resource]
+        finally:
+            resources.close()
+        if sum(map(len,names))<=500000:
+            with _image_lock:
+                _image_indexes[key]=names
+                if len(_image_indexes)>4:
+                    _image_indexes.popitem(last=False)
+        return raw
+    if resource not in names:raise EpubError('書內圖片不存在')
+    with zipfile.ZipFile(io.BytesIO(data)) as archive:
+        return archive.read(resource)
+
+
 def inner(node):
     return (html.escape(node.text or '',quote=False)+''.join(ET.tostring(c,encoding='unicode',with_tail=True) for c in node))
 def tokenize(node,uid,*,protect_fallback=False):
@@ -260,6 +299,19 @@ def export(data,units,selected,opf,bilingual=False,draft=False,*,layout=(None,No
             set_language(tree,'zh-Hant',nested=True)
         resources[path]=ET.tostring(tree,encoding='utf-8',xml_declaration=True)
     package=xml(resources[opf])
+    # Legacy export copies the original ZIP, including unlisted resources.
+    # Apply the same image checks to these bytes before writing any output.
+    import raster_limits,svg_policy
+    declared={resolve(opf,n.get('href')):n.get('media-type','') for n in
+              package.xpath('//*[local-name()="manifest"]/*[local-name()="item"]') if n.get('href')}
+    for name,raw in resources.items():
+        mime=declared.get(name)
+        if name.lower().endswith('.svg') or mime=='image/svg+xml':
+            svg_policy.validate(raw)
+        elif raster_limits.mime(raw) or mime in ('image/png','image/jpeg','image/gif','image/webp'):
+            kind,_=raster_limits.inspect(raw)
+            if not kind or (mime and mime.startswith('image/') and mime!=kind):
+                raise EpubError('圖片格式與清單不符，請確認圖檔')
     for lang in package.xpath('//*[local-name()="metadata"]/*[local-name()="language"]'):lang.text='zh-Hant'
     resources[opf]=ET.tostring(package,encoding='utf-8',xml_declaration=True)
     output=io.BytesIO()

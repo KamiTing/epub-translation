@@ -298,6 +298,9 @@ class Block:
     source_only_ruby: tuple = ()
     local_retries: tuple = ()
     line_breaks: tuple = ()
+    reference_index: int | None = None
+    gap_lines: int = 0
+    possible_shift: bool = False
 
     def ref(self, start=0, end=None):
         end = len(self.text) if end is None else end
@@ -590,16 +593,20 @@ def txt_codec(scan,raw):
     return codec
 
 
-def section_view(db, scan, chapter, units, raw=None):
+def section_view(db, scan, chapter, units, raw=None, *, reference=False):
     sid = chapter['source_section']
     rows = {r['id']:r for r in db.execute('SELECT * FROM blocks WHERE section=? ORDER BY node',(sid,))}
     txt = scan['source_format']=='txt'
     nodes = None if txt else list(manuscript.body_for(db,chapter['path']).iter())
-    return project(units,scan['original_sha256'],sid,rows=rows,nodes=nodes,raw=raw,
+    blocks=project(units,scan['original_sha256'],sid,rows=rows,nodes=nodes,raw=raw,
                    codec=txt_codec(scan,raw) if txt else None)
+    if reference:
+        import reference_boundaries
+        reference_boundaries.annotate(blocks,rows.values(),nodes)
+    return blocks
 
 
-def load(store,bid,number):
+def load(store,bid,number,*,reference=False):
     """Read one published chapter. Caller holds Store.lock; no DB writes or model calls."""
     import finalization
     r = store.db.execute('SELECT language,chapters FROM books WHERE id=?',(bid,)).fetchone()
@@ -631,7 +638,7 @@ def load(store,bid,number):
         if raw is not None and epub.digest(raw)!=scan['original_sha256']:
             raise Conflict('TXT 原稿已變動，暫停定位')
         with manuscript.open_book(path,scan) as db:
-            blocks = section_view(db,scan,chapter,units,raw)
+            blocks = section_view(db,scan,chapter,units,raw,reference=reference)
     else:
         blocks = project(units,'legacy:'+bid,str(number))
     return chapter,units,blocks

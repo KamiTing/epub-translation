@@ -64,11 +64,10 @@ def projection(store,bid):
 def build(store,bid,stamp=None):
     import progress_cache
     terms=store.terms(bid)
-    term_stamp=[(t['id'],t['version']) for t in terms]
-    chapters,per_chapter,units,final_states,bases,name_warnings,chapter_basis=progress_cache.details(store,bid,term_stamp,digest,stamp)
-    def unit_basis(id):return bases[id]
     decisions={}
     for d in store.rows('SELECT * FROM human_decisions WHERE book=? ORDER BY created,rowid',(bid,)):decisions[d['issue']]=d
+    chapters,per_chapter,units,final_states,bases,name_warnings,chapter_basis=progress_cache.details(store,bid,terms,decisions,digest,stamp)
+    def unit_basis(id):return bases[id]
     issues=[];latest={};review_rows={}
     inflight_reviews={r['review'] for r in store.rows("SELECT c.review FROM pipeline_chapters c JOIN book_pipelines p ON p.id=c.run WHERE p.book=? AND c.stage!='done' AND c.review IS NOT NULL",(bid,))}
     # This covers independent one-chapter runs, not merely the last whole-book run.

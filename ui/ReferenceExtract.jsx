@@ -17,7 +17,7 @@ function Record({job,open,cancel}){
    {active(job.state)&&<button onClick={cancel}>取消提取</button>}
    {job.state==='completed'&&<button className="primary" onClick={()=>open(job.id)}>核對本次候選</button>}
   </div>
-  <small>呼叫 {m.calls??0} 次 · 載入 {seconds(m.load_ms)} · 推論 {seconds(m.inference_ms)} · 總計 {seconds(m.wall_ms)}
+  <small>呼叫 {m.calls??0} 次 · {m.service_reused?'重用本機服務':'準備模型'} {seconds(m.load_ms)} · 推論 {seconds(m.inference_ms)} · 總計 {seconds(m.wall_ms)}
    {m.usage?.known?' · 輸入 '+m.usage.input_tokens+' ／ 輸出 '+m.usage.output_tokens+' Token':' · Token 未回報'}</small>
  </div>;
 }
@@ -62,7 +62,7 @@ function Scene({api,base,spec,profile,job,setJob,fail,open,refresh,restore}){
      onChange={e=>{const next=picks.filter(o=>o.id!==row.id);
        if(e.target.checked)next.push({id:row.id,index:offset+i});
        select(next.sort((a,b)=>a.index-b.index));show(null);}}/>
-    <small>¶ {row.number}</small><span>{row.target.map((t,i)=><span key={i}>{t}</span>)}</span>
+    <small>¶ {row.number}{row.break_before?<b className="src-warning"> · 新場景</b>:row.possible_shift?<b className="src-warning"> · 可能轉場</b>:null}</small><span>{row.target.map((t,i)=><span key={i}>{t}</span>)}</span>
     {!!row.other.length&&<span>{row.other.map((t,i)=><span key={i}>{t}</span>)}</span>}
    </label>)}
   </div>
@@ -73,6 +73,7 @@ function Scene({api,base,spec,profile,job,setJob,fail,open,refresh,restore}){
   </div>
   {prepared&&<div className="src-note">
    <h3>送出前核對</h3><p>本機 Qwen4 · {profile.base_url} · {selected.length} 組，共 {prepared.chars} 字 · 不外送</p>
+   {prepared.warnings?.map((warning,i)=><p role="alert" className="src-warning" key={i}>{warning}</p>)}
    {JSON.parse(prepared.messages[1].content).map(x=><div key={x.row} className="src-rule">
      <p>{x.target.join('\n')}</p>{!!x.other.length&&<p>{x.other.join('\n')}</p>}
    </div>)}

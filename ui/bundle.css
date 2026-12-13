@@ -3592,6 +3592,10 @@ button:focus-visible,
 .align-group.confirmed {
   background: #162e2d;
 }
+.align-group.conflict {
+  background: #30291f;
+  box-shadow: inset 3px 0 #d9a45e;
+}
 .align-group.skipped {
   color: #a2b3c4;
 }

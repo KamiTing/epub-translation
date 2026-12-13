@@ -447,15 +447,12 @@ class Workshop:
         image = next((row for row in source['images'] if row['id'] == occurrence and not row['missing']), None)
         if not image:
             raise ValueError('找不到掃描中的插圖位置')
-        resources = epub.container(series_source.load_path(path),lazy=True)
-        try:
-            raw = resources[image['resource']]
-            mime = series_source.image_type(raw)
-            if not mime or len(raw) > 8*1024*1024 or epub.digest(raw) != image['sha256']:
-                raise ValueError('這個圖檔無法安全顯示，詳細格式可在掃描結果查看')
-            return {'data_url':'data:'+mime+';base64,'+base64.b64encode(raw).decode()}
-        finally:
-            resources.close()
+        import raster_limits
+        raw=epub.image_resource(series_source.load_path(path),image['resource'])
+        mime,_=raster_limits.inspect(raw,display=True)
+        if not mime or epub.digest(raw) != image['sha256']:
+            raise ValueError('這個圖檔無法安全顯示，詳細格式可在掃描結果查看')
+        return {'data_url':'data:'+mime+';base64,'+base64.b64encode(raw).decode()}
 
     def paragraphs(self, section, offset=0, *, book=None,batch=None,entry=None):
         if offset < 0:

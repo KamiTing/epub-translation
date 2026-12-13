@@ -89,21 +89,8 @@ def safe_svg_attribute(key, value):
 
 
 def svg_asset(raw):
-    root = epub.xml(raw)
-    epub.check_content(root)
-    if epub.local(root) != 'svg':
-        raise epub.EpubError('SVG 圖片無效')
-    if root.xpath('//processing-instruction() | /processing-instruction()'):
-        raise epub.EpubError('獨立 SVG 含無法安全保存的處理指令')
-    for node in root.iter():
-        if not isinstance(node.tag, str):
-            continue
-        if epub.local(node) in ('foreignObject','image','use','style','animate','animateTransform','set'):
-            raise epub.EpubError('獨立 SVG 含無法安全保存的內容')
-        for key, value in node.attrib.items():
-            if (ET.QName(key).localname in ('href', 'src') or re.search(r'url\s*\(|javascript:|@import',value,re.I)):
-                raise epub.EpubError('獨立 SVG 含外部參照')
-    return raw
+    from svg_policy import validate
+    return validate(raw)
 
 
 def export(data, source, layout, title, edition_id):
@@ -583,6 +570,18 @@ def verify(data, source_documents, placements):
                         raise epub.EpubError('成品插圖缺少位置或資源')
                     images[path,ident] = reference(path,href)[0]
         media = {item['path'] for item in manifest.values() if item['media'].startswith('image/')}
+        hashes = {}
+        for item in manifest.values():
+            if item['path'] not in media:
+                continue
+            if item['path'] not in resources:
+                raise epub.EpubError('成品缺少插圖資源')
+            raw=resources[item['path']]
+            hashes[item['path']]=epub.digest(raw)
+            if item['media']=='image/svg+xml':
+                svg_asset(raw)
+            elif image_type(raw)!=item['media']:
+                raise epub.EpubError('成品圖片格式與清單不符')
         for source_path, href in internal_links:
             path,fragment = reference(source_path,href)
             if path in media and not fragment:
@@ -595,7 +594,6 @@ def verify(data, source_documents, placements):
                 path,fragment = reference('EPUB/nav.xhtml',node.get('href'))
                 if path not in present or (fragment and fragment not in present[path]):
                     raise epub.EpubError('成品有無法定位的目錄連結')
-        hashes = {}
         for image in placements.values():
             if image['placement'] in ('hidden','hidden_document'):
                 continue
@@ -603,9 +601,7 @@ def verify(data, source_documents, placements):
             image_path = 'EPUB/'+image['asset']
             if images.get((path,image['fragment'])) != image_path or image_path not in resources:
                 raise epub.EpubError('成品插圖位置或資源校驗失敗')
-            if image_path not in hashes:
-                hashes[image_path] = epub.digest(resources[image_path])
-            if hashes[image_path] != image['sha256']:
+            if image_path not in hashes or hashes[image_path] != image['sha256']:
                 raise epub.EpubError('成品插圖與原始資源內容不一致')
         visible = sum(image['placement'] not in ('hidden','hidden_document') for image in placements.values())
         if len(images) != visible:

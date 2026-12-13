@@ -170,6 +170,7 @@ export function RuleList({data,kind,open,save,base,api,align}){
   {rules.map(r=><article className="src-range" key={r.id}>
    <div className="src-bar"><strong>{pair?(r.coverage==='partial'?'部分':'完整')+'範圍 · '+({'ja-zh':'日中','zh-zh':'中文間',unknown:'語言待核對'}[r.direction]):modes[r.mode]}</strong>
     <span className={!r.valid?'src-warning':'src-badge'}>{!r.valid?'版本或權限已變更，設定失效':pair?(r.confirmed?'已確認 '+r.confirmed+' 組 · 已儲存 '+r.documents+' 組章節':'待段落對齊'):'已核准位置'}</span>
+    {!!r.conflicts&&<span className="src-warning">{r.conflicts} 組重複配對，請按「核對段落」</span>}
    </div>
    <div className="src-rule"><div><small>來源</small><b>{title(r.origin)}</b><span>{section(r.origin)} {summary(r.origin)}</span></div>
     <div><small>{pair?'對應範圍':'目標可見起點'}</small><b>{title(r.target)}</b><span>{summary(r.target)}</span>

@@ -214,6 +214,7 @@ class Pool:
         self._check(cancel)
         started = time.perf_counter()
         state, models = probe(config)
+        stats['service_reused'] = bool(self.child and self.key==key and state=='ready')
         if state == 'ready':
             stats['owner'] = 'workshop' if self.child else 'external'
         elif self.child is None and state == 'offline':

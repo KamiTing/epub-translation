@@ -27,6 +27,21 @@ def current_choices(store, unit):
     rows=choices(store,unit['book'],unit['id'],digest(raw))
     return [value for key,(_,value) in sorted(rows.items()) if value]
 
+def chapter_choices(store,book,chapter,units):
+    """Match the same normalized view and ordering as current_choices()."""
+    result={};views={}
+    for key,view,data in store.db.execute("""SELECT p.unit,p.view_hash,p.data
+            FROM person_occurrence_choices p JOIN units u ON u.id=p.unit
+            WHERE p.book=? AND u.book=? AND u.chapter=? ORDER BY p.unit,p.start,p.end""",
+            (book,book,chapter)):
+        if key not in units:continue
+        if key not in views:views[key]=digest(understanding.plain(units[key]))
+        if view==views[key]:
+            value=json.loads(data)
+            if value:result.setdefault(key,[]).append(value)
+    return result
+
+
 def matches(store,snapshot,unit):
     expected=[r for r in snapshot.get('_fragment_choices_basis',snapshot.get('_occurrence_choices',[])) if r['unit_id']==unit['id']]
     return sorted(expected,key=lambda r:(r['start_cp'],r['end_cp']))==current_choices(store,unit)

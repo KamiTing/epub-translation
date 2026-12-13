@@ -3,33 +3,50 @@ import json
 from reuse_evidence import fingerprint
 from term_forms import mappings,sources
 
-def stamp(store,u):
-    revision=store.db.execute('SELECT text FROM revisions WHERE id=?',(u['selected'],)).fetchone()
+def stamp(store,u,*,inputs=None):
+    if inputs is None:
+        from person_search import current_choices
+        revision=store.db.execute('SELECT text FROM revisions WHERE id=?',(u['selected'],)).fetchone()
+        inputs=(store.terms(u['book']),current_choices(store,u),revision['text'] if revision else None)
+    terms,local_choices,selected_text=inputs
     dependencies=[]
-    from person_search import current_choices
-    local_choices=current_choices(store,u)
     if local_choices:dependencies.append({'occurrence_choices':local_choices})
-    for term in store.terms(u['book']):
+    for term in terms:
         if term['kind']=='記憶':
             dependencies.append({'guidance':term['target'],'note':term.get('note','')})
         elif any(s and s in u['source_text'] for s in sources(term)):
             dependencies.append({'kind':term['kind'],'forms':sorted(mappings(term)),
                                  'aliases':sorted(term.get('aliases',[]))})
     return {'source':fingerprint(u['source_text']),
-            'text':fingerprint(revision['text'] if revision else None),
+            'text':fingerprint(selected_text),
             'format':fingerprint([u.get('mapping'),u.get('parts'),u.get('boundaries')]),
             'dependencies':fingerprint(sorted(dependencies,key=lambda x:json.dumps(x,sort_keys=True)))}
 
-def status(store,u):
-    d=store.db.execute("SELECT * FROM human_decisions WHERE book=? AND issue=? ORDER BY created DESC,rowid DESC LIMIT 1",(u['book'],'unit:'+u['id'])).fetchone()
+class DecisionIndex:
+    """Latest action per issue, restricted to one book and one snapshot."""
+    def __init__(self,decisions):
+        self.latest=decisions
+        self.reopened={}
+        for r in decisions.values():
+            if r['action']=='reopen':
+                unit=json.loads(r['item']).get('unit_id')
+                self.reopened[unit]=max(r['created'],self.reopened.get(unit,r['created']))
+
+def status(store,u,*,decisions=None,inputs=None):
+    issue='unit:'+u['id']
+    d=decisions.latest.get(issue) if decisions else store.db.execute(
+        "SELECT * FROM human_decisions WHERE book=? AND issue=? ORDER BY created DESC,rowid DESC LIMIT 1",
+        (u['book'],issue)).fetchone()
     if not d or d['action']!='confirm':return {'state':'none'}
     d=dict(d);item=json.loads(d['item'])
-    latest={}
-    for r in store.rows('SELECT issue,action,item FROM human_decisions WHERE book=? AND created>? ORDER BY created,rowid',(u['book'],d['created'])):latest[r['issue']]=r
-    reopened=any(r['action']=='reopen' and json.loads(r['item']).get('unit_id')==u['id'] for r in latest.values())
+    if decisions is None:
+        latest={}
+        for r in store.rows('SELECT issue,action,item,created FROM human_decisions WHERE book=? AND created>? ORDER BY created,rowid',(u['book'],d['created'])):latest[r['issue']]=r
+        decisions=DecisionIndex(latest)
+    reopened=decisions.reopened.get(u['id'],d['created'])>d['created']
     if reopened:return {'state':'reopened','decision':d}
     if item.get('_finalization'):
-        current=stamp(store,u);old=item['_finalization']['stamp']
+        current=stamp(store,u,inputs=inputs);old=item['_finalization']['stamp']
         changed=[k for k in current if old.get(k)!=current[k]]
         return {'state':'stale' if changed else 'finalized','changed':changed,'decision':d}
     from human_reuse import matches

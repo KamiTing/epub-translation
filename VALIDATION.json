@@ -1,22 +1,23 @@
 {
-  "version": "0.27.0",
+  "version": "0.27.1",
   "components": {
-    "core": "d550b1e8f20289797873de4ef5734131114f53381b28e23c29dcd2712eb14bc4",
+    "core": "357d26ef9178f59004c5a77f99d7f5056ce746583292e6cc27bf2067c9207e61",
     "desktop": "996f06a8e77d275a7144e6d197917deb8968054390909f0b6db8d6d6db9689ad",
-    "ui": "740a40017730695b158c38fe52c0de3ebceb1d93ce1f65a2e0e8430043074901"
+    "ui": "6a953810339feb2bfff8141912e61fc30177c4e248a0f6c6f6c21ed81d7a6f62"
   },
-  "build_id": "bd34ff6f8a575e4aab8332062c9f96b0e49fb4bb39b3b15e7e2f7bfdf8753577",
+  "build_id": "c259eb39ba081143178b09dedaf448ae84545aaaeae79939402fde71eff66e74",
   "date": "2026-12-13",
-  "previous_version": "0.26.0",
-  "scope": "C04 按場景分窗、來源與整合取證、局部重試。V03 進度快取。C05 跨卷中文參考與已核准雙語引句。",
-  "python_tests": 761,
+  "previous_version": "0.27.0",
+  "scope": "A 對齊與收據交易、B 稱呼待辦、C 長章重算、D 提取場景、E 本機服務與來源驗證、F 插圖限制及取圖。",
+  "python_tests": 787,
   "full_regression": true,
   "frontend_suites": 12,
-  "official_targeted": 187,
-  "regression_detail": "Windows Python 761 項通過。Ubuntu 758 項通過、3 項限 Windows，已在 Windows 通過。Node 12 組、Electron 9 組通過。正式目錄另驗 187 項、12 組、9 組及第 12 卷實書副本。舊版升級、重啟和備份還原通過。",
+  "official_targeted": 324,
+  "regression_detail": "Windows 787 項通過。Ubuntu 784 項通過，2 項 Windows 安裝偵測及 1 項需要 Node 的來回測試跳過，3 項都已在 Windows 通過。Node 12 組、Electron 10 組通過。正式目錄另驗 Windows 324 項、Node 12 組、Electron 10 組，以及舊版工作檔的人工定案與引用。",
   "desktop": {
     "synthetic": true,
     "verified": [
+      "ui_integration_0271",
       "ui_scene_reference",
       "ui_parallel_memory",
       "ui_context_preview",
@@ -28,6 +29,7 @@
       "ui_inline_groups"
     ],
     "official_verified": [
+      "ui_integration_0271",
       "ui_scene_reference",
       "ui_parallel_memory",
       "ui_context_preview",
@@ -40,285 +42,66 @@
     ]
   },
   "coverage": {
-    "real_books_model_inputs": 11,
+    "real_books_model_inputs": 0,
     "remote_inference_calls": 0,
-    "local_inference_calls": 33,
+    "local_inference_calls": 6,
     "source_files_uploaded": 0,
     "reference_extraction_enabled": true,
     "reference_dispatch_enabled": true,
-    "subscription_dispatch": "本機和離線重播，驗證文字組裝、權限、MCP 補讀及晚到結果，沒有遠端翻譯。"
+    "subscription_dispatch": "以隔離測試及離線回放檢查派送、授權與撤回，未向訂閱模型送出文字。"
   },
   "migration": {
-    "previous": 7,
+    "previous": 8,
     "current": 8,
-    "previous_version": "0.26.0",
+    "previous_version": "0.27.0",
     "isolated_projects": 1,
     "finalized_kept": 1,
-    "drafts_kept": 1,
-    "old_bindings": 1,
-    "auto_enabled_example_grants": 0,
-    "backups": 1,
-    "restored_with_previous_version": true
+    "approved_alignment_kept": true,
+    "preview_signature_preserved": true,
+    "additional_checks": "以較舊書庫的隔離副本驗證自動備份、內容比對和重開。正式程式沿用第 8 版書庫。"
   },
   "sources": {
-    "analysis": {
-      "source": "synthetic_replay",
-      "characters": 4725,
-      "editable_units": 6,
-      "scenes_including_title": 11,
-      "provider_calls": 0,
-      "windows_by_input_context": {
-        "196608": 1,
-        "32768": 5,
-        "24000": "insufficient_for_aligned_part"
-      },
-      "pause_after": 1,
-      "resumed_windows": 4,
-      "duplicate_windows": 0,
-      "reductions": 1,
-      "extra_volume_calls": 0,
-      "published_chapter_summaries": 1,
-      "trace": 11,
-      "opposed_deferred": 5,
-      "partial_probe": {
-        "processed": 1,
-        "reused": 1,
-        "new_chapter_summary": 0
-      }
+    "synthetic": true,
+    "progress_units": 2001,
+    "terms": 50,
+    "chapter_sizes": [
+      100,
+      2001
+    ],
+    "rebuild": {
+      "chapter_size": 2001,
+      "selected": true,
+      "terms": 50,
+      "sql": 16,
+      "forms_queries": 1,
+      "ms_median": 50.796,
+      "samples_ms": [
+        49.221,
+        52.822,
+        51.123,
+        50.796,
+        49.08
+      ]
     },
-    "volume12": {
-      "matched": 223,
-      "available": 11,
-      "checked_units": 136,
-      "JA": 0,
-      "remote": 0,
-      "conversions": 1,
-      "converted_rules": 2,
-      "quoted_in_conversion": false,
-      "after": 0,
-      "persisted": true,
-      "old_request_blocked": true,
-      "ui_before": 2,
-      "ui_after": 0,
-      "hits_per_sample_by_reference_volume": [
-        4,
-        3,
-        3,
-        1,
-        4,
-        1,
-        4,
-        4,
-        4,
-        3,
-        3
-      ],
-      "purpose": "one_checked_excerpt_per_volume",
-      "verified_for_names_terms_titles": 10,
-      "style_as_hint": 1
-    },
-    "extraction": {
-      "calls": 11,
-      "chars": 519,
-      "input_bytes": 29563,
-      "inference_ms": 109081,
-      "wall_ms": 302876,
-      "load_ms": 192869.3,
-      "candidates": 31,
-      "unsupported": 2,
-      "input_tokens": 4360,
-      "output_tokens": 11427,
-      "source_volumes": 11,
-      "examples_per_volume": 1,
-      "granted": 11,
-      "label_corrections": {
-        "short_form": 2,
-        "style": 1
-      },
-      "effort_selected": "auto",
-      "effort_reported": null
-    },
-    "synthetic": {
-      "off": {
-        "calls": 3,
-        "examples_sent": 0,
-        "match": 0,
-        "verified_name_edits": 4,
-        "output_chars": 142,
-        "flagged_questions": 2,
-        "input_tokens": 1443,
-        "output_tokens": 476,
-        "cached_input": 0,
-        "prompt_ms": 2351.4,
-        "generation_ms": 3308.5,
-        "wall_ms": 6344.0
-      },
-      "terms": {
-        "calls": 3,
-        "examples_sent": 0,
-        "match": 4,
-        "verified_name_edits": 0,
-        "output_chars": 135,
-        "flagged_questions": 1,
-        "input_tokens": 1499,
-        "output_tokens": 287,
-        "cached_input": 0,
-        "prompt_ms": 1902.8,
-        "generation_ms": 1657.1,
-        "wall_ms": 3765.0
-      },
-      "examples": {
-        "calls": 3,
-        "examples_sent": 2,
-        "match": 4,
-        "verified_name_edits": 0,
-        "output_chars": 137,
-        "flagged_questions": 1,
-        "input_tokens": 1700,
-        "output_tokens": 297,
-        "cached_input": 510,
-        "prompt_ms": 1249.7,
-        "generation_ms": 1630.4,
-        "wall_ms": 3125.0
-      }
-    },
-    "progress": {
-      "units": 2001,
-      "chapters": 21,
-      "samples_per_action": 1,
-      "before": {
-        "cold": {
-          "ms": 55.597,
-          "projections": 1,
-          "chapter_rebuilds": 21,
-          "units_checked": 2001,
-          "missing": 2001,
-          "finalized": 0
-        },
-        "warm": {
-          "ms": 0.009,
-          "projections": 0,
-          "chapter_rebuilds": 0,
-          "units_checked": 0,
-          "missing": 2001,
-          "finalized": 0
-        },
-        "other_event": {
-          "ms": 54.506,
-          "projections": 1,
-          "chapter_rebuilds": 21,
-          "units_checked": 2001,
-          "missing": 2001,
-          "finalized": 0
-        },
-        "other_edit": {
-          "ms": 55.478,
-          "projections": 1,
-          "chapter_rebuilds": 21,
-          "units_checked": 2001,
-          "missing": 2001,
-          "finalized": 0
-        },
-        "own_edit": {
-          "ms": 62.634,
-          "projections": 1,
-          "chapter_rebuilds": 21,
-          "units_checked": 2001,
-          "missing": 2000,
-          "finalized": 0
-        },
-        "own_decision": {
-          "ms": 57.068,
-          "projections": 1,
-          "chapter_rebuilds": 21,
-          "units_checked": 2001,
-          "missing": 2000,
-          "finalized": 1
-        },
-        "warm_again": {
-          "ms": 0.011,
-          "projections": 0,
-          "chapter_rebuilds": 0,
-          "units_checked": 0,
-          "missing": 2000,
-          "finalized": 1
-        }
-      },
-      "after": {
-        "cold": {
-          "ms": 28.434,
-          "projections": 1,
-          "chapter_rebuilds": 21,
-          "units_checked": 2001,
-          "missing": 2001,
-          "finalized": 0
-        },
-        "warm": {
-          "ms": 0.027,
-          "projections": 0,
-          "chapter_rebuilds": 0,
-          "units_checked": 0,
-          "missing": 2001,
-          "finalized": 0
-        },
-        "other_event": {
-          "ms": 0.034,
-          "projections": 0,
-          "chapter_rebuilds": 0,
-          "units_checked": 0,
-          "missing": 2001,
-          "finalized": 0
-        },
-        "other_edit": {
-          "ms": 0.194,
-          "projections": 0,
-          "chapter_rebuilds": 0,
-          "units_checked": 0,
-          "missing": 2001,
-          "finalized": 0
-        },
-        "own_edit": {
-          "ms": 4.672,
-          "projections": 1,
-          "chapter_rebuilds": 1,
-          "units_checked": 100,
-          "missing": 2000,
-          "finalized": 0
-        },
-        "own_decision": {
-          "ms": 2.366,
-          "projections": 1,
-          "chapter_rebuilds": 1,
-          "units_checked": 100,
-          "missing": 2000,
-          "finalized": 1
-        },
-        "warm_again": {
-          "ms": 0.025,
-          "projections": 0,
-          "chapter_rebuilds": 0,
-          "units_checked": 0,
-          "missing": 2000,
-          "finalized": 1
-        }
-      }
-    }
+    "source_reads": [
+      5,
+      5,
+      5
+    ],
+    "zip_opens": [
+      9,
+      1
+    ]
   },
-  "model_calls": 33,
+  "model_calls": 6,
   "model_usage": {
-    "local_test_requests": 33,
-    "remote_requests": 0,
-    "usage_reported": 32,
-    "known_input_tokens": 15314,
-    "known_output_tokens": 14009,
-    "missing_usage_requests": 1,
-    "exploratory_drafts": 13,
-    "exploratory_rejected": 2,
-    "final_drafts": 9,
-    "reference_extractions": 11,
-    "offline_conversions_in_trial": 1
+    "usage_reported": 6,
+    "known_input_tokens": 2271,
+    "known_output_tokens": 7121,
+    "missing_usage_requests": 0,
+    "reference_extractions": 6
   },
-  "model_calls_scope": "本機 Qwen4 用於前 11 卷各一段中文提取及 3 段自寫日文的比較與調整。紀錄內含調整前的 13 次探索，每個階段分開計算。有 1 次拒收缺少用量，保留未知。",
-  "limitations": "無可核實的同作日文原稿。日中品質只在自製材料小樣判讀。未實測真人編修時間或遠端模型的判讀品質。場景邊界由排版、問答與提示語推定。未跑整書翻譯、整書提取或第三方閱讀器。訂閱角色及日文初譯預設不變。",
+  "model_calls_scope": "Basalt Qwen4 使用兩段自製繁中短文。0.27.0 兩次，0.27.1 間隔提取兩次、緊接提取兩次。每筆獨立確認及重取收據，沒有重複派送。只記錄已回報用量。",
+  "limitations": "小樣本耗時與整張顯卡的取樣峰值只供參考。新版兩輪第二筆各有一項須補證。未評估整書翻譯品質、雲端模型或第三方閱讀器。插圖檢查限容器結構、尺寸與影格，靜態 SVG 採限制性規則。",
   "package_scope": "程式、說明、合成測試及相依清單。排除個人環境、原書、實書節錄、實際譯稿、工作庫及模型。私人 GitHub 另附去除書稿的進度與驗收統計。"
 }
