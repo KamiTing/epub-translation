@@ -81,12 +81,14 @@ from import_jobs import Imports
 from series_workshop import Workshop, check_fields
 import source_catalog
 import source_visibility
+import reference_runs,reference_scope,series_memory,reference_delivery
 import manual_analysis
 store=Store(DATA)
 if _test_data_directory is not None:
     atexit.register(store.db.close)
 book_pipeline.recover(store);manual_analysis.recover(store);imports=Imports(store);app=FastAPI(docs_url=None,redoc_url=None,openapi_url=None)
 workshop=Workshop(store)
+reference_runs.recover(store)
 TOKEN=os.environ.get('EPUB_ADMIN_TOKEN') or secrets.token_urlsafe(32)
 scopes={};controls={};BASE='';catalog_client=None;catalog_lock=threading.Lock();active_clients=set();runner=None
 @app.middleware('http')
@@ -126,6 +128,23 @@ def series_get(series_id:str):return workshop.series(series_id)
 def series_sources(series_id:str):return source_catalog.catalog(store,series_id)
 @app.post('/library/series/{series_id}/sources')
 def series_source_action(series_id:str,body:dict):return source_catalog.execute(workshop,series_id,body)
+@app.post('/library/series/{series_id}/sources/reference/{operation}')
+def series_reference(series_id:str,operation:str,body:dict):
+    if operation=='start':
+        return reference_runs.start(store,ROOT,series_id,body)
+    handlers={'page':reference_scope.page,'preview':reference_runs.preview,'runs':reference_runs.status,
+              'items':series_memory.inventory,'detail':series_memory.detail,'lookup':reference_delivery.preview}
+    if operation not in handlers:
+        raise ValueError('未知的參考操作')
+    return handlers[operation](store,series_id,body)
+@app.post('/library/series/{series_id}/sources/artwork')
+def series_artwork(series_id:str,body:dict):
+    import series_art
+    return series_art.preview(workshop,series_id,body)
+@app.post('/library/series/{series_id}/sources/alignment')
+def series_alignment(series_id:str,body:dict):
+    import parallel_text
+    return parallel_text.preview(store,series_id,body)
 @app.post('/library/series/{series_id}/sources/paragraphs')
 def series_source_paragraphs(series_id:str,body:dict):return source_visibility.paragraphs(store,series_id,body)
 @app.post('/library/series/{series_id}/sources/image')
@@ -548,6 +567,7 @@ def assignment(jid,epoch,u,config,terms):
         result['output_contract']='只修改 term_repair_ranges 對應的名稱；其餘文字不可改動。回傳完整區塊候選，不自動套用。'
     import person_context
     person_context.attach(store,u['book'],result,'repair' if config.get('task') in ('repair_review','repair_terms','rewrite_selection') else 'translate')
+    reference_delivery.attach(store,u,config,terms,result)
     return result
 
 def record_remote(request,attempt,provider,thread,turn):
@@ -719,6 +739,8 @@ def _mcp_call(body:dict,request:Request):
         if job['epoch']!=row['epoch'] or job['state'] not in ('running','paused'):raise Conflict('STALE_EPOCH')
         snapshot=json.loads(row['snapshot'])
         chapter_routes.guard_packet(store,job['book'],snapshot,row['unit'])
+        if snapshot.get('_series_references'):
+            reference_delivery.guard_candidate(store,rid,row['unit'],snapshot['_series_references'])
     name=body['name']
     if snapshot.get('task')==chapter_review.TASK:
         with store.lock,store.db:
@@ -819,6 +841,8 @@ def worker(jid,ids,config,terms_snapshot):
                 snap=review_transport.prepare(snap,config)
             from review_context import digest
             fragment_scope=digest([config.get('_pipeline_id') or jid,id,u['source_sha256'],u['version']])
+            if snap.get('_series_references'):
+                fragment_scope=digest([fragment_scope,snap['_series_references']])
             with store.atomic_write():
                 if config.get('task')==chapter_review.TASK:chapter_review.verify(store,snap)
                 if config['backend']!='convert':
@@ -829,6 +853,7 @@ def worker(jid,ids,config,terms_snapshot):
                     snap=dict(snap,_context_plan=context_plan.build(snap,config,request_id=rid,book_id=u['book']))
                     context_plan.save(store,rid,snap['_context_plan'])
                 store.db.execute('INSERT INTO requests VALUES(?,?,?,?,?,NULL)',(rid,jid,epoch,id,dumps(snap)))
+                reference_delivery.record(store,rid,u['book'],id,snap)
                 if config['backend']!='convert':
                     dispatch_state.pin(store,rid,snap,fragment_scope,bool(config.get('api_key')))
                 if review_transport.enabled(snap):review_transport.bind(store,rid,snap)
@@ -861,7 +886,9 @@ def worker(jid,ids,config,terms_snapshot):
             with model_reports.observe(config,store=store,rid=rid) as metrics, \
                     local_services.pool.hold(ROOT,config,cancel,metrics,lambda msg:status(jid,message=msg)):
                 if config['backend']=='convert':
-                    text=u['source_text'] if config.get('language')=='zh-Hant' else convert(u['source_text'],config.get('conversion_policy','taiwan_phrases'),terms_snapshot)
+                    text=u['source_text'] if config.get('language')=='zh-Hant' else convert(
+                        u['source_text'],config.get('conversion_policy','taiwan_phrases'),
+                        terms_snapshot+[m['term'] for m in snap.get('_series_references',[])])
                     submit(rid,text)
                 elif config['backend']=='antigravity':
                     from antigravity import Antigravity

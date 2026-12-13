@@ -1,0 +1,269 @@
+"""First-use gate. Only a compact, approved, exact spelling may enter drafting.
+
+Claims are not copied into the work glossary. Keep private evidence pins out of
+model prompts, and re-open the grants for every read, dispatch and late result.
+"""
+import json
+import re
+from urllib.parse import urlsplit
+
+import finalization
+import parallel_text
+import series_memory as memory
+import source_catalog as catalog
+import source_visibility as visibility
+from series_source import _simplify
+from series_workshop import check_fields, identifier
+from store import Conflict, dumps, uid
+import term_forms
+import time
+
+
+def _language(data):
+    if data['direction']=='ja-zh':
+        return 'ja'
+    if data['direction'] in ('zh-zh','zh-only') and data['languages'][0]=='zh-Hant':
+        return 'zh-Hans'
+    raise Conflict('這是單語表記索引，尚無可核對的繁中譯名')
+
+
+def _grant(data,item,remote):
+    if item['kind'] not in ('name','address','term'):
+        raise Conflict('本階段只引用已核准的人名、稱呼與術語')
+    if not all(m['trusted'] and m.get('read') and m['cite'] for m in data['meta']):
+        raise Conflict('所有證據都需獨立授權引用。正文工作可比對，作為出處時須另指定有權限的參考本。')
+    if remote and not all(m['send'] for m in data['meta']):
+        raise Conflict('未允許外送')
+    return _language(data)
+
+
+def bind(store,series,body):
+    check_fields(body,('claim','target','mode','until','confirmed'))
+    row=memory.get(store,series,body.get('claim'))
+    data,item=memory.checked(store,series,row)
+    lang=_grant(data,item,False)
+    mode=body.get('mode')
+    if mode=='term' and item['kind']!='term':
+        raise Conflict('非劇情用語只適用於獨立核准的術語')
+    if (item['speaker'] or item['listener']) and mode!='window':
+        raise Conflict('說話者或對象限定的稱呼，須逐段指定適用範圍')
+    proof=memory.proofs(store,row)[0]
+    origin=dict(proof['ref'],block=proof['block'],cp=proof['cp'])
+    target=body.get('target')
+    if not isinstance(target,dict):
+        raise ValueError('請選擇目標工作及可見起點')
+    work=visibility._target(store,series,target)
+    if work['language'] in catalog.LANG and work['language']!=lang and not any(
+            c['language']==lang for c in work['sections']):
+        raise Conflict('這項對照不適用於該工作語言')
+    rule=visibility.disclose(store,series,dict(origin=origin,target=target,until=body.get('until'),
+                                               mode=mode,confirmed=body.get('confirmed')))
+    ident=uid()
+    store.db.execute('INSERT INTO series_bindings VALUES(?,?,?,?,?,?,?,?,?,?)',
+                     (series,ident,1,row['id'],row['revision'],rule['id'],rule['revision'],
+                      target['book'],1,time.time()))
+    return dict(id=ident,revision=1,rule=rule,language=lang)
+
+
+def withdraw(store,series,body):
+    check_fields(body,('id','revision'))
+    r=store.db.execute('SELECT * FROM current_series_bindings WHERE series=? AND id=?',
+                       (series,identifier(body.get('id'),'引用'))).fetchone()
+    if not r or not r['active'] or r['revision']!=catalog.number(body.get('revision'),'引用版本'):
+        raise Conflict('這項引用已變更')
+    store.db.execute('INSERT INTO series_bindings VALUES(?,?,?,?,?,?,?,?,?,?)',
+                     (series,r['id'],r['revision']+1,r['claim'],r['claim_revision'],r['rule'],
+                      r['rule_revision'],r['book'],0,time.time()))
+    rule=store.db.execute('SELECT revision,active FROM series_source_rules WHERE series=? AND id=? ORDER BY revision DESC LIMIT 1',
+                          (series,r['rule'])).fetchone()
+    if rule and rule['active'] and rule['revision']==r['rule_revision']:
+        visibility.withdraw(store,series,dict(id=r['rule'],revision=r['rule_revision']))
+    return dict(id=r['id'],revision=r['revision']+1)
+
+
+def is_remote(config):
+    if config.get('backend')=='convert':
+        return False
+    if config.get('backend') not in ('chat','responses') or not config.get('local_only'):
+        return True
+    return urlsplit(config.get('base_url','')).hostname not in ('127.0.0.1','::1','localhost')
+
+
+def _matches(item,language,text):
+    if language=='ja':
+        source=item['original']
+        return [source] if source and source in text else []
+    # An existing Chinese spelling may identify its simplified glyph variant.
+    # This is never used to invent a Japanese original or an alias.
+    source=_simplify.convert(item['original'] or item['surface'])
+    pattern='[·．・]'.join(re.escape(part) for part in re.split('[·．・]',source))
+    return sorted(set(re.findall(pattern,text))) if source else []
+
+
+def _bindings(store,book):
+    return store.rows('''SELECT b.*,c.item,r.data,r.active AS live_rule,r.revision AS latest
+        FROM current_series_bindings b JOIN current_series_claims c
+        ON c.series=b.series AND c.id=b.claim AND c.revision=b.claim_revision
+        JOIN series_source_rules r ON r.id=b.rule AND r.series=b.series AND r.revision=b.rule_revision
+        WHERE b.active=1 AND b.book=? AND c.state='approved' AND r.active=1
+        AND NOT EXISTS(SELECT 1 FROM series_source_rules n WHERE n.series=r.series AND n.id=r.id
+                       AND n.revision>r.revision) ORDER BY b.created DESC,b.id''',(book,))
+
+
+def _point(work,unit,block,offset):
+    return dict(book=work['book'],version=work['version'],section=work['sections'][unit['chapter']]['id'],
+                block=block.block,offset=offset)
+
+
+def _rules(store,unit,language,remote,terms):
+    if language not in ('ja','zh-Hans'):
+        return []
+    book=unit['book']
+    rows=_bindings(store,book)
+    if not rows:
+        return []
+    from understanding import plain
+    import name_rules,person_search
+    from review_context import digest
+    text=plain(unit)
+    overrides=[s for t in terms if t.get('kind')!='記憶' for s in term_forms.sources(t) if s and s in text]
+    # A choice on a particular occurrence, or a previously settled work
+    # rule, takes priority over a broad series-level spelling.
+    overrides.extend(v['source'] for _,v in person_search.choices(store,book,unit['id'],digest(text)).values() if v)
+    overrides.extend(r['source'] for r in name_rules.effective(store,book,[unit]))
+    cache={}
+    work=selected=None
+    possible=[]
+    meanings={}
+    for r in rows:
+        item=json.loads(r['item'])
+        matches=[s for s in _matches(item,language,text) if not any(s in m or m in s for m in overrides)]
+        if not matches:
+            continue
+        series=r['series']
+        try:
+            claim=memory.get(store,series,dict(id=r['claim'],revision=r['claim_revision']))
+            data,item=memory.checked(store,series,claim,cache)
+            if _grant(data,item,False)!=language:
+                continue
+            record=memory.run(store,series,claim['run'])
+            rule=json.loads(r['data'])
+            if not work:
+                work=catalog.work(store,series,book)
+                ref=dict(parallel_text.anchor(work),section=work['sections'][unit['chapter']]['id'])
+                selected=[b for b in visibility._work_blocks(store,series,ref)[2] if b.unit==unit['id']]
+            if not selected:
+                continue
+            # One assignment is sent together. No evidence may be revealed to
+            # an earlier paragraph or reach beyond the exclusive end.
+            first=_point(work,unit,selected[0],0)
+            shareable=not remote or all(m['send'] for m in data['meta'])
+            opts=dict(id=r['rule'],revision=r['rule_revision'],remote=remote and shareable,
+                      usage='term' if rule['mode']=='term' else 'plot')
+            if not visibility.check(store,series,dict(opts,at=first))['eligible']:
+                continue
+            if rule.get('until'):
+                from context_positions import cluster_edges
+                cp=list(cluster_edges(selected[-1].text))[-2]
+                last=_point(work,unit,selected[-1],cp)
+                if not visibility.check(store,series,dict(opts,at=last))['eligible']:
+                    continue
+            for source in matches:
+                # A private homonym can exclude a public result. Never permit
+                # disclosure merely because its competing spelling is local.
+                meanings.setdefault(source,set()).add((claim['entity'],item['surface']))
+                if not shareable:
+                    continue
+                pin=dict(series=series,binding=r['id'],revision=r['revision'],claim=claim['id'],
+                         knowledge=claim['revision'],rule=r['rule'],rule_revision=r['rule_revision'],
+                         evidence=record['signature'],scope=json.loads(record['spec'])['scope'],
+                         language=language,remote=remote,unit=unit['id'],target_version=work['version'])
+                term=dict(source=source,target=item['surface'],kind='術語' if item['kind']=='term' else '人名',
+                          aliases=[],name_forms=[],note='')
+                possible.append(dict(pin=pin,term=term,entity=claim['entity']))
+        except (ValueError,OSError):
+            continue
+    # Conflicting identities or translations are never resolved by frequency.
+    result=[]
+    for match in sorted(possible,key=lambda x:-len(x['term']['source'])):
+        source=match['term']['source']
+        if len(meanings[source])!=1 or any(source in p['term']['source'] and text.count(source)==text.count(p['term']['source'])
+                                   for p in result):
+            continue
+        if not any(p['term']==match['term'] for p in result):
+            result.append(match)
+        if len(result)==2:
+            break
+    return result
+
+
+def rules(store,unit,language,remote,terms):
+    with store.lock:
+        return _rules(store,unit,language,remote,terms)
+
+
+def attach(store,unit,config,terms,result):
+    if result.get('task')!='translate':
+        return
+    remote=is_remote(config)
+    matches=rules(store,unit,result.get('source_language'),remote,terms)
+    if matches:
+        result['terms']=[*result['terms'],*(m['term'] for m in matches)]
+        result['_series_references']=matches
+
+
+def guard(store,book,snapshot,unit_id):
+    matches=snapshot.get('_series_references')
+    if not matches:
+        return
+    unit=store.unit(unit_id)
+    if unit['book']!=book or snapshot.get('task')!='translate':
+        raise Conflict('引用工作或段落版本不符')
+    finalization.guard_model_edit(store,unit)
+    current=rules(store,unit,snapshot['source_language'],matches[0]['pin']['remote'],store.terms(book))
+    if current!=matches or any(m['term'] not in snapshot.get('terms',[]) for m in matches):
+        raise Conflict('引用來源、授權、對齊、揭露點或核准譯名已變更，未採用舊回覆')
+
+
+def record(store,request,book,unit,snapshot):
+    matches=snapshot.get('_series_references')
+    if matches:
+        guard(store,book,snapshot,unit)
+        store.db.execute('INSERT INTO reference_receipts VALUES(?,?,?,?,?,?)',
+            (request,matches[0]['pin']['series'],book,unit,dumps([x['pin'] for x in matches]),time.time()))
+
+
+def guard_candidate(store,request,unit,expected=None):
+    if not request and not expected:
+        return
+    with store.lock:
+        row=store.db.execute("""SELECT r.unit AS anchor,r.snapshot,f.book,f.unit,f.pins,f.series
+            FROM requests r LEFT JOIN reference_receipts f ON f.request=r.id WHERE r.id=?""",(request,)).fetchone()
+        snapshot=json.loads(row['snapshot']) if row else {}
+        saved=snapshot.get('_series_references')
+        if not saved and not expected and not (row and row['pins']):
+            return
+        if (not saved or not row['pins'] or unit!=row['anchor'] or unit!=row['unit'] or
+                row['series']!=saved[0]['pin']['series'] or
+                json.loads(row['pins'])!=[m['pin'] for m in saved] or
+                expected is not None and expected!=saved):
+            raise Conflict('找不到與此次請求相符的引用紀錄，請重新確認')
+        guard(store,row['book'],snapshot,unit)
+
+
+def preview(store,series,body):
+    check_fields(body,('at','remote','language'))
+    with store.lock:
+        at=visibility.point(store,series,body.get('at'))
+        language=body.get('language')
+        if language not in ('ja','zh-Hans'):
+            raise ValueError('請指定日文或簡中初譯')
+        remote=catalog.flag(body.get('remote',False))
+        _,chapter,rows=visibility._work_blocks(store,series,at)
+        block=next(b for b in rows if b.block==at['block'])
+        unit=store.unit(block.unit)
+        finalization.guard_model_edit(store,unit)
+        matches=rules(store,unit,language,remote,store.terms(unit['book']))
+        return dict(unit=unit['id'],paragraph=at['paragraph'],chapter=chapter['title'],
+                    items=[dict(term=m['term'],claim=m['pin']['claim'],revision=m['pin']['knowledge'])
+                           for m in matches],remote=remote)

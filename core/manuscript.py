@@ -434,7 +434,7 @@ def refresh(store,book,path,scan,before,settings):
     db.execute('UPDATE books SET chapters=?,language=? WHERE id=?',(dumps(parsed['chapters']),settings['language'],book))
 
 
-def render(path,scan,settings,title,ident,translations=None,*,verify=None):
+def render(path,scan,settings,title,ident,translations=None,*,verify=None,supplements=()):
     import standard_epub
     if checksum(path)!=scan['original_sha256']:
         raise ValueError('原檔快照校驗失敗，未建立成品')
@@ -444,7 +444,7 @@ def render(path,scan,settings,title,ident,translations=None,*,verify=None):
             if verify:
                 verify(db,assets)
             return standard_epub._export(assets or {},scan,settings,title,ident,
-                read_body=lambda name:body_for(db,name),translations=translations)
+                read_body=lambda name:body_for(db,name),translations=translations,supplements=supplements)
         finally:
             if assets is not None:
                 assets.close()
@@ -473,8 +473,13 @@ def translated(store,book,info,units,selected,bilingual,draft,*,link_report=None
         if missing and not draft:
             raise epub.EpubError(f'還有 {len(missing)} 段未選稿；請完成或使用草稿匯出')
         output['_translated_only']=not missing and not bilingual
+    import series_art
+    series,placed=series_art.working(store,book)
     data,audit=render(original_path(store,book,scan),scan,output,
-                      scan['title'],uid(),targets,verify=verify)
+                      scan['title'],uid(),targets,verify=verify,
+                      supplements=series_art.supplement(store,series,placed))
+    if placed and link_report is not None:
+        link_report['artwork_revision']=series_art.fingerprint(placed)
     lost=audit['unresolved_links']
     if link_report is not None:
         link_report.update(unresolved_links=lost,preserved_notes=audit['preserved_notes'])

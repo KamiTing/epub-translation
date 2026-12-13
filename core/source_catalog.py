@@ -26,6 +26,7 @@ MAX_AREAS = 512
 
 
 def setup(db):
+    import parallel_text
     db.executescript("""
     CREATE TABLE IF NOT EXISTS series_assets(
       series TEXT NOT NULL REFERENCES series(id), asset TEXT NOT NULL UNIQUE REFERENCES workshop_import_entries(id),
@@ -65,6 +66,11 @@ def setup(db):
       id TEXT PRIMARY KEY, series TEXT NOT NULL REFERENCES series(id), intent TEXT NOT NULL, result TEXT NOT NULL
     );
     """)
+    parallel_text.setup(db)
+    import series_art
+    series_art.setup(db)
+    import series_memory
+    series_memory.setup(db)
 
 
 def number(n, label, minimum=1, maximum=10000):
@@ -445,8 +451,21 @@ def catalog(store,series):
             'SELECT book FROM series_books WHERE series=? ORDER BY volume_order',(series,))]
         publications = store.rows('SELECT * FROM series_body_publications WHERE series=?',(series,))
         rules = source_visibility.list_rules(store,series,records,works)
+        import parallel_text
+        bound={r[0] for r in store.db.execute(
+            'SELECT rule FROM current_series_bindings WHERE series=? AND active=1',(series,))}
+        for rule in rules:
+            if rule['kind']=='pair' and rule['valid']:
+                docs=[parallel_text.stats(c) for c in parallel_text.records(store,series,rule)]
+                rule.update(documents=len(docs),confirmed=sum(c['confirmed'] for c in docs),alignments=docs)
+            if rule['id'] in bound:
+                rule['bound']=True
+        extracted=store.db.execute('SELECT COUNT(*) FROM current_series_claims WHERE series=?',(series,)).fetchone()[0]
+        counts=store.db.execute('''SELECT count(*),coalesce(sum(json_extract(a.pins,'$[0].remote')),0)
+           FROM reference_receipts a JOIN requests r ON r.id=a.request
+           WHERE a.series=? AND r.receipt IS NOT NULL''',(series,)).fetchone()
         return dict(series=series,title=header[0],sources=records,works=works,publications=publications,
-                    rules=rules,actual=dict(extracted=0,sent=0,cited=0))
+                    rules=rules,actual=dict(extracted=extracted,sent=counts[1],cited=counts[0]))
 
 
 def execute(workshop,series,payload):
@@ -473,7 +492,11 @@ def execute(workshop,series,payload):
         if action=='publish':
             from source_projects import publish
             return publish(workshop,series,body,key,intent)
-        handlers = dict(edit=edit,enabled=toggle,edition=edition,pair=source_visibility.pair,
+        import parallel_text,series_art,series_memory,reference_delivery
+        if action=='illustrated':
+            return series_art.publish(workshop,series,body,key,intent)
+        handlers = dict(bind=reference_delivery.bind,unbind=reference_delivery.withdraw,
+                        decide=series_memory.decide,place=series_art.place,align=parallel_text.save,edit=edit,enabled=toggle,edition=edition,pair=source_visibility.pair,
                         disclosure=source_visibility.disclose,withdraw=source_visibility.withdraw)
         if action not in handlers:
             raise ValueError('未知來源操作')

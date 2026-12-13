@@ -93,7 +93,7 @@ def start(root, profile):
                 del _checks[k]
         if sum(not c['done'] for c in _checks.values())>=8:
             raise ValueError('已有多項測試排隊，請稍後再試。')
-        item=_checks[token]={'cancel':cancel,'done':False,'updated':time.monotonic(),'state':'waiting',
+        item=_checks[token]={'identity':local_services.target(profile),'cancel':cancel,'done':False,'updated':time.monotonic(),'state':'waiting',
                              'message':'等待本機模型資源'}
     def notify(message):
         with _lock:
@@ -122,4 +122,11 @@ def status(token,cancel=False):
         if cancel and not item['done']:
             item['cancel'].set()
             item.update(state='cancelling',message='已要求取消，等待目前的本機請求結束。')
-        return {k:v for k,v in item.items() if k not in ('cancel','updated')}
+        return {k:v for k,v in item.items() if k not in ('cancel','updated','identity')}
+
+
+def verified_reference(profile,effort):
+    with _lock:
+        return any(c.get('identity')==local_services.target(profile) and c.get('state')=='passed'
+                   and effort in c.get('efforts',()) and time.monotonic()-c['updated']<900
+                   for c in _checks.values())

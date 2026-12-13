@@ -356,6 +356,18 @@ def _render(store,book,chapter,units,blocks,scope,request,config,stage):
     targets = region(spans,ids)
     by_id = {u['id']:u for u in units}
     evidence_rows = evidence(store,book,scope,by_id,targets,terms,rules,stage)
+    series_pins=[]
+    if stage=='translate':
+        import reference_delivery
+        for key in dict.fromkeys(span.block.unit for span in targets):
+            for m in reference_delivery.rules(store,by_id[key],scope['language'],
+                                              reference_delivery.is_remote(config),terms):
+                term=m['term']
+                match=next((s for s in targets if s.block.unit==key and term['source'] in s.text),None)
+                if match:
+                    series_pins.append(m['pin'])
+                    evidence_rows.append(dict(kind='系列核准'+term['kind'],source=term['source'],
+                        target=term['target'],location='第 %d 段'%(match.index+1),required=True))
     notices,blocked = [],[]
     selected = [entry(s,stage) for s in targets]
     matched = prior_candidates(store,book,chapter['id'],by_id,targets,selected,stage)
@@ -436,7 +448,7 @@ def _render(store,book,chapter,units,blocks,scope,request,config,stage):
     versions = [(spans[i].block.key,spans[i].block.revision,spans[i].protect,
                  by_id[spans[i].block.unit]['version']) for i in used]
     position_hash = access.digest([scope,where['cursor'],stage,provider,config.get('model'),costs,first,
-                                   versions,blocked,[r for _,r in lookups]])
+                                   versions,blocked,[r for _,r in lookups],series_pins])
     if request.get('lookup') is not None:
         if request.get('plan_id')!=position_hash:
             raise Conflict('取用範圍或版本已改變，請重新預覽')

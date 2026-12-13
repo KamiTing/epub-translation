@@ -1,0 +1,217 @@
+"""Single-scene, local-only extraction. Explicit preview, durable gating, no silent retries."""
+import json
+import threading
+import time
+
+import basalt_draft
+import http_dispatch
+import local_services
+import model_checks
+import model_reports
+import model_routes
+import providers
+import reference_scope as witness
+import series_memory as memory
+from series_workshop import check_fields, identifier, name
+from store import Conflict, dumps, uid
+import usage
+
+ACTIVE=('queued','running','sent')
+_cancels={}
+
+
+def recover(store):
+    with store.lock,store.db:
+        store.db.execute("""UPDATE reference_runs SET state='unknown',message='已送出，結果不明，未重新派送'
+            WHERE state='sent'""")
+        store.db.execute("""UPDATE reference_runs SET state='cancelled',message='先前排隊已中止，未派送'
+            WHERE state IN ('queued','running')""")
+
+
+def profile(raw):
+    default=dict(backend='chat',base_url=basalt_draft.BASE,model=basalt_draft.MODEL,local_only=True,
+                 profile_role='reference',protocol='basalt_chat',service_kind='basalt',
+                 output_mode='structured',output_contract='schema',prompt_template='reference',
+                 reasoning_effort='auto')
+    if raw is None:
+        return default
+    check_fields(raw,(*default,'api_key'))
+    model_routes.validate('reference',raw)
+    if not local_services.target(raw) or model_routes.local_url(raw).hostname not in model_routes.LOOPBACK:
+        raise Conflict('參考提取只允許可驗證的本機 Qwen4 服務')
+    effort=raw.get('reasoning_effort','auto')
+    if effort!='auto' and not model_checks.verified_reference(raw,effort):
+        raise Conflict('請先測試這個服務的思考開關，或使用自動')
+    return dict(default,base_url=raw['base_url'].rstrip('/'),reasoning_effort=effort)
+
+
+def payload(data,config):
+    result=dict(model=config['model'],max_tokens=6144,temperature=0,stream=False,
+                messages=witness.packet(data),response_format=dict(type='json_schema',
+                json_schema=dict(name='evidence',strict=True,schema=witness.SCHEMA)))
+    if config['reasoning_effort']!='auto':
+        result['enable_thinking']=config['reasoning_effort']=='on'
+    if len(dumps(result).encode())>24000:
+        raise Conflict('本次提取的提示超過本機預算，請縮小所選範圍')
+    return result
+
+
+def _public(record):
+    spec=json.loads(record['spec'])
+    return dict(id=record['id'],state=record['state'],created=record['created'],
+                message=record['message'],metrics=json.loads(record['metrics']),
+                profile=spec['profile'],scope=spec['scope'],selected=spec['selected'])
+
+
+def _previous(store,series,signature):
+    return store.db.execute('''SELECT * FROM reference_runs WHERE series=? AND signature=?
+        ORDER BY created DESC LIMIT 1''',(series,signature)).fetchone()
+
+
+def _prepare(store,series,body):
+    spec=dict(scope=body.get('scope'),selected=body.get('selected'),profile=profile(body.get('profile')))
+    data=witness.select(store,series,spec['scope'],spec['selected'])
+    signature=witness.stamp(spec['scope'],data,spec['profile'])
+    previous=_previous(store,series,signature)
+    return spec,data,signature,previous
+
+
+def preview(store,series,body):
+    check_fields(body,('scope','selected','profile'))
+    with store.lock:
+        spec,data,signature,previous=_prepare(store,series,body)
+        request=payload(data,spec['profile'])
+        return dict(signature=signature,chars=data['chars'],direction=data['direction'],
+                    languages=data['languages'],model=request['model'],messages=request['messages'],
+                    previous=_public(previous) if previous else None,profile=spec['profile'],
+                    max_tokens=request['max_tokens'],bytes=len(dumps(request).encode()))
+
+
+def _parse(response,config,metrics):
+    if not isinstance(response,dict):
+        raise Conflict('缺少結構化回覆')
+    metrics['usage']=usage.normalize(response.get('usage'))
+    http_dispatch.require_complete_input(response)
+    if response.get('model') not in (None,config['model']):
+        raise Conflict('服務回報的模型名稱不符')
+    options=response.get('choices')
+    if not isinstance(options,list) or len(options)!=1 or options[0].get('finish_reason')!='stop':
+        raise Conflict('輸出未完整結束，未寫入候選。請縮小提取範圍。')
+    try:
+        value=json.loads(options[0]['message']['content'])
+    except (ValueError,KeyError,TypeError,RecursionError):
+        raise Conflict('無法解析候選，未寫入資料') from None
+    if not isinstance(value,dict) or set(value)!={'items'}:
+        raise Conflict('缺少候選陣列，未寫入資料')
+    return value['items']
+
+
+def _update(store,series,ident,state,message,stats):
+    store.db.execute('UPDATE reference_runs SET state=?,message=?,metrics=?,updated=? WHERE series=? AND id=?',
+                     (state,message[:240],dumps(stats),time.time(),series,ident))
+
+
+def _worker(store,root,series,ident,cancel):
+    stats=dict(calls=0)
+    started=time.perf_counter()
+    sent=returned=False
+    final=None
+
+    def notify(message):
+        with store.lock,store.db:
+            if not sent and not cancel.is_set():
+                _update(store,series,ident,'running',message,stats)
+
+    def dispatch(phase,*args):
+        nonlocal sent,returned
+        if phase=='started':
+            with store.lock,store.db:
+                if cancel.is_set() or sent:
+                    raise Conflict('本次提取已取消或送出')
+                memory.material(store,series,memory.run(store,series,ident))
+                stats['calls']=1
+                _update(store,series,ident,'sent','已送往本機 Qwen4，等待候選',stats)
+                sent=True
+        elif phase=='returned':
+            returned=True
+
+    try:
+        with store.lock:
+            record=memory.run(store,series,ident)
+            config=profile(json.loads(record['spec'])['profile'])
+            data=memory.material(store,series,record)
+            request=payload(data,config)
+            stats.update(chars=data['chars'],input_bytes=len(dumps(request).encode()))
+        with model_reports.observe(config,stats=stats), local_services.pool.hold(
+                root,config,cancel,stats,notify,release=True):
+            now=time.perf_counter()
+            response=providers.api_call(config['base_url'],'chat/completions',request,'',True,
+                                        timeout=240,dispatch=dispatch)
+            stats['inference_ms']=round((time.perf_counter()-now)*1000)
+            returned=True
+            items=_parse(response,config,stats)
+            with store.lock,store.db:
+                if cancel.is_set() or memory.run(store,series,ident)['state']!='sent':
+                    raise Conflict('已取消，不採用晚到結果')
+                data=memory.material(store,series,record)
+                stats.update(memory.ingest(store,series,ident,data,items))
+                final=('completed',f"提取完成 · {stats['candidates']} 項候選 · {stats['unsupported']} 項須補證")
+                _update(store,series,ident,*final,stats)
+    except Exception as e:
+        if final is None:
+            if cancel.is_set():
+                final=('cancelled','已停止，不採用回覆')
+            elif sent and not returned:
+                final=('unknown','已送出但結果不明。程式不會自動重送。')
+            else:
+                final=('failed',str(e) if isinstance(e,(Conflict,providers.ProviderError,ValueError)) else
+                       '無法完成本機提取，請檢查模型與來源版本')
+    finally:
+        stats['wall_ms']=round((time.perf_counter()-started)*1000)
+        with store.lock,store.db:
+            if final:
+                _update(store,series,ident,*final,stats)
+            _cancels.pop(ident,None)
+
+
+def start(store,root,series,body):
+    check_fields(body,('scope','selected','profile','signature','request_key','retry','confirmed'))
+    key=name(body.get('request_key'),'提交識別碼',100)
+    if body.get('confirmed') is not True:
+        raise ValueError('請先確認送往本機的段落')
+    with store.lock:
+        spec,data,signature,previous=_prepare(store,series,body)
+        if body.get('signature')!=signature:
+            raise Conflict('原文、對齊或模型已變更，請重新預覽')
+        prior=store.db.execute('SELECT * FROM reference_runs WHERE series=? AND request_key=?',(series,key)).fetchone()
+        if prior:
+            if prior['signature']!=signature:
+                raise Conflict('相同識別碼不能更改提取內容')
+            return dict(_public(prior),reused=True)
+        if previous:
+            if previous['state'] in (*ACTIVE,'completed'):
+                return dict(_public(previous),reused=True)
+            if previous['state']=='unknown' and body.get('retry')!=previous['id']:
+                raise Conflict('上次請求結果不明，須明確確認才能重新派送')
+        if store.db.execute("SELECT 1 FROM reference_runs WHERE state IN ('queued','running','sent')").fetchone():
+            raise Conflict('已有參考提取進行中，請先等候或取消')
+        ident=uid()
+        with store.db:
+            store.db.execute('INSERT INTO reference_runs VALUES(?,?,?,?,?,?,?,?,?,?)',
+                (series,ident,key,signature,dumps(spec),'queued','等待本機模型','{}',time.time(),time.time()))
+        cancel=_cancels[ident]=threading.Event()
+        threading.Thread(target=_worker,args=(store,root,series,ident,cancel),daemon=True).start()
+        return _public(memory.run(store,series,ident))
+
+
+def status(store,series,body):
+    check_fields(body,('id','cancel'))
+    with store.lock:
+        if 'id' not in body:
+            return dict(items=[_public(r) for r in store.rows(
+                'SELECT * FROM reference_runs WHERE series=? ORDER BY created DESC LIMIT 30',(identifier(series,'系列'),))])
+        record=memory.run(store,series,body['id'])
+        if body.get('cancel') is True and record['state'] in ACTIVE and record['id'] in _cancels:
+            _cancels[record['id']].set()
+            record['message']='取消中，將捨棄尚未保存的回覆'
+        return _public(record)

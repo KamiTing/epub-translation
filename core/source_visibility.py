@@ -1,4 +1,4 @@
-"""C01 scope declarations and spoiler boundaries. No model or retrieval dispatch."""
+"""Versioned scope declarations and spoiler boundaries shared by local reference consumers."""
 import json
 import time
 
@@ -271,7 +271,7 @@ def _pick(row,keys):
 def check(store,series,body):
     """Fail closed for unconfirmed, stale, late or out-of-scope evidence.
 
-    This is a policy preview, not a model grant. A future consumer must verify
+    This is a policy preview, not a model grant. Consumers must verify
     the same revision again on dispatch, lookup and adoption of a late result.
     """
     check_fields(body,('id','revision','at','remote','usage'))
@@ -315,4 +315,4 @@ def check(store,series,body):
                     return verdict('目標位置已變更')
         except (ValueError,OSError) as exc:
             return verdict(str(exc) if isinstance(exc,ValueError) else '無法核對來源檔案')
-        return verdict('位置和權限符合。僅供預覽，尚未提取或引用。',True)
+        return verdict('位置和權限符合。另需核准的詞條與有效引用設定。',True)

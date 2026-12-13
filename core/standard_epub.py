@@ -116,11 +116,15 @@ def export(data, source, layout, title, edition_id):
         resources.close()
 
 
-def _export(resources, source, layout, title, edition_id, *, read_body=None, translations=None):
+def _export(resources, source, layout, title, edition_id, *, read_body=None, translations=None, supplements=()):
     import formatter
     is_text = source.get('source_format')=='txt'
     chapters = {c['id']:c for c in source['chapters']}
-    chapter_edits, image_edits = layout['chapters'], layout['images']
+    chapter_edits, image_edits = layout['chapters'], dict(layout['images'])
+    front=[]
+    external={i['resource']:i['raw'] for i in supplements}
+    for item in supplements:
+        image_edits[item['id']]=item['operation']
     hidden,omitted = formatter.effective(source,layout)
     documents = [d for d in source['documents'] if d['role'] != 'navigation' and d['id'] not in hidden]
     paths = {d['id']:f'chapter-{d["ordinal"]+1:04}.xhtml' for d in documents}
@@ -149,11 +153,11 @@ def _export(resources, source, layout, title, edition_id, *, read_body=None, tra
         creators=[n.text.strip() for n in metadata.xpath('//*[local-name()="metadata"]/*[local-name()="creator"]') if n.text and n.text.strip()]
 
     def media_path(path):
-        if not path or path not in resources:
+        if not path or (path not in external and path not in resources):
             raise epub.EpubError('書內有須先修復或明確隱藏的缺漏圖片')
         if path in resource_names:
             return resource_names[path]
-        raw = resources[path]
+        raw = external[path] if path in external else resources[path]
         mime = image_type(raw)
         if not mime and path.lower().endswith('.svg'):
             raw, mime = svg_asset(raw), 'image/svg+xml'
@@ -166,7 +170,7 @@ def _export(resources, source, layout, title, edition_id, *, read_body=None, tra
         resource_names[path] = name
         return name
 
-    for occurrence in source['images']:
+    for occurrence in [*source['images'],*supplements]:
         ident = occurrence['id']
         operation = image_edits.get(ident, {'placement':'original'})
         action = operation['placement']
@@ -180,7 +184,10 @@ def _export(resources, source, layout, title, edition_id, *, read_body=None, tra
         image = media_path(occurrence['resource'])
         placement = {'placement':action, 'asset':image, 'fragment':'image-'+ident, 'sha256':occurrence['sha256']}
         placements[ident] = placement
-        if action == 'appendix':
+        if action=='front':
+            front.append(occurrence)
+            placement['path']=paths[documents[0]['id']]
+        elif action == 'appendix':
             appendix.append(occurrence)
             placement['path'] = 'illustrations.xhtml'
         elif action in ('before','after'):
@@ -339,6 +346,9 @@ def _export(resources, source, layout, title, edition_id, *, read_body=None, tra
                 for svg in nodes:
                     if epub.local(svg) == 'svg' and not ''.join(svg.itertext()).strip() and not any(epub.local(n) == 'image' for n in svg.iterdescendants()) and svg.getparent() is not None and not svg.get('id'):
                         attach_tail(svg)
+        if d is documents[0]:
+            for occurrence in reversed(front):
+                body.insert(0,insert_image(body,occurrence))
         for node_index, operations in incoming[d['id']].items():
             if not 0 < node_index < len(nodes) or epub.local(nodes[node_index]) not in ('p','h1','h2','h3','h4','h5','h6','div','blockquote','li','dd','figcaption'):
                 raise epub.EpubError('找不到可定位的插圖段落')

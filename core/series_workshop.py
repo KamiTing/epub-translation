@@ -797,6 +797,9 @@ class Workshop:
                 if chosen != version:
                     raise Conflict('整理版已更新，請重新檢查匯出摘要')
                 edition = None
+                import series_art
+                art_series,art_rows=series_art.working(self.store,book)
+                supplements=series_art.supplement(self.store,art_series,art_rows)
         if not edition:
             ident = uid()
             if source.get('source_format')=='txt':
@@ -804,7 +807,8 @@ class Workshop:
                 if epub.digest(raw_data)!=source['original_sha256']:
                     raise ValueError('TXT 原檔快照校驗失敗，未建立成品')
             if source.get('manuscript'):
-                data,audit=manuscript.render(path,source,settings,title,ident)
+                data,audit=manuscript.render(path,source,settings,title,ident,
+                    supplements=supplements)
             else:
                 data,audit = standard_epub.export(series_source.load_path(path),source,settings,title,ident)
             lost=audit['unresolved_links']
@@ -825,8 +829,9 @@ class Workshop:
                         raise Conflict('相同匯出請求的設定已改變')
                     edition = prior['id']
                 else:
-                    if current != version:
+                    if current != version or series_art.working(self.store,book)[1]!=art_rows:
                         raise Conflict('整理版在匯出時更新，請重新檢查匯出摘要')
+                    manifest['artwork']=art_rows
                     edition = ident
                     self.store.db.execute('INSERT INTO editions VALUES(?,?,?,?,?,?,?,?,?,NULL)',
                                           (edition,book,key,intent,title,time.time(),'creating',epub.digest(data),dumps(manifest)))
