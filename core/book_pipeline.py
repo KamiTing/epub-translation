@@ -143,7 +143,11 @@ def check_snapshot(store,review_id,stage,audit=None,*,for_windows=False):
     snap=json.loads(row['snapshot']);data=json.loads(row['data']);chapter_review.verify(store,snap)
     import check_windows
     snap=check_windows.build(store,review_id,snap,data,stage,audit,items(data['entity_graph']))
-    if not for_windows and len(dumps(chapter_review.public(snap)))>400000:raise ValueError('審核資料過長，請縮小章節內容')
+    # Shorter wire representations must never bypass the single-pass
+    # source ceiling. The window planner can still use shared literals.
+    if not for_windows and (sum(len(u['source_text']) for u in chapter_review.units(snap).values())>400000
+                            or len(dumps(chapter_review.public(snap)))>400000):
+        raise ValueError('審核資料過長，請縮小章節內容')
     if for_windows and len(dumps(snap).encode())>understanding.MAX_HOST_SNAPSHOT_BYTES:raise ValueError('審核資料超過本機分窗準備上限；未截斷內容')
     return snap
 
@@ -156,8 +160,13 @@ def parse_check(snapshot,value):
     expected=set(obligations);seen=set()
     fields={'id','verdict','reason','evidence'}
     if modern:fields.add('target_version')
+    shapes=[fields]
+    if modern:
+        shapes.append(fields|{'needed_source_ids'})
+        if snapshot.get('_text_projection'):
+            shapes.append(fields|{'repair_span'})
     for r in value['decisions']:
-        if not isinstance(r,dict) or set(r) not in (fields,fields|({'needed_source_ids'} if modern else set())):raise ValueError('審核欄位錯誤')
+        if not isinstance(r,dict) or set(r) not in shapes:raise ValueError('審核欄位錯誤')
         if not isinstance(r['id'],str) or r['id'] not in expected or r['id'] in seen:raise ValueError('審核項目缺漏、重複或越界')
         seen.add(r['id'])
         if r['verdict'] not in ('approved','rejected','uncertain'):raise ValueError('審核判斷無效')
@@ -248,7 +257,7 @@ def disabled_check_has_finding(store,run,row,policy,unit_id,target,snapshot):
     return False
 
 
-def unit_outcome(store,run,row,snap,data,id):
+def unit_outcome(store,run,row,snap,data,id,*,waivers=None):
     from reuse_evidence import fingerprint
     import finalization,name_consistency
     policy=workflow_policy.normalize(json.loads(run['config']).get('workflow'))
@@ -259,7 +268,13 @@ def unit_outcome(store,run,row,snap,data,id):
         decision=next((d for d in json.loads(row[stage] or '{"decisions":[]}')['decisions'] if d['id']=='unit:'+id),None)
         if decision and checked_target_matches(store,run,row,stage,decision,id,target):checks[stage]=dict(decision,target_hash=fingerprint(target))
     protected=bool(c and (u['locked'] or check_targets.withdrawn(store,row['review'],id,target)) or store.db.execute('SELECT 1 FROM workspace_drafts WHERE unit=?',(id,)).fetchone() or finalization.status(store,u)['state'] in ('finalized','stale'))
-    outcome=workflow_policy.adoption_decision(policy,fingerprint(target),checks,changed=bool(c),protected=protected,open_issue=disabled_check_has_finding(store,run,row,policy,id,target,snap))
+    import check_coverage
+    if waivers is None:
+        waivers=check_coverage.validate(store,row,policy)
+    waiver=check_coverage.eligibility(waivers,id,target,u['source_sha256'],checks)
+    guard=dict(policy,recheck=False) if waiver else policy
+    outcome=workflow_policy.adoption_decision(policy,fingerprint(target),checks,changed=bool(c),protected=protected,
+        waiver=waiver,open_issue=disabled_check_has_finding(store,run,row,guard,id,target,snap))
     carried=snap.get('_machine_evidence',{}).get(id)
     if carried and not protected and not c:
         import machine_resolution
@@ -290,9 +305,11 @@ def apply_result(store,run,row):
         chapter_review.verify(store,snap)
         import machine_resolution,finalization
         resolved=machine_resolution.results(store,run,row) if policy['review_mode']=='machine' else {}
+        import check_coverage
+        waivers=check_coverage.validate(store,row,policy)
         applied=[];pending=[];locked=[];outcomes={};warnings=[]
         for id,draft in chapter_review.units(snap).items():
-            u=store.unit(id);outcome,target=unit_outcome(store,run,row,snap,data,id)
+            u=store.unit(id);outcome,target=unit_outcome(store,run,row,snap,data,id,waivers=waivers)
             resolution=resolved.get(id) if outcome['reason']!='position_required' else None
             if outcome['reason']=='write_protected':
                 locked.append(id);outcomes[id]=outcome;continue
@@ -554,7 +571,7 @@ def change_policy(store,id,body,apply=False):
         if store.db.execute("SELECT 1 FROM jobs WHERE book=? AND state IN ('running','queued','paused')",(saved['book'],)).fetchone():raise Conflict('仍有模型工作進行中')
         old=json.loads(saved['config']);new=copy.deepcopy(old);new['workflow']=workflow_policy.normalize(body.get('workflow'))
         previous=workflow_policy.normalize(old.get('workflow'))
-        if any(new['workflow'][k]!=previous[k] for k in ('audit','recheck')):raise ValueError('此處只變更審查方式；檢查階段請在新工作設定')
+        if any(new['workflow'].get(k)!=previous.get(k) for k in ('audit','recheck','sampling')):raise ValueError('此處只變更審查方式；檢查階段請在新工作設定')
         new['translation']['draft_policy']='reuse'
         language=store.db.execute('SELECT language FROM books WHERE id=?',(saved['book'],)).fetchone()[0]
         validate_profiles(new,language)

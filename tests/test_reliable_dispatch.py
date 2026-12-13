@@ -135,6 +135,9 @@ class Recovery(unittest.TestCase):
         data=[json.loads(r[0]) for r in self.store.db.execute('SELECT data FROM model_usage WHERE request=?',(rid,))]
         self.assertEqual(len(data),1)
         self.assertEqual((data[0]['input_tokens'],data[0]['output_tokens']),(17,8))
+        meta=data[0]['http_input']
+        self.assertEqual((meta['round'],meta['state']),(1,'reply'))
+        self.assertGreater(meta['body_bytes'],0)
         self.assertEqual(len(self.sent),1)
 
     def test_stale_response_and_expiry_are_not_permission_to_overwrite(self):

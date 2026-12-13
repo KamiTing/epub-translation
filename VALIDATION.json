@@ -1,40 +1,38 @@
 {
-  "version": "0.31.0",
+  "version": "0.32.0",
   "components": {
-    "core": "69e224fe316bf4fd8d56333486bc9a3eff3828df0cebc30d7496914c3231a316",
+    "core": "404b6a9c3bbef92f8082b07a0f423cd129723b8412c55a27176c648e46759c53",
     "desktop": "996f06a8e77d275a7144e6d197917deb8968054390909f0b6db8d6d6db9689ad",
-    "ui": "227e20e0ed8fba6f4d78fe62f146423f286bdaf2922d47f01d55f62613cf4553"
+    "ui": "9d626bb477639a81643817c36be7feced7cedb927cb303f69d7b117cf2a12794"
   },
-  "build_id": "be4464a600e20598d6e01032108e2805be0fa151964640ad05414af4c6405d92",
+  "build_id": "2e51e43e9e31822a7b1a3f0f6194b5226744de3eccd60eaa6a2151561f0fd15b",
   "date": "2026-12-13",
-  "previous_version": "0.30.1",
-  "scope": "E01 逐段判定、待人工位置保護、依原回執接續與局部重驗。並行準備 P4、E03a 和 V01。",
-  "python_tests": 868,
+  "previous_version": "0.31.0",
+  "scope": "E01g、E01h、P4a、V01a、E03a 成品修正、P3c、P3d、P3a、P3b。D04 尚未開始。",
+  "python_tests": 903,
   "full_regression": true,
   "frontend_suites": 14,
-  "official_targeted": 24,
-  "regression_detail": "Windows Python 3.11 全部 91 個測試模組分組驗收，868 項通過，無跳過。另在正式目錄重跑新增的 24 項。Node 14 組通過。兩次測試數分別列示。",
-  "desktop": "正式目錄執行單卷匯入與接續、待確認導覽、審核差異與反證三條 Electron 路徑。單卷收齊六張回執，九段正文逐段驗證，工作稿回退後唯讀成品保留人工章名。",
+  "official_targeted": 56,
+  "regression_detail": "Windows Python 3.11 的 95 個測試模組分組驗收，903 項通過。Node 14 組通過。正式目錄另跑 56 項及 5 條隔離 Electron 路徑。重跑不重複計數。",
+  "desktop": [
+    "單卷匯入、整理、預覽、暫停重開、接續、人工定案、匯出及工作稿回退，重開唯讀成品。",
+    "試用重點複查、追加目前段落、查閱抽查原因及恢復完整複查，只補 1 段。",
+    "同章等待與窄窗導覽、審核差異及反證、同名定位和局部候選採用。"
+  ],
   "coverage": {
-    "tests": [
-      "tests/test_work_obligations.py",
-      "tests/test_validation_evidence.py",
-      "tests/reuse_acceptance.py",
-      "tests/reuse_upgrade.py"
-    ],
-    "partial": "人工定案依據已變的四段案例，三段可執行，一段保留。另一個百段案例只補第 51 段理解與雙查，第三輪不再派送。",
-    "resume": "0.30.1 暫停後由 0.31.0 補兩段審核，複查三段。沒有重送初譯和理解。",
-    "evidence": "核對稱呼、反證、已讀鄰文、補讀章節、前卷授權、不同窗口與原始回執。未確知範圍時採保守重驗。",
-    "preparation": "P4 以四個原創場景建立完整雙查對照，盲評 0 筆。V01 完成唯讀觀察工具，實書 0 例。"
+    "continuation": "0.31.0 先保存三段初譯、理解及首段審核，0.32.0 只補第 2、3 段審核，再依原設定複查三段。重開沒有新增派送。",
+    "evidence": "跨窗來源直接或間接失效、判定較新否決、人物位置指定、反證及缺頁時保守處理。",
+    "checks": "四種開關組合、完整首查、同版選樣、分層母集合、升降要求、人工定案與補查。10 段低風險測例依序複查 2、3、5 段，最後重跑 0 次。",
+    "projection": "同文去重與局部修正採用固定回覆的兩版對照，未估算服務端消耗。"
   },
-  "migration": "書庫維持版本 9。升級測試使用另建的隔離書庫，未動使用者書庫。",
+  "migration": "第 9 版書庫，無需搬移個人工作。計數與計畫在使用功能時另行保存。升級測試只使用隔離資料。",
   "model_calls": 0,
   "model_usage": null,
-  "model_calls_scope": "此次驗收使用固定回覆與自寫範例。沒有呼叫真實模型。",
+  "model_calls_scope": "僅用自寫短文和本機固定回覆，未呼叫真實模型。",
   "limitations": [
-    "仍保留完整雙查。未評測真實翻譯品質、付費成本或跨卷正式操作。",
-    "兩版 TXT 案例的 EPUB 目錄及文件標題沿用原文章名，連續空行保留在成品，待 E03a 後續驗收。",
-    "驗收限 Windows，未重跑其他平台或第三方閱讀器。"
+    "完整雙查維持預設。試用抽查的漏錯率、實際成本與校稿時間未知。",
+    "P4 實際盲評及 V01 實書分卷未取得新樣本。",
+    "只驗 Windows 和程式內閱讀器，未驗第三方閱讀器。D04 與跨卷接續尚待後續施工。"
   ],
   "package_scope": "程式、說明、合成測試及相依清單。排除個人環境、原書、實書節錄、實際譯稿、工作庫及模型。私人 GitHub 另附去除書稿的進度與驗收統計。"
 }

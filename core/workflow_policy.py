@@ -8,11 +8,23 @@ DEFAULT = {'audit': True, 'recheck': True, 'adoption': 'automatic',
 def normalize(value=None):
     if value is None:
         return dict(DEFAULT)
-    if not isinstance(value, dict) or set(value) - set(DEFAULT):
+    if not isinstance(value, dict) or set(value) - set(DEFAULT) - {'sampling'}:
         raise ValueError('流程設定包含不支援的欄位')
     policy = dict(DEFAULT, **value)
     if any(type(policy[key]) is not bool for key in ('audit', 'recheck')):
         raise ValueError('審核與複查設定必須為布林值')
+    spec=policy.pop('sampling',None)
+    if spec is not None:
+        if (not isinstance(spec,dict) or set(spec)-{'percent','extra'}
+                or type(spec.get('percent')) is not int or not 1<=spec['percent']<=100):
+            raise ValueError('抽查比例須為 1 到 100 的整數')
+        extra=spec.get('extra',{})
+        if (not isinstance(extra,dict) or len(extra)>256
+                or any(not isinstance(k,str) or not 1<=len(k)<=128 or not isinstance(v,str)
+                       or not 1<=len(v.strip())<=160 or len(v)>160 for k,v in extra.items())):
+            raise ValueError('追加複查須指定段落和原因，原因最多 160 字')
+        if policy['audit'] and policy['recheck']:
+            policy['sampling']={'percent':spec['percent'],'extra':{k:v.strip() for k,v in extra.items()}}
     if policy['adoption'] not in ('automatic', 'manual'):
         raise ValueError('採用方式無效')
     if policy['manual_scope'] not in ('changes_and_issues', 'all_units'):
@@ -42,7 +54,7 @@ def requirements(value=None):
 
 
 def adoption_decision(value, target_hash, checks, *, human_approved=False,
-                      changed=True, open_issue=False, protected=False):
+                      changed=True, open_issue=False, protected=False, waiver=None):
     """Checks supplied here must already have valid source/context dependencies.
 
     A disabled check is not approval. Known adverse evidence remains a blocker.
@@ -59,6 +71,12 @@ def adoption_decision(value, target_hash, checks, *, human_approved=False,
         return {'can_apply': False, 'reason': 'unresolved_findings'}
     missing = [stage for stage in requirements(policy)
                if current.get(stage, {}).get('verdict') != 'approved']
+    if (missing==['recheck'] and not changed and policy.get('sampling') and waiver
+            and waiver.get('bucket')=='skipped' and waiver.get('level',0)>policy['sampling']['percent']
+            and current.get('audit',{}).get('verdict')=='approved' and 'recheck' not in checks):
+        if policy['adoption']=='manual' and policy['manual_scope']=='all_units':
+            return {'can_apply':False,'reason':'await_human','waiver':waiver}
+        return {'can_apply':True,'reason':'audit_only_by_policy','waiver':waiver}
     if missing:
         return {'can_apply': False, 'reason': 'missing_checks', 'missing': missing}
     if policy['adoption'] == 'manual' and (changed or policy['manual_scope'] == 'all_units'):

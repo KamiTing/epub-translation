@@ -22,7 +22,7 @@ def forms(output, scenes=None):
             key[blind] = dict(group=arm, scene=scene['id'], positions=len(scene['pairs']))
             for n, (source,_) in enumerate(scene['pairs'],1):
                 entries.append(dict(blind=blind,position=n,source=source,translation=None,
-                                    **dict.fromkeys(ERRORS),fix_seconds=None))
+                                    **dict.fromkeys(ERRORS),fix_seconds=None,issues=None))
     entries.sort(key=lambda r:(r['blind'],r['position']))
     for name,data in (('key',key), ('review',entries)):
         (dest/(name+'.json')).write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
@@ -48,6 +48,65 @@ def metrics(rows):
         fix_seconds=sum(r['fix_seconds'] for r in judged) if chars else None)
 
 
+def issue(row, kind, start, end, problem):
+    """Pin a reviewer-confirmed issue to an exact blind entry, source and translation."""
+    import hashlib
+    stamp = json.dumps([row['blind'],row['position'],row['source'],row['translation']],
+                       ensure_ascii=False,separators=(',',':')).encode()
+    return dict(kind=kind,start_cp=start,end_cp=end,quote=row['source'][start:end],
+                problem=problem,version=hashlib.sha256(stamp).hexdigest())
+
+
+def _keys(row):
+    items=row.get('issues')
+    if items is None:
+        return None
+    if not isinstance(items,list):
+        raise ValueError('個別錯誤應逐項列出')
+    result={k:set() for k in ERRORS}
+    for item in items:
+        if not isinstance(item,dict):
+            raise ValueError('缺少錯誤描述')
+        k,a,b,p=(item.get(field) for field in ('kind','start_cp','end_cp','problem'))
+        if (k not in ERRORS or type(a) is not int or type(b) is not int
+                or not 0<=a<b<=len(row['source']) or not isinstance(p,str) or not p.strip()
+                or item!=issue(row,k,a,b,p)):
+            raise ValueError('錯誤的位置、引句、問題或受評版本不符')
+        key=(a,b,p.strip())
+        if key in result[k]:
+            raise ValueError('重複登錄同一問題')
+        result[k].add(key)
+    if any(len(result[k])!=row[k] for k in ERRORS):
+        raise ValueError('逐項錯誤與總件數不符')
+    return result
+
+
+def _changes(arms,cohorts,complete):
+    changes={name:dict.fromkeys(ERRORS,0 if complete else None)
+             for name in ('additional','fixed','persistent')}
+    unknown=set()
+    if complete:
+        for pos in cohorts:
+            a,b=arms['A'][pos],arms['B'][pos]
+            left,right=_keys(a),_keys(b)
+            for k in ERRORS:
+                if left is not None and right is not None:
+                    same=len(left[k]&right[k])
+                elif a[k] and b[k]:
+                    # Legacy counters cannot prove that both sides refer to the same fault.
+                    unknown.add(k)
+                    continue
+                else:
+                    same=0
+                changes['additional'][k]+=b[k]-same
+                changes['fixed'][k]+=a[k]-same
+                changes['persistent'][k]+=same
+    for k in unknown:
+        for totals in changes.values():
+            totals[k]=None
+    return changes,sorted(unknown)
+
+
 def compare(key, entries, cohorts):
     """cohorts[(scene,position)] is assigned AFTER unblinding, for both sides."""
     arms={arm:{} for arm in ('A','B')}
@@ -66,19 +125,19 @@ def compare(key, entries, cohorts):
     report={arm:{g:metrics([r for p,r in rows.items() if g=='all' or cohorts[p]==g])
                  for g in ('all',*COHORTS)} for arm,rows in arms.items()}
     complete=all(v['all']['judged']==len(cohorts) for v in report.values())
-    # Fewer errors elsewhere must never cancel a newly introduced major loss.
-    losses={k:sum(max(0,arms['B'][p][k]-arms['A'][p][k]) for p in cohorts)
-            if complete else None for k in ERRORS}
+    changes,unknown=_changes(arms,cohorts,complete)
     blockers=[]
     if not complete:
         blockers.append('unjudged')
-    if any(losses.values()):
+    if unknown:
+        blockers.append('unmatched_issues')
+    if any(changes['additional'].values()):
         blockers.append('new_errors')
     if set(cohorts.values()) != set(COHORTS):
         blockers.append('missing_cohort')
     if min(r['all']['chars'] for r in report.values()) < MIN_EVALUATED_CHARS:
         blockers.append('small_sample')
-    return dict(metrics=report,complete=complete,additional=losses,
+    return dict(metrics=report,complete=complete,**changes,uncertain_types=unknown,
                 blockers=blockers,hold_full_check=bool(blockers))
 
 

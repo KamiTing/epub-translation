@@ -17,6 +17,7 @@ import analysis_planning
 import book_pipeline as flow
 import chapter_review
 import check_evidence
+import check_projection
 import check_targets
 import combined_review
 import context_plan
@@ -146,8 +147,9 @@ class Projection(unittest.TestCase):
         key = self.keys[1]
         audit = self.scoped(self.audit, 'unit:'+key)
         current = chapter_review.public(audit)['draft_chapters'][0]['units'][0]
-        self.assertEqual(current['editable_translation'], DRAFTS[1])
-        self.assertEqual(current['changes'], [dict(current_cp=[1, 4], target_cp=[1, 3], before='沒有。', after='有。')])
+        self.assertEqual(check_projection.current(current), DRAFTS[1])
+        self.assertNotIn('editable_translation',current)
+        self.assertEqual(current['changes'], [dict(current_cp=[1, 4], target_cp=[1, 3], before='沒有。')])
         for prev, kind, target in ((None, 'candidate', '「有。」'), (verified(self.audit), 'candidate', '「有。」'),
                 (verified(self.audit, rejected=['unit:'+key]), 'retained', '「沒有。」'),
                 (verified(self.audit, uncertain=['unit:'+key]), 'retained', '「沒有。」')):
@@ -531,7 +533,12 @@ class Slices(unittest.TestCase):
                 chapter_review.verify(self.store,p)
                 text = chapter_review.public(p)
                 body = chapter_review.units(text)[self.key]
-                self.assertEqual('editable_translation' in body,stage=='audit')
+                if stage=='audit':
+                    expected=chapter_review.units(p)[self.key]['editable_translation']
+                    self.assertEqual(check_projection.current(body),expected)
+                else:
+                    self.assertNotIn('editable_translation',body)
+                    self.assertNotIn('same_text',body)
                 a,b=p['window_scope']['source_cp']
                 self.assertEqual(body['source_text'],self.text[a:b])
                 if b<=self.break_at:self.assertNotIn('秘密',dumps(text))

@@ -57,6 +57,11 @@ def human_evidence(store,bid,chapter,policy=None):
             prior=store.db.execute('SELECT config FROM book_pipelines WHERE id=?',(origin[1],)).fetchone()
             prior_policy=workflow_policy.normalize(json.loads(prior['config']).get('workflow')) if prior else workflow_policy.normalize()
             if not required<=set(workflow_policy.requirements(prior_policy)):continue
+            if 'recheck' in required and prior_policy.get('sampling'):
+                proof=store.db.execute('SELECT recheck FROM pipeline_chapters WHERE run=? AND chapter=?',
+                                       (origin[1],chapter)).fetchone()
+                if not proof or not any(d['id']=='unit:'+u['id'] for d in
+                                        json.loads(proof[0] or '{}').get('decisions',[])):continue
             checks=store.rows('''SELECT r.snapshot FROM pipeline_checks c JOIN requests r ON r.id=c.request
                 WHERE c.run=? AND c.chapter=? AND c.stage IN ('audit','recheck') ''',(origin[1],chapter))
             covered=False

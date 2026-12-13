@@ -27,6 +27,14 @@ def describe(store,chapter):
     import stage_windows
     windows=stage_windows.progress(store,chapter.get('run'),chapter.get('chapter'),chapter.get('stage'))
     if windows:out['windows']=windows
+    selection=decoded(chapter.get('recheck')).get('coverage')
+    if selection:
+        import check_coverage
+        out['selection']=check_coverage.summary(selection,decoded(chapter.get('recheck'))['decisions'])
+    elif windows and windows.get('selection'):
+        out['selection']=windows['selection']
+    if result.get('skipped_rechecks'):
+        out['skipped_rechecks']=result['skipped_rechecks']
     if chapter.get('stage')=='resolve':
         from resolution_queue import progress
         disputes=progress(store,chapter)

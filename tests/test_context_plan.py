@@ -14,7 +14,12 @@ class ContextPlanTests(unittest.TestCase):
         result={'text':'不要額外保存這份原文'};args={'request_id':'r','query':'私人搜尋字串'}
         for _ in range(2):context_plan.charge_read(store,'r','epub_review_memory',args,result)
         context_plan.charge_read(store,'other','epub_review_memory',args,result)
+        context_plan.blocked_read(store,'r','epub_review_source')
+        context_plan.blocked_read(store,'r','epub_review_source')
+        context_plan.blocked_read(store,'r','epub_submit_candidates')
         summary=context_plan.delivery_summary(store,'r')
+        self.assertEqual(summary['blocked_calls'],2)
+        self.assertEqual(summary['blocked_tools'],{'epub_review_source':2})
         self.assertEqual(summary['calls'],2);self.assertEqual(summary['repeated_calls'],1)
         self.assertEqual(summary['repeated_bytes'],(summary['argument_bytes']+summary['response_bytes'])//2)
         self.assertIsNone(summary['token_count']);self.assertFalse(summary['hidden_provider_context_included'])

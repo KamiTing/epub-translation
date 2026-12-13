@@ -115,7 +115,7 @@ def covered(packets):
             else:actual.append(item['id'])
     return actual
 
-def create(store,run,chapter,stage,review,snapshot,config):
+def create(store,run,chapter,stage,review,snapshot,config,*,selection=None):
     setup(store)
     # A stage's saved plan is immutable. Rebuilding a paused plan from changing
     # derived memory would repeat calls; verify its source/write bases instead.
@@ -127,20 +127,31 @@ def create(store,run,chapter,stage,review,snapshot,config):
         return existing[0]
     import check_reuse
     saved=check_reuse.retained(store,run,chapter,stage,review,snapshot,snapshot['check_items'])
-    missing=[i for i in snapshot['check_items'] if i['id'] not in saved]
+    coverage=None
+    targets=snapshot['check_items']
+    if selection:
+        import check_coverage
+        if stage!='recheck' or not check_targets.modern(snapshot):
+            raise Conflict('選擇性複查只能套用於完整審核後的複查')
+        coverage=check_coverage.select(store,selection['run'],chapter,review,snapshot,
+                                       selection['policy'],selection['audit'],saved)
+        targets=[i for i in targets if coverage['entries'][i['id']]['bucket']!='skipped']
+    missing=[i for i in targets if i['id'] not in saved]
     if not missing:
         packets=[]
     else:
-        work=scope(snapshot,missing) if saved else snapshot
+        work=scope(snapshot,missing) if saved or len(targets)!=len(snapshot['check_items']) else snapshot
         packets=plan(work,config)
     fragments=[i for packet in packets for i in packet['check_items'] if i['id'].startswith('part:')]
     if fragments:
         saved.update(check_reuse.retained(store,run,chapter,stage,review,snapshot,fragments))
     pending=list(check_reuse.pending_packets(packets,saved,scope))
     pid='windows:'+digest([run,chapter,stage,review,list(saved),[chapter_review.public(p) for p in pending]])
-    data={'version':'stage_windows.v1','expected_check_ids':[i['id'] for i in snapshot['check_items']],
+    data={'version':'stage_windows.v1','expected_check_ids':[i['id'] for i in targets],
           'source_basis':{uid:{'source_sha256':snapshot['_sources'][uid]['source_sha256'],'revision':u['revision'],'version':u['version']} for uid,u in chapter_review.units(snapshot).items()},
           'windows':len(pending),'retained':saved}
+    if coverage:
+        data['coverage']=coverage
     if check_targets.modern(snapshot):
         data['check_signature']=check_targets.signature(snapshot)
         data['check_versions']={i['id']:i['target_version'] for p in packets for i in p['check_items']}
@@ -155,10 +166,52 @@ def create(store,run,chapter,stage,review,snapshot,config):
                 group['ids'].append(item['id'])
                 if versions['unit:'+uid]:group['target_version']=versions['unit:'+uid]
     store.db.execute('INSERT INTO stage_window_plans VALUES(?,?,?,?,?,?)',(pid,run,chapter,stage,review,dumps(data)))
-    if saved or len(packets)>1 or data.get('fragments'):
+    if coverage or saved or len(packets)>1 or data.get('fragments'):
         store.db.execute('INSERT INTO check_window_inputs VALUES(?,?)',(pid,dumps(snapshot)))
     for n,packet in enumerate(pending):store.db.execute("INSERT INTO stage_tasks VALUES(?,?,?,'pending',NULL,NULL)",(pid,n,dumps(packet)))
     return pid
+
+def expand(store,pid,config):
+    """Grow a completed check plan in the same transaction as its trigger log."""
+    raw=store.db.execute("SELECT data FROM stage_window_plans WHERE id=?",(pid,)).fetchone()
+    data=json.loads(raw[0])
+    if 'coverage' not in data:
+        return False
+    import check_coverage
+    current=merged(store,pid)
+    ledger=data['coverage']
+    before=len(ledger['events'])
+    added=check_coverage.promote(ledger,current['decisions'])
+    if before==len(ledger['events']):
+        return False
+    if added:
+        snap=json.loads(store.db.execute('SELECT snapshot FROM check_window_inputs WHERE plan=?',(pid,)).fetchone()[0])
+        subset=[item for item in snap['check_items'] if item['id'] in set(added)]
+        versions={i['id']:i['target_version'] for i in subset}
+        if set(added)!=set(versions) or set(added)&set(data['expected_check_ids']):
+            raise Conflict('擴查目標重複或超出原始範圍')
+        packets=plan(scope(snap,subset),config)
+        if covered(packets)!=[item['id'] for item in subset]:
+            raise Conflict('擴查分窗的覆蓋不完整')
+        for packet in packets:
+            for item in packet['check_items']:
+                key=item['id']
+                data['check_versions'][key]=item['target_version']
+                if key.startswith('part:'):
+                    uid=item['unit_id']
+                    parent='unit:'+uid
+                    from reuse_evidence import fingerprint
+                    group=data.setdefault('fragments',{}).setdefault(parent,dict(
+                        ids=[],target_hash=fingerprint(chapter_review.units(snap)[uid]['proposed_translation']),
+                        target_version=versions[parent]))
+                    group['ids'].append(key)
+            store.db.execute("INSERT INTO stage_tasks VALUES(?,?,?,'pending',NULL,NULL)",
+                             (pid,data['windows'],dumps(packet)))
+            data['windows']+=1
+        data['expected_check_ids']=[k for k in ledger['population'] if ledger['entries'][k]['bucket']!='skipped']
+    store.db.execute('UPDATE stage_window_plans SET data=? WHERE id=?',(dumps(data),pid))
+    return bool(added)
+
 
 def completed_input(store,run,chapter,stage,result):
     """Find the full immutable input only for a matching reconciled outcome."""
@@ -239,7 +292,16 @@ def merged(store,pid):
         check_fragments.combine(parent,group['ids'],by_id,group['target_hash'])
         if group.get('target_version'):by_id[parent]['target_version']=group['target_version']
     if set(by_id)!=set(expected):raise InputBlocked('分窗判定覆蓋缺漏，未整合')
-    return {'decisions':[by_id[key] for key in expected]}
+    result={'decisions':[by_id[key] for key in expected]}
+    if 'coverage' in plan_data:
+        ledger=plan_data['coverage']
+        if (len(ledger['population'])!=ledger['total'] or len(expected)!=len(set(expected))
+                or set(ledger['population'])!=set(ledger['entries']) or ledger['total']!=len(ledger['entries'])
+                or set(expected)!={k for k,e in ledger['entries'].items() if e['bucket']!='skipped'}
+                or any(ledger['entries'][k]['version']!=v['target_version'] for k,v in by_id.items())):
+            raise InputBlocked('複查目標與分層清單不符，未採用')
+        result['coverage']=ledger
+    return result
 
 def progress(store,run,chapter,stage):
     if not store.db.execute("SELECT 1 FROM sqlite_master WHERE name='stage_window_plans'").fetchone():return None
@@ -253,6 +315,18 @@ def progress(store,run,chapter,stage):
            'current':next((n+1 for n,state in tasks if state!='completed'),None),'coverage':'stage_windows_not_whole_chapter_completion'}
     data=json.loads(row[1])
     if 'expected_check_ids' in data:
+        if data.get('coverage'):
+            import check_coverage
+            decisions=[v['decision'] for v in data['retained'].values()]
+            decisions.extend(d for saved in store.db.execute(
+                "SELECT result FROM stage_tasks WHERE plan=? AND state='completed'",(row[0],))
+                for d in json.loads(saved[0])['decisions'])
+            partial={d['id']:d for d in decisions}
+            for key,group in data.get('fragments',{}).items():
+                if set(group['ids'])<=partial.keys():
+                    approved=all(partial[k]['verdict']=='approved' for k in group['ids'])
+                    decisions.append(dict(id=key,verdict='approved' if approved else 'rejected'))
+            value['selection']=check_coverage.summary(data['coverage'],decisions)
         expected=set(data['expected_check_ids']);seen=set(data.get('retained',{}))
         value['retained_checks']=len(seen)
         for saved in store.db.execute("SELECT result FROM stage_tasks WHERE plan=? AND state='completed' AND result IS NOT NULL",(row[0],)):

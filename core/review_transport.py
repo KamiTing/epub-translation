@@ -80,6 +80,19 @@ def exposed(store,rid,snapshot):
             if merged and s['start_cp']<=merged[-1][1]:merged[-1][1]=max(merged[-1][1],s['end_cp'])
             else:merged.append([s['start_cp'],s['end_cp']])
         result[uid]=[snapshot['_sources'][uid]['text'][a:b] for a,b in merged]
+    if snapshot.get('_text_projection') and snapshot.get('check_stage') and complete(store,rid,snapshot):
+        # Only a completed request proves delivery of both the reference
+        # and the original, even when they fall on different MCP pages.
+        import chapter_review
+        visible=chapter_review.public(snapshot)
+        if visible.get('content_refs'):
+            by_id=chapter_review.units(visible)
+            for row in (u for c in visible['draft_chapters'] for u in c['units']):
+                uid=row['unit_id']
+                if isinstance(row['source_text'],dict):
+                    value=by_id[uid]['source_text']
+                    if snapshot['_sources'][uid]['text']==value:
+                        result[uid]=[value]
     return result
 
 def messages(snapshot,contract):

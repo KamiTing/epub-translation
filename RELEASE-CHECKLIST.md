@@ -60,6 +60,10 @@
 32. E01 跑 `tests/test_work_obligations.py`、`tests/test_review_guards.py` 與 `tests/reuse_acceptance.py`。核對同章等待、爭議稱呼、跨窗補讀、反證、撤權、重切選區、只補缺票及 100 段中只重驗 1 段。用 `python -B tests/reuse_upgrade.py <舊版程式根目錄>` 在隔離書庫生成舊版暫停工作，核對新版接續與完成後零重送。
 33. E03a 跑 `tests/ui_obligations_031.cjs` 及 `tests/ui_waiting_031.cjs`，核對清理、輸入、暫停重開、人工定案、唯讀成品、工作稿回退和等待導覽。P4、V01 跑 `tests/test_validation_evidence.py`。盲評金鑰、實際譯稿和書庫留在本機。僅用固定回覆驗證流程時，品質及模型用量保持未驗。
 
+34. E01g、E01h、P4a、V01a 執行 `tests/test_delivery_dependencies.py`、`tests/test_validation_evidence.py` 及 `tests/test_manuscript.py`，核對線索傳遞、跨章等待、錯誤定位及純譯本標題、空行。另用 `tests/reuse_upgrade.py` 以舊版暫停的三段工作驗證接續。
+35. P3c、P3d 執行 `tests/test_check_projection.py`、`tests/test_repair_routing.py` 和 `tests/check_acceptance.py`。新舊比較用 `EPUB_APP_ROOT` 分別指向舊版與本版。首包及分頁量以相同序列化方式計算，確認兩版的判定目標與預期選稿一致。分開記錄 Token 與未知結果。
+36. P3a、P3b 執行 `tests/test_check_coverage.py`、`tests/test_review_policy.mjs`、`node tests/ui_obligations_031.cjs --sampling`。核對預設雙查、單查、兩者皆關、調高比例、人工指定、保留否決與擴查。完整雙查保留為預設，調整前須另驗 P4。
+
 ## 發布前
 
 1. 解決需求驗收清單的剩餘項目，更新版本及使用說明。

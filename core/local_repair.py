@@ -206,7 +206,8 @@ def verify_saved(store, attempt, context, result, stages):
     if type(n) is not int or n < 1:
         raise Conflict('缺少局部修正輪次，未套用')
     base = context['current_translation']
-    basis = fingerprint([context['unit_id'],base,context.get('candidate')])
+    import repair_routing
+    basis = repair_routing.basis(context)
 
     def sealed(phase):
         step = phase + str(n)
@@ -222,14 +223,18 @@ def verify_saved(store, attempt, context, result, stages):
             raise Conflict('局部修正回執與稿件不一致，未套用')
         return decision
 
-    judged = sealed('judge')
+    direct = context.get('_direct') if n==1 else None
+    if direct and direct.get('route') not in ('span','term'):
+        raise Conflict('不能採用仍待定位的局部修正')
+    judged = dict(direct,decision='repair') if direct else sealed('judge')
     action = judged['decision']
     if action not in ('keep','candidate','repair') or result['decision'] != action:
         raise Conflict('局部判定已變更，未套用')
     candidate = base if action == 'keep' else context.get('candidate')
     edits = []
     if action == 'repair':
-        candidate, replacements = apply(base, judged['spans'], sealed('repair')['replacements'])
+        origin = direct if direct and direct['route']=='term' else sealed('repair')
+        candidate, replacements = apply(base, judged['spans'], origin['replacements'])
         edits = [dict(start_cp=a,end_cp=b,before=base[a:b],after=t) for a,b,t in replacements]
     if result['text'] != candidate or result.get('edits',[]) != edits:
         raise Conflict('局部修正和指定位置不一致，未套用')

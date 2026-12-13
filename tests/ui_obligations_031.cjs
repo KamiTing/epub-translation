@@ -7,6 +7,13 @@ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'single-volume-'));
 const source=path.join(dir,'潮の合図.txt'),dest=path.join(dir,'潮汐.epub');
 const scenes=JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures','review_scenes.json'),'utf8'));
 const map=new Map([['第一章 潮の合図','第一章 潮汐的信號'],...scenes[0].pairs,...scenes[3].pairs]);
+const sampling=process.argv.includes('--sampling');
+if(sampling){
+ map.clear();map.set('第一章 潮の合図','第一章 潮汐的信號');
+ for(const word of ['波','風','海','鳥','空','潮','星','雲','雨','船']){
+  map.set(word+'の音に耳を澄ませた。朝の光が海辺の道を照らしていた。', '靜心聆聽'+word+'的聲音。清晨的陽光照在海邊的小徑上。');
+ }
+}
 fs.writeFileSync(source,['第一章 潮の合図','臺版 轉自 星光小組','錄入：海月',...[...map.keys()].slice(1)].map((s,i)=>i>2?'    '+s:s).join('\r\n\r\n\r\n'),'utf8');
 console.log('Isolated library:',dir);
 const calls=[],errors=[],steps=[];
@@ -128,6 +135,16 @@ async function run(){
  await label('翻譯處理方式').waitFor();mark('import');
  await configure();
  mark('profiles');
+ if(sampling){
+  const menu=page.locator('.review-policy details > summary');
+  await menu.click();
+  assert.equal(await label('複查範圍').inputValue(),'full');
+  await label('複查範圍').selectOption('selective');
+  await label('低風險抽查比例').selectOption('20');
+  await label('追加複查目前段落').check();
+  await shot('02-sampling');
+  await menu.click();
+ }
  await click('上下文預覽');await click('關閉上下文預覽');
  await button('開始翻譯 1 章').waitFor();
  assert((await page.locator('.work-model-summary').innerText()).includes('translation'));
@@ -147,9 +164,39 @@ async function run(){
  mark('resume');await shot('04-done');
  assert.deepEqual(calls.filter(c=>c.stage!=='translate').map(c=>c.stage),['understand','audit','recheck']);
  assert.deepEqual(calls.filter(c=>c.stage==='translate').flatMap(c=>c.targets),[...map.keys()]);
- assert.deepEqual(calls.at(-1).units,calls.at(-2).units);
+ if(sampling){
+  assert(calls.at(-1).units.length<calls.at(-2).units.length);
+  assert(calls.at(-1).units.includes(calls.at(-2).units[0]));
+ }else assert.deepEqual(calls.at(-1).units,calls.at(-2).units);
  await click('進度');await click('查看審核紀錄');
  await page.getByRole('dialog',{name:'四階段審核紀錄'}).waitFor();await shot('05-both-checks');
+ if(sampling){
+  const history=await page.getByRole('dialog',{name:'四階段審核紀錄'}).innerText();
+  assert.match(history,/依抽查設定完成，1 段僅經首查/);
+  assert.doesNotMatch(history,/本章所選模型檢查通過/);
+  const menu=page.locator('.selection-record');
+  await menu.locator('summary').click();
+  assert.match(await menu.innerText(),/僅經首查/);
+  assert.match(await menu.innerText(),/人工追加/);
+  assert.equal(await menu.locator('.selection-row').count(),calls.at(-2).units.length);
+  await shot('06-selection');await click('關閉審核紀錄');await click('收起工作工具');
+  const options=page.locator('.review-policy details > summary');
+  await options.click();
+  assert.equal(await label('複查範圍').inputValue(),'selective');
+  await label('複查範圍').selectOption('full');
+  await options.click();
+  await button('開始翻譯 1 章').waitFor();
+  const offset=calls.length;
+  await click('開始翻譯 1 章');
+  await page.waitForFunction(()=>document.querySelector('.work-request-bar')?.innerText.includes('查看本次結果'));
+  await page.waitForTimeout(350);
+  const delta=calls.slice(offset);
+  assert(delta.length&&delta.every(c=>c.stage==='recheck'),JSON.stringify(delta.map(c=>c.stage)));
+  const seen=[...calls[offset-1].units,...delta.flatMap(c=>c.units)];
+  assert.deepEqual(seen.sort(),[...calls[offset-2].units].sort());
+  assert.deepEqual(errors,[]);
+  mark('sampling-and-top-up');await shot('07-upgraded');await quit();return;
+ }
  await click('關閉審核紀錄');await click('收起工作工具');
  mark('review');
  const editor=label('譯文編輯');

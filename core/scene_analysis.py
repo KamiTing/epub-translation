@@ -377,7 +377,7 @@ def bridge(store,plan,task,config):
     if task['ordinal'] not in order or not order.index(task['ordinal']):
         return task
     prev=order[order.index(task['ordinal'])-1]
-    prior=store.db.execute("SELECT snapshot,result FROM stage_tasks WHERE plan=? AND ordinal=? AND state='completed'",(plan,prev)).fetchone()
+    prior=store.db.execute("SELECT snapshot,result,job FROM stage_tasks WHERE plan=? AND ordinal=? AND state='completed'",(plan,prev)).fetchone()
     if not prior:
         return task
     earlier=json.loads(prior['snapshot'])
@@ -417,6 +417,9 @@ def bridge(store,plan,task,config):
             bridge['items'].pop()
     if not bridge['items']:
         return task
+    from reuse_evidence import fingerprint
+    packet['_lead_receipt']=dict(plan=plan,ordinal=prev,job=prior['job'],id=key,
+                                 version=fingerprint(value),delivery=fingerprint(bridge['items']))
     raw=dumps(packet)
     store.db.execute('UPDATE stage_tasks SET snapshot=? WHERE plan=? AND ordinal=?',(raw,plan,task['ordinal']))
     return dict(task,snapshot=raw)

@@ -10,7 +10,8 @@ import reference_examples
 from reuse_evidence import fingerprint
 from store import Conflict, dumps
 
-VERSION = 'receipt_scope.v1'
+LEGACY = 'receipt_scope.v1'
+VERSION = 'receipt_scope.v2'
 
 
 def packet_group(stage, packet):
@@ -32,11 +33,13 @@ def packet_group(stage, packet):
                 reads.update(p['unit_id'] for p in proof.get(field, ()) if 'unit_id' in p)
         reads.update(e['unit_id'] for e in packet.get('fact_context', {}).get('evidence', ()))
         reads.update(packet.get('window_scope', {}).get('required_source_ids', ()))
-    # A bridge deliberately carries a clue from the preceding window.
-    bridge = packet.get('scene_context', {}).get('leads', {})
-    if bridge.get('from_unit'):
-        reads.add(bridge['from_unit'])
     group = dict(stage=stage, targets=targets, reads=sorted(reads | set(targets)))
+    if packet.get('scene_context', {}).get('leads', {}).get('items'):
+        if packet.get('_lead_receipt'):
+            group['lead'] = packet['_lead_receipt']
+        else:
+            # A legacy in-flight job has no authenticated producer coordinate.
+            group['unbound_lead'] = True
     if packet.get('_reference_pins'):
         group['examples'] = [fingerprint(pin) for pin in packet['_reference_pins']]
     return group
@@ -49,14 +52,14 @@ def capture(store, row, snap):
     if not targets:
         return {}
     if store.db.execute("SELECT COUNT(*) FROM sqlite_master WHERE name IN ('stage_window_plans','analysis_plans')").fetchone()[0]==2:
-        tasks = store.db.execute("""SELECT p.stage,t.snapshot,t.job FROM stage_tasks t
+        tasks = store.db.execute("""SELECT p.stage,t.snapshot,t.job,t.result,t.plan,t.ordinal FROM stage_tasks t
             JOIN stage_window_plans p ON p.id=t.plan
             WHERE p.run=? AND p.chapter=? AND t.state='completed'
               AND (p.review=? OR (p.stage='understand' AND EXISTS (
                   SELECT 1 FROM analysis_plans a WHERE a.id=p.id AND a.run=p.run)))
               AND t.snapshot IS NOT NULL""",
             (row['run'], row['chapter'], row['review']))
-        for stage, raw, job in tasks:
+        for stage, raw, job, saved, pid, ordinal in tasks:
             packet = json.loads(raw)
             if packet.get('analysis_reports'):
                 # Syntheses do not write unit proposals. Their graph still
@@ -66,6 +69,10 @@ def capture(store, row, snap):
             if group and set(group['targets']) <= targets:
                 if job:
                     group['job'] = job
+                    if stage == 'understand' and saved:
+                        key = json.loads(saved).get('review_id')
+                        if key:
+                            group['artifact'] = dict(id=key, plan=pid, ordinal=ordinal)
                 groups.append(group)
     # Derived and old receipts must not acquire a smaller dependency set just
     # because a previous transport did not record its windows.
@@ -90,22 +97,97 @@ def changed_sources(store, snap):
     return {k for k, v in sources.items() if current.get(k) != v.get('source_sha256')}
 
 
-def affected(snap, receipt, changed, *, retired=frozenset()):
-    if not changed and not retired:
+def affected(snap, receipt, changed, *, retired=frozenset(), rules=frozenset(), missing=frozenset()):
+    """Data flows within understanding only along actual producer -> consumer links.
+
+    A shared read-only neighbour is not such a link. Stage boundaries still
+    propagate changes in a proposal to the checks that saw it.
+    """
+    if not (changed or retired or rules or missing):
         return set()
     targets = set(chapter_review.units(snap))
-    if receipt.get('version') != VERSION or not receipt.get('groups'):
-        return targets
-    # Downstream checks may read a proposal from an affected upstream window.
+    version = receipt.get('version')
+    if version not in (VERSION, LEGACY) or not receipt.get('groups'):
+        return targets if changed or retired or missing else rules & targets
+    groups = receipt['groups']
     invalid = set(changed)
     for stage in ('understand', 'audit', 'recheck'):
+        current = [g for g in groups if g['stage'] == stage]
         touched = set()
-        for group in receipt['groups']:
-            if group['stage'] == stage and (invalid.intersection(group['reads']) or
-                                             retired.intersection(group.get('examples', []))):
-                touched.update(group['targets'])
+        if stage == 'understand':
+            # Work-list closure is independent of SQL order and terminates on
+            # repeated links. Legacy receipts stored only the prior end unit.
+            consumers = {}
+            affected_nodes = set()
+            outputs = {g.get('artifact', {}).get('id') for g in current}
+            for i, g in enumerate(current):
+                lead = g.get('lead')
+                if lead:
+                    if lead['id'] not in outputs or lead['id'] in missing:
+                        affected_nodes.add(i)
+                    consumers.setdefault(lead['id'], set()).add(i)
+                if version == LEGACY:
+                    for key in set(g['reads']) - set(g['targets']):
+                        consumers.setdefault(key, set()).add(i)
+                if (invalid.intersection(g['reads']) or retired.intersection(g.get('examples', ()))
+                        or g.get('unbound_lead') or g.get('artifact',{}).get('id') in missing):
+                    affected_nodes.add(i)
+            queue = list(affected_nodes)
+            # A change to a single applicable name need not affect every
+            # sibling. It does invalidate leads derived from that window.
+            for i,g in enumerate(current):
+                if rules.intersection(g['reads']):
+                    touched.update(rules.intersection(g['targets']))
+                    queue.append(i)
+            visited = set()
+            while queue:
+                i = queue.pop()
+                if i in visited:
+                    continue
+                visited.add(i)
+                group = current[i]
+                keys = group['targets'] if version == LEGACY else [group.get('artifact',{}).get('id')]
+                for key in keys:
+                    for nxt in consumers.get(key, ()):
+                        if nxt not in affected_nodes:
+                            affected_nodes.add(nxt)
+                            queue.append(nxt)
+            for i in affected_nodes:
+                touched.update(current[i]['targets'])
+            # Rules by themselves are verified per target by the callers.
+            if rules and not (changed or retired or missing):
+                touched -= set(rules)
+        else:
+            for group in current:
+                if invalid.intersection(group['reads']) or retired.intersection(group.get('examples', ())):
+                    touched.update(group['targets'])
         invalid.update(touched)
-    return targets & invalid
+    return targets & (invalid | set(rules))
+
+
+def linked_dependencies(store, book, snap, receipt):
+    """Check the parent of every delivered lead against its original saved result."""
+    groups = receipt.get('groups', ())
+    links = {g['lead']['id']:g['lead'] for g in groups if g.get('lead')}
+    if not links and (receipt.get('version') != LEGACY or not any(
+            set(g['reads'])-set(g['targets']) for g in groups if g['stage']=='understand')):
+        return set(), set()
+    import glossary_dependencies, person_search
+    missing = set()
+    if links:
+        for key, item in links.items():
+            row = store.db.execute("""SELECT f.data FROM requests r JOIN jobs j ON r.job=j.id
+                JOIN fragment_reviews f ON f.id=json_extract(r.receipt,'$.review_id')
+                WHERE f.id=? AND r.job=? AND j.book=? AND json_extract(r.receipt,'$.saved')=1""",
+                (key,item['job'],book)).fetchone()
+            if not row or fingerprint(json.loads(row[0])) != item['version']:
+                missing.add(key)
+    terms = store.terms(book)
+    rules = {k for k in chapter_review.units(snap)
+             if not store.db.execute('SELECT 1 FROM units WHERE id=? AND book=?',(k,book)).fetchone()
+             or not glossary_dependencies.matches_unit(snap,terms,k)
+             or not person_search.matches(store,snap,store.unit(k))}
+    return missing, rules
 
 
 def _obsoleted_examples(store, book, review, snap, receipt):
@@ -145,7 +227,8 @@ def invalid_units(store, book, review, snap, result=None):
     denied = set()
     if not reference_examples.current_review(store, book, review, snapshot=snap):
         denied = _obsoleted_examples(store,book,review,snap,receipt)
-    return denied | affected(snap, receipt, changed_sources(store, snap))
+    missing, rules = linked_dependencies(store, book, snap, receipt)
+    return denied | affected(snap, receipt, changed_sources(store, snap), rules=rules, missing=missing)
 
 
 def entry_current(store, book, chapter, run, cache):
@@ -300,10 +383,11 @@ def verify_origins(store, book, snapshot, config=None):
             reference_examples.guard_destination(store, book, parent, config)
             hierarchy_context.verify(store, parent, config)
         changed = changed_sources(store, parent)
-        if changed:
+        if changed or parent.get('_scene_index'):
             previous = store.db.execute('SELECT result FROM pipeline_chapters WHERE review=? AND run=?',
                                         (rid, link['run'])).fetchone()
             proof = json.loads((previous and previous[0]) or '{}').get('obligations', {}).get('dependencies', {})
-            if affected(parent, proof, changed).intersection(needed):
+            missing, rules = linked_dependencies(store, book, parent, proof)
+            if affected(parent, proof, changed, missing=missing, rules=rules).intersection(needed):
                 raise Conflict('先前理解所讀的原文範圍已改變')
         queue.extend(parent.get('_unit_origins', ()))

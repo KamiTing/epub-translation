@@ -49,6 +49,36 @@ class ManuscriptTests(unittest.TestCase):
             self.assertEqual(result['entries'][0]['status'],'published',result)
         return result['entries'][0]['book']
 
+    def test_translated_title_matches_navigation_and_preserves_scene_separation(self):
+        from io import BytesIO
+        import zipfile
+        book=self.publish('第一章 潮の合図\n\n\n海の風。\n\n\n\n◆　◆　◆\n\n灯が消えた。\n\n\n'.encode())
+        for u in self.store.units(book)['items']:
+            text=u['source_text'].replace('潮の合図','潮聲的暗號').replace('海の風','海風').replace('灯が消えた','燈熄了')
+            self.store.edit(u['id'],text,0)
+        def inspect(data):
+            z=zipfile.ZipFile(BytesIO(data))
+            chapter=epub.xml(z.read('EPUB/chapter-0001.xhtml'))
+            nav=epub.xml(z.read('EPUB/nav.xhtml'))
+            return chapter,nav.find('.//{*}a').text
+        root,nav=inspect(self.store.export(book,False,False)[0])
+        self.assertEqual(root.find('.//{*}title').text,'第一章 潮聲的暗號')
+        self.assertEqual(root.find('.//{*}h1').text.strip(),nav)
+        paragraphs=[p.text.strip() for p in root.findall('.//{*}p')]
+        self.assertEqual(paragraphs,['海風。','','◆　◆　◆','','燈熄了。'])
+        original,nav=inspect(self.store.export(book,True,False)[0])
+        self.assertEqual(nav,'第一章 潮の合図')
+        self.assertEqual(original.find('.//{*}title').text,nav)
+        self.assertGreater(len(original.findall('.//{*}p')),len(paragraphs))
+
+    def test_blank_layout_never_removes_anchors_or_tagged_content(self):
+        import standard_epub
+        data=epub.xml(b'<body><p class="workshop-blank"/><p>A</p><p id="t" class="workshop-blank"/>'
+                      b'<p class="workshop-blank"><img/></p><p class="workshop-blank"/><p class="workshop-blank"/></body>')
+        self.assertEqual(standard_epub._tidy_txt(data),3)
+        self.assertIsNotNone(data.find('.//img'))
+        self.assertIsNotNone(data.find('.//p[@id="t"]'))
+
     def test_txt_anchors_edition_and_work_scope(self):
         raw='第一卷 序章\r\n第一句🌠。\r\n廣告排除\r\n第三句。\r\n第二卷 終章\r\n整卷排除'.encode('utf-16')
         book=self.publish(raw,True)

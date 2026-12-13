@@ -93,6 +93,54 @@ def svg_asset(raw):
     return validate(raw)
 
 
+def _title_nodes(nodes, chapters, headings, translated, edits):
+    """Find a single proven title per section before replacing any text."""
+    found = {}
+    for i,chapter in enumerate(chapters):
+        key = chapter['id']
+        if 'title' in edits.get(key,{}) or chapter['role'] in ('contents','publication','illustration'):
+            continue
+        start = chapter['node']
+        end = chapters[i+1]['node'] if i+1<len(chapters) else len(nodes)
+        title = ''.join(chapter['title'].split())
+        for n in range(max(start,1),end):
+            if n not in translated:
+                continue
+            node = nodes[n]
+            tag = epub.local(node)
+            if not text(node).strip():
+                continue
+            if (tag in ('h1','h2','h3','h4','h5','h6') or n in headings or
+                    (n==start and title and ''.join(text(node).split())==title)):
+                found[n] = key
+            # A later subtitle never becomes the title of a text-only chapter.
+            break
+    return found
+
+
+def _tidy_txt(body):
+    """Keep one inter-paragraph scene gap. Only unanchored TXT padding is disposable."""
+    removed = 0
+    pending = []
+    previous = None
+    for node in [*body,None]:
+        if (node is not None and epub.local(node)=='p' and not len(node) and not node.get('id')
+                and 'workshop-blank' in node.get('class','').split()
+                and not (node.text or '').strip() and not (node.tail or '').strip()):
+            pending.append(node)
+            continue
+        if pending:
+            keep = (previous is not None and node is not None and
+                    epub.local(previous) not in ('h1','h2','h3','h4','h5','h6') and
+                    epub.local(node) not in ('h1','h2','h3','h4','h5','h6'))
+            for spacer in pending[int(keep):]:
+                attach_tail(spacer)
+                removed += 1
+            pending.clear()
+        previous = node
+    return removed
+
+
 def export(data, source, layout, title, edition_id):
     if epub.digest(data) != source['sha256']:
         raise epub.EpubError('原文版本校驗失敗')
@@ -115,6 +163,7 @@ def _export(resources, source, layout, title, edition_id, *, read_body=None, tra
     hidden,omitted = formatter.effective(source,layout)
     documents = [d for d in source['documents'] if d['role'] != 'navigation' and d['id'] not in hidden]
     paths = {d['id']:f'chapter-{d["ordinal"]+1:04}.xhtml' for d in documents}
+    translated_titles=set()
     sections = {c['id']:chapter_edits.get(c['id'], {}).get('title', c['title']) for c in source['chapters']}
     relevant = defaultdict(set)
     for d in documents:
@@ -368,9 +417,13 @@ def _export(resources, source, layout, title, edition_id, *, read_body=None, tra
             raise epub.EpubError('正文回讀與整理設定不一致：'+path)
         if expected_text_hash and exact_text_hash(check)!=expected_text_hash:
             raise epub.EpubError('TXT 成品的換行或空白未通過校驗：'+path)
+        trimmed=0
         if translations is not None and path in translations:
             # Work from the sanitized tree so moved media and rewritten links stay local.
-            for index,(part,value,bilingual) in translations.pop(path).items():
+            selected=translations.pop(path)
+            titles=(_title_nodes(nodes,document_sections,set(d.get('heading_nodes',())),
+                                 selected,chapter_edits) if translated_only else {})
+            for index,(part,value,bilingual) in selected.items():
                 if index in excluded or not 0<index<len(nodes):
                     raise epub.EpubError('譯文位置已排除或不存在')
                 node=nodes[index]
@@ -399,6 +452,15 @@ def _export(resources, source, layout, title, edition_id, *, read_body=None, tra
                     mapping={t:mapping[renumber[t]] if t in renumber else '' for t in part['mapping']}
                 epub.replace_inner(node,dict(part,mapping=mapping),value)
                 epub.set_language(node,'zh-Hant',nested=True)
+                if index in titles:
+                    title_value=' '.join(text(node).split())
+                    if title_value:
+                        sections[titles[index]]=title_value
+                        translated_titles.add(titles[index])
+            if translated_only:
+                root.find(HTML+'head/'+HTML+'title').text=sections[first['id']]
+                if is_text and layout.get('clean_spacing') and path not in source.get('formatter',{}).get('verbatim',()):
+                    trimmed=_tidy_txt(body)
             expected_hash=body_hash(body)
             if expected_text_hash:
                 expected_text_hash=exact_text_hash(body)
@@ -409,6 +471,8 @@ def _export(resources, source, layout, title, edition_id, *, read_body=None, tra
         if expected_text_hash:
             reading_map['EPUB/'+paths[d['id']]]['source_format']='txt'
             source_audit[-1]['text_sha256']=expected_text_hash
+            if trimmed:
+                source_audit[-1]['trimmed_blank_lines']=trimmed
     if links.notes:
         root,body = xhtml('原書註腳','und')
         body.extend(links.notes.values())
@@ -472,7 +536,7 @@ def _export(resources, source, layout, title, edition_id, *, read_body=None, tra
     def write_toc(listing,items):
         for row in sorted(items,key=lambda item:(bounds(item)[0],item['pos'][2])):
             item = ET.SubElement(listing,HTML+'li')
-            changed = 'title' in chapter_edits.get(row['section'],{})
+            changed = row['section'] in translated_titles or 'title' in chapter_edits.get(row['section'],{})
             label = sections[row['section']] if changed and not row['children'] else row['label']
             ET.SubElement(item,HTML+'a',href=row['target']).text = label
             if row['children']:

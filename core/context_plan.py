@@ -159,10 +159,24 @@ def charge_read(store,request,name,args,result):
     store.db.execute('INSERT INTO context_tool_reads(request,tool,argument_bytes,response_bytes,delivery_hash) VALUES(?,?,?,?,?)',
                      (request,name,argument_bytes,response_bytes,digest([name,args,result])))
 
+def blocked_read(store,request,tool):
+    """An attempt count, separate from receipts, text, budget and billable usage."""
+    if not (isinstance(tool,str) and tool.startswith(('epub_get_','epub_review_','epub_lookup_','epub_term_'))):
+        return
+    store.db.execute("""CREATE TABLE IF NOT EXISTS context_blocked_reads(
+        request TEXT,tool TEXT,calls INTEGER NOT NULL,PRIMARY KEY(request,tool))""")
+    store.db.execute("""INSERT INTO context_blocked_reads VALUES(?,?,1)
+        ON CONFLICT(request,tool) DO UPDATE SET calls=calls+1""",(request,tool))
+
+
 def delivery_summary(store,request):
     result={'measurement':'conservative_mcp_envelope_bytes','recorded':False,'token_count':None,
             'hidden_provider_context_included':False,'calls':0,'argument_bytes':0,'response_bytes':0,
-            'repeated_calls':0,'repeated_bytes':0,'tools':[]}
+            'repeated_calls':0,'repeated_bytes':0,'tools':[],'blocked_calls':0,'blocked_tools':{}}
+    if store.db.execute("SELECT 1 FROM sqlite_master WHERE name='context_blocked_reads'").fetchone():
+        result['blocked_tools']=dict(store.db.execute(
+            'SELECT tool,calls FROM context_blocked_reads WHERE request=?',(request,)))
+        result['blocked_calls']=sum(result['blocked_tools'].values())
     if not store.db.execute("SELECT 1 FROM sqlite_master WHERE name='context_tool_reads'").fetchone():return result
     rows=store.db.execute('SELECT tool,argument_bytes,response_bytes,delivery_hash FROM context_tool_reads WHERE request=? ORDER BY id',(request,)).fetchall()
     result['recorded']=bool(rows)

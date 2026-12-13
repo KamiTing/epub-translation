@@ -1,6 +1,6 @@
 import React from 'react';
-import {reviewPolicy,confirmationScope,chooseReviewMode,chooseConfirmationScope} from './reviewPolicy.mjs';
-export default function ReviewPolicy({value,onChange,disabled=false,checksLocked=false}){
+import {reviewPolicy,requestExtra,confirmationScope,chooseReviewMode,chooseConfirmationScope} from './reviewPolicy.mjs';
+export default function ReviewPolicy({value,onChange,unitId,disabled=false,checksLocked=false}){
  const p=reviewPolicy(value);
  return <fieldset className="review-policy" disabled={disabled}><legend>審查方式</legend>
   <div className="review-mode-options" role="group" aria-label="審查方式">
@@ -12,6 +12,20 @@ export default function ReviewPolicy({value,onChange,disabled=false,checksLocked
   <details><summary>進階檢查設定</summary>
    <label className="checkbox"><input type="checkbox" checked={p.audit} disabled={checksLocked} onChange={e=>onChange({...p,audit:e.target.checked})}/>模型審核</label>
    <label className="checkbox"><input type="checkbox" checked={p.recheck} disabled={checksLocked} onChange={e=>onChange({...p,recheck:e.target.checked})}/>模型複查</label>
+   {p.audit&&p.recheck&&<div className="sampling-options">
+    <label>複查範圍<select aria-label="複查範圍" disabled={checksLocked} value={p.sampling?'selective':'full'} onChange={e=>onChange({...p,sampling:e.target.value==='full'?null:{percent:20,extra:{}}})}>
+     <option value="full">完整複查（預設）</option><option value="selective">重點複查＋抽查（試用）</option>
+    </select></label>
+    {p.sampling&&<>
+     <small>先審核全部段落。改稿、疑點、人物與高風險內容一律複查，其餘按場景和對話／敘述抽查。發現錯誤會擴查，未抽中仍有漏錯風險。</small>
+     <label>低風險抽查比例<select aria-label="低風險抽查比例" value={p.sampling.percent} disabled={checksLocked} onChange={e=>onChange({...p,sampling:{...p.sampling,percent:Number(e.target.value)}})}>
+      {[...new Set([5,10,20,30,50,p.sampling.percent])].sort((a,b)=>a-b).map(n=><option key={n} value={n}>{n}%</option>)}
+     </select></label><small>每組向上取整，最少查一段。提高比例時只補未查部分。</small>
+     {!checksLocked&&unitId&&<label className="checkbox"><input type="checkbox" checked={!!p.sampling.extra?.[unitId]} onChange={e=>onChange(requestExtra(p,unitId,e.target.checked))}/>追加複查目前段落</label>}
+     {Object.keys(p.sampling.extra||{}).length>0&&<small>已指定 {Object.keys(p.sampling.extra).length} 段，只處理選定範圍內尚未複查的段落。{!checksLocked&&<button type="button" onClick={()=>onChange({...p,sampling:{...p.sampling,extra:{}}})}>清除指定</button>}</small>}
+    </>}
+   </div>}
+   {!p.audit&&p.recheck&&<small>僅開啟複查時會完整核對全部原文。</small>}
    <small>{checksLocked?'既有工作的檢查階段保留；這裡只變更審查方式。':'關閉檢查不等於通過檢查；停用的階段不會在背景被呼叫。'}</small>
    {p.review_mode==='machine'&&<><label>每段自動修正上限<select aria-label="自動修正上限" value={p.max_repair_rounds} onChange={e=>onChange({...p,max_repair_rounds:Number(e.target.value)})}><option value={1}>最多 1 輪</option><option value={2}>最多 2 輪</option></select></label><label className="checkbox"><input type="checkbox" checked={p.retry_unresolved} onChange={e=>onChange({...p,retry_unresolved:e.target.checked})}/>重試先前未解決的疑點</label><small>預設沿用先前的處理結果；勾選後才會重新呼叫模型嘗試疑點。</small></>}
   </details>

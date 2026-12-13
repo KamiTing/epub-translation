@@ -1262,3 +1262,11 @@ button:focus-visible, [role="button"]:focus-visible { outline: 2px solid var(--f
 .machine-resolution-record .graph-dispute summary{cursor:pointer;line-height:1.7}
 .machine-resolution-record pre{white-space:pre-wrap;overflow-wrap:anywhere}
 .machine-resolution-record mark{background:#345748;color:#d7ffef;border-radius:3px;padding:0 .08em}
+
+.sampling-options {display:grid; gap:.55rem; padding:.5rem 0; min-width:0}
+.sampling-options select {width:100%; max-width:100%}
+.selection-record {padding:.75rem; margin:.6rem 0; border:1px solid var(--line,#364551); border-radius:.6rem}
+.selection-record summary {cursor:pointer}
+.selection-row {display:grid; grid-template-columns:auto minmax(8em,auto) 1fr; gap:.7rem; align-items:center; padding:.5rem 0; border-bottom:1px solid #34434b}
+.selection-row small {overflow-wrap:anywhere}
+@media(max-width:720px) {.selection-row {grid-template-columns:auto 1fr} .selection-row small {grid-column:1/-1}}

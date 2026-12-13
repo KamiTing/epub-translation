@@ -105,5 +105,8 @@ def checks_for_target(store,row,stage,snapshot,data,*,audit=None,machine=None):
         if stage=='recheck' and (store.unit(id)['locked'] or prior.get('unit:'+id,{}).get('verdict','approved')!='approved'):
             target=draft['editable_translation']
         if not check_targets.matches(decision,stage,'unit:'+id,target,snapshot['_sources'][id]['source_sha256']):return None
+    # Only complete explicit decisions reached here. Never copy a previous
+    # run's sampling waiver to a different review or reduced scope.
+    checks.pop('coverage',None)
     checks['decisions']=[d for d in checks['decisions'] if not d['id'].startswith('unit:') or d['id'][5:] in drafts]
     return dumps(checks)

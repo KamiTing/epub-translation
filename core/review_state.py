@@ -177,7 +177,7 @@ def build(store,bid,stamp=None):
                 if result:
                     if valid:completed.update(b['id'] for b in relevant if b['id'] not in pieces)
                     human_reused=settled_now or any(v.get('completion_basis') in ('human_verified','reviewed_with_human_dispositions') for v in result.get('reuse_provenance',{}).values())
-                    c['model_passed']=bool(valid and not human_reused and result.get('workflow',{}).get('audit',True) and result.get('workflow',{}).get('recheck',True) and not result['pending_units'] and not result['pending_relationships'])
+                    c['model_passed']=bool(valid and not result.get('skipped_rechecks') and not human_reused and result.get('workflow',{}).get('audit',True) and result.get('workflow',{}).get('recheck',True) and not result['pending_units'] and not result['pending_relationships'])
                     c['completion_basis']='reviewed_with_human_dispositions' if human_reused else 'machine_verified' if c['model_passed'] else 'incomplete'
                     checks={}
                     for stage in ('audit','recheck'):
@@ -193,6 +193,7 @@ def build(store,bid,stamp=None):
                         position=outcome.get('reason')=='position_required'
                         if position:e=outcome.get('evidence','')
                         fallback={'await_human':'依本次設定等待人工確認','unresolved_findings':'仍有未解決的檢查疑點',
+                                  'recheck_due':'同場景或同類文本出現疑點，已保留現稿。再次執行時需要補查。',
                                   'missing_checks':'尚缺有效檢查'}.get(outcome.get('reason'),'尚待人工確認')
                         reasons=[d['reason'] for d in ds]
                         raw=outcome['detail'] if position else '；'.join(reasons) or fallback
@@ -212,7 +213,12 @@ def build(store,bid,stamp=None):
                         add(['pipeline',p['run'],cid,item['id']],cid,item['kind'],'人物／別名／關係待確認',result.get('relationship_warnings',{}).get(item['id']) or '；'.join(dict.fromkeys(d['reason'] for d in ds)) or v.get('analysis_reason') or '依賴實體尚未通過、跨章衝突或關係仍屬推測',e.get('unit_id'),e.get('quote',''),payload=v,stale=not valid or (settled_now and not matching(relevant)),graph=pipeline_review['data'].get('entity_graph',{}) if pipeline_review else None)
                     if not valid:add(['basis',p['run'],cid],cid,'basis','譯稿、詞庫或引用權限已變更','先前檢查依據已失效。請核對目前稿件與允許引用的內容。',live[0]['id'] if live else us[0]['id'] if us else None,stale=True)
                     c['review_status']='人工處置與有效成果已沿用' if valid and human_reused and not result['pending_units'] and not result['pending_relationships'] else '模型檢查通過' if c['model_passed'] else '依本次設定完成，未經兩次模型檢查' if valid and not result['pending_units'] and not result['pending_relationships'] else '所選階段已執行，有待確認事項' if valid else '稿件已變更，需重新確認'
-                    if valid and human_reused and not result['pending_relationships'] and all(
+                    if valid and result.get('skipped_rechecks'):
+                        c['skipped_rechecks']=result['skipped_rechecks']
+                        if not result['pending_units'] and not result['pending_relationships']:
+                            c['completion_basis']='selective_review'
+                            c['review_status']=f"依設定完成 · {result['skipped_rechecks']} 段僅通過首查，未列入複查"
+                    if valid and human_reused and not result.get('skipped_rechecks') and not result['pending_relationships'] and all(
                             final_states.get(k)=='finalized' for k in result['pending_units']):
                         c['review_status']='人工定案與有效成果已沿用'
                     if valid and result.get('local_language'):
