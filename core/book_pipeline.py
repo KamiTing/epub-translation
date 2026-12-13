@@ -64,7 +64,7 @@ def validate_profiles(profiles,language):
         if c.get('local_only') and c['backend'] in ('codex','external','antigravity'):raise ValueError('僅本機模式禁止 Codex 與外部 MCP')
         if c['backend']=='convert' and (chapter_routes.routed(profiles) or language!='zh-Hans'):raise ValueError('日文不能使用簡繁轉換初譯')
 
-def create(store,bid,profiles,chapters=None,request_key=None,intent=None):
+def create(store,bid,profiles,chapters=None,request_key=None,intent=None,*,overrides=None):
     setup(store.db)
     with store.lock,store.db:
         b=store.db.execute('SELECT * FROM books WHERE id=?',(bid,)).fetchone()
@@ -81,6 +81,7 @@ def create(store,bid,profiles,chapters=None,request_key=None,intent=None):
                 raise ValueError('語言選擇與章節範圍不符。')
             conf['chapter_languages']=dict(profiles['chapter_languages'])
             import chapter_routes
+            chapter_routes.record_choice(store,bid,conf['chapter_languages'],overrides)
             chapter_routes.remember(store,bid,conf['chapter_languages'])
         conf['workflow']=workflow_policy.normalize(profiles.get('workflow'))
         store.db.execute("INSERT INTO book_pipelines VALUES(?,?,?,'paused',?,NULL)",(id,bid,dumps(conf),time.time()))
@@ -390,6 +391,19 @@ def launch(store,id,profiles,execute):
         if profiles.get('chapter_languages')!=saved.get('chapter_languages') or any(safe_config(profiles.get(k,{}))!=saved[k] for k in saved if k not in ('workflow','chapter_languages')) or workflow_policy.normalize(profiles.get('workflow'))!=workflow_policy.normalize(saved.get('workflow')):raise Conflict('續跑請使用原設定；若要換模型，請取消後建立新流程')
         if store.db.execute("SELECT 1 FROM jobs WHERE book=? AND state IN ('running','queued','paused')",(run['book'],)).fetchone():raise Conflict('這本書已有工作')
         if id in RUNTIME and RUNTIME[id]['thread'].is_alive():raise Conflict('流程仍在處理')
+        import chapter_routes
+        pending=[r[0] for r in store.db.execute("SELECT chapter FROM pipeline_chapters WHERE run=? AND stage!='done'",(id,))
+                 if not chapter_routes.local(saved,r[0])]
+        if pending:
+            # Older paused runs can still include chapters finalized after the
+            # pause. The loop consumes these locally before any stage executes.
+            import finalization
+            withheld=chapter_routes.excluded(store,run['book'],max(pending)+1)
+            for number in sorted(withheld.intersection(pending)):
+                ids={r[0] for r in store.db.execute('''SELECT id FROM units WHERE book=? AND chapter=?
+                    AND id NOT IN (SELECT member FROM unit_groups)''',(run['book'],number))}
+                if not ids or not ids<=finalization.evidence(store,run['book'],number).keys():
+                    chapter_routes.require_model(store,run['book'],[number])
         stop=threading.Event();runtime={'stop':stop,'profiles':{k:copy.deepcopy(profiles.get(k,saved[k])) for k in saved}}
         thread=threading.Thread(target=loop,args=(store,id,execute,runtime),daemon=True);runtime['thread']=thread;RUNTIME[id]=runtime
         store.db.execute("UPDATE book_pipelines SET state='running',error=NULL WHERE id=?",(id,))

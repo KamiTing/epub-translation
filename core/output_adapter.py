@@ -115,6 +115,8 @@ def plain_translate(config,assignment,call):
         payload={'model':config['model']}
         if config['backend']=='responses':payload['input']=[{'role':'system','content':system},{'role':'user','content':user}]
         else:payload['messages']=[{'role':'system','content':system},{'role':'user','content':user}]
+        import basalt_draft
+        basalt_draft.apply_policy(config,payload)
         response=call(config['base_url'],'responses' if config['backend']=='responses' else 'chat/completions',payload,config.get('api_key',''),config.get('local_only',False),timeout=600)
         text=response_text(response,config['backend']);usage=response.get('usage')
     if callable(config.get('_usage_callback')):config['_usage_callback'](usage)

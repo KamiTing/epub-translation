@@ -704,11 +704,17 @@ class Workshop:
             with manuscript.open_book(path,source) as db:
                 result['scope']=manuscript.difference(db,source,settings,previous)
                 import source_coverage
-                if 'coverage' not in source and any(d['role']=='navigation' for d in source['documents']):
+                if source.get('source_format')!='txt':
+                    import publication_links
                     with closing(epub.container(path.read_bytes(),lazy=True)) as assets:
                         result['coverage']=source_coverage.native(db,source,settings,None,assets).stats
+                        result.update(publication_links.preview(db,assets,source,settings))
                 else:
                     result['coverage']=source_coverage.native(db,source,settings,None).stats
+        elif source.get('source_format')!='txt':
+            import publication_links
+            with closing(epub.container(path.read_bytes(),lazy=True)) as assets:
+                result.update(publication_links.preview(None,assets,source,settings))
         return result
 
     def layout(self, book):
@@ -746,7 +752,7 @@ class Workshop:
         return dict(result,version=current+1)
 
     def export(self, book, body):
-        check_fields(body, ('version','request_key','title'))
+        check_fields(body, ('version','request_key','title','acknowledge_links'))
         key = request_key(body)
         with self.store.lock:
             path,source,_ = self._book_source(book)
@@ -775,7 +781,11 @@ class Workshop:
                 data,audit=manuscript.render(path,source,settings,title,ident)
             else:
                 data,audit = standard_epub.export(series_source.load_path(path),source,settings,title,ident)
-            manifest = {'source_sha256':source.get('original_sha256',source['sha256']),'terms':[],'source_title':source['title'],'language':settings['language'],'missing':0,
+            lost=audit['unresolved_links']
+            if lost and body.get('acknowledge_links') is not True:
+                raise ValueError(f"請檢查並確認 {len(lost)} 個無法保留的原書連結。{lost[0]['path']} → {lost[0]['href']}")
+            manifest = {'source_sha256':source.get('original_sha256',source['sha256']),'terms':[],'source_title':source['title'],'language':settings['language'],'missing':len(lost),
+                        'unresolved_links':lost,'preserved_notes':audit['preserved_notes'],
                         'layout_version':version,'layout_audit':audit,'layout_summary':summarize(source,settings)}
             if source.get('manuscript'):
                 manifest.update(manuscript_sha256=source['manuscript']['sha256'])

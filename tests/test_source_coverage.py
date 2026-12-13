@@ -55,6 +55,56 @@ class CoverageTests(unittest.TestCase):
     def stats(self,bid):
         return editions.preview(self.store,bid)['coverage']
 
+    def test_physical_coordinates_against_original_epub_not_the_work_tree(self):
+        import context_positions
+        from store import Conflict
+        raw=book('<div>前文<p>中段</p>後文</div><aside>直接註釋</aside>')
+        for mode in ('context','source'):
+            bid=self.store.import_book(raw,'ja',mode)
+            _,_,blocks=context_positions.load(self.store,bid,0)
+            expected=['前文','中段','後文','直接註釋']
+            self.assertEqual([b.text for b in blocks],expected)
+            with zipfile.ZipFile(self.store.path/(bid+'.epub')) as z:
+                original=epub.xml(z.read(PATH))
+            for block,text,slot in zip(blocks,expected,['text','text','tail','text'],strict=True):
+                loc=block.locate(0,len(text))
+                self.assertTrue(loc['evidence_eligible'])
+                self.assertIn('working',loc)
+                self.assertEqual(loc['slots'][0]['slot'],slot)
+                source,=original.xpath(loc['xpath'])
+                self.assertEqual(getattr(source,slot),text)
+                self.assertEqual(block.from_source(block.source_evidence(0,len(text))),(0,len(text)))
+            after=blocks[2]
+            self.assertEqual(after.locate(0,2)['working']['slots'][0]['slot'],'text')
+            bad=after.locate(0,2)
+            bad['slots'][0]['slot']='text'
+            with self.assertRaises(Conflict):
+                after.from_source(bad)
+            after.origin.pop('source_slots')
+            legacy=after.locate(0,2)
+            self.assertNotIn('xpath',legacy)
+            self.assertFalse(legacy['evidence_eligible'])
+            with self.assertRaises(Conflict):
+                after.source_evidence(0,2)
+
+    def test_original_span_includes_inline_slots_without_ruby_readings(self):
+        import context_positions
+        raw=book('<div>前<em>星🌠</em> <ruby>都<rt>みやこ</rt></ruby>へ<!--note-->走<p>中</p>尾</div>')
+        bid=self.store.import_book(raw,'ja')
+        _,_,blocks=context_positions.load(self.store,bid,0)
+        b=blocks[0]
+        self.assertEqual(b.text,'前星🌠 都へ走')
+        original=epub.xml(epub.container(raw)[PATH])
+        for a,end in ((0,len(b.text)),(2,len(b.text)-1),(3,4),(4,5)):
+            loc=b.source_evidence(a,end)
+            parts=[]
+            for row in loc['slots']:
+                source,=original.xpath(row['xpath'])
+                start,stop=row['cp']
+                parts.append(getattr(source,row['slot'])[start:stop])
+            self.assertEqual(''.join(parts),b.text[a:end])
+            self.assertEqual(b.from_source(loc),(a,end))
+
     def test_full_body_and_tail_single_assignment_and_order(self):
         raw=book(MIXED)
         bid=self.store.import_book(raw,'ja','source')

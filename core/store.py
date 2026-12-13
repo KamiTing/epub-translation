@@ -310,7 +310,7 @@ class Store:
                 c=self.db.execute('UPDATE units SET selected=?,version=version+1,locked=? WHERE id=? AND selected=? AND version=?',(p['base'],int(p['locked']),p['unit'],p['result'],p['result_version']))
                 p['status']='reverted' if c.rowcount else 'conflict'
             self.db.execute("UPDATE changes SET result=?,state='reverted' WHERE id=?",(dumps(results),cid));return results
-    def export(self,bid,bilingual,draft):
+    def export(self,bid,bilingual,draft,*,link_report=None):
         with self.lock:
             b=dict(self.db.execute('SELECT * FROM books WHERE id=?',(bid,)).fetchone())
             us=[self.unit(x['id']) for x in self.rows('SELECT id FROM units WHERE book=? AND id NOT IN (SELECT member FROM unit_groups) ORDER BY ordinal',(bid,))]
@@ -318,7 +318,7 @@ class Store:
             import manuscript
             info=manuscript.current(self,bid)
             if info:
-                return manuscript.translated(self,bid,info,us,selected,bilingual,draft)
+                return manuscript.translated(self,bid,info,us,selected,bilingual,draft,link_report=link_report)
             import source_coverage
             layout=source_coverage.legacy_layout(self,bid)
         return epub.export((self.path/(bid+'.epub')).read_bytes(),us,selected,b['opf'],bilingual,draft,layout=layout)

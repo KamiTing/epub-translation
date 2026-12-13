@@ -260,6 +260,9 @@ class InlineDrafts(unittest.TestCase):
         jid='b01-pause'
         cfg=config('galtransl')
         bid=self.store.import_book(volume('<p>「<ruby>王都<rt>ルミナ</rt></ruby>へ。」実はもう着いた。</p>'),'ja')
+        # This short fixture requires the same explicit choice as in the UI.
+        import project_state
+        project_state.save(self.store,bid,'setup',dict(data={'language_overrides':{'0':'ja'}},version=0))
         u=self.store.unit(self.store.units(bid)['items'][0]['id'])
         pause=threading.Event()
         waiting=threading.Event()
@@ -353,6 +356,9 @@ class InlineDrafts(unittest.TestCase):
         import server
         book_pipeline.recover(self.store)
         bid=self.store.import_book(volume('<p>「<ruby>ルナ<rt>月</rt></ruby>だ。」</p><p>「はい。」</p>'),'ja')
+        # This short fixture requires the same explicit choice as in the UI.
+        import project_state
+        project_state.save(self.store,bid,'setup',dict(data={'language_overrides':{'0':'ja'}},version=0))
         u=self.store.unit(self.store.units(bid)['items'][0]['id'])
         calls=[]
         def reply(base,route,payload,*args,**kwargs):

@@ -27,11 +27,18 @@ PRESETS['qwen4'] = ('basalt_chat', basalt_draft.BASE, basalt_draft.MODEL)
 def target(config):
     if config.get('backend') != 'chat':
         return None
-    protocol = model_routes.protocol(config)
-    if protocol not in ('basalt_chat', 'llama_completion'):
+    service=model_routes.service_kind(config)
+    if not service:
         return None
+    # Old untagged dedicated adapters could target a running loopback service
+    # without the checkbox. They can never launch, adopt or stop a process.
     model_routes.local_url(config)
-    return protocol, config['base_url'].rstrip('/'), config.get('model', '')
+    legacy = not any(k in config for k in model_routes.FIELDS)
+    if service not in ('basalt','llama_cpp') or (not legacy and config.get('local_only') is not True):
+        raise ProviderError('本機服務設定無效，未取得模型使用權。')
+    # Keep the same queue key when a local engine switches wire formats.
+    engine='basalt_chat' if service=='basalt' else 'llama_completion'
+    return engine, config['base_url'].rstrip('/'), config.get('model', '')
 
 
 def preset(config):
@@ -39,7 +46,8 @@ def preset(config):
     if config.get('local_only') is not True:
         return None
     for name, expected in PRESETS.items():
-        if key == expected and (name == 'qwen4' or name == config.get('output_mode')):
+        if key == expected and (name == 'qwen4' or name == config.get('output_mode')
+                                or model_routes.protocol(config)=='openai_chat'):
             return name
     return None
 

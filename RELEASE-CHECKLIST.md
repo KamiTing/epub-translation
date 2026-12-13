@@ -26,9 +26,11 @@
 7. 若更動舊資料，先在隔離副本驗證升級與回退，直接檢查原文、選稿、修訂、詞庫和匯出結果。
 8. B01 使用隔離書庫執行 `node tests/ui_inline_groups.cjs` 檢查原稿讀音。實書使用 `docs/evaluations/2026-12-12-ruby/verify_ruby.py` 核對兩個專用轉接器的離線往返、注音和圖位。只上傳合成測試與彙總數字。
 9. B02 用隔離書庫跑 `tests/test_draft_wire.py`，核對五種初譯通道的待譯行、唯讀邊界、截斷與暫停。實測時分開模型載入、存稿時間和引擎用量。記錄候選與選用差異，將原文、實際請求、回覆和工作檔保留在本機。發布前核對去除書稿的 `docs/evaluations/2026-12-12-draft-input/results.json`。
-
 10. F02、V02、E00 執行 `tests/test_source_coverage.py`、`tests/test_manual_drafts.py`、`tests/test_reliable_dispatch.py` 和 `tests/test_dispatch_exit.py`。後者只會在獨立測試目錄強制結束自建子程序，以本機模擬服務驗證實際 HTTP 讀取。確認舊資料庫可由備份在隔離目錄讀回。
 11. 執行所有 `tests/*.mjs`，包含未以 test_ 開頭的差異導覽。用 `node tests/ui_reliability.cjs` 開啟合成書庫，驗證匯出阻擋、存稿中繼續輸入、晚到副本、派送復原、放棄與重啟。遠端服務只使用合成資料和模擬回應。
+12. 0.24.1 集中執行 Windows 與 Linux 的 `python -m unittest discover -s tests -v`，記錄各平台跳過項目與補驗結果。另跑所有 `tests/*.mjs`。不要將缺少執行環境的跳過項目算成通過。
+13. 在 Windows 隔離書庫執行 `node tests/ui_integration_0241.cjs`，核對混合段落、剩餘範圍、舊設定重開、模擬服務收到的請求、推理差異確認、原書定位、註腳及成品重開。搭配 `ui_model_roles`、`ui_reliability`、`ui_context_preview`、`ui_formatter`、`ui_inline_groups` 五組桌面測試。
+14. 用舊版建立隔離工作再交新版開啟。驗證舊工作可回寫、不能捏造原書證據，未定案內容才會進入語言核對。另以離線實書核對分流覆蓋與位置，分開記錄自動判斷量與正確性，不用分流比例推估準確率。
 
 ## 發布前
 

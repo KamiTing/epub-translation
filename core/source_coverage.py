@@ -28,14 +28,44 @@ KEEP = frozenset(PRESERVE.values())
 LIMIT = 12
 
 
-def slots(body, owners=None):
+def _addresses(body):
+    """Positional XPath independent of prefixes in the original publication."""
+    root=body.getroottree().getroot()
+    paths={root:'/*[1]'}
+    for node in root.iter():
+        counts=defaultdict(int)
+        for child in node:
+            test='*' if epub.local(child) else 'comment()' if child.tag is ET.Comment else 'processing-instruction()'
+            counts[test]+=1
+            paths[child]=f'{paths[node]}/{test}[{counts[test]}]'
+    return [(paths[node],node.sourceline) for node in body.iter()]
+
+
+def block_origin(anchors, node, path, working_xpath):
+    """A normalized paragraph may own many original text and tail ranges."""
+    def fields(parent):
+        if parent.text:
+            yield parent,'text'
+        for child in parent:
+            if epub.local(child) and epub.local(child) not in source.SKIP_TEXT:
+                yield from fields(child)
+            if child.tail:
+                yield child,'tail'
+
+    slots=[anchors[child,field] for child,field in fields(node)]
+    first=slots[0] if slots else {}
+    return dict(path=path,working_xpath=working_xpath,xpath=first.get('xpath'),
+                line=first.get('line'),source_slots=slots)
+
+
+def slots(body, owners=None, *, include_spaces=False):
     """Enumerate the original, including children tails at the *parent* scope."""
     owners = owners or {}
     numbers = {node:i for i,node in enumerate(body.iter())}
 
     def emit(node, field, owner, kind):
         value = getattr(node,field)
-        if value and value.strip():
+        if value and (include_spaces or value.strip()):
             yield [numbers[node],field,len(value)-len(value.lstrip()),len(value.rstrip()),
                    owner,kind],value
 
@@ -118,17 +148,30 @@ class Ledger:
         self.summary = dict(total=0,recovered=0,retained=0,unresolved=0,issues=[])
 
     def prepare(self, doc, item, body, nav):
-        before = list(slots(body))
+        physical = 'locations' not in item
+        paths = _addresses(body) if physical else []
+        before = list(slots(body,include_spaces=physical))
         # A navigation spine file can contain prose outside <nav>. Keep it.
-        nav = nav and all(row[5] in KEEP for row,_ in before)
+        nav = nav and all(row[5] in KEEP for row,value in before if value.strip())
         leaves, wrappers = (set(),set()) if nav else _partition(body)
         owners = {node:i for i,node in enumerate(body.iter()) if node in leaves}
         item['coverage_nodes'] = set(owners.values())
         rows = []
         first = {}
-        for (original,value),(row,current) in zip(before, slots(body,owners), strict=True):
+        if physical:
+            nodes=list(body.iter())
+            item['source_anchors']={}
+        for (original,value),(row,current) in zip(before, slots(body,owners,include_spaces=physical), strict=True):
             if value != current or original[5] != row[5]:
                 raise epub.EpubError('整理前後的來源文字順序不一致，已停止匯入')
+            if physical and row[4]>=0:
+                # Keep the whole slot, not just its stripped coverage interval:
+                # indentation and inter-tag spaces count in working offsets.
+                xpath,line=paths[original[0]]
+                item['source_anchors'][nodes[row[0]],row[1]]=dict(
+                    source_node=original[0],xpath=xpath,line=line,slot=original[1],cp=[0,len(value)])
+            if not value.strip():
+                continue
             original[4] = row[4]
             rows.append(original)
             if row[4]<0 and row[5] not in KEEP:
@@ -319,7 +362,7 @@ def legacy_layout(store,book):
     return (json.loads(row[0]),json.loads(row[1])) if row else (None,None)
 
 
-def preview(store,book):
+def preview(store,book,*,link_report=None):
     import manuscript
     from contextlib import ExitStack
     info = manuscript.current(store,book)
@@ -331,10 +374,14 @@ def preview(store,book):
             path = manuscript.original_path(store,book,scan)
             db = stack.enter_context(manuscript.open_book(path,scan))
             assets = None
-            if 'coverage' not in scan and any(d['role']=='navigation' for d in scan['documents']):
+            if ((link_report is not None and scan.get('source_format')=='epub') or
+                    ('coverage' not in scan and any(d['role']=='navigation' for d in scan['documents']))):
                 assets = epub.container(path.read_bytes(),lazy=True)
                 stack.callback(assets.close)
             check = native(db,scan,settings,units,assets)
+            if assets is not None and link_report is not None:
+                import publication_links
+                link_report.update(publication_links.preview(db,assets,scan,settings))
         else:
             assets = epub.container((store.path/(book+'.epub')).read_bytes(),lazy=True)
             stack.callback(assets.close)

@@ -16,6 +16,7 @@ from lxml import etree as ET
 
 import epub
 import formatter
+import language_signals
 import segmentation
 import source_coverage
 import series_source as source
@@ -34,6 +35,7 @@ CREATE TABLE sections(id TEXT PRIMARY KEY,document TEXT,ordinal INTEGER,title TE
 CREATE TABLE blocks(id TEXT PRIMARY KEY,document TEXT,section TEXT,node INTEGER,kind TEXT,
                     text TEXT,text_hash TEXT,origin TEXT,UNIQUE(document,node));
 CREATE INDEX blocks_section ON blocks(section,node);
+CREATE TABLE block_languages(block TEXT PRIMARY KEY, signals TEXT NOT NULL) WITHOUT ROWID;
 CREATE TABLE illustrations(id TEXT PRIMARY KEY,document TEXT,node INTEGER,resource TEXT,hash TEXT);
 """
 
@@ -175,6 +177,7 @@ def build(target, raw, *, title=None, encoding='auto', progress=None, cancelled=
                     ledger.prepare(doc,item,body,False)
                 db.execute('INSERT INTO documents VALUES(?,?,?)',(doc,path,_pack(body)))
                 tree=body.getroottree()
+                anchors=item.pop('source_anchors',{})
                 section_index=0
                 records=[]
                 for index,node in enumerate(body.iter()):
@@ -185,8 +188,8 @@ def build(target, raw, *, title=None, encoding='auto', progress=None, cancelled=
                     if index not in item['coverage_nodes']:
                         continue
                     text=source.text(node)
-                    loc=item['locations'][index] if 'locations' in item else {
-                        'path':path,'xpath':tree.getpath(node),'line':node.sourceline}
+                    loc=item['locations'][index] if 'locations' in item else source_coverage.block_origin(
+                        anchors,node,path,tree.getpath(node))
                     loc['cp']=[0,len(text)]
                     if index in item['coverage_origins']:
                         loc['source_start']=item['coverage_origins'][index]
@@ -197,6 +200,8 @@ def build(target, raw, *, title=None, encoding='auto', progress=None, cancelled=
                 inspector.observe(doc,path,body,records,sections)
                 total+=len(records)
                 db.executemany('INSERT INTO blocks VALUES(?,?,?,?,?,?,?,?)',records)
+                db.executemany('INSERT INTO block_languages VALUES(?,?)',
+                    ((r[0],dumps(language_signals.measure(r[5]))) for r in records if r[4]!='blank'))
 
             if title is not None:
                 scan=scan_text(raw,title,encoding,progress,cancelled,capture)
@@ -277,6 +282,11 @@ def compile_units(db,book,scan,settings,write,grouping='context',progress=None,c
     if grouping not in ('context','source'):
         raise ValueError('未知的翻譯分段方式')
     hidden,excluded=scope(scan,settings)
+    # The optional table is absent in pre-0.24.1 immutable TWBooks.
+    stored=db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='block_languages'").fetchone()
+    query=('''SELECT b.*,l.signals FROM blocks b LEFT JOIN block_languages l ON l.block=b.id
+              WHERE b.section=? ORDER BY b.node''' if stored else
+           'SELECT *,NULL AS signals FROM blocks WHERE section=? ORDER BY node')
     chapters=[]
     ordinal=raw=0
     by_id={c['id']:c for c in scan['chapters']}
@@ -303,7 +313,8 @@ def compile_units(db,book,scan,settings,write,grouping='context',progress=None,c
             parts=[]
             previous=None
             blanks=0
-            for row in db.execute('SELECT * FROM blocks WHERE section=? ORDER BY node',(sid,)):
+            signals=[]
+            for row in db.execute(query,(sid,)):
                 index=row['node']
                 if index in spacers or index in excluded.get(doc['id'],()):
                     continue
@@ -316,12 +327,17 @@ def compile_units(db,book,scan,settings,write,grouping='context',progress=None,c
                 formatter.apply_cut(node,cuts.get(index))
                 key=stable(book,row['id'])
                 text,mapping=epub.tokenize(node,key,protect_fallback='coverage' in scan)
-                if not segmentation.plain(text).strip():
+                visible=segmentation.plain(text)
+                if not visible.strip():
                     continue
+                signal=json.loads(row['signals']) if row['signals'] and visible==row['text'] else None
+                if not signal or signal.get('version')!=language_signals.VERSION:
+                    signal=language_signals.measure(visible)
+                signals.append(signal)
                 loc=json.loads(row['origin'])
                 parent=node.getparent()
                 part={'id':key,'block_id':row['id'],'origin':loc,'node':index,'kind':row['kind'],
-                      'chapter':chapter,'resource':doc['path'],'xpath':loc.get('xpath',f'line:{index}'),
+                      'chapter':chapter,'resource':doc['path'],'xpath':loc.get('working_xpath',loc.get('xpath',f'line:{index}')),
                       'tag':epub.local(node),'source_text':text,'source_sha256':epub.digest(text.encode()),
                       'mapping':mapping,'ordinal':raw,'parent_xpath':body.getroottree().getpath(parent),
                       'gap_before':bool(blanks),'hard_break_before':previous is not None and
@@ -337,6 +353,8 @@ def compile_units(db,book,scan,settings,write,grouping='context',progress=None,c
                 previous=node
                 blanks=0
                 raw+=1
+            if parts:
+                chapters[-1]['route_scan']=language_signals.combine(signals)
             groups=segmentation.group_units(parts) if grouping=='context' else parts
             for u in groups:
                 if u.get('parts'):
@@ -407,6 +425,12 @@ def refresh(store,book,path,scan,before,settings):
     db.executemany('DELETE FROM units WHERE id=?',((uid,) for uid in old))
     db.executemany('UPDATE units SET chapter=?,ordinal=?,data=? WHERE id=?',positions)
     db.executemany('INSERT INTO units(id,book,chapter,ordinal,data) VALUES(?,?,?,?,?)',added)
+    if structural:
+        # Ordinal overrides cannot follow a removed or renumbered section.
+        db.execute("""UPDATE project_sessions SET data=json_remove(data,'$.language_overrides'),
+                   version=version+1 WHERE book=? AND kind='setup'
+                   AND json_type(data,'$.language_overrides') IS NOT NULL""",(book,))
+        db.execute('DELETE FROM local_chapter_routes WHERE book=?',(book,))
     db.execute('UPDATE books SET chapters=?,language=? WHERE id=?',(dumps(parsed['chapters']),settings['language'],book))
 
 
@@ -426,11 +450,12 @@ def render(path,scan,settings,title,ident,translations=None,*,verify=None):
                 assets.close()
 
 
-def translated(store,book,info,units,selected,bilingual,draft):
+def translated(store,book,info,units,selected,bilingual,draft,*,link_report=None):
     from store import uid
     scan,settings,_=info
     missing=[]
     targets=defaultdict(dict)
+    output=dict(settings,language='zh-Hant',_original_language=settings['language'])
     def verify(db,assets):
         check=source_coverage.native(db,scan,settings,units,assets)
         check.guard(draft)
@@ -447,8 +472,15 @@ def translated(store,book,info,units,selected,bilingual,draft):
                 targets[part['resource']][part['node']]=(part,text,bilingual)
         if missing and not draft:
             raise epub.EpubError(f'還有 {len(missing)} 段未選稿；請完成或使用草稿匯出')
-    data,_=render(original_path(store,book,scan),scan,dict(settings,language='zh-Hant'),
-                  scan['title'],uid(),targets,verify=verify)
+        output['_translated_only']=not missing and not bilingual
+    data,audit=render(original_path(store,book,scan),scan,output,
+                      scan['title'],uid(),targets,verify=verify)
+    lost=audit['unresolved_links']
+    if link_report is not None:
+        link_report.update(unresolved_links=lost,preserved_notes=audit['preserved_notes'])
+    if lost and not draft:
+        raise epub.EpubError(f"有 {len(lost)} 個連結無法保留，請先檢查匯出摘要。{lost[0]['path']} → {lost[0]['href']}")
+    missing.extend(f'link:{i}' for i in range(len(lost)))
     if any(targets.values()):
         raise ValueError('有譯稿未寫回結構稿，未建立成品')
     return data,missing
@@ -462,6 +494,11 @@ def source_hash(store,book):
         return checksum(store.path/(book+'.epub'))
 
 
+def _working_xpath(part):
+    loc=part['origin']
+    return loc.get('working_xpath',loc.get('xpath'))
+
+
 def removed_images(part,scan,settings):
     """Map an edited inline occurrence to its exact token, even for repeated images."""
     if not settings['images'] or 'xpath' not in part.get('origin',{}):
@@ -470,7 +507,7 @@ def removed_images(part,scan,settings):
     if not tokens:
         return set()
     occurrences=[img for img in scan['images'] if img['format']=='img' and
-        img['path']==part['resource'] and img['xpath'].startswith(part['origin']['xpath']+'/')]
+        img['path']==part['resource'] and img['xpath'].startswith(_working_xpath(part)+'/')]
     if len(tokens)!=len(occurrences):
         raise ValueError('無法核對行內圖片與原文位置')
     return {t for t,img in zip(tokens,occurrences) if img['id'] in settings['images']}
@@ -506,7 +543,7 @@ def illustrations(info,chapter,units):
         if action=='original':
             if img['section']!=sid:
                 continue
-            if img['format']=='img' and any(img['xpath'].startswith(part['origin']['xpath']+'/')
+            if img['format']=='img' and any(img['xpath'].startswith(_working_xpath(part)+'/')
                     for unit in units for part in unit.get('parts',[unit])):
                 continue
             index=img['node']

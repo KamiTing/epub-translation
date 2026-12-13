@@ -1,49 +1,53 @@
 {
-  "version": "0.24.0",
+  "version": "0.24.1",
   "components": {
-    "core": "49025da9c0ea7ceae97dda559a4a033a0617abb42bab7c05827d0110841f6f82",
+    "core": "f609b87ef8ac986af23d6075521f1ab76879ebdaf75583c3adf5f3ac478b5a02",
     "desktop": "996f06a8e77d275a7144e6d197917deb8968054390909f0b6db8d6d6db9689ad",
-    "ui": "beb9d63a552eed80bec735625c5414899b1bb5002d3fa2b5292e37387999d655"
+    "ui": "2198dcb74e5749e1a0982f4b07ab53a85cca0ec4e689686e924f77586d707d21"
   },
-  "build_id": "f3f7da4b43477796e3e397b5cc30dd03c9d9dd811cb7b31f826f9465ad790c7c",
-  "date": "2026-12-12",
-  "previous_version": "0.23.0",
-  "scope": "B03 四個模型角色、語言分流、推理核對、本機服務生命週期與量測。",
-  "python_tests": 669,
+  "build_id": "0bb09dbd67a001dd89926274d2d3186b83974d016f61345e43ff216c358a433a",
+  "date": "2026-12-13",
+  "previous_version": "0.24.0",
+  "scope": "0.24.1-A～F 混合語言、已定案沿用、模型設定與回執、原書定位、註腳和語言標記、集中驗收。",
+  "python_tests": 691,
   "full_regression": true,
-  "frontend_suites": 9,
-  "official_targeted": 25,
-  "regression_detail": "完整 Python 669 項與前端 9 組。正式目錄另驗新增 25 項，以及兩組隔離桌面操作。保留上版的人工作業、回執與未決派送保護。",
+  "frontend_suites": 10,
+  "official_targeted": 30,
+  "regression_detail": "Windows Python 691 項全過，Linux 688 項通過及 3 項跳過，跳過項目均已在 Windows 驗過。Node 10 組、Windows Electron 6 組通過。正式目錄另驗 Python 30 項、Node 10 組、桌面 2 組及舊版 3 個隔離工作。",
   "desktop": {
     "synthetic": true,
     "verified": [
-      "四角色設定與重開",
-      "本機雙模型排隊交接",
-      "混合語言核對",
-      "簡中本機流程",
-      "暫停原快照",
-      "系列頁獨立設定",
-      "自訂端點離線",
-      "人工存稿與回執復原"
+      "ui_integration_0241",
+      "ui_model_roles",
+      "ui_reliability",
+      "ui_context_preview",
+      "ui_formatter",
+      "ui_inline_groups"
+    ],
+    "official_verified": [
+      "ui_integration_0241",
+      "ui_reliability"
     ],
     "errors": 0
   },
   "coverage": {
     "real_books_model_inputs": 0,
-    "local_test_material": "固定算式及合成日文句",
     "remote_inference_calls": 0,
-    "subscription_dispatch": "使用合成協定回覆驗證，清單來自實際的訂閱工作階段。",
+    "local_inference_calls": 0,
     "source_files_uploaded": 0,
-    "basalt_thought_settings": "service_default",
+    "subscription_dispatch": "合成協定回覆與回執，未用真實訂閱帳號派送。",
     "reference_extraction_enabled": false,
-    "chapter_privacy": "排除本機章節的來源記憶，其他工作檔及參考本不開放。"
+    "chapter_privacy": "逐段離線分流。未確認內容禁止派送，本機與未確認章節的記憶不供後續遠端工作使用。"
   },
   "migration": {
-    "previous": 4,
+    "previous": 5,
     "current": 5,
-    "fixture_backup_count": 1,
-    "backup_readable": true,
-    "paused_job_unchanged": true,
+    "previous_version": "0.24.0",
+    "isolated_projects": 3,
+    "legacy_targets_restored": 4,
+    "legacy_unverified_anchors_quotable": false,
+    "remaining_only_chapter": 2,
+    "mixed_gated": true,
     "user_library_touched": false
   },
   "languages": {
@@ -51,26 +55,25 @@
     "chapters": 1668,
     "units": 18629,
     "automatic": {
-      "ja": 1340,
-      "zh-Hans": 157,
-      "zh-Hant": 151
+      "ja": 1343,
+      "zh-Hans": 146,
+      "zh-Hant": 141
     },
     "confirm": {
-      "mixed": 3,
-      "und": 16,
-      "zh-Hant": 1
+      "mixed": 19,
+      "und": 15,
+      "zh-Hans": 2,
+      "zh-Hant": 2
     },
     "missing_samples": 0,
-    "classification_ms": 945.46
+    "locations": 143,
+    "epub_slot_checks": 138,
+    "coverage_pending": 0,
+    "unresolved_links": 0,
+    "preserved_notes": 0
   },
-  "model_calls": 3,
-  "model_calls_scope": "僅計正式目錄的桌面驗收。兩筆本機 Qwen4 算式及一筆 Sakura 固定句。隔離施工目錄另驗本機能力及正式初譯交接，遠端只查清單。實書均未送入模型。",
-  "official_qwen_probe": {
-    "requests": 2,
-    "input_tokens": 85,
-    "output_tokens": 59,
-    "reasoning_tokens": null
-  },
-  "limitations": "參考譯本只開放本機設定、測試與預覽，尚不提取。Codex 和 Antigravity 的派送以協定測試驗證，未發起遠端推論。自動分流章數不代表語言正確率。完整回覆模式首字未回報。",
+  "model_calls": 0,
+  "model_calls_scope": "未呼叫真實模型。只以隔離測試書庫和模擬服務檢查送出內容、回執及重開，實書只做本機匯入、分流、位置及匯出預檢。",
+  "limitations": "語言分流統計只表示覆蓋量。原書定位為抽驗。獨立註腳用合成 EPUB 驗證，僅保留可判定範圍的簡單文字註腳。未實測第三方閱讀器、朗讀、真實模型翻譯或訂閱服務的推理回報。C01 至 C05 尚未開放。",
   "package_scope": "程式、說明、合成測試及相依清單。排除個人環境、原書、實書節錄、實際譯稿、工作庫及模型。私人 GitHub 另附去除書稿的進度與驗收統計。"
 }

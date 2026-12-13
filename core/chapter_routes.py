@@ -1,16 +1,15 @@
-"""Host-only language sampling. The run freezes decisions, never the sample text."""
+"""Host-only paragraph routing. The run freezes decisions, never the sample text."""
 from contextlib import contextmanager
 from contextvars import ContextVar
 import json
 import re
 
 import model_routes
-import series_source
+import language_signals
 from store import Conflict, dumps
 
 LANGUAGES = ('ja','zh-Hans','zh-Hant')
 LOCAL = ('zh-Hans','zh-Hant')
-MASK = re.compile(r'\[\[[0-9a-f]{8}:\d+\]\]')
 
 
 def validate_overrides(values):
@@ -21,75 +20,94 @@ def validate_overrides(values):
 
 
 def _classify(samples, declared):
-    parts = [MASK.sub('',s).strip() for s in samples if s]
-    if not parts:
-        return 'und','low',[]
-    # Compare the beginning, middle and end independently. A Japanese opening
-    # must not silently route a Chinese afterword to the remote workflow.
-    pieces = []
-    for text in parts:
-        if len(text)>360:
-            start=len(text)//2-90
-            pieces.extend((text[:180],text[start:start+180],text[-180:]))
-        else:
-            pieces.append(text)
-    strong = {}
-    for part in pieces:
-        label,confidence,_=series_source.language([part])
-        if confidence=='high':
-            strong.setdefault(label,part)
-    if len(strong)>1:
-        return 'mixed','low',[t[:100] for t in strong.values()]
-    label,confidence,examples=series_source.language(pieces)
-    if label not in LANGUAGES or (declared in LANGUAGES and label!=declared):
+    verdict = language_signals.scan(samples)
+    label, confidence = _decision(verdict, declared, declared)
+    return label, confidence, [x['text'] for x in language_signals.excerpts(samples,verdict['hits'])]
+
+
+def _decision(verdict, declared, book_language):
+    label,confidence=verdict['detected'],verdict['confidence']
+    if label not in LANGUAGES or any(lang in LANGUAGES and lang!=label
+                                    for lang in (declared,book_language)):
         confidence='low'
-    examples=examples or pieces
-    return label,confidence,list(dict.fromkeys(x[:100] for x in (examples[0],examples[len(examples)//2],examples[-1])))
+    return label,confidence
 
 
-def catalog(store,bid,chosen=None):
+def _paragraphs(store,bid,chapter):
+    # 0.24.0 and earlier already retained the individual source texts.
+    # Do not split on newlines: a single TXT/EPUB paragraph can contain them.
+    for row in store.db.execute("""SELECT data FROM units WHERE book=? AND chapter=?
+        AND id NOT IN (SELECT member FROM unit_groups) ORDER BY ordinal""",(bid,chapter)):
+        unit=json.loads(row[0])
+        for part in unit.get('parts') or [unit]:
+            yield part['source_text']
+
+
+def _index(store,bid):
     row=store.db.execute('SELECT language,chapters FROM books WHERE id=?',(bid,)).fetchone()
     if not row:
         raise ValueError('書籍不存在。')
-    chapter_meta={c['id']:c for c in json.loads(row[1])}
-    values={}
-    selected='' if chosen is None else ' AND chapter IN (SELECT value FROM json_each(?))'
-    args=(bid,) if chosen is None else (bid,dumps(chosen))
-    for c in store.db.execute('''WITH ranked AS (
-            SELECT id,chapter,row_number() OVER(PARTITION BY chapter ORDER BY ordinal) AS n,
-                   count(*) OVER(PARTITION BY chapter) AS total
-            FROM units WHERE book=? AND id NOT IN (SELECT member FROM unit_groups)'''+selected+''')
-            SELECT ranked.chapter,json_extract(u.data,'$.source_text') FROM ranked
-            JOIN units u ON u.id=ranked.id
-            WHERE n<=3 OR abs(n-(total+1)/2)<=1 OR n>total-3 ORDER BY ranked.chapter,n''',args):
-        values.setdefault(c[0],[]).append(c[1])
-    out=[]
-    for chapter,parts in values.items():
-        meta=chapter_meta[chapter]
+    # Source text is immutable. A layout rebuild replaces the chapter metadata.
+    # Cache only verdicts/positions, not prose or any user's routing choices.
+    cache=vars(store).setdefault('_language_index',{})
+    key=(row[0],row[1])
+    if bid in cache and cache[bid][0]==key:
+        return cache[bid][1]
+    index={}
+    for meta in json.loads(row[1]):
+        chapter=meta['id']
+        verdict=meta.get('route_scan',{})
+        if verdict.get('version')!=language_signals.VERSION:
+            verdict=language_signals.scan(_paragraphs(store,bid,chapter))
+        if not verdict['paragraphs']:
+            continue
         declared=meta.get('language')
         if declared not in LANGUAGES:
             declared=row[0]
-        label,confidence,examples=_classify(parts,declared)
-        if row[0] in LANGUAGES and label!=row[0]:
-            confidence='low'
-        out.append(dict(chapter=chapter,declared=declared,detected=label,confidence=confidence,
-                        samples=examples if confidence!='high' else []))
+        label,confidence=_decision(verdict,declared,row[0])
+        index[chapter]=dict(chapter=chapter,declared=declared,detected=label,
+                            confidence=confidence,hits=verdict['hits'])
+    if len(cache)>=4:
+        cache.pop(next(iter(cache)))
+    cache[bid]=(key,index)
+    return index
+
+
+def catalog(store,bid,chosen=None):
+    selected=None if chosen is None else set(chosen)
+    out=[]
+    for chapter,verdict in _index(store,bid).items():
+        if selected is not None and chapter not in selected:
+            continue
+        row=dict(verdict)
+        hits=row.pop('hits')
+        evidence=[] if row['confidence']=='high' else list(language_signals.excerpts(
+            _paragraphs(store,bid,chapter),hits))
+        out.append(dict(row,samples=[x['text'] for x in evidence],evidence=evidence))
     return out
 
 
-def resolve(store,bid,chosen,overrides):
+def choices(store,bid,chosen,overrides):
     validate_overrides(overrides)
+    index=_index(store,bid)
     routes={}
-    for row in catalog(store,bid,chosen):
-        k=str(row['chapter'])
+    for chapter in chosen:
+        if chapter not in index:
+            raise Conflict('章節已變更，請重新核對語言。')
+        row=index[chapter]
+        k=str(chapter)
         if k in overrides:
             routes[k]=overrides[k]
         elif row['confidence']=='high' and row['detected'] in LANGUAGES:
             routes[k]=row['detected']
-        else:
-            raise ValueError(f'第 {int(k)+1} 章語言混合、信心不足或與標示不同，請先查看樣本並指定語言。')
-    if set(routes)!={str(c) for c in chosen}:
-        raise Conflict('章節已變更，請重新核對語言。')
+    return routes
+
+
+def resolve(store,bid,chosen,overrides):
+    routes=choices(store,bid,chosen,overrides)
+    for chapter in chosen:
+        if str(chapter) not in routes:
+            raise ValueError(f'第 {chapter+1} 章語言混合、信心不足或與標示不同，請先查看樣本並指定語言。')
     return routes
 
 
@@ -120,26 +138,97 @@ def preview_scope(bid,routes):
         _preview.reset(token)
 
 
+def _saved(store,bid):
+    row=store.db.execute("""SELECT json_extract(data,'$.language_overrides') FROM project_sessions
+        WHERE book=? AND kind='setup'""",(bid,)).fetchone()
+    return json.loads(row[0]) if row and row[0] else {}
+
+
+def record_choice(store,bid,routes,overrides):
+    """The GUI normally saved these already. Preserve an explicit API choice
+    too, never treating a legacy automatic snapshot as permission to share."""
+    if not overrides:
+        return
+    saved=_saved(store,bid)
+    changed={k:v for k,v in routes.items() if overrides.get(k)==v and saved.get(k)!=v}
+    if not changed:
+        return
+    import time
+    value=dumps({**saved,**changed})
+    store.db.execute("""INSERT INTO project_sessions(book,kind,data,version,updated)
+        VALUES(?,'setup',json_object('language_overrides',json(?)),1,?)
+        ON CONFLICT(book,kind) DO UPDATE SET data=json_set(data,'$.language_overrides',json(?)),
+        version=version+1,updated=excluded.updated""",(bid,value,time.time(),value))
+
+
 def excluded(store,bid,before):
-    """Exclude local-only chapters before querying source-derived memories."""
+    """An unreviewed chapter cannot become background for another request."""
     if not before:
         return set()
-    hidden={r[0] for r in store.db.execute(
-        'SELECT chapter FROM local_chapter_routes WHERE book=? AND chapter<?',(bid,before))}
+    index=_index(store,bid)
+    saved=_saved(store,bid)
+    hidden={n for n,row in index.items() if n<before and
+            (row['confidence']!='high' or row['detected']!='ja') and saved.get(str(n))!='ja'}
+    hidden.update(r[0] for r in store.db.execute(
+        'SELECT chapter FROM local_chapter_routes WHERE book=? AND chapter<?',(bid,before)))
+    hidden.update(int(k) for k,v in saved.items() if v in LOCAL and int(k)<before)
     pending=_preview.get()
     if pending and pending[0]==bid:
         for k,v in pending[1].items():
-            if v in LOCAL:
-                hidden.add(int(k))
-            else:
-                hidden.discard(int(k))
-    # A user's newly chosen local restriction also applies to earlier chapters
-    # outside today's selection. Removing it alone cannot reauthorize an old job.
-    for r in store.db.execute("""SELECT CAST(j.key AS INTEGER) FROM project_sessions s,
-        json_each(s.data,'$.language_overrides') j WHERE s.book=? AND s.kind='setup'
-        AND j.value IN ('zh-Hans','zh-Hant') AND CAST(j.key AS INTEGER)<?""",(bid,before)):
-        hidden.add(r[0])
+            if int(k)<before:
+                if v in LOCAL:
+                    hidden.add(int(k))
+                else:
+                    hidden.discard(int(k))
     return hidden
+
+
+def require_model(store,bid,chapters):
+    targets=set(chapters)
+    if not targets:
+        return
+    if any(type(c) is not int or c<0 for c in targets) or not targets.issubset(_index(store,bid)):
+        raise Conflict('找不到派送章節，請重新確認範圍。')
+    blocked=targets & excluded(store,bid,max(targets)+1)
+    if blocked:
+        raise Conflict(f'第 {min(blocked)+1} 章限本機或尚未確認語言。請在翻譯範圍逐章指定語言後再開始。')
+
+
+def guard_packet(store,bid,snapshot,anchor):
+    """Last gate for frozen, resumed and multi-chapter payloads and MCP reads."""
+    import context_access
+    row=store.db.execute('SELECT chapter FROM units WHERE id=? AND book=?',(anchor,bid)).fetchone()
+    if not row:
+        raise Conflict('找不到派送章節。')
+    targets={row[0]}
+    for kind in ('source_chapters','draft_chapters','readonly_context'):
+        targets.update(c['chapter'] for c in snapshot.get(kind,[]) if 'chapter' in c)
+    # Older checkpoints can contain supplementary source IDs not listed in
+    # the visible window. Resolve those against this book before any read.
+    ids=set(snapshot.get('_sources',{}))
+    ids.update(snapshot.get('source_hashes',{}))
+    ids.update(snapshot.get('analysis_window',{}).get('recoverable_source_ids',[]))
+    if ids:
+        actual=store.rows('SELECT id,chapter FROM units WHERE book=? AND id IN (SELECT value FROM json_each(?))',
+                          (bid,dumps(list(ids))))
+        if len(actual)!=len(ids):
+            raise Conflict('補讀原文不屬於這本書或來源已改變。')
+        targets.update(r['chapter'] for r in actual)
+    require_model(store,bid,targets)
+    if 'draft_chapters' in snapshot:
+        context_access.check_snapshot(store,bid,snapshot)
+        return
+    if 'source_chapters' in snapshot:
+        return
+    access=context_access.scope(store,bid,targets)
+    previous=snapshot.get('previous_chapter_summary')
+    if previous:
+        context_access.require(access,[previous])
+        context_access.require(access,[{'chapter':n} for n in previous.get('scope_chapters',[])])
+    human=snapshot.get('human_checked_context',{})
+    context_access.require(access,human.get('items',[]) if isinstance(human,dict) else human)
+    if snapshot.get('name_consistency_context',{}).get('observed_forms'):
+        raise Conflict('舊工作含沒有章節權限的稱呼，請重新準備上下文。')
 
 
 def local(profiles,chapter):

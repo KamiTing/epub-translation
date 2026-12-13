@@ -11,7 +11,7 @@ PROTOCOLS = {
 }
 LOCAL = ('llama_completion', 'basalt_chat', 'ollama_chat', 'ollama_generate')
 LOOPBACK = ('localhost', '127.0.0.1', '::1')
-FIELDS = ('profile_role', 'protocol', 'prompt_template', 'output_contract', 'recheck_effort')
+FIELDS = ('profile_role', 'protocol', 'prompt_template', 'output_contract', 'recheck_effort', 'service_kind')
 EFFORT = re.compile(r'[A-Za-z0-9_-]{1,100}')
 
 
@@ -24,11 +24,17 @@ def local_url(config):
     return value
 
 
-def protocol(config):
+def protocol(config, role=None):
     """Read pre-0.24 snapshots without adding fields to their saved identity."""
     if 'protocol' in config:
         return config['protocol']
     backend = config.get('backend')
+    # Untagged long/review jobs always used the compatible HTTP endpoint,
+    # even if a local draft adapter was available on that same port.
+    role = role or config.get('profile_role')
+    if backend == 'chat' and (role in ('understanding','audit') or
+            config.get('task') in ('review_chapters','understand_chapters')):
+        return 'openai_chat'
     if backend != 'chat':
         return PROTOCOLS.get(backend, ('',))[0]
     base = config.get('base_url', '').rstrip('/')
@@ -45,6 +51,14 @@ def protocol(config):
     return 'openai_chat'
 
 
+def service_kind(config, role=None):
+    # A queue/ownership identity is not an output format. Old immutable
+    # snapshots infer it only from their actual historical transport.
+    if 'service_kind' in config:
+        return config['service_kind']
+    return {'basalt_chat':'basalt','llama_completion':'llama_cpp'}.get(protocol(config,role))
+
+
 def describe(role, config):
     mode = config.get('output_mode', 'legacy')
     if config.get('backend') == 'convert':
@@ -56,7 +70,7 @@ def describe(role, config):
     else:
         template = {'galtransl': 'galtransl', 'sakura': 'sakura_v2'}.get(mode, 'draft')
         contract = {'structured': 'schema', 'legacy': 'json'}.get(mode, 'lines')
-    return dict(profile_role=role, protocol=protocol(config), prompt_template=template, output_contract=contract)
+    return dict(profile_role=role, protocol=protocol(config,role), prompt_template=template, output_contract=contract)
 
 
 def validate(role, config, *, job=False):
@@ -66,7 +80,7 @@ def validate(role, config, *, job=False):
         raise ValueError('參考譯本提取只開放本機設定與測試，不可作為翻譯工作。')
     backend = config.get('backend')
     mode = config.get('output_mode', 'legacy')
-    explicit = any(k in config for k in FIELDS[:4])
+    explicit = any(k in config for k in FIELDS[:4]) or 'service_kind' in config
     if not explicit and role != 'reference':
         return
     expected = describe(role, config)
@@ -75,7 +89,13 @@ def validate(role, config, *, job=False):
     transport = expected['protocol']
     if transport not in PROTOCOLS.get(backend, ()):
         raise ValueError('通訊協定與後端不相容。')
-    if transport in LOCAL:
+    service=service_kind(config,role)
+    if 'service_kind' in config and (
+            service not in ('basalt','llama_cpp') or
+            service=='basalt' and transport!='basalt_chat' or
+            service=='llama_cpp' and transport not in ('llama_completion','openai_chat')):
+        raise ValueError('服務身分與通訊協定不符，請重新選擇服務。')
+    if transport in LOCAL or service:
         local_url(config)
         if config.get('local_only') is not True:
             raise ValueError('本機專用轉接必須啟用僅本機端點。')
@@ -90,10 +110,12 @@ def validate(role, config, *, job=False):
         raise ValueError('僅本機模式禁止遠端模型。')
     if (mode in ('sakura', 'galtransl')) != (transport in ('llama_completion', 'ollama_generate')):
         raise ValueError('日文專用模板必須明確選擇 llama.cpp 或 Ollama Generate。')
-    if transport in ('basalt_chat', 'ollama_chat') and mode != 'structured':
+    if transport=='basalt_chat' and mode not in ('legacy','plain','structured'):
+        raise ValueError('Basalt 初譯僅支援一般 JSON、結構化 JSON 或純文字。')
+    if (transport=='ollama_chat' or role=='reference') and mode != 'structured':
         raise ValueError('此本機協定需使用結構化 JSON。')
     if role not in ('translation', 'reference') and (mode not in ('legacy','structured')
-            or transport in LOCAL or backend == 'convert'):
+            or transport in LOCAL or service or backend == 'convert'):
         raise ValueError('請為長篇或審核選擇支援 JSON 的服務。')
     if role == 'reference' and (transport != 'basalt_chat' or config.get('model') != 'qwen4-mtp:128k'
             or config.get('api_key') or config.get('reasoning_effort', 'auto') not in ('auto','off','on')):
