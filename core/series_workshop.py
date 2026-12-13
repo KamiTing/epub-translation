@@ -61,6 +61,8 @@ def setup(db):
       FOREIGN KEY(batch,key) REFERENCES workshop_import_publications(batch,key)
     );
     ''')
+    import source_catalog
+    source_catalog.setup(db)
 
 
 def identifier(value, label):
@@ -209,7 +211,7 @@ class Workshop:
             store.db.execute("UPDATE workshop_import_batches SET stage='ready' WHERE stage IN ('scanning','publishing','cancelling')")
             entries = store.rows('SELECT e.id,e.stage,e.filename,b.id AS existing FROM workshop_import_entries e LEFT JOIN books b ON e.id=b.id')
             for entry in entries:
-                if entry['stage'] in ('published','cancelled','failed'):
+                if entry['stage'] in ('published','cancelled','failed','source'):
                     self._copy(entry['id']).unlink(missing_ok=True)
                     manuscript.filename(self._copy(entry['id'])).unlink(missing_ok=True)
                 if not entry['existing']:
@@ -217,7 +219,7 @@ class Workshop:
                     (store.path/(entry['id']+'.epub')).unlink(missing_ok=True)
                     if Path(entry['filename']).suffix.lower()=='.txt':
                         self._original_text(entry['id']).unlink(missing_ok=True)
-                if entry['stage'] in ('published','cancelled'):
+                if entry['stage'] in ('published','cancelled','source'):
                     self._staged_text(entry['id']).unlink(missing_ok=True)
         for file in self.directory.glob('*.pending'):
             file.unlink(missing_ok=True)
@@ -264,6 +266,10 @@ class Workshop:
                 encoded = entry.pop('scan')
                 group,order,kind = default_group(entry['filename'])
                 entry.update(group=group,order=order,kind=kind,source_format=Path(entry['filename']).suffix.lower().lstrip('.'))
+                if entry['stage']=='source':
+                    info=self.store.db.execute('SELECT series,source FROM series_assets WHERE asset=?',(entry['id'],)).fetchone()
+                    if info:
+                        entry.update(series=info[0],source=info[1])
                 if encoded:
                     scan = json.loads(encoded)
                     entry.update({key:scan[key] for key in ('sha256','title','language','declared_language','language_conflict','stats')})
@@ -358,11 +364,11 @@ class Workshop:
                     self.store.db.execute("UPDATE workshop_import_batches SET stage='ready' WHERE id=?",(batch,))
 
     def _cancel_batch(self, batch):
-        for row in self.store.rows("SELECT id FROM workshop_import_entries WHERE batch=? AND stage!='published'",(batch,)):
+        for row in self.store.rows("SELECT id FROM workshop_import_entries WHERE batch=? AND stage NOT IN ('published','source')",(batch,)):
             self._copy(row['id']).unlink(missing_ok=True)
             manuscript.filename(self._copy(row['id'])).unlink(missing_ok=True)
             self._staged_text(row['id']).unlink(missing_ok=True)
-        self.store.db.execute("UPDATE workshop_import_entries SET stage='cancelled',scan=NULL,error=NULL WHERE batch=? AND stage!='published'",(batch,))
+        self.store.db.execute("UPDATE workshop_import_entries SET stage='cancelled',scan=NULL,error=NULL WHERE batch=? AND stage NOT IN ('published','source')",(batch,))
         self.store.db.execute("UPDATE workshop_import_batches SET stage='cancelled' WHERE id=?",(batch,))
 
     def cancel(self, batch):
@@ -435,6 +441,9 @@ class Workshop:
 
     def image(self, occurrence, *, book=None,batch=None,entry=None):
         path,source = self._source_for(book,batch,entry)
+        return self.image_from(path,source,occurrence)
+
+    def image_from(self,path,source,occurrence):
         image = next((row for row in source['images'] if row['id'] == occurrence and not row['missing']), None)
         if not image:
             raise ValueError('找不到掃描中的插圖位置')
@@ -611,6 +620,16 @@ class Workshop:
             raise Conflict('此掃描來自舊版，請重新選檔建立結構稿')
         is_text=source['source_format']=='txt'
         source_file=self._staged_text(entry) if is_text else self._copy(entry)
+        def saved():
+            self.store.db.execute("UPDATE workshop_import_entries SET stage='published',book=? WHERE id=?",(book,entry))
+            self._save_result(batch,key,entry,'published',book)
+        self.install_project(series_id,book,source_file,row['filename'],source,settings,item,saved)
+        source_file.unlink(missing_ok=True)
+        manuscript.filename(source_file).unlink(missing_ok=True)
+
+    def install_project(self,series_id,book,source_file,filename,source,settings,item,on_commit):
+        """Install the working snapshot and its ownership receipt in one SQLite transaction."""
+        is_text=source['source_format']=='txt'
         original=manuscript.original_path(self.store,book,source)
         native=manuscript.filename(original)
         temporary=self.directory/(book+'.sqlite.pending')
@@ -648,11 +667,10 @@ class Workshop:
                             self.store.db.executemany('INSERT INTO units(id,book,chapter,ordinal,data) VALUES(?,?,?,?,?)',
                                                       ((r[0],book,r[1],r[2],r[3]) for r in block))
                         self.store.db.execute('INSERT INTO book_segmentation VALUES(?,?,1)',(book,'context'))
-                        self.store.db.execute('INSERT INTO workshop_sources VALUES(?,?,?,?,?)',(book,source['sha256'],dumps(source),row['filename'],time.time()))
+                        self.store.db.execute('INSERT INTO workshop_sources VALUES(?,?,?,?,?)',(book,source['sha256'],dumps(source),filename,time.time()))
                         self.store.db.execute('INSERT INTO workshop_layouts VALUES(?,?,?,?)',(book,1,dumps(settings),time.time()))
                         self.store.db.execute('INSERT INTO series_books VALUES(?,?,?,?,?)',(series_id,book,item['order'],item.get('kind','main'),time.time()))
-                        self.store.db.execute("UPDATE workshop_import_entries SET stage='published',book=? WHERE id=?",(book,entry))
-                        self._save_result(batch,key,entry,'published',book)
+                        on_commit()
                         event = {'book':book,'source_sha256':source['sha256'],'series':series_id}
                         if is_text:
                             event.update(source_format='txt',original_sha256=source['original_sha256'])
@@ -661,8 +679,6 @@ class Workshop:
                 finally:
                     # The connection context handles transactions; Windows also needs the handle closed before cleanup.
                     staging.close()
-            source_file.unlink(missing_ok=True)
-            manuscript.filename(source_file).unlink(missing_ok=True)
         finally:
             temporary.unlink(missing_ok=True)
             copy.unlink(missing_ok=True)
@@ -680,12 +696,14 @@ class Workshop:
         with self.store.lock:
             if series_id is None:
                 return self.store.rows(
-                    '''SELECT s.id,s.title,s.created,COUNT(sb.book) AS volumes FROM series s
-                       JOIN series_books sb ON s.id=sb.series GROUP BY s.id ORDER BY s.created DESC''')
+                    '''SELECT s.id,s.title,s.created,COUNT(sb.book) AS volumes,
+                       (SELECT COUNT(*) FROM current_series_sources c WHERE c.series=s.id) AS sources FROM series s
+                       LEFT JOIN series_books sb ON sb.series=s.id GROUP BY s.id HAVING volumes>0 OR sources>0 ORDER BY s.created DESC''')
             rows = self.store.rows('SELECT id,title,created FROM series WHERE id=?',(identifier(series_id,'系列'),))
             if not rows:
                 raise ValueError('找不到系列')
             result = rows[0]
+            result['sources'] = self.store.db.execute('SELECT count(*) FROM current_series_sources WHERE series=?',(series_id,)).fetchone()[0]
             result['books'] = self.store.rows(
                 '''SELECT b.id,b.title,b.language,sb.volume_order AS "order",sb.kind,
                           COUNT(u.id) AS total,SUM(CASE WHEN u.selected IS NOT NULL THEN 1 ELSE 0 END) AS done,
@@ -694,7 +712,15 @@ class Workshop:
                    FROM series_books sb JOIN books b ON b.id=sb.book LEFT JOIN units u ON u.book=b.id AND
                    u.id NOT IN (SELECT member FROM unit_groups) WHERE sb.series=? GROUP BY b.id ORDER BY sb.volume_order''',(series_id,))
             import volume_plan
+            labels={r['book']:r for r in self.store.rows(
+                '''SELECT w.book,w.volume,w.kind,w.edition FROM series_work_editions w
+                   WHERE w.series=? AND w.revision=(SELECT MAX(v.revision) FROM series_work_editions v
+                          WHERE v.series=w.series AND v.book=w.book)''',(series_id,))}
             for book in result['books']:
+                # Keep the shelving order and the exported edition id independent.
+                if book['id'] in labels:
+                    label=labels[book['id']]
+                    book.update(source_volume=label['volume'],source_kind=label['kind'],edition_name=label['edition'])
                 book['volumes']=volume_plan.view(self.store,book['id'],include_signals=False)
             return result
 

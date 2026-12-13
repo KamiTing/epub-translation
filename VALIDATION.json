@@ -1,22 +1,23 @@
 {
-  "version": "0.24.1",
+  "version": "0.25.0",
   "components": {
-    "core": "f609b87ef8ac986af23d6075521f1ab76879ebdaf75583c3adf5f3ac478b5a02",
+    "core": "2ad55ca9a3ed8b766b7b97d5787af1a9ed3cb3391ec459130215a89e1841bacb",
     "desktop": "996f06a8e77d275a7144e6d197917deb8968054390909f0b6db8d6d6db9689ad",
-    "ui": "2198dcb74e5749e1a0982f4b07ab53a85cca0ec4e689686e924f77586d707d21"
+    "ui": "43dac2a10f8b7dfb054e6dfd82545191b4cee3251959947fa92961a3ba2e3b47"
   },
-  "build_id": "0bb09dbd67a001dd89926274d2d3186b83974d016f61345e43ff216c358a433a",
+  "build_id": "1c58ce5976b89d449e8ea25f89414778713630366ea93e2880c0669b798ba086",
   "date": "2026-12-13",
-  "previous_version": "0.24.0",
-  "scope": "0.24.1-A～F 混合語言、已定案沿用、模型設定與回執、原書定位、註腳和語言標記、集中驗收。",
-  "python_tests": 691,
+  "previous_version": "0.24.1",
+  "scope": "C01 系列來源、正篇與短篇、版本、用途、配對範圍、原書證據、權限與讀者可見位置。",
+  "python_tests": 712,
   "full_regression": true,
-  "frontend_suites": 10,
-  "official_targeted": 30,
-  "regression_detail": "Windows Python 691 項全過，Linux 688 項通過及 3 項跳過，跳過項目均已在 Windows 驗過。Node 10 組、Windows Electron 6 組通過。正式目錄另驗 Python 30 項、Node 10 組、桌面 2 組及舊版 3 個隔離工作。",
+  "frontend_suites": 11,
+  "official_targeted": 62,
+  "regression_detail": "Windows Python 712 項全數通過。Linux 709 項通過，3 項跳過均已在 Windows 通過。Node 11 組與 Electron 7 組通過。正式目錄另跑 Python 62 項、Node 11 組與 Electron 3 組。正式版及開發版都以隔離副本驗證 3 個舊工作，並用舊版實際開啟備份還原的書庫。",
   "desktop": {
     "synthetic": true,
     "verified": [
+      "ui_series_sources",
       "ui_integration_0241",
       "ui_model_roles",
       "ui_reliability",
@@ -25,8 +26,9 @@
       "ui_inline_groups"
     ],
     "official_verified": [
+      "ui_series_sources",
       "ui_integration_0241",
-      "ui_reliability"
+      "ui_model_roles"
     ],
     "errors": 0
   },
@@ -35,45 +37,71 @@
     "remote_inference_calls": 0,
     "local_inference_calls": 0,
     "source_files_uploaded": 0,
-    "subscription_dispatch": "合成協定回覆與回執，未用真實訂閱帳號派送。",
     "reference_extraction_enabled": false,
-    "chapter_privacy": "逐段離線分流。未確認內容禁止派送，本機與未確認章節的記憶不供後續遠端工作使用。"
+    "reference_dispatch_enabled": false,
+    "subscription_dispatch": "只以合成資料和模擬服務驗證原有流程。"
   },
   "migration": {
     "previous": 5,
-    "current": 5,
-    "previous_version": "0.24.0",
+    "current": 6,
+    "previous_version": "0.24.1",
     "isolated_projects": 3,
-    "legacy_targets_restored": 4,
-    "legacy_unverified_anchors_quotable": false,
-    "remaining_only_chapter": 2,
-    "mixed_gated": true,
-    "user_library_touched": false
+    "finalized_kept": 3,
+    "manual_drafts_kept": 3,
+    "backup_created_once": true,
+    "restored_with_previous_version": true,
+    "personal_library_opened": false
   },
-  "languages": {
-    "files": 17,
-    "chapters": 1668,
-    "units": 18629,
-    "automatic": {
-      "ja": 1343,
-      "zh-Hans": 146,
-      "zh-Hant": 141
+  "sources": {
+    "reference": {
+      "main": 11,
+      "extra": 2,
+      "sections": 151,
+      "unassigned": 1,
+      "placeholders": 12,
+      "with_text": 139,
+      "books": 0,
+      "jobs": 0
     },
-    "confirm": {
-      "mixed": 19,
-      "und": 15,
-      "zh-Hans": 2,
-      "zh-Hant": 2
+    "byte_location": true,
+    "full_preview": true,
+    "blocked_outside_grants": 3,
+    "epub": {
+      "registered": 14,
+      "by_language": {
+        "zh-Hans": 13,
+        "zh-Hant": 1
+      },
+      "works_before_publish": 0
     },
-    "missing_samples": 0,
-    "locations": 143,
-    "epub_slot_checks": 138,
-    "coverage_pending": 0,
-    "unresolved_links": 0,
-    "preserved_notes": 0
+    "images_checked": 18,
+    "works": [
+      9,
+      12,
+      13
+    ],
+    "coverage": {
+      "declared": 1,
+      "aligned": 0,
+      "unpaired_works": [
+        12,
+        13
+      ]
+    },
+    "changed_work": false,
+    "expired": true,
+    "reopen": true,
+    "actual": {
+      "extracted": 0,
+      "sent": 0,
+      "cited": 0
+    },
+    "jobs": 0,
+    "schema": 6,
+    "previous_schema": 5
   },
   "model_calls": 0,
-  "model_calls_scope": "未呼叫真實模型。只以隔離測試書庫和模擬服務檢查送出內容、回執及重開，實書只做本機匯入、分流、位置及匯出預檢。",
-  "limitations": "語言分流統計只表示覆蓋量。原書定位為抽驗。獨立註腳用合成 EPUB 驗證，僅保留可判定範圍的簡單文字註腳。未實測第三方閱讀器、朗讀、真實模型翻譯或訂閱服務的推理回報。C01 至 C05 尚未開放。",
+  "model_calls_scope": "來源登錄、範圍宣告及揭露檢查全程離線。實書只在隔離本機工作庫核對位置與狀態。",
+  "limitations": "只登錄並預覽。C02 段落對齊、補圖及 C03 模型提取尚未開放。沒有將參考資料注入模型。未執行整書翻譯、真人帳號派送或第三方閱讀器測試。",
   "package_scope": "程式、說明、合成測試及相依清單。排除個人環境、原書、實書節錄、實際譯稿、工作庫及模型。私人 GitHub 另附去除書稿的進度與驗收統計。"
 }

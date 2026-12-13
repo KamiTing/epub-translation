@@ -79,6 +79,8 @@ DATA,_test_data_directory=_startup_data(
 )
 from import_jobs import Imports
 from series_workshop import Workshop, check_fields
+import source_catalog
+import source_visibility
 import manual_analysis
 store=Store(DATA)
 if _test_data_directory is not None:
@@ -120,6 +122,18 @@ def library_page(tab:str='projects',query:str='',sort:str='recent',filter:str='a
 def series_list():return workshop.series()
 @app.get('/library/series/{series_id}')
 def series_get(series_id:str):return workshop.series(series_id)
+@app.get('/library/series/{series_id}/sources')
+def series_sources(series_id:str):return source_catalog.catalog(store,series_id)
+@app.post('/library/series/{series_id}/sources')
+def series_source_action(series_id:str,body:dict):return source_catalog.execute(workshop,series_id,body)
+@app.post('/library/series/{series_id}/sources/paragraphs')
+def series_source_paragraphs(series_id:str,body:dict):return source_visibility.paragraphs(store,series_id,body)
+@app.post('/library/series/{series_id}/sources/image')
+def series_source_image(series_id:str,body:dict):return source_catalog.image(workshop,series_id,body)
+@app.post('/library/series/{series_id}/sources/check')
+def series_source_check(series_id:str,body:dict):return source_visibility.check(store,series_id,body)
+@app.post('/imports/batches/{batch}/entries/{entry}/source-preview')
+def series_source_preview(batch:str,entry:str,body:dict):return source_catalog.stage(workshop,batch,entry,body)
 @app.post('/imports/batches')
 def workshop_start(body:dict):
     check_fields(body,('paths','encoding'))

@@ -1,0 +1,134 @@
+{
+  "version": "0.25.0",
+  "build_id": "1c58ce5976b89d449e8ea25f89414778713630366ea93e2880c0669b798ba086",
+  "date": "2026-12-13",
+  "scope": "C01 系列來源、正篇與短篇、版本、用途、配對範圍、原書證據、權限與讀者可見位置。",
+  "package_tests": {
+    "windows": {
+      "total": 712,
+      "passed": 712,
+      "skipped": [],
+      "seconds": 149.055
+    },
+    "linux": {
+      "total": 712,
+      "passed": 709,
+      "skipped": [
+        "test_no_current_directory_executable_search (test_codex_login.LocationTests.test_no_current_directory_executable_search)",
+        "test_registered_store_install_without_path (test_codex_login.LocationTests.test_registered_store_install_without_path)",
+        "test_actual_ui_profiles_through_save_worker_and_receipt (test_profile_roundtrip.ProfileRoundtrip.test_actual_ui_profiles_through_save_worker_and_receipt)"
+      ],
+      "seconds": 65.592
+    },
+    "node": [
+      "diff_navigation.mjs",
+      "model_profiles.mjs",
+      "profile_roundtrip.mjs",
+      "source_assignments.mjs",
+      "test_draft_queue.mjs",
+      "test_projection.mjs",
+      "test_reader_terms.mjs",
+      "test_review_policy.mjs",
+      "test_session_store.mjs",
+      "test_text_diff.mjs",
+      "test_work_request_state.mjs"
+    ],
+    "electron": [
+      "ui_series_sources",
+      "ui_integration_0241",
+      "ui_model_roles",
+      "ui_reliability",
+      "ui_context_preview",
+      "ui_formatter",
+      "ui_inline_groups"
+    ],
+    "source_tests": 21
+  },
+  "official_directory": {
+    "windows": {
+      "total": 62,
+      "passed": 62,
+      "skipped": [],
+      "seconds": 7.979
+    },
+    "node": [
+      "diff_navigation.mjs",
+      "model_profiles.mjs",
+      "profile_roundtrip.mjs",
+      "source_assignments.mjs",
+      "test_draft_queue.mjs",
+      "test_projection.mjs",
+      "test_reader_terms.mjs",
+      "test_review_policy.mjs",
+      "test_session_store.mjs",
+      "test_text_diff.mjs",
+      "test_work_request_state.mjs"
+    ],
+    "electron": [
+      "ui_series_sources",
+      "ui_integration_0241",
+      "ui_model_roles"
+    ]
+  },
+  "migration": {
+    "previous": 5,
+    "current": 6,
+    "previous_version": "0.24.1",
+    "isolated_projects": 3,
+    "finalized_kept": 3,
+    "manual_drafts_kept": 3,
+    "backup_created_once": true,
+    "restored_with_previous_version": true,
+    "personal_library_opened": false
+  },
+  "local_reference": {
+    "reference": {
+      "main": 11,
+      "extra": 2,
+      "sections": 151,
+      "unassigned": 1,
+      "placeholders": 12,
+      "with_text": 139,
+      "books": 0,
+      "jobs": 0
+    },
+    "byte_location": true,
+    "full_preview": true,
+    "blocked_outside_grants": 3,
+    "epub": {
+      "registered": 14,
+      "by_language": {
+        "zh-Hans": 13,
+        "zh-Hant": 1
+      },
+      "works_before_publish": 0
+    },
+    "images_checked": 18,
+    "works": [
+      9,
+      12,
+      13
+    ],
+    "coverage": {
+      "declared": 1,
+      "aligned": 0,
+      "unpaired_works": [
+        12,
+        13
+      ]
+    },
+    "changed_work": false,
+    "expired": true,
+    "reopen": true,
+    "actual": {
+      "extracted": 0,
+      "sent": 0,
+      "cited": 0
+    },
+    "jobs": 0,
+    "schema": 6,
+    "previous_schema": 5
+  },
+  "model_calls": 0,
+  "limitations": "只登錄並預覽。C02 段落對齊、補圖及 C03 模型提取尚未開放。沒有將參考資料注入模型。未執行整書翻譯、真人帳號派送或第三方閱讀器測試。"
+}
