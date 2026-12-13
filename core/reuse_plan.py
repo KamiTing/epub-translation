@@ -62,9 +62,8 @@ def build(store,run,chapter):
         if (spec or snap.get('_limited_scope')) and set(snap.get('_limited_scope',[]))!=set(ids):continue
         if any(store.db.execute('SELECT 1 FROM workspace_drafts WHERE unit=?',(id,)).fetchone() for id in ids):continue
         if not checkpoint_artifacts.has_receipt(store,row['review']):continue
-        if snap.get('_reference_pins') or snap.get('_volume_grant'):
-            import reference_examples
-            if not reference_examples.current_review(store,run['book'],row['review']):break
+        import reference_examples
+        if not reference_examples.current_review(store,run['book'],row['review'],snapshot=snap):break
         artifact=None
         import machine_resolution
         machine=machine_resolution.evidence(store,run['book'],chapter,workflow)

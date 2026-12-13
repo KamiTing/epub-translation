@@ -122,6 +122,12 @@ def pin(store,rid,snap,scope,key_required=False):
 
 
 def check(store,request,snap,*,legacy=False):
+    if snap.get('resolution_phase')=='graph':
+        import resolution_graph
+        if resolution_graph.active(snap):
+            row=store.db.execute('SELECT j.config FROM requests r JOIN jobs j ON j.id=r.job WHERE r.id=?',(request,)).fetchone()
+            if not row:raise Conflict('關係派送缺少原始目的地')
+            resolution_graph.verify(store,snap,json.loads(row[0]))
     if snap.get('_volume_grant'):
         import hierarchy_context
         hierarchy_context.verify(store,snap)

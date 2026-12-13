@@ -789,7 +789,7 @@ def _submit(request_id,text,*,partial_signals=False):
         store.db.execute('INSERT INTO revisions VALUES(?,?,?,?,?,?)',(cid,u['id'],text,author,time.time(),request_id))
         if signals is not None:store.db.execute('INSERT INTO draft_signals VALUES(?,?)',(cid,dumps(signals)))
         if signals is not None:name_consistency.propose(store,u,request_id,signals,text)
-        if not name_conflicts and (u['selected'] is None or basis) and not u['locked']:store.db.execute('UPDATE units SET selected=?,version=version+1 WHERE id=?',(cid,u['id']))
+        if not name_conflicts and (u['selected'] is None or basis) and not u['locked']:store.select_machine_revision(u,cid)
         if snapshot.get('task')=='repair_review':
             for issue in snapshot['repair_spec']['issues']:store.db.execute("UPDATE review_findings SET state='generated',candidate=?,version=version+1 WHERE id=?",(cid,issue['id']))
         receipt={'candidate_id':cid,'hash':body_hash,'saved':True,'name_conflicts':name_conflicts}
@@ -1206,7 +1206,10 @@ def resolution_execute(run,row,profiles,attempt,step,snapshot):
         config=dict(book_pipeline.profile_for_stage(profiles,'understand' if phase=='repair' else check_stage))
         if config.get('output_mode') in ('plain','galtransl','sakura'):raise ValueError('自動處理需要支援 JSON 的理解與審核模型')
         config.update(task=chapter_review.TASK,language=snapshot['source_language'],_pipeline_id=run['id'],_pipeline_chapter=row['chapter'],_pipeline_stage='resolve_'+phase,_scope='chapter',_chapter=row['chapter'])
-        if phase!='graph' and (snapshot['resolution_context'].get('target_version') or 'lookup_ids' in snapshot.get('window_scope',{})):
+        if phase=='graph':
+            import resolution_graph
+            if resolution_graph.active(snapshot):resolution_graph.verify(store,snapshot,config)
+        elif (snapshot['resolution_context'].get('target_version') or 'lookup_ids' in snapshot.get('window_scope',{})):
             import hierarchy_context
             hierarchy_context.attach(store,run['book'],snapshot,check_stage,config)
         if len(dumps(chapter_review.public(snapshot)))>config.get('max_source_chars',80000):raise ValueError('自動處理資料超過模型字元上限')

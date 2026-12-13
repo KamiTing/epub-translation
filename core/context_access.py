@@ -69,21 +69,29 @@ def approved_summaries(contexts, access):
             and all(allowed(access,n) for n in v.get('scope_chapters',[int(k)]))}
 
 
-def check_snapshot(store, book, snapshot):
-    """Reject an older unsafe first packet, even when its render was cached."""
+def check_snapshot(store, book, snapshot, *, history=False):
+    """Share visibility rules with historical votes without rebuilding their own projections.
+
+    Live delivery also checks the current memory contents. Those projections call
+    current_review themselves, so history must check frozen scope, not recurse.
+    """
     if snapshot.get('_volume_grant'):
         import hierarchy_context
         hierarchy_context.verify(store,snapshot)
     if 'draft_chapters' not in snapshot:
         return
-    access = scope(store,book,chapters(snapshot))
     if snapshot.get('_book',book)!=book:
         raise Conflict('上下文不屬於本次工作')
-    require(access,snapshot.get('machine_reviewed_context',[]))
     human = snapshot.get('human_checked_context',{})
     confirmed = human.get('items',[]) if isinstance(human,dict) else human
+    # An isolated review has no cross-chapter dependencies. In particular
+    # do not rebuild language and volume indexes for each legacy suggestion.
+    if history and not (confirmed or snapshot.get('machine_reviewed_context') or snapshot.get('_memory_catalog')):
+        return
+    access = scope(store,book,chapters(snapshot))
+    require(access,snapshot.get('machine_reviewed_context',[]))
     require(access,confirmed)
-    if confirmed:
+    if confirmed and not history:
         import review_state
         active = review_state.human_context(store,book,access['before']-1,access=access)
         if any(item not in active['items'] for item in confirmed):
@@ -96,6 +104,10 @@ def check_snapshot(store, book, snapshot):
     ref = snapshot.get('_memory_catalog')
     if ref and ref.get('scope')!=digest(access):
         raise Conflict('本次記憶目錄缺少相符的閱讀權限，請重新準備上下文')
+    if history:
+        if snapshot.get('machine_reviewed_context') and not ref:
+            raise Conflict('記憶無可驗證的目錄，請重新準備上下文')
+        return
     if ref and snapshot.get('machine_reviewed_context'):
         import memory_pages
         _,entries = memory_pages.catalog(store,snapshot)

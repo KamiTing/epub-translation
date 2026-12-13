@@ -413,25 +413,23 @@ def guard_receipt(store,request,snapshot):
     guard(store,row['book'],snapshot)
 
 
-def current_review(store,book,review,*,background=False):
-    # A prior work grant never authorizes replaying an inferred event, in a
-    # later chapter or at a different provider. Re-select approved quotations
-    # against the new reading range; keep the historical review available.
-    row=store.db.execute("""SELECT json_extract(snapshot,'$._reference_pins'),
-            json_extract(snapshot,'$._volume_grant'),json_type(snapshot,'$._limited_scope')
-            FROM chapter_reviews WHERE book=? AND id=?""",(book,review)).fetchone()
-    if not row:
-        return True
-    # A partial review does not establish the chapter-wide facts. Keep scoped
-    # inputs at their source and resolve the current volume grant afresh.
-    if background and any(row):
+def current_review(store,book,review,*,background=False,snapshot=None):
+    """Revalidate the dependencies that remain relevant after selection changes."""
+    if snapshot is None:
+        row=store.db.execute('SELECT snapshot FROM chapter_reviews WHERE book=? AND id=?',
+                             (book,review)).fetchone()
+        if not row:
+            return False
+        snapshot=json.loads(row[0])
+    # Neither scoped analysis nor protected source material can be republished
+    # as whole-chapter facts. Always reselect quotations for a new destination.
+    if background and (snapshot.get('_reference_pins') or snapshot.get('_volume_grant')
+                       or '_limited_scope' in snapshot):
         return False
     try:
-        if row[1]:
-            import hierarchy_context
-            hierarchy_context.verify(store,dict(_volume_grant=json.loads(row[1])))
-        if row[0]:
-            guard(store,book,dict(_reference_pins=json.loads(row[0])))
+        import context_access
+        context_access.check_snapshot(store,book,snapshot,history=True)
+        guard(store,book,snapshot)
         return True
     except (ValueError,OSError):
         return False
