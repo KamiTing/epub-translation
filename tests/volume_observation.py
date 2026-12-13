@@ -29,16 +29,23 @@ def observe(chapters, signals, starts):
 
 
 def summarize(rows):
-    observed=[r for r in rows if r['eligible']]
-    judged=[r for r in observed if type(r.get('correct_boundary')) is bool]
+    pending=[r for r in rows if not r.get('existing')]
+    observed=[r for r in pending if r['eligible']]
+    judged=[r for r in pending if type(r.get('correct_boundary')) is bool]
+    judged_known=[r for r in judged if r['eligible']]
     suggested=[r for r in observed if r['suggested']]
-    return dict(adjacent=len(rows),eligible=len(observed),suggested=len(suggested),
-                accepted=sum(r['decision']=='accept' for r in suggested),
+    def misses(items):
+        return sum(not r['suggested'] and r['correct_boundary'] for r in items) if items else None
+    return dict(adjacent=len(rows),existing=len(rows)-len(pending),possible=len(pending),
+                eligible=len(observed),missing_signals=len(pending)-len(observed),
+                signal_coverage=len(observed)/len(pending) if pending else None,
+                suggested=len(suggested),accepted=sum(r['decision']=='accept' for r in suggested),
                 pending=sum(r['decision'] is None for r in suggested),
-                assessed=len(judged),
+                assessed=len(judged),assessed_eligible=len(judged_known),
                 false_cuts=sum(r['suggested'] and not r['correct_boundary'] for r in judged) if judged else None,
-                missed_cuts=sum(not r['suggested'] and r['correct_boundary'] for r in judged) if judged else None,
-                cliffhangers=sum(r['closing']=='cliffhanger' for r in observed))
+                missed_cuts=misses(judged),missed_eligible=misses(judged_known),
+                missed_without_signals=misses([r for r in judged if not r['eligible']]),
+                cliffhangers=sum(r['closing']=='cliffhanger' for r in pending))
 
 
 def from_completed_work(store, book):

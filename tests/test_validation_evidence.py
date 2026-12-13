@@ -86,5 +86,51 @@ class Evidence(unittest.TestCase):
         self.assertEqual(result['false_cuts'],1)
 
 
+    def test_error_identity_version_and_loss_rotation(self):
+        with tempfile.TemporaryDirectory() as t:
+            src='太郎は来なかった。次郎は帰らなかった。'+'あ'*2500
+            key,rows=review_scorecard.forms(Path(t)/'blind',[dict(id='trial',pairs=[(src,'')]*4)])
+            groups={('trial',i+1):v for i,v in enumerate(review_scorecard.COHORTS)}
+            for row in rows:
+                row.update(major=int(row['position']==1),omitted=0,name=0,speaker=0,translation='測試',fix_seconds=1)
+            report=review_scorecard.compare(key,rows,groups)
+            self.assertIn('unmatched_issues',report['blockers'])
+            self.assertIsNone(report['additional']['major'])
+            self.assertTrue(report['hold_full_check'])
+            a,b=[next(r for r in rows if r['position']==1 and key[r['blind']]['group']==arm) for arm in ('A','B')]
+            a['translation']='太郎來了。次郎沒有回去。'
+            b['translation']='太郎沒來。次郎回去了。'
+            a['issues']=[review_scorecard.issue(a,'major',0,9,'否定反轉')]
+            b['issues']=[review_scorecard.issue(b,'major',9,19,'否定反轉')]
+            report=review_scorecard.compare(key,rows,groups)
+            self.assertEqual(report['additional']['major'],1)
+            self.assertEqual(report['fixed']['major'],1)
+            self.assertEqual(report['persistent']['major'],0)
+            self.assertEqual(report['blockers'],['new_errors'])
+            b['issues']=[review_scorecard.issue(b,'major',0,9,'否定反轉')]
+            self.assertEqual(review_scorecard.compare(key,rows,groups)['persistent']['major'],1)
+            b['issues']*=2
+            with self.assertRaises(ValueError):
+                review_scorecard.compare(key,rows,groups)
+            b['issues'].pop()
+            b['translation']='不同的版本'
+            with self.assertRaises(ValueError):
+                review_scorecard.compare(key,rows,groups)
+
+    def test_no_signal_miss_includes_human_labels_but_excludes_established_starts(self):
+        chapters=[{'id':i} for i in range(4)]
+        data={0:dict(ending=['ongoing']),1:dict(opening=['continues'])}
+        rows=volume_observation.observe(chapters,data,[dict(at='chapter:3')])
+        for r in rows:
+            r['correct_boundary']=True
+        result=volume_observation.summarize(rows)
+        self.assertEqual(result['signal_coverage'],.5)
+        self.assertEqual(result['existing'],1)
+        self.assertEqual(result['assessed'],2)
+        self.assertEqual(result['missed_cuts'],2)
+        self.assertEqual(result['missed_eligible'],1)
+        self.assertEqual(result['missed_without_signals'],1)
+        self.assertIsNone(volume_observation.summarize([])['signal_coverage'])
+
 if __name__=='__main__':
     unittest.main()

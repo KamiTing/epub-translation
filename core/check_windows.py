@@ -4,10 +4,12 @@ import re
 
 import chapter_review
 import check_evidence
+import check_projection
 import check_targets
 import context_plan
 import person_context
 import scene_analysis
+from selection import TOKEN
 from context_boundaries import STOP
 from input_integrity import InputBlocked
 from store import Conflict
@@ -70,7 +72,8 @@ def _edges(packet, rows):
 def _flags(row):
     # Recompute on the text under examination, not on the original draft.
     numbers = r'[0-9０-９]+'
-    if re.findall(numbers, row['source_text']) != re.findall(numbers, row['proposed_translation']):
+    target = TOKEN.sub(' ', row['proposed_translation'])
+    if re.findall(numbers, row['source_text']) != re.findall(numbers, target):
         return [{'unit_id': row['unit_id'], 'kind': '數字', 'reason': '原文與受驗稿的數字表記不同，請確認。'}]
     return []
 
@@ -143,14 +146,21 @@ def present(snapshot):
     result = {k: v for k, v in snapshot.items() if not k.startswith('_')}
     # Private draft and alignment strings stay available for exact splitting
     # and history. Never let the rejected version escape via an alternate key.
+    if snapshot.get('_text_projection')==check_projection.VERSION:
+        # The assignment or API instruction already delivers these rules.
+        result.pop('output_contract',None)
+        result.pop('context_contract',None)
     result['draft_chapters'] = []
     for chapter in snapshot['draft_chapters']:
         rows = []
         for u in chapter['units']:
             row = {'unit_id': u['unit_id'], 'source_text': u['source_text']}
-            if snapshot['check_stage'] == 'audit':
-                row['editable_translation'] = u['editable_translation']
             row.update(proposed_translation=u['proposed_translation'], changes=u['changes'])
+            if snapshot['check_stage']=='audit':
+                if snapshot.get('_text_projection')==check_projection.VERSION:
+                    row.update(check_projection.comparison(u['editable_translation'],u['proposed_translation'],u['changes']))
+                else:
+                    row['editable_translation']=u['editable_translation']
             if u.get('boundary'):
                 row['boundary'] = u['boundary']
             if u.get('fragment_context'):
@@ -170,7 +180,7 @@ def present(snapshot):
                 for k in item.get('proof_ids', [])}
     result['proofs'] = {k: v if k in required else {'support': v['support'], 'counter': v['counter']}
                         for k, v in result['proofs'].items()}
-    return result
+    return check_projection.share(result) if snapshot.get('_text_projection')==check_projection.VERSION else result
 
 
 def plan(snap, config, fits):
@@ -321,6 +331,6 @@ def repair_view(packet, context, stage):
     row['proposed_translation'] = proposed
     packet['automatic_flags'] = _flags(row)
     packet['resolution_context'] = view
-    packet['output_contract'] += '\n' + ('比對 current_translation 與修正後版本。' if stage == 'audit'
+    packet['output_contract'] += '\n' + ('比對現稿與修正稿。same_text 為同稿；changes 的 before 是 target_cp 改動前的舊字，無法對齊時附 current_translation 全文。' if stage == 'audit'
         else '只複查本次 proposed_translation 是否保留完整原意與解決疑點。')
     packet['output_contract'] += '核對每處變動及支持、反證，不要替其他版本背書。'

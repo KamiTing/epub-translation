@@ -48,6 +48,8 @@ def prepare(store,run,chapter):
                 target=checked.get(id,{}).get('proposed_translation')
                 hash=decision.get('target_hash') or (fingerprint(target) if target is not None else None)
                 evidence[stage][id]=dict(decision,target_hash=hash)
+        import check_coverage
+        waivers=check_coverage.validate(store,row,policy,reuse=True)
         for id,draft in chapter_review.units(snap).items():
             if id in seen:continue
             seen.add(id)
@@ -71,8 +73,10 @@ def prepare(store,run,chapter):
             checks={stage:entries[id] for stage,entries in evidence.items() if id in entries and
                     check_targets.matches(entries[id],stage,'unit:'+id,text,u['source_sha256'])}
             from book_pipeline import disabled_check_has_finding
-            adverse=disabled_check_has_finding(store,run,row,policy,id,text,snap)
-            outcome=workflow_policy.adoption_decision(policy,fingerprint(text),checks,changed=rev['text']!=text,open_issue=adverse)
+            waiver=check_coverage.eligibility(waivers,id,text,u['source_sha256'],checks)
+            guard=dict(policy,recheck=False) if waiver else policy
+            adverse=disabled_check_has_finding(store,run,row,guard,id,text,snap)
+            outcome=workflow_policy.adoption_decision(policy,fingerprint(text),checks,changed=rev['text']!=text,open_issue=adverse,waiver=waiver)
             if not outcome['can_apply']:continue
             pending_candidate=candidate if rev['text']!=text else None
             if pending_candidate:
@@ -81,6 +85,7 @@ def prepare(store,run,chapter):
                 epub.validate_text(u,text)
             term_basis=glossary_dependencies.projection(terms,[snap['_sources'][id]['text']])
             reused[id]={'basis':basis(store,id),'term_basis':term_basis,'occurrence_choices':[r for r in snap.get('_occurrence_choices',[]) if r['unit_id']==id],'from_run':row['run'],'completion_basis':outcome['reason'],**({'pending_candidate':pending_candidate} if pending_candidate else {})}
+            if waiver:reused[id]['waiver']=waiver
     return reused
 
 def apply_prepared(store,reused):

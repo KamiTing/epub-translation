@@ -203,7 +203,7 @@ class Journal:
                 return
             return state.event(self.store,self.rid,phase,attempt)
 
-    def begin_http(self,base,route,payload):
+    def begin_http(self,base,route,payload,body_bytes=None):
         mark=fragment.get()
         wire=digest([state.CONTRACT,base.rstrip('/'),route,payload,mark])
         with self.store.atomic_write():
@@ -229,8 +229,12 @@ class Journal:
             self.http_count+=1
             self.store.db.execute('INSERT INTO dispatch_answers VALUES(?,?,?,?,?,?,NULL,NULL,?)',
                 (attempt,self.rid,self.http_count,wire,mark,route,now+state.RETENTION))
+            # A replay returns before this point. Count storable replies apart
+            # from rejected and unknown attempts, without storing extra text.
+            size=len(json.dumps(payload).encode()) if body_bytes is None else body_bytes
+            delivery=dict(round=self.http_count,body_bytes=size,state='unknown')
             self.store.db.execute('INSERT INTO model_usage VALUES(?,?,?,?,?,?)',
-                (attempt,job,self.rid,self.task,dumps(dict(usage.normalize(None),calls=1)),now))
+                (attempt,job,self.rid,self.task,dumps(dict(usage.normalize(None),calls=1,http_input=delivery)),now))
             return attempt,None
 
     def failed_http(self,attempt,reason):
@@ -240,6 +244,8 @@ class Journal:
                 WHERE id=? AND request=? AND state='started'""",(time.time(),attempt,self.rid)).rowcount
             if changed:
                 db.execute('UPDATE dispatch_answers SET outcome=? WHERE attempt=?',(reason,attempt))
+                db.execute("UPDATE model_usage SET data=json_set(data,'$.http_input.state','rejected') WHERE id=?",
+                           (attempt,))
 
     def receive(self,attempt,route,reply,key):
         from providers import ProviderError
@@ -258,7 +264,11 @@ class Journal:
                 raise Conflict('本機回覆暫存已達上限，保留未解派送')
             db.execute('UPDATE dispatch_answers SET outcome=?,answer=? WHERE attempt=?',
                        (outcome(projected),compressed,attempt))
-            db.execute('UPDATE model_usage SET data=? WHERE id=?',(dumps(dict(metering(route,projected),round=self.http_count)),attempt))
+            totals=dict(metering(route,projected),round=self.http_count)
+            prior=db.execute('SELECT data FROM model_usage WHERE id=?',(attempt,)).fetchone()
+            if prior and (delivery:=json.loads(prior[0]).get('http_input')):
+                totals['http_input']=dict(delivery,state='reply')
+            db.execute('UPDATE model_usage SET data=? WHERE id=?',(dumps(totals),attempt))
         return projected
 
     def completed_fragment(self,key):

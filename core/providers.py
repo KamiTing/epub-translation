@@ -34,7 +34,7 @@ def api_call(base,path,payload=None,key='',local_only=False,timeout=180,dispatch
     from http_dispatch import Journal, LIMIT, require_complete_input
     journal=dispatch if isinstance(dispatch,Journal) else None
     if journal:
-        attempt,cached=journal.begin_http(base,path,payload)
+        attempt,cached=journal.begin_http(base,path,payload,len(request.data or b''))
         if cached is not None:
             return require_complete_input(cached)
     else:

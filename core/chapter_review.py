@@ -25,6 +25,9 @@ def setup(db):
     ''')
 
 def units(snapshot):
+    if snapshot.get('content_refs'):
+        import check_projection
+        snapshot=check_projection.expand(snapshot)
     return {u['unit_id']:u for c in snapshot['draft_chapters'] for u in c['units']}
 
 def prepare(store,bid,selected,max_chars,terms,mode='selective',lookup_limit=60000,*,for_windows=False,only=None):
@@ -131,6 +134,9 @@ def verify(store,snapshot):
 def public(snapshot):
     import check_targets,check_windows
     result=check_windows.present(snapshot) if check_targets.modern(snapshot) else {k:v for k,v in snapshot.items() if not k.startswith('_')}
+    if 'resolution_context' in result:
+        import check_projection
+        result['resolution_context']=check_projection.repair_context(snapshot,result['resolution_context'])
     if snapshot.get('_transport_limits') and 'person_context' in result:
         from context_encoding import model_view
         result['person_context']=model_view(result['person_context'])

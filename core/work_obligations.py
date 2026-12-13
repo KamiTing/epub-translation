@@ -16,23 +16,94 @@ VERSION = 'work_obligations.v1'
 
 
 def identities(terms, text):
-    """Pin registered names, including their forms, separately from global guidance."""
+    """Keep the stable glossary binding separate from its translated spelling."""
     return {term['source']: dict(forms=sorted(set(sources(term))),
-                                 version=fingerprint(sorted(mappings(term))))
+                                 mapped=sorted(form for form,_ in mappings(term)),
+                                 identity=term.get('id'),version=fingerprint(sorted(mappings(term))))
             for term in terms if term.get('kind') == '人物'
             and any(s and s in text for s in sources(term))}
 
 
-def _disputed(store, unit, status, terms):
+def _registrations(terms):
+    """Only approved forms create a dependency. Aliases alone are hints."""
+    registrations = {}
+    for term in terms:
+        if term['kind'] == '人物':
+            for form, target in mappings(term):
+                registrations.setdefault(form, {})[term['id']] = target
+    return registrations
+
+
+def _uses(store, unit, registrations):
+    """Longest registered form wins. Explicit occurrence choices have priority."""
+    import re
+    import person_search
+    import understanding
+    text = understanding.plain(unit)
+    forms = [s for s in registrations if s and s in text]
+    if not forms:
+        return {}
+    manual = {(x['start_cp'],x['end_cp']) for x in person_search.current_choices(store,unit)}
+    names = {}
+    for m in re.finditer('|'.join(map(re.escape,sorted(forms,key=lambda x:(-len(x),x)))), text):
+        matches = registrations[m.group()]
+        if m.span() not in manual and len(matches)==1:
+            key, target = next(iter(matches.items()))
+            names.setdefault(key, {})[m.group()] = target
+    return names
+
+
+def _disputed(store, unit, status, terms, registrations):
     if 'dependencies' not in status.get('changed', ()):
         return set()
-    # Only explicit changed identities, never a guess from a shared word or
-    # a glossary-wide change. Legacy decisions may lack the old name map.
-    current = identities(terms, unit['source_text'])
     old = json.loads(status['decision']['item'])['_finalization'].get('identities', {})
-    return {word for source in current.keys() | old.keys()
-            if old.get(source) != current.get(source)
-            for refs in (old, current) for word in refs.get(source, {}).get('forms', ()) if word}
+    current = {t['id']: t for t in terms if t['kind']=='人物'}
+    used = _uses(store,unit,registrations)
+    if not used:
+        return set()
+    selected = store.db.execute('SELECT text FROM revisions WHERE id=? AND unit=?',
+                                (unit['selected'], unit['id'])).fetchone()
+    disputes = set()
+    for identity, forms in used.items():
+        term = current[identity]
+        prior = old.get(term['source'])
+        if prior and prior.get('identity',identity)==identity:
+            # Renaming a known person does not invalidate that person's identity.
+            already = prior.get('mapped',prior.get('forms',()))
+            if all(form in already for form in forms):
+                continue
+        # New/reassigned binding in conflict with an explicit human choice.
+        if not selected or any(target not in selected[0] for target in forms.values()):
+            disputes.add(identity)
+    return disputes
+
+
+def _earlier_disputes(store, book, chapter, terms, registrations, candidates):
+    """Look backwards within this work's permitted narrative scope only."""
+    if not chapter or not candidates:
+        return {}
+    import context_access
+    access=context_access.scope(store,book,[chapter])
+    clause,params=context_access.sql(access,'u.chapter')
+    # Limit the search to previous human decisions on relevant registered
+    # forms. Do not expose the source passages to another chapter's prompt.
+    forms=[k for k,v in registrations.items() if candidates.intersection(v)]
+    rows=store.db.execute("""SELECT DISTINCT u.id FROM units u
+        JOIN human_decisions h ON h.book=u.book AND h.issue='unit:'||u.id
+        WHERE u.book=? AND """+clause+""" AND h.action='confirm'
+        AND u.id NOT IN (SELECT member FROM unit_groups)
+        AND EXISTS (SELECT 1 FROM json_each(?) f
+                    WHERE instr(json_extract(u.data,'$.source_text'), f.value)>0)
+        ORDER BY u.chapter,u.ordinal""",(book,*params,json.dumps(forms,ensure_ascii=False)))
+    result={}
+    for key, in rows:
+        unit=store.unit(key)
+        status=finalization.status(store,unit)
+        if status['state']=='stale':
+            disputed=_disputed(store,unit,status,terms,registrations)&candidates
+            if disputed:
+                result[key]=disputed
+    return result
 
 
 def partition(store, book, chapter, ids):
@@ -47,21 +118,25 @@ def partition(store, book, chapter, ids):
         JOIN human_decisions h ON h.book=u.book AND h.issue='unit:'||u.id
         WHERE u.book=? AND u.chapter=? AND u.id NOT IN (SELECT member FROM unit_groups)""",
         (book, chapter))}
-    terms = None
+    terms = store.terms(book)
+    registrations = _registrations(terms)
     for key in sorted(marked):
         u = store.unit(key)
         status = finalization.status(store, u)
         if status['state'] == 'stale':
             if key in selected:
                 waiting[key] = dict(reason='stale_finalization', changed=status['changed'])
-            if terms is None:
-                terms = store.terms(book)
-            forms = _disputed(store, u, status, terms)
+            forms = _disputed(store, u, status, terms, registrations)
             if forms:
                 disputed[key] = forms
         elif (status['state'] == 'finalized' and key in selected
               and u['selected'] and key not in drafts):
             settled[key] = finalization.verified_basis(u, status['decision'])
+    relevant = {k:set(_uses(store,store.unit(k),registrations)) for k in ids
+                if registrations and k not in settled and k not in waiting and k not in drafts}
+    if chapter and any(relevant.values()):
+        disputed.update(_earlier_disputes(store,book,chapter,terms,registrations,
+                                          set().union(*relevant.values())))
     for key in ids:
         if key in settled or key in waiting:
             continue
@@ -72,8 +147,7 @@ def partition(store, book, chapter, ids):
         if unit['locked'] and not unit['selected']:
             waiting[key] = dict(reason='locked_missing')
             continue
-        needs = [origin for origin, forms in disputed.items()
-                 if any(word in unit['source_text'] for word in forms)]
+        needs = [origin for origin, people in disputed.items() if people.intersection(relevant.get(key,()))]
         if needs:
             waiting[key] = dict(reason='identity_dependency', depends_on=needs)
     return waiting, settled
@@ -116,6 +190,9 @@ def plan_rows(store, plan, ids, policy):
         wait = plan['waiting'].get(key)
         previous = plan['reused'].get(key)
         checks = [] if plan.get('local') or key in partial else required
+        waived=bool(previous and previous.get('waiver') and 'recheck' in checks)
+        if waived:
+            checks=[k for k in checks if k!='recheck']
         origin = carried.get(key, {})
         checked = {s: votes[s]['unit:'+key] for s in checks if 'unit:'+key in votes[s]}
         checked.update({s: 'approved' for s in origin.get('checked', {}).get(key, ()) if s in checks})
@@ -135,7 +212,7 @@ def plan_rows(store, plan, ids, policy):
         basis = {k: unit[k] for k in ('source_sha256', 'selected', 'version', 'locked')}
         rows.append(dict(unit=key, basis=basis, next_action=action,
                          reason=wait['reason'] if wait else (previous or {}).get('completion_basis', action),
-                         required=checks, blocks=plan['blocks'].get(key, []),
+                         required=checks, not_required=(['recheck'] if waived else []), blocks=plan['blocks'].get(key, []),
                          checked=checked, protected=bool(wait or unit['locked'] or
                              (previous or {}).get('completion_basis')=='human_verified'),
                          receipt=origin.get('review') or (previous or {}).get('from_run') or
@@ -197,6 +274,8 @@ def attach(store, run, row, result):
         claims=_claims(result,required,votes,row.get('review')),
         basis={key:{k:unit[k] for k in ('source_sha256','selected','version','locked')}
                for key in ids for unit in (store.unit(key),)})
+    import check_coverage
+    check_coverage.attach(result,row,policy)
     return bool(waiting)
 
 

@@ -881,7 +881,10 @@ def mcp_call(body:dict,request:Request):
             input_integrity.resolve(store,rid,key)
             return result
     except input_integrity.InputBlocked as error:
-        with store.lock,store.db:input_integrity.record(store,rid,key,error)
+        import context_plan
+        with store.lock,store.db:
+            input_integrity.record(store,rid,key,error)
+            context_plan.blocked_read(store,rid,name)
         raise
 
 def convert(text,policy,terms):
@@ -1255,7 +1258,10 @@ def pipeline_check_windows(run,row,profiles):
         import hierarchy_context
         hierarchy_context.attach(store,bid,snapshot,stage,config)
         snapshot['source_language']=config['language']
-        pid=stage_windows.create(store,run['id'],chapter,stage,row['review'],snapshot,config)
+        import check_coverage
+        policy=book_pipeline.workflow_policy.normalize(json.loads(run['config']).get('workflow'))
+        selection=(dict(run=run,policy=policy,audit=audit) if stage=='recheck' and check_coverage.active(policy) else None)
+        pid=stage_windows.create(store,run['id'],chapter,stage,row['review'],snapshot,config,selection=selection)
     def replan_truncated(job,ordinal):
         import dispatch_state
         dispatch_state.require_job_ready(store,job)
@@ -1269,7 +1275,10 @@ def pipeline_check_windows(run,row,profiles):
         with store.lock,store.db:
             stage_windows.verify(store,pid)
             current=store.db.execute("SELECT * FROM stage_tasks WHERE plan=? AND state NOT IN ('completed','superseded') ORDER BY ordinal LIMIT 1",(pid,)).fetchone()
-            if current is None:break
+            if current is None:
+                if stage_windows.expand(store,pid,config):
+                    continue
+                break
             task={'ordinal':current['ordinal']}
             # A committed receipt wins even if cancellation or process shutdown
             # prevented the job's final state update. Do not call the model again.

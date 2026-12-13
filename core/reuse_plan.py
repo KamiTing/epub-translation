@@ -72,6 +72,12 @@ def _checkpoint(store,run,chapter,plan,workflow,ids,spec):
         ORDER BY b.created DESC''',(run['book'],chapter,run['id']))
     for row in rows:
         snap=json.loads(row['snapshot'])
+        # A zero-call pass retains a link to the original review only.
+        # Walk through it to locate the original checks for newly owed work.
+        if not row['audit'] and not row['recheck'] and row['result']:
+            finished=json.loads(row['result'])
+            if finished.get('reuse_provenance') and set(chapter_review.units(snap))<=set(finished.get('reused_units',[])):
+                continue
         # Never derive a local retry from a review containing other prose.
         overlap=set(chapter_review.units(snap)) & set(targets)
         if not overlap:continue
