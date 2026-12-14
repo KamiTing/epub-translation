@@ -539,8 +539,10 @@ def _preview(store,bid,body,scope_only,inputs):
             except input_integrity.InputBlocked as e:
                 p['analysis_windows']={'status':'blocked','note':str(e)}
         languages={str(c['id']):profiles['chapter_languages'][str(c['id'])] for c in included} if 'chapter_languages' in profiles else None
-        signature=digest([languages,planned,draft_plan,chosen_scope,counts,[(c['id'],c['basis'],c['workflow_complete']) for c in valid if c['id'] in chosen],safe,scope,profiles['workflow']])
-        return {'counts':counts,'unit_scope':limits,'chapter_languages':languages,'chapters':[c['id'] for c in included],'included':[{'id':c['id'],'title':c['title'],'missing':c['missing'],'units':c['units']} for c in included],'excluded':[{'id':c['id'],'title':c['title'],'reason':'目前版本已完成且無待處理事項'} for c in excluded],'preview_revision':signature,'scope':scope,'execution_plan':planned,'long_calls_minimum':sum(p['long_calls'] for p in planned),'missing_units':sum(c['missing'] for c in included),'draft_counts':{k:len(v) for k,v in draft_plan.items()}}
+        import volume_handoff
+        route=volume_handoff.plan(store,bid,[c['id'] for c in included])
+        signature=digest([route['revision'],languages,planned,draft_plan,chosen_scope,counts,[(c['id'],c['basis'],c['workflow_complete']) for c in valid if c['id'] in chosen],safe,scope,profiles['workflow']])
+        return {'volume_visits':route['visits'],'counts':counts,'unit_scope':limits,'chapter_languages':languages,'chapters':[c['id'] for c in included],'included':[{'id':c['id'],'title':c['title'],'missing':c['missing'],'units':c['units']} for c in included],'excluded':[{'id':c['id'],'title':c['title'],'reason':'目前版本已完成且無待處理事項'} for c in excluded],'preview_revision':signature,'scope':scope,'execution_plan':planned,'long_calls_minimum':sum(p['long_calls'] for p in planned),'missing_units':sum(c['missing'] for c in included),'draft_counts':{k:len(v) for k,v in draft_plan.items()}}
 
 def issues(store,bid,chapter=None,state='pending',offset=0,limit=50):
     if state not in ('pending','all','resolved','warnings') or offset<0 or not 1<=limit<=200:raise ValueError('問題查詢範圍無效')

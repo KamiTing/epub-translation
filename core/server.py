@@ -940,6 +940,8 @@ def worker(jid,ids,config,terms_snapshot):
             fragment_scope=digest([config.get('_pipeline_id') or jid,id,u['source_sha256'],u['version']])
             if snap.get('_reference_pins'):
                 fragment_scope=digest([fragment_scope,snap['_reference_pins']])
+            if config.get('task')=='translate' and (snap.get('_volume_grant') or snap.get('previous_chapter_summary') or (snap.get('human_checked_context') or {}).get('items')):
+                fragment_scope=digest([fragment_scope,snap.get('_volume_grant'),snap.get('previous_chapter_summary'),snap.get('human_checked_context')])
             if snap.get('_paragraph_scope'):
                 fragment_scope=digest([fragment_scope,snap['_paragraph_scope']])
             if snap.get('_series_references'):
@@ -1504,8 +1506,18 @@ def pipeline_action(bid:str,id:str,body:dict):
     with store.lock:
         row=store.db.execute('SELECT book FROM book_pipelines WHERE id=?',(id,)).fetchone()
         if not row or row['book']!=bid:raise ValueError('流程不屬於這本書')
-    if body.get('action')=='resume':book_pipeline.launch(store,id,body.get('profiles',{}),pipeline_execute)
-    else:book_pipeline.action(store,id,body.get('action'))
+    if body.get('action')=='resume':
+        import repair_policy,volume_handoff
+        with store.lock:
+            route,_=volume_handoff.load(store,id)
+            recover_first=route and len(route['visits'])>1 and repair_policy.blocked(store,id)
+        if recover_first:
+            # Read a saved response or the original turn only. Launch checks
+            # again under the lock and cannot bypass an inconclusive lookup.
+            pipeline_recover(bid,id)
+        book_pipeline.launch(store,id,body.get('profiles',{}),pipeline_execute,
+                             volume_confirmation=body.get('volume_confirmation'))
+    else:book_pipeline.action(store,id,body.get('action'),before=body.get('before'))
     return {'saved':True}
 
 

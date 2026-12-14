@@ -173,7 +173,7 @@ def _expanded(chapters,source,bid,saved):
                  chapters=[index[k] for k in v['sections']]) for v in saved['groups']]
 
 
-def _info(store,bid,include_signals,chapters):
+def _info(store,bid,include_signals,chapters,strict=False):
     if chapters is None:
         row=store.db.execute('SELECT chapters FROM books WHERE id=?',(bid,)).fetchone()
         if not row:
@@ -186,6 +186,7 @@ def _info(store,bid,include_signals,chapters):
     try:
         volumes=_expanded(chapters,source,bid,saved)
     except Conflict:
+        if strict:raise
         volumes=expand(chapters,source,bid)
         stale=True
     if not include_signals:
@@ -199,8 +200,8 @@ def _info(store,bid,include_signals,chapters):
                 can_undo=bool(previous),layout_revision=revision)
 
 
-def view(store,bid,*,include_signals=True,chapters=None):
-    return _info(store,bid,include_signals,chapters)
+def view(store,bid,*,include_signals=True,chapters=None,strict=False):
+    return _info(store,bid,include_signals,chapters,strict)
 
 
 def _groups(current,chapters,rows):

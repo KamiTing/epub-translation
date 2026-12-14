@@ -128,6 +128,9 @@ def check(store,request,snap,*,legacy=False):
             row=store.db.execute('SELECT j.config FROM requests r JOIN jobs j ON j.id=r.job WHERE r.id=?',(request,)).fetchone()
             if not row:raise Conflict('關係派送缺少原始目的地')
             resolution_graph.verify(store,snap,json.loads(row[0]))
+    if 'draft_chapters' not in snap and (snap.get('previous_chapter_summary') or snap.get('human_checked_context')):
+        import volume_handoff
+        volume_handoff.check_draft(store,request,snap)
     if snap.get('_volume_grant'):
         import hierarchy_context
         hierarchy_context.verify(store,snap)
