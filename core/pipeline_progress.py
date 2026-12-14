@@ -23,6 +23,10 @@ def describe(store,chapter):
          'awaiting_confirmation':len(result.get('awaiting_confirmation',[])),
          'pending_relationships':len(result.get('pending_relationships',[])),'unchanged_passed':0}
     candidates={r['unit'] for r in store.rows('SELECT unit FROM review_findings WHERE review=? AND candidate IS NOT NULL',(chapter.get('review'),))}
+    import chapter_products
+    if result.get('products'):
+        out['products']=chapter_products.status(result)
+        out['pending_relationships']=out['products']['pending']
     out['unchanged_passed']=len(passed-candidates)
     import stage_windows
     windows=stage_windows.progress(store,chapter.get('run'),chapter.get('chapter'),chapter.get('stage'))

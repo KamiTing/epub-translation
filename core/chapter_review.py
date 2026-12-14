@@ -88,11 +88,11 @@ def prepare(store,bid,selected,max_chars,terms,mode='selective',lookup_limit=600
         person_context.attach(store,bid,snap,'understand')
         return snap
 
-def verify(store,snapshot):
+def verify(store,snapshot,*,adopted_by=None):
     import check_targets,resolution_graph
     if snapshot.get('_unit_origins'):
         import receipt_scope
-        receipt_scope.verify_origins(store,snapshot['_book'],snapshot)
+        receipt_scope.verify_origins(store,snapshot['_book'],snapshot,owner=adopted_by)
     if resolution_graph.active(snapshot):resolution_graph.verify(store,snapshot)
     if check_targets.modern(snapshot):
         check_targets.verify(store,snapshot)
@@ -125,7 +125,7 @@ def verify(store,snapshot):
         from person_search import matches
         if not matches(store,snapshot,u):raise Conflict('此段的人工稱呼判定已變更，請依新判定重新核對')
         import finalization
-        finalization.guard_model_edit(store,u)
+        if not adopted_by:finalization.guard_model_edit(store,u)
         if u['source_sha256']!=snapshot['_sources'][id]['source_sha256'] or u['selected']!=row['revision'] or u['version']!=row['version']:raise Conflict('核對基準已變更，請重新核對；舊結果未套用')
     if '_glossary' in snapshot:
         import glossary_dependencies
@@ -272,6 +272,8 @@ def parse(store,rid,snapshot,text,require_pages=False):
             import evidence_visibility
             if not result.get('fact_graph'):raise InputBlocked('長篇分窗需要 v3 原文證據契約；未將舊版回覆當作已完成窗口')
             visible=evidence_visibility.spans(store,rid,snapshot)
+            import product_links
+            product_links.visibility(snapshot,result,visible)
             for evidence in result.get('fact_graph',{}).get('evidence',[]):
                 if not evidence_visibility.covers(snapshot,visible,evidence):
                     raise InputBlocked('窗口主張引用尚未交付的原文，請先補讀；授權查詢不代表已讀取')
@@ -323,7 +325,7 @@ def save_result(store,request,job,snapshot,text,body_hash):
     if snapshot.get('_analysis_fragment') or intermediate:
         fragment=snapshot.get('_analysis_fragment');rid='fragment:'+uid()
         if fragment:
-            for ev in result['fact_graph']['evidence']:
+            for ev in result['fact_graph']['evidence']+result.get('text_dependencies',[]):
                 ev['start_cp']+=fragment['source_cp'][0];ev['end_cp']+=fragment['source_cp'][0]
         store.db.execute('INSERT INTO fragment_reviews VALUES(?,?)',(rid,dumps(result)))
         receipt={'review_id':rid,'hash':body_hash,'saved':True,'partial_unit':bool(fragment),'partial_window':True}

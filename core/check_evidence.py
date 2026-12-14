@@ -126,6 +126,8 @@ def prepare(store, snap, original, data):
     claims = {c['id']: add([evidence[ref] for ref in c['evidence_refs']],
                            [evidence[ref] for ref in counters.get(c['id'], [])], c)
               for c in facts.get('claims', [])}
+    for link in data.get('text_dependencies', []):
+        linked.setdefault(link['unit_id'], set()).update(claims[k] for k in link['claim_refs'] if k in claims)
     trace = [key for key, proof in catalog.items() if proof['counter']]
     for row in (*data.get('scene_evidence', []), *_earlier(store, snap)):
         if row.get('counter') and row.get('support'):

@@ -81,7 +81,11 @@ def signals(store,bid):
       FROM latest JOIN pipeline_memory m ON m.rowid=latest.rid
       JOIN pipeline_chapters c ON c.run=m.run AND c.chapter=m.chapter
       JOIN fact_memories f ON f.review=c.review AND f.book=m.book
-      WHERE c.stage='done' AND c.state='completed' AND json_type(f.data,'$.volume_signal')='object'
+      WHERE c.stage='done' AND (c.state='completed' OR (
+          json_extract(c.result,'$.products.version')='chapter_products.v1'
+          AND json_extract(c.result,'$.products.review')=c.review
+          AND json_extract(c.result,'$.products.graph_pending')=0 AND c.error IS NULL))
+        AND json_type(f.data,'$.volume_signal')='object'
         AND json_array_length(m.basis)>0
         AND NOT EXISTS (SELECT 1 FROM json_each(m.basis) b LEFT JOIN units u ON u.id=json_extract(b.value,'$.id')
           WHERE u.book IS NOT m.book OR u.chapter IS NOT m.chapter OR u.version IS NOT json_extract(b.value,'$.version')

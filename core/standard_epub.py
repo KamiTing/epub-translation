@@ -656,8 +656,8 @@ def _export(resources, source, layout, title, edition_id, *, read_body=None, tra
             compression = zipfile.ZIP_STORED if is_text else zipfile.ZIP_DEFLATED
             archive.writestr(name,raw,compress_type=compression)
     epub_bytes = output.getvalue()
-    verify(epub_bytes, source_audit, placements)
-    return epub_bytes, {'chapters':reading_map,'sections':section_map,'illustrations':placements,'source_documents':source_audit,
+    publication=verify(epub_bytes, source_audit, placements)
+    return epub_bytes, {'publication':publication,'chapters':reading_map,'sections':section_map,'illustrations':placements,'source_documents':source_audit,
                         'hidden_documents':[d['path'] for d in source['documents'] if d['id'] in hidden], 'hidden_paragraphs':excluded_paragraphs,
                         'preserved_toc_labels':title_warnings,
                         'unresolved_toc':[e['label'] for e in source['toc'] if e['status']=='unresolved' and e['section_key'] not in layout['toc']],
@@ -714,9 +714,13 @@ def verify(data, source_documents, placements):
                 continue
             if path not in present or (fragment and fragment not in present[path]):
                 raise epub.EpubError(f'成品連結無法定位：{source_path} → {href}')
+        if [d['path'] for d in spine if d['path'] in expected] != list(expected):
+            raise epub.EpubError('成品閱讀順序或來源文件不完整')
         _,nav = content(resources,'EPUB/nav.xhtml')
+        toc=0
         for node in nav.iter():
             if epub.local(node)=='a':
+                toc+=1
                 path,fragment = reference('EPUB/nav.xhtml',node.get('href'))
                 if path not in present or (fragment and fragment not in present[path]):
                     raise epub.EpubError('成品有無法定位的目錄連結')
@@ -732,5 +736,10 @@ def verify(data, source_documents, placements):
         visible = sum(image['placement'] not in ('hidden','hidden_document') for image in placements.values())
         if len(images) != visible:
             raise epub.EpubError('成品插圖出現次數與預覽不一致')
+        if expected and not toc:
+            raise epub.EpubError('成品缺少可定位的目錄')
+        return dict(documents=len(spine),toc=toc,navigation='toc',
+                    anchors=sum(map(len,present.values())),links=len(internal_links),
+                    assets=len(hashes),illustrations=visible,asset_inventory=hashes)
     finally:
         resources.close()

@@ -40,7 +40,8 @@ def verify(store, snap, config=None):
     if config is not None:
         # Check the old selection only before dispatch. When reading saved
         # receipts, adoption itself may have advanced the selected revision.
-        chapter_review.verify(store, original)
+        import chapter_products
+        chapter_products.verify_dispatch(store, ref, original, saved)
         hierarchy_context.verify(store, original, config)
         reference_examples.guard_destination(store, snap['_book'], original, config)
 
