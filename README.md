@@ -8,7 +8,7 @@
 
 在「翻譯設定」的初譯欄選「初譯的繁中轉換」，按「儲存設定」。預設保留 OpenCC。Breeze2 Q4 採本機逐章轉換，適用 Sakura、GalTransl 和簡中原稿。只有選「也整理繁中來源的混合稿」才會讓繁中來源進入模型。這不會替其他日文模型增加轉換，也不會自動覆寫舊譯本或人工定案。
 
-本機需在工房上層的 local-inference/models 或 sakura-nvfp4-work/s2tw_bench/models 放置 Llama-Breeze2-8B-Instruct-Text.i1-Q4_K_M.gguf，使用既有 llama-server，保留 127.0.0.1 的 18082 埠。缺少權重會停止並保留中間稿，不會下載或切換雲端。若其他程式占用本機模型，請先由原程式釋放。
+本機需自行準備 `llama-server` 並於工房上層的 `local-inference/models` 或 `sakura-nvfp4-work/s2tw_bench/models` 放置 `Llama-Breeze2-8B-Instruct-Text.i1-Q4_K_M.gguf`（本儲存庫不含模型權重與執行檔），保留 `127.0.0.1` 的 `18082` 埠。缺少權重會停止並保留中間稿，不會下載或切換雲端。若其他程式占用本機模型，請先由原程式釋放。
 
 完成後在原文下方展開「查看轉換前後」。格式驗證無法證明語意正確。失敗後在相同輸入及授權下接續。結果未知先查看派送紀錄。
 
