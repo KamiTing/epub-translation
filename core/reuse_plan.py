@@ -68,7 +68,8 @@ def _build(store,run,chapter,inputs):
             scope_checkpoint.find(store,run,chapter,plan,ids)
     plan.update(draft_only=sorted(partial),limited=limited,local=local,blocks=blocks,
                 waiting=waiting,awaiting_confirmation=[k for k in all_ids if k in waiting])
-    if waiting and plan['next_stage']=='done' and not drafts['translate']:
+    plan['personal_due']=[k for k,v in plan['reused'].items() if v.get('personal_required')]
+    if (waiting or plan['personal_due']) and plan['next_stage']=='done' and not drafts['translate']:
         plan['next_stage']='await_human'
     plan['obligations']=work_obligations.plan_rows(store,plan,all_ids,workflow,inputs=inputs)
     return plan
@@ -134,6 +135,7 @@ def public(plan):
     return {'chapter':plan['chapter'],'next_stage':plan['next_stage'],'long_calls':plan['long_calls'],'auto_resolution_possible':plan['auto_resolution_possible'],
             'awaiting_confirmation':plan.get('awaiting_confirmation',[]),
             'waiting_reasons':plan['waiting'],'obligations':plan['obligations'],
+            'personal_due':len(plan.get('personal_due',())),
             'carried_analysis':sum(len(link['units']) for link in plan.get('carry',[])),
             'draft_only_units':len(plan.get('draft_only',[])),'limited':plan.get('limited',False),
             'translated_paragraphs':sum(map(len,plan.get('blocks',{}).values())),

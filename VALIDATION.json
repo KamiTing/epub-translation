@@ -1,64 +1,49 @@
 {
-  "version": "0.35.0",
+  "version": "0.36.0",
   "components": {
-    "core": "5e7ea15a73bf9b8748c1a5904116cfadd57cbfbe54adf7225298b7d297245f57",
+    "core": "8c7cebf04fe99c9a93169964d476e8d20047e587ffbd718f338758111fcca4af",
     "desktop": "996f06a8e77d275a7144e6d197917deb8968054390909f0b6db8d6d6db9689ad",
-    "ui": "399fd7e06fd9475a3abe5f0923e99f7fb4e0c51bffe2bfa8ae612e63ed32a49d"
+    "ui": "545b03f036c49d65ca758fa9dccfcba02b46785bad5cf3115ca11207ab556e94"
   },
-  "build_id": "56d76ce4ea20fbac3cae55c1c21a642931fb302efed6159586f6738b167659e6",
+  "build_id": "94468d42c69689e3f86836c337ec5d8a0e010635898b782ff3a629c017e3e7bc",
   "date": "2026-12-14",
-  "previous_version": "0.34.0",
-  "scope": "E03b 跨卷驗收與按卷出版。",
-  "python_tests": 4,
-  "frontend_suites": 0,
+  "previous_version": "0.35.0",
+  "scope": "T01、T02、R01、R02、M01 交付。P4b 只定評讀規則。",
+  "python_tests": 49,
+  "frontend_suites": 3,
   "official_targeted": 1,
   "full_regression": false,
-  "regression_detail": "3 項分卷案例及 1 項整檔成品重試案例通過。同一隔離書庫分段操作正式桌面，測試程式的定位或判斷修正後只補未驗完的步驟，沒有重譯。",
-  "desktop": [
-    "0.34.0 匯入多來源、分卷與勾選段落，卷界停下並撤回引用授權，重現整檔缺稿阻擋。",
-    "0.35.0 讀取同一份暫停工作，先建立上卷，繼續下卷，另確認 TXT，改稿、回退及重開唯讀成品。"
-  ],
-  "coverage": {
-    "selection": {
-      "works": 2,
-      "volumes": 3,
-      "total_units": 11,
-      "selected_units": 8,
-      "human_confirmed": 1,
-      "translated": 7,
-      "unselected": 3
-    },
-    "dispatch": {
-      "receipted": 19
-    },
-    "publication": {
-      "state": "verified",
-      "draft": false,
-      "total": 5,
-      "selected": 5,
-      "text_pending": 1,
-      "dependent": 0,
-      "source_issues": 0,
-      "link_issues": 0,
-      "documents": 2,
-      "toc": 2,
-      "anchors": 5,
-      "links": 1,
-      "assets": 1,
-      "illustrations": 1
-    },
-    "resumption": "上卷兩章未重送。另一工作檔沒有自行啟動。未明派送的查回、晚到與重複結果沿用 E02 的既有證據。",
-    "authorization": "下卷實際收到本卷本機指引，未收到撤回的譯名、譯例或上卷受限背景。離線組裝四階段遠端授權時均未提供本機指引。",
-    "layout": "同頁多章、TXT、章節移動、跨卷連結保護及無關卷改稿。"
+  "regression_detail": "累計 49 個不同的 Python 案例，修正後只補驗受影響路徑。另驗前端審查方式、工作狀態保存及續跑設定，未做整套回歸。",
+  "desktop": {
+    "script": "tests/ui_review_modes_036.cjs",
+    "result": "通過。正式 Electron 使用隔離書庫和模擬回覆，重載回到第 5 段。確認、保留及駁回後仍暫停，模型工作數不變。"
   },
-  "migration": "沿用書庫第 9 版及既有成品格式，不變更資料表。",
-  "model_calls": 0,
-  "model_usage": null,
-  "fixture_requests": 19,
-  "model_calls_scope": "合成書與本機固定回覆。19 筆 HTTP 測試請求，無真實推論或外部模型流量。",
+  "coverage": [
+    "封裝、重讀、缺回執阻擋及相容 API",
+    "正文分頁校準及版本不符保護",
+    "語句定位、局部修正、跨段反證與範圍外待辦",
+    "人工定案、待判、駁回、停點及續跑",
+    "既有卷界接續與授權變動"
+  ],
+  "migration": "沿用書庫第 9 版。首次使用新橋接計量時增建 mcp_writes 表及索引，舊紀錄只標估算。人工決定沿用 human_decisions。",
+  "model_calls": 6,
+  "model_usage": {
+    "codex": {
+      "totalTokens": 468894,
+      "inputTokens": 467453,
+      "cachedInputTokens": 341888,
+      "cacheWriteInputTokens": 0,
+      "outputTokens": 1441,
+      "reasoningOutputTokens": 0
+    },
+    "antigravity": null
+  },
+  "fixture_requests": 6,
+  "model_calls_scope": "6 次訂閱工具校準回合，只送合成文字與隨機核對碼。未翻實書。服務端內部推論數、實際費用未知。",
   "limitations": [
-    "未做真實模型品質與速度比較、第三方閱讀器或完整回歸。",
-    "不同工作檔仍各自確認。不能定位的跨卷連結會阻擋正式出版。"
+    "分頁上限只適用同版客戶端、相同後端、模型、正文工具與格式。每檔各測一次，速度含服務等待及快取。",
+    "Antigravity 12 KiB 未通過核對，無法據此確定原因。",
+    "實書盲評尚未開始，完整首查與複查預設保留。未重驗第三方閱讀器。"
   ],
   "package_scope": "程式、說明、合成測試及相依清單。排除個人環境、原書、實書節錄、實際譯稿、工作庫及模型。私人 GitHub 另附去除書稿的進度與驗收統計。"
 }

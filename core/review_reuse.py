@@ -25,6 +25,11 @@ def prepare(store,run,chapter,*,inputs=None):
     if selection:
         machine={k:v for k,v in machine.items() if not (
             k in selection['extend'] and v.get('from_run')==selection['run'] and v.get('warning'))}
+    import manual_review
+    if manual_review.every(policy):
+        # Machine approval can save model work but never a personal reading.
+        evidence=machine_resolution.evidence(store,run['book'],chapter,policy,inputs=inputs)
+        machine={k:v for k,v in evidence.items() if not v.get('warning')}
     reused=dict(machine,**reused)
     import chapter_products
     waiting=chapter_products.holds(store,dict(run),chapter,inputs,set(inputs.units)-{k for k,v in reused.items() if v.get('completion_basis')=='human_verified'})
@@ -90,7 +95,8 @@ def prepare(store,run,chapter,*,inputs=None):
             guard=dict(policy,recheck=False) if waiver else policy
             adverse=disabled_check_has_finding(store,run,row,guard,id,text,snap)
             outcome=workflow_policy.adoption_decision(policy,fingerprint(text),checks,changed=rev['text']!=text,open_issue=adverse,waiver=waiver)
-            if not outcome['can_apply']:continue
+            personal=(manual_review.every(policy) and outcome['reason']=='await_human' and rev['text']==text)
+            if not outcome['can_apply'] and not personal:continue
             pending_candidate=candidate if rev['text']!=text else None
             if pending_candidate:
                 candidate_text=store.db.execute('SELECT text FROM revisions WHERE id=?',(candidate,)).fetchone()
@@ -99,6 +105,9 @@ def prepare(store,run,chapter,*,inputs=None):
             term_basis=glossary_dependencies.projection(terms,[snap['_sources'][id]['text']])
             reused[id]={'basis':basis(store,id),'term_basis':term_basis,'occurrence_choices':[r for r in snap.get('_occurrence_choices',[]) if r['unit_id']==id],'from_run':row['run'],'completion_basis':outcome['reason'],**({'pending_candidate':pending_candidate} if pending_candidate else {})}
             if waiver:reused[id]['waiver']=waiver
+    if manual_review.every(policy):
+        for value in reused.values():
+            if value['completion_basis']!='human_verified':value['personal_required']=True
     return reused
 
 def apply_prepared(store,reused):
@@ -111,6 +120,8 @@ def apply_prepared(store,reused):
             candidate=entry.pop('pending_candidate',None)
             if not candidate:continue
             u=store.unit(id)
+            import finalization
+            finalization.guard_model_edit(store,u)
             if u['locked']:raise Conflict('人工稿已鎖定，不能套用歷史候選')
             revision=store.db.execute('SELECT text,request FROM revisions WHERE id=? AND unit=?',(candidate,id)).fetchone()
             if not revision:raise Conflict('歷史候選不存在')
@@ -287,6 +298,6 @@ def finish(store,run,row,reused):
         for field in ('human','adjudicated'):
             if field in previous['products']['memory']:
                 product['memory'][field]=previous['products']['memory'][field]
-    state='needs_attention' if waiting else 'completed_with_warnings' if policy['review_mode']=='machine' and (pending or warnings) else 'needs_attention' if pending or warnings else 'completed'
+    state='needs_attention' if waiting or result.get('personal_review') else 'completed_with_warnings' if policy['review_mode']=='machine' and (pending or warnings) else 'needs_attention' if pending or warnings else 'completed'
     store.db.execute("UPDATE pipeline_chapters SET stage='done',state=?,result=?,review=?,error=NULL WHERE run=? AND chapter=?",(state,dumps(result),inherited_review,run['id'],row['chapter']))
     store.event('pipeline.chapter_reused',{'run':run['id'],'chapter':row['chapter'],**result})

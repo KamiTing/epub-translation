@@ -133,6 +133,10 @@ def build(snapshot,config,stage=None,request_id=None,book_id=None):
         plan['required_coverage']=[dict(unit_id=e['unit_id'],start_cp=e['start_cp'],end_cp=e['end_cp'],
             source_sha256=sources[e['unit_id']]['source_sha256'],source_chars=e['end_cp']-e['start_cp'])
             for e in context['citations'].values()]
+    if snapshot.get('_render'):
+        from mcp_wire import limit_for,VERSION
+        plan['budget']['review_page_bytes']=limit_for(snapshot)
+        plan['budget']['wire_version']=VERSION
     plan['plan_id']='plan:'+digest(plan)
     return plan
 
@@ -141,10 +145,12 @@ def save(store,request,plan):
     store.db.execute('CREATE TABLE IF NOT EXISTS context_delivery_usage(request TEXT PRIMARY KEY,delivered_proxy INTEGER,calls INTEGER)')
     store.db.execute('INSERT INTO context_plans VALUES(?,?)',(request,json.dumps(plan,ensure_ascii=False)))
 
-def charge_read(store,request,name,args,result):
-    if not name.startswith(('epub_get_','epub_review_','epub_lookup_','epub_term_')):return
-    from evidence_paging import envelope_bytes
-    response_bytes=envelope_bytes(result);argument_bytes=size([name,args]);amount=response_bytes+argument_bytes
+def charge_read(store,request,name,args,result,*,meta=None,cap=6144):
+    import mcp_wire
+    from input_integrity import operation
+    if not mcp_wire.read(name):return
+    response_bytes=mcp_wire.reserved(result);argument_bytes=size([name,args])
+    amount=mcp_wire.envelope_bytes(response_bytes,meta)+argument_bytes
     has_plan=store.db.execute("SELECT 1 FROM sqlite_master WHERE name='context_plans'").fetchone()
     row=store.db.execute('SELECT data FROM context_plans WHERE request=?',(request,)).fetchone() if has_plan else None
     if row:
@@ -153,11 +159,12 @@ def charge_read(store,request,name,args,result):
         delivered,calls=old if old else (0,0)
         if delivered+amount>budget['effective_input_budget_tokens']:raise InputBlocked('累計工具交付超過本次上下文預算，須分窗接續；未交付此頁')
         store.db.execute('INSERT OR REPLACE INTO context_delivery_usage VALUES(?,?,?)',(request,delivered+amount,calls+1))
-    # Record successful application-visible deliveries, including legacy requests.
+    # Reserve the encoded response here. The bridge confirms the write separately.
     # Hash only: do not duplicate source text, query strings or credentials here.
     store.db.execute('CREATE TABLE IF NOT EXISTS context_tool_reads(id INTEGER PRIMARY KEY,request TEXT,tool TEXT,argument_bytes INTEGER,response_bytes INTEGER,delivery_hash TEXT)')
-    store.db.execute('INSERT INTO context_tool_reads(request,tool,argument_bytes,response_bytes,delivery_hash) VALUES(?,?,?,?,?)',
-                     (request,name,argument_bytes,response_bytes,digest([name,args,result])))
+    seq=store.db.execute('INSERT INTO context_tool_reads(request,tool,argument_bytes,response_bytes,delivery_hash) VALUES(?,?,?,?,?)',
+                     (request,name,argument_bytes,response_bytes,digest([name,args,result]))).lastrowid
+    mcp_wire.stage(store,request,seq,operation(name,args),result,meta,cap)
 
 def blocked_read(store,request,tool):
     """An attempt count, separate from receipts, text, budget and billable usage."""
@@ -178,10 +185,34 @@ def delivery_summary(store,request):
             'SELECT tool,calls FROM context_blocked_reads WHERE request=?',(request,)))
         result['blocked_calls']=sum(result['blocked_tools'].values())
     if not store.db.execute("SELECT 1 FROM sqlite_master WHERE name='context_tool_reads'").fetchone():return result
-    rows=store.db.execute('SELECT tool,argument_bytes,response_bytes,delivery_hash FROM context_tool_reads WHERE request=? ORDER BY id',(request,)).fetchall()
-    result['recorded']=bool(rows)
+    v2=store.db.execute("SELECT 1 FROM sqlite_master WHERE name='mcp_writes'").fetchone()
+    details={}
+    if v2:
+        details={row[0]:row[1:] for row in store.db.execute(
+            'SELECT read_id,data_bytes,written,elapsed_ms,page,cap,state FROM mcp_writes WHERE request=?',(request,))}
+    rows=store.db.execute('SELECT id,tool,argument_bytes,response_bytes,delivery_hash FROM context_tool_reads WHERE request=? ORDER BY id',(request,)).fetchall()
+    result.update(recorded=bool(rows),attempts=len(rows),legacy_calls=len(rows)-len(details),
+                  written_bytes=0,confirmed_calls=0,pending_calls=0,failed_calls=0,
+                  elapsed_ms=0,data_bytes=0,lookup_calls=0,estimated_calls=0,
+                  pages=0,page_limit=0,reserved_bytes=0)
+    if details:
+        result['measurement']='mcp_wire.2' if len(details)==len(rows) else 'mixed'
     seen=set();groups={}
-    for tool,arguments,response,key in rows:
+    for seq,tool,arguments,response,key in rows:
+        result['reserved_bytes']+=response
+        if seq in details:
+            data,written,elapsed,page,cap,state=details[seq]
+            if state in ('pending','failed'):
+                result[state+'_calls']+=1
+                continue
+            result['confirmed_calls' if state=='written' else 'estimated_calls']+=1
+            result['written_bytes']+=written or 0
+            result['elapsed_ms']+=elapsed or 0
+            result['data_bytes']+=data
+            if page is not None:result['pages']+=1
+            result['page_limit']=max(result['page_limit'],cap)
+            response=written if written is not None else response
+        if tool.startswith(('epub_review_','epub_term_','epub_lookup_')):result['lookup_calls']+=1
         group=groups.setdefault(tool,{'tool':tool,'calls':0,'argument_bytes':0,'response_bytes':0,'repeated_calls':0,'repeated_bytes':0})
         for target in (result,group):
             target['calls']+=1;target['argument_bytes']+=arguments;target['response_bytes']+=response

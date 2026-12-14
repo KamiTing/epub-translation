@@ -19,12 +19,12 @@ def prepare(snapshot,config):
     if presentation is None:return snapshot
     if presentation not in ('markdown','json'):raise ValueError('不支援的模型閱讀格式')
     if config.get('instruction_role','system') not in ('system','compat'):raise ValueError('不支援的 API 規則模式')
-    from review_render import render_bundle
+    import page_capacity
     result=copy.deepcopy(snapshot)
     result.update(input_presentation=presentation,transport_version='review_text.1')
     result['data_contract_version']='review_data.v3'
     result.setdefault('output_contract_version','review_output.v1')
-    result['_render']=render_bundle(result,presentation)
+    result['_render']=page_capacity.render(result,presentation,config)
     return result
 
 def bind(store,rid,snapshot):
@@ -66,6 +66,8 @@ def lookup_response(store,rid,snapshot,result):
     return payload
 
 def complete(store,rid,snapshot):
+    from mcp_wire import evidence_ready
+    if not evidence_ready(store,rid):return False
     got={r['key'] for r in store.rows("SELECT key FROM review_deliveries WHERE request=? AND render_hash=? AND kind='page'",(rid,snapshot['_render']['render_hash']))}
     return got=={str(p['page']) for p in snapshot['_render']['pages']}
 

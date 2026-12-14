@@ -142,6 +142,10 @@ def partition(store, book, chapter, ids, *, inputs=None):
             waiting[key] = dict(reason='working_copy')
             continue
         unit = inputs.units[key]
+        dec = inputs.book.decisions.latest.get('attention:'+key)
+        if dec and dec['action'] in ('hold','reject'):
+            waiting[key]=dict(reason='manual_'+dec['action'],decision=dec['id'])
+            continue
         if unit['locked'] and not unit['selected']:
             waiting[key] = dict(reason='locked_missing')
             continue
@@ -206,6 +210,8 @@ def plan_rows(store, plan, ids, policy, *, inputs=None):
                           policy['review_mode']=='machine' and checks else 'apply')
         elif key in processing:
             action = plan['next_stage']
+        elif previous and previous.get('personal_required'):
+            action='await_human'
         elif previous and previous.get('pending_candidate'):
             action = 'apply'
         else:
@@ -264,6 +270,16 @@ def attach(store, run, row, result):
         raise Conflict('處理清單尚有缺項，未將整章標為完成')
     result['awaiting_confirmation'] = [key for key in ids if key in waiting]
     result['waiting_reasons'] = waiting
+    import manual_review
+    if not local and manual_review.every(policy):
+        personal=[key for key in ids if key not in partial and reused.get(key,{}).get('completion_basis')!='human_verified']
+        result['personal_review']=personal
+        result['personal_only']=[k for k in personal if k not in waiting and
+            ((k in reused and not reused[k].get('warning')) or
+             (outcomes.get(k,{}).get('reason')=='await_human' and not outcomes[k].get('changed')))]
+        pending=result.setdefault('pending_units',[])
+        known=set(pending)|set(waiting)
+        pending.extend(k for k in personal if k not in known)
     required = list(workflow_policy.requirements(policy)) if not local else []
     votes = {}
     for stage in required:
@@ -281,7 +297,9 @@ def attach(store, run, row, result):
 
 
 def waiting_text(reason):
-    return {'claim_dependency': '這段的譯法依賴待確認身分或關係，確認後可沿用已保存的檢查。',
+    return {'manual_hold':'已標示保留待判，請人工定案或解除保留。',
+            'manual_reject':'已人工駁回建議，請人工定案或解除保留。',
+            'claim_dependency': '這段的譯法依賴待確認身分或關係，確認後可沿用已保存的檢查。',
             'working_copy': '這段有未儲存的修改，請先儲存或捨棄草稿。',
             'locked_missing': '這段已鎖定且尚無選稿，請先確認內容。',
             'identity_dependency': '這段使用的稱呼涉及待確認的人工定案。先確認相關段落，再沿用已完成的工作。',

@@ -80,6 +80,8 @@ def evidence(store,bid,chapter):
 def guard_model_edit(store,u):
     """Check both before dispatch and before persisting a delayed response."""
     from store import Conflict
+    import manual_review
+    if manual_review.decision(store,u):raise Conflict('此段已由人工保留，請先解除保留再交由模型處理')
     value=status(store,u)
     if value['state'] in ('finalized','stale'):
         raise Conflict('此段已有人工定案，未呼叫模型或保存改稿；請先明確重新開啟此段的人工審查')

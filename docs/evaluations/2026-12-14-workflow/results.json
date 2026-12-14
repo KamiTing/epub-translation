@@ -1,0 +1,154 @@
+{
+  "version": "0.36.0",
+  "date": "2026-12-14",
+  "build_id": "94468d42c69689e3f86836c337ec5d8a0e010635898b782ff3a629c017e3e7bc",
+  "fixture": {
+    "codepoints": 11055,
+    "utf8_bytes": 32505,
+    "markers_per_page": 3,
+    "language": "ja",
+    "runs_per_step": 1
+  },
+  "wire_example": {
+    "text_bytes": 3441,
+    "old_reserved": 8659,
+    "new_reserved": 4058,
+    "written_id_1": 3929
+  },
+  "calibration": [
+    {
+      "backend": "codex",
+      "model": "gpt-6.2-sol",
+      "tool": "epub_get_review_text",
+      "presentation": "markdown",
+      "wire": "mcp_wire.2",
+      "cap": 6144,
+      "pages": 6,
+      "reads": 6,
+      "written_pages": 6,
+      "seconds": 18.0,
+      "verified": true,
+      "usage": {
+        "totalTokens": 118127,
+        "inputTokens": 117670,
+        "cachedInputTokens": 67456,
+        "cacheWriteInputTokens": 0,
+        "outputTokens": 457,
+        "reasoningOutputTokens": 0
+      }
+    },
+    {
+      "backend": "codex",
+      "model": "gpt-6.2-sol",
+      "tool": "epub_get_review_text",
+      "presentation": "markdown",
+      "wire": "mcp_wire.2",
+      "cap": 12288,
+      "pages": 3,
+      "reads": 3,
+      "written_pages": 3,
+      "seconds": 14.875,
+      "verified": true,
+      "usage": {
+        "totalTokens": 117077,
+        "inputTokens": 116729,
+        "cachedInputTokens": 86016,
+        "cacheWriteInputTokens": 0,
+        "outputTokens": 348,
+        "reasoningOutputTokens": 0
+      }
+    },
+    {
+      "backend": "codex",
+      "model": "gpt-6.2-sol",
+      "tool": "epub_get_review_text",
+      "presentation": "markdown",
+      "wire": "mcp_wire.2",
+      "cap": 24576,
+      "pages": 2,
+      "reads": 2,
+      "written_pages": 2,
+      "seconds": 13.468,
+      "verified": true,
+      "usage": {
+        "totalTokens": 116742,
+        "inputTokens": 116467,
+        "cachedInputTokens": 94080,
+        "cacheWriteInputTokens": 0,
+        "outputTokens": 275,
+        "reasoningOutputTokens": 0
+      }
+    },
+    {
+      "backend": "codex",
+      "model": "gpt-6.2-sol",
+      "tool": "epub_get_review_text",
+      "presentation": "markdown",
+      "wire": "mcp_wire.2",
+      "cap": 32768,
+      "pages": 2,
+      "reads": 2,
+      "written_pages": 2,
+      "seconds": 15.594,
+      "verified": true,
+      "usage": {
+        "totalTokens": 116948,
+        "inputTokens": 116587,
+        "cachedInputTokens": 94336,
+        "cacheWriteInputTokens": 0,
+        "outputTokens": 361,
+        "reasoningOutputTokens": 0
+      }
+    },
+    {
+      "backend": "antigravity",
+      "model": "gemini-4-neon",
+      "tool": "epub_get_review_text",
+      "presentation": "markdown",
+      "wire": "mcp_wire.2",
+      "cap": 6144,
+      "pages": 6,
+      "reads": 6,
+      "written_pages": 6,
+      "seconds": 35.953,
+      "verified": true,
+      "usage": null
+    },
+    {
+      "backend": "antigravity",
+      "model": "gemini-4-neon",
+      "tool": "epub_get_review_text",
+      "presentation": "markdown",
+      "wire": "mcp_wire.2",
+      "cap": 12288,
+      "pages": 3,
+      "reads": 3,
+      "written_pages": 3,
+      "seconds": 52.266,
+      "verified": false,
+      "usage": null
+    }
+  ],
+  "chosen_page_bytes": {
+    "codex": 24576,
+    "antigravity": 6144,
+    "unknown": 6144
+  },
+  "synthetic_review": {
+    "selected": 12,
+    "human_protected": 2,
+    "auto_applied": 9,
+    "dependency_blocked": 1,
+    "manual_needed": 10,
+    "of_which_blocked": 1,
+    "policy_switch_model_calls": 0,
+    "desktop_after_reload": {
+      "active_block": 5,
+      "confirmed": 3,
+      "remaining": 9,
+      "held": 3
+    }
+  },
+  "real_book_chapters": 0,
+  "blind_samples": 0
+}

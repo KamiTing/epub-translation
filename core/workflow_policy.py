@@ -8,7 +8,7 @@ DEFAULT = {'audit': True, 'recheck': True, 'adoption': 'automatic',
 def normalize(value=None):
     if value is None:
         return dict(DEFAULT)
-    if not isinstance(value, dict) or set(value) - set(DEFAULT) - {'sampling'}:
+    if not isinstance(value, dict) or set(value) - set(DEFAULT) - {'sampling','pause_at'}:
         raise ValueError('流程設定包含不支援的欄位')
     policy = dict(DEFAULT, **value)
     if any(type(policy[key]) is not bool for key in ('audit', 'recheck')):
@@ -37,6 +37,10 @@ def normalize(value=None):
         raise ValueError('自動修正上限須為 1 或 2 輪')
     if type(policy['retry_unresolved']) is not bool:
         raise ValueError('重試疑點設定無效')
+    stops=policy.pop('pause_at',[])
+    if not isinstance(stops,list) or any(k not in ('draft','names','volume') for k in stops):
+        raise ValueError('人工停點設定無效')
+    if stops and policy['review_mode']=='human':policy['pause_at']=sorted(set(stops))
     if policy['review_mode'] == 'machine':
         policy.update(adoption='automatic', manual_scope='changes_and_issues')
     return policy
