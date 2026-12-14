@@ -482,7 +482,8 @@ def translated(store,book,info,units,selected,bilingual,draft,*,link_report=None
         link_report['artwork_revision']=series_art.fingerprint(placed)
     lost=audit['unresolved_links']
     if link_report is not None:
-        link_report.update(unresolved_links=lost,preserved_notes=audit['preserved_notes'],
+        link_report.update(publication_audit=audit['publication'],
+                           unresolved_links=lost,preserved_notes=audit['preserved_notes'],
                            preserved_toc_labels=audit.get('preserved_toc_labels',[]))
     if lost and not draft:
         raise epub.EpubError(f"有 {len(lost)} 個連結無法保留，請先檢查匯出摘要。{lost[0]['path']} → {lost[0]['href']}")

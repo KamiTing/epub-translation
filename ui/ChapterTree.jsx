@@ -1,3 +1,4 @@
+import {ChapterProducts} from './ProductStatus.jsx';
 import Volumes from './VolumePlan.jsx';
 import React,{useEffect,useRef,useState} from 'react';
 import {readLocal,writeLocal} from './Reader.jsx';
@@ -115,7 +116,7 @@ export default function ChapterTree({volumeState,book,chapters,current,active,ac
      onClick={()=>expand(a=>open?a.filter(x=>x!==c.id):[...a,c.id])}>{open?'▾':'▸'}</button>
     <button className="tree-title" aria-current={c.id===current?'location':undefined} onClick={()=>focus(c.id)}>{c.id+1}　{c.title}</button>
    </div>
-   <div className="tree-progress">{c.units!=null?<><small>初譯 {c.translated_paragraphs??c.translated??0}／{c.paragraphs??c.units} 段</small><progress max={c.paragraphs||c.units||1} value={c.translated_paragraphs??c.translated??0}/>{c.partial_saved>0&&<small>其中 {c.partial_saved} 段已保存，待同區塊補齊</small>}<small>{c.missing?`未初譯 ${c.paragraphs!=null?c.paragraphs-c.translated_paragraphs:c.missing} 段`:c.units?'初稿齊備':'無文字區塊'}{c.pipeline_stage?' · '+(c.pipeline_stage==='done'?'':c.pipeline_state==='running'?'正在':c.pipeline_state==='failed'?'未完成：':'等待')+stages[c.pipeline_stage]:''}</small></>:<small>正在讀取進度…</small>}{c.human_verified>0&&<small>人工確認 {c.human_verified} 區塊</small>}{c.model_passed&&<small>模型檢查通過</small>}{c.skipped_rechecks>0&&<small>{c.skipped_rechecks} 段僅經首查</small>}{c.machine_warnings>0&&<button className="tree-issue" onClick={()=>onIssues(c.id,'warnings')}>機器保留疑點 {c.machine_warnings} 項</button>}{c.pending>0&&<button className="tree-issue" onClick={()=>onIssues(c.id)}>待人工驗證 {c.pending} 項</button>}{c.pipeline_error&&<small className="tree-error">未完成：{c.pipeline_error}</small>}</div>
+   <div className="tree-progress">{c.units!=null?<><small>初譯 {c.translated_paragraphs??c.translated??0}／{c.paragraphs??c.units} 段</small><progress max={c.paragraphs||c.units||1} value={c.translated_paragraphs??c.translated??0}/>{c.partial_saved>0&&<small>其中 {c.partial_saved} 段已保存，待同區塊補齊</small>}<small>{c.missing?`未初譯 ${c.paragraphs!=null?c.paragraphs-c.translated_paragraphs:c.missing} 段`:c.units?'初稿齊備':'無文字區塊'}{c.pipeline_stage?' · '+(c.pipeline_stage==='done'?'':c.run_state==='paused'?'已暫停 · ':c.run_state==='cancelled'?'已結束 · ':c.pipeline_state==='running'?'正在':c.pipeline_state==='failed'?'未完成：':'等待')+stages[c.pipeline_stage]:''}</small></>:<small>正在讀取進度…</small>}<ChapterProducts chapter={c} open={open} onUnit={onUnit}/>{c.human_verified>0&&<small>人工確認 {c.human_verified} 區塊</small>}{c.model_passed&&<small>模型檢查通過</small>}{c.skipped_rechecks>0&&<small>{c.skipped_rechecks} 段僅經首查</small>}{c.machine_warnings>0&&<button className="tree-issue" onClick={()=>onIssues(c.id,'warnings')}>機器保留疑點 {c.machine_warnings} 項</button>}{c.pending>0&&<button className="tree-issue" onClick={()=>onIssues(c.id)}>待人工驗證 {c.pending} 項</button>}{c.pipeline_error&&<small className="tree-error">未完成：{c.pipeline_error}</small>}</div>
    {open&&ready&&<Branch book={book} chapter={c} active={activeChapter===c.id?active:null}
      onUnit={onUnit} api={api} cursor={cursor} choose={choose} refresh={refresh}/>}
   </div>;
@@ -144,7 +145,7 @@ export default function ChapterTree({volumeState,book,chapters,current,active,ac
     return <section key={v.id} className="tree-volume">
      <button className="tree-volume-title" aria-expanded={open} onClick={()=>collapse(old=>open?[...old,v.id]:old.filter(k=>k!==v.id))}>
       <b>{open?'▾':'▸'}　{v.title}</b>
-      <small>{count('workflow_complete')}／{v.rows.length} 章完成 · 初稿 {count('translated_paragraphs')}／{count('paragraphs')} 段</small>
+      <small>{v.rows.some(c=>c.products)?'正文 '+count('text_complete')+'／'+v.rows.length+' 章可用':count('workflow_complete')+'／'+v.rows.length+' 章完成'} · 初稿 {count('translated_paragraphs')}／{count('paragraphs')} 段</small>
       {pending>0&&<small className="tree-attention">{v.rows.filter(c=>c.pending).length} 章待確認</small>}
      </button>
      {open&&rows.map(row)}

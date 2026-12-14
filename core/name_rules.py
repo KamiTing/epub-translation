@@ -79,7 +79,7 @@ def effective(store,book,units,*,matching_only=False):
             if not reference_examples.current_review(store,book,review,background=True):continue
             facts=fact_memory.active(store,review)
             if facts is None or not set(rule['claim_refs'])<={c['id'] for c in facts['claims']}:continue
-            applied=store.db.execute('SELECT m.data FROM pipeline_chapters c JOIN pipeline_memory m ON m.run=c.run AND m.chapter=c.chapter WHERE c.review=?',(review,)).fetchone()
+            applied=store.db.execute('SELECT m.data FROM pipeline_chapters c JOIN pipeline_memory m ON m.run=c.run AND m.chapter=c.chapter WHERE c.review=? ORDER BY m.rowid DESC LIMIT 1',(review,)).fetchone()
             if not applied:continue
             graph=fact_memory.project_graph(store,review,json.loads(applied[0]))
             if rule['graph_kind']=='entities':approved=any(e['id']==rule['local_entity'] and e['target']==rule['target'] for e in graph['entities'])

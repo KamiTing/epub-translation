@@ -26,7 +26,10 @@ def prepare(store,run,chapter,*,inputs=None):
         machine={k:v for k,v in machine.items() if not (
             k in selection['extend'] and v.get('from_run')==selection['run'] and v.get('warning'))}
     reused=dict(machine,**reused)
-    seen=set(reused)
+    import chapter_products
+    waiting=chapter_products.holds(store,dict(run),chapter,inputs,set(inputs.units)-{k for k,v in reused.items() if v.get('completion_basis')=='human_verified'})
+    for key in waiting:reused.pop(key,None)
+    seen=set(reused)|set(waiting)
     if policy['review_mode']=='human' and policy['adoption']=='manual':
         machine=machine_resolution.evidence(store,run['book'],chapter,policy,inputs=inputs)
         seen.update(id for id,e in machine.items() if policy['manual_scope']=='all_units' or e.get('changed'))
@@ -37,7 +40,7 @@ def prepare(store,run,chapter,*,inputs=None):
     for row in rows:
         snap=json.loads(row['snapshot']);data=json.loads(row['data'])
         prior_result=json.loads(row['result'] or '{}')
-        if not row['audit'] and not row['recheck'] and prior_result.get('reuse_provenance') and set(chapter_review.units(snap))<=set(prior_result.get('reused_units',[])):
+        if not row['audit'] and not row['recheck'] and prior_result.get('reuse_provenance') and set(chapter_review.units(snap))<=(set(prior_result.get('reused_units',[])) | set(prior_result.get('awaiting_confirmation',[]))):
             # A carried review link is provenance, not a newly executed check.
             # Resolve unit approvals from their original immutable receipts.
             continue
@@ -118,6 +121,9 @@ def apply_prepared(store,reused):
                     (entry['from_run'],id,candidate)).fetchone()
             if not origin:
                 raise Conflict('歷史候選已被改動或駁回，沒有套用')
+            import chapter_products
+            if id in chapter_products.holds(store,dict(book=u['book']),u['chapter'],None,[id]):
+                raise Conflict('這段的身分或關係尚待確認，已保留現稿')
             epub.validate_text(u,revision['text'])
             import name_consistency
             if name_consistency.check(store,u,revision['text']):raise Conflict('歷史候選與目前核准稱呼衝突，未自動套用')
@@ -199,12 +205,13 @@ def verify(store,snapshot):
         if basis(store,id)!=entry['basis'] or store.db.execute('SELECT 1 FROM workspace_drafts WHERE unit=?',(id,)).fetchone():
             raise Conflict('沿用區塊已變更，舊核對結果未套用')
 
-def held(store,run,chapter):
-    row=store.db.execute('''SELECT p.result,r.data FROM pipeline_chapters p JOIN book_pipelines b ON b.id=p.run
+def held(store,run,chapter,*,except_runs=()):
+    row=store.db.execute('''SELECT p.result,r.data,p.run FROM pipeline_chapters p JOIN book_pipelines b ON b.id=p.run
         LEFT JOIN chapter_reviews r ON r.id=p.review
         WHERE b.book=? AND p.chapter=? AND p.run!=? AND (p.result IS NOT NULL OR p.recheck IS NOT NULL)
+        AND NOT coalesce(json_extract(p.result,'$.products.reuse_slice'),0)
         ORDER BY b.created DESC,b.rowid DESC LIMIT 1''',(run['book'],chapter,run['id'])).fetchone()
-    if not row:return []
+    if not row or row['run'] in except_runs:return []
     from book_pipeline import items
     from review_state import projection,graph_identity,digest
     graph=json.loads(row['data']).get('entity_graph',{}) if row['data'] else {}
@@ -215,7 +222,11 @@ def held(store,run,chapter):
 
 def finish(store,run,row,reused):
     verify(store,{'_reused_units':reused})
-    pending=held(store,run,row['chapter'])
+    import work_obligations,chapter_products
+    _,holds,_=work_obligations.scope(store,run,row['chapter'])
+    carry=chapter_products.inherit(store,run,row,reused,holds)
+    sources={w['from_run'] for w in holds.values() if w['reason']=='claim_dependency'}
+    pending=held(store,run,row['chapter'],except_runs=() if carry else sources)
     graph={'entities':[],'aliases':[],'relations':[]}
     inherited_review=None
     for old in store.rows('SELECT m.data,m.basis,p.review FROM pipeline_memory m LEFT JOIN pipeline_chapters p ON p.run=m.run AND p.chapter=m.chapter WHERE m.book=? AND m.chapter=? ORDER BY m.rowid DESC',(run['book'],row['chapter'])):
@@ -250,9 +261,32 @@ def finish(store,run,row,reused):
     warnings=[{'unit_id':id,'reason':v['warning']} for id,v in reused.items() if v.get('warning')]
     result={'review_mode':policy['review_mode'],'machine_warnings':warnings,'workflow':policy,'applied':[],'reused_units':list(reused),'reuse_provenance':reused,'checked_terms':store.terms(run['book']),'pending_units':[w['unit_id'] for w in warnings],
             'locked':[],'pending_relationships':pending,'machine_reviewed_graph':graph,'cross_chapter_conflict':False}
-    store.db.execute('INSERT OR REPLACE INTO pipeline_memory VALUES(?,?,?,?,?)',(run['id'],row['chapter'],run['book'],dumps(graph),dumps([v['basis'] for v in reused.values()])))
-    import work_obligations
-    waiting=work_obligations.attach(store,run,dict(row,review=inherited_review),result)
+    data={};bases=[v['basis'] for v in reused.values()]
+    if carry:
+        inherited_review,data,graph,previous=carry
+        result['machine_reviewed_graph']=graph
+        bases.extend(basis(store,k) for k in holds)
+        # Keep decision evidence for reopening, even once the text is released.
+        if previous.get('products',{}).get('memory',{}).get('human'):
+            result['graph_history']=previous.get('graph_history',previous.get('pending_relationships',[]))
+            current=set(previous['products']['memory']['pending_ids'])
+            result['pending_relationships']=pending=[i for i in result['graph_history'] if i['id'] in current]
+    slice_only=not carry and not inherited_review and chapter_products.unchanged_slice(store,run,row['chapter'],reused,holds)
+    if slice_only:
+        result['pending_relationships']=pending=[]
+    else:
+        store.db.execute('INSERT OR REPLACE INTO pipeline_memory VALUES(?,?,?,?,?)',(run['id'],row['chapter'],run['book'],dumps(graph),dumps(bases)))
+    record=dict(row,review=inherited_review)
+    waiting=work_obligations.attach(store,run,record,result)
+    if not carry and inherited_review:
+        original=store.db.execute('SELECT data FROM chapter_reviews WHERE id=? AND book=?',(inherited_review,run['book'])).fetchone()
+        if original:data=json.loads(original['data'])
+    product=chapter_products.describe(store,record,result,data,{c['id'] for c in graph.get('claims',[])})
+    if slice_only:product['reuse_slice']=True
+    if carry:
+        for field in ('human','adjudicated'):
+            if field in previous['products']['memory']:
+                product['memory'][field]=previous['products']['memory'][field]
     state='needs_attention' if waiting else 'completed_with_warnings' if policy['review_mode']=='machine' and (pending or warnings) else 'needs_attention' if pending or warnings else 'completed'
     store.db.execute("UPDATE pipeline_chapters SET stage='done',state=?,result=?,review=?,error=NULL WHERE run=? AND chapter=?",(state,dumps(result),inherited_review,run['id'],row['chapter']))
     store.event('pipeline.chapter_reused',{'run':run['id'],'chapter':row['chapter'],**result})

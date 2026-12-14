@@ -1,0 +1,155 @@
+{
+  "version": "0.33.0",
+  "build_id": "a7a42559f32cbc067d27e355ccdd25826f7e4c3ffca384de85153f1568aa4348",
+  "date": "2026-12-14",
+  "methods": {
+    "python_modules": 98,
+    "python_tests": 950,
+    "frontend_suites": 14,
+    "official_rechecks": 70,
+    "official_desktop_paths": 7,
+    "live_model_calls": 0,
+    "usage": null,
+    "synthetic_only": true
+  },
+  "regression": {
+    "nodes": [
+      "diff_navigation.mjs",
+      "model_profiles.mjs",
+      "parallel_groups.mjs",
+      "profile_roundtrip.mjs",
+      "source_assignments.mjs",
+      "test_draft_queue.mjs",
+      "test_projection.mjs",
+      "test_reader_terms.mjs",
+      "test_review_policy.mjs",
+      "test_session_store.mjs",
+      "test_text_diff.mjs",
+      "test_work_request_state.mjs",
+      "antigravity-login.cjs",
+      "test_edition_files.cjs"
+    ],
+    "failed": [],
+    "python": [
+      {
+        "group": 1,
+        "status": 0,
+        "tests": 28,
+        "results": "OK",
+        "duration": 18.0
+      },
+      {
+        "group": 4,
+        "status": 0,
+        "tests": 61,
+        "results": "OK",
+        "duration": 31.0
+      },
+      {
+        "group": 0,
+        "status": 0,
+        "tests": 65,
+        "results": "OK",
+        "duration": 71.0
+      },
+      {
+        "group": 3,
+        "status": 0,
+        "tests": 393,
+        "results": "OK",
+        "duration": 115.0
+      },
+      {
+        "group": 2,
+        "status": 0,
+        "tests": 403,
+        "results": "OK",
+        "duration": 151.0
+      }
+    ],
+    "seconds": 152.0
+  },
+  "desktop_paths": {
+    "products": "同章正文與記憶進度、相依位置、跳到人物證據、試閱確認、正式匯出及閱讀",
+    "fix": "變更政策後保持暫停、範圍外 7 段及批次選稿衝突",
+    "single": "匯入、預覽、暫停重開、續跑、人工定案、唯讀成品、回退工作稿與重開",
+    "sampling": "重點複查、抽查與升級補查",
+    "waiting": "人工保護 1 段、沿用 2 段、確認後沿用 3 段",
+    "checks": "審核差異、保留現稿、窄視窗、反證與定位",
+    "repair": "局部修改、同文消歧、人物關係反證及採用"
+  },
+  "upgrade": [
+    {
+      "version": "0.32.1",
+      "status": "paused",
+      "draft_requests": 3,
+      "review_targets": [
+        [
+          "understand",
+          [
+            1,
+            2,
+            3
+          ]
+        ],
+        [
+          "audit",
+          [
+            1,
+            2,
+            3
+          ]
+        ]
+      ],
+      "repeat_requests": null
+    },
+    {
+      "version": "0.33.0",
+      "status": "completed",
+      "draft_requests": 0,
+      "review_targets": [
+        [
+          "audit",
+          [
+            2,
+            3
+          ]
+        ],
+        [
+          "recheck",
+          [
+            1,
+            2,
+            3
+          ]
+        ]
+      ],
+      "repeat_requests": 0
+    }
+  ],
+  "dependent_case": {
+    "units": 6,
+    "ready_before": 5,
+    "dependent_before": 1,
+    "ready_after": 6,
+    "valid_summary_sentences": [
+      1,
+      2
+    ],
+    "additional_prose_requests_on_resume": 0,
+    "additional_calls_after_human_decision": 0,
+    "changed_already_adopted_versions": 0
+  },
+  "separate_publication": {
+    "unchanged_edition": true,
+    "pending_when_frozen": 3,
+    "pending_after_resume": 1,
+    "blocked_formal_on_dependent_text": true,
+    "explicit_draft_confirmation": true
+  },
+  "limitations": [
+    "譯法等待以可獨立驗證的翻譯區塊為單位。未明示的語意依賴可能漏判。舊回執不補造關係。",
+    "尚未驗證真實模型的漏判率、P4 實書盲評、V01 自然分卷品質及外部閱讀器。",
+    "E02 跨卷接續和 E03b 多來源驗收另行施工。"
+  ]
+}

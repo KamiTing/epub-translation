@@ -118,7 +118,7 @@ def _adoptions(result):
 def _original_result(store, review):
     # Fully reused chapters may point to an earlier review for its graph.
     # They never become the authority for that review's input or output.
-    row = store.db.execute("""SELECT result FROM pipeline_chapters WHERE review=? AND stage='done'
+    row = store.db.execute("""SELECT result FROM pipeline_chapters WHERE review=? AND (stage='done' OR json_extract(result,'$.products.graph_pending')=1)
         AND result IS NOT NULL AND (audit IS NOT NULL OR recheck IS NOT NULL
             OR json_extract(result,'$.obligations.dependencies') IS NOT NULL)
         ORDER BY rowid DESC LIMIT 1""",(review,)).fetchone()

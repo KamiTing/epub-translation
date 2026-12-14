@@ -14,6 +14,7 @@ import {readLocal,writeLocal} from './Reader.jsx';
 const phase={translate:'初譯',understand:'長篇理解',audit:'審核',recheck:'複查',resolve:'自動處理疑點',apply:'整理採用與待確認結果',await_human:'等待人工確認',done:'處理結束'};
 const names={running:'處理中',pausing:'本階段完成後暫停',paused:'已暫停',completed:'所選範圍已完成',completed_with_warnings:'自動處理完成，尚有疑點',completed_with_issues:'範圍已處理，仍有待確認項目',cancelled:'已結束，已保存稿保留'};
 const waitReason={
+ claim_dependency:'譯法依賴待判身分或關係，請先確認對應主張，再沿用檢查結果。',
  stale_finalization:'人工定案的依據已變更，請重新確認現稿。',
  working_copy:'尚有未儲存的修改，請先儲存或捨棄。',
  identity_dependency:'稱呼依據尚待確認，請先檢查相關人物的定案。',
@@ -49,7 +50,7 @@ function WaitingList({preview,chapters,onOpenUnit}){
  })));
  return <details className="work-waiting">
   <summary>暫不處理 {preview.counts.waiting} 個區塊 · 查看原因</summary>
-  <p>{preview.counts.processing?'其他區塊可繼續處理。':'目前沒有可派送的區塊。'}已保留現稿，重新翻譯也不會解除保護。</p>
+  <p>{preview.counts.processing?'其他區塊可繼續處理。':'目前沒有可派送的區塊。'}已保留現稿，重新翻譯也會保護人工定案內容。</p>
   <ol>{rows.slice(0,limit).map(r=><li key={r.key}><div>
    <span>{chapters.find(c=>c.id===r.chapter)?.title||`第 ${r.chapter+1} 章`} · {waitReason[r.reason]||'需要人工確認。'}</span>
    <button type="button" onClick={()=>onOpenUnit(r.depends_on?.[0]||r.key)}>{r.depends_on?.length?'查看依據段落':'查看段落'}</button>

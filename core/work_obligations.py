@@ -155,6 +155,9 @@ def scope(store, run, chapter, *, whole=False, inputs=None):
     config = json.loads(run['config'])
     ids = hierarchy.chapter_units(store, run['book'], chapter, config.get('unit_scope'), whole_only=whole)
     waiting, settled = partition(store, run['book'], chapter, ids, inputs=inputs)
+    if config.get('translation', {}).get('draft_policy', 'reuse') == 'reuse':
+        import chapter_products
+        waiting.update(chapter_products.holds(store,dict(run),chapter,inputs,set(ids)-waiting.keys()-settled.keys()))
     return ids, waiting, settled
 
 
@@ -278,7 +281,8 @@ def attach(store, run, row, result):
 
 
 def waiting_text(reason):
-    return {'working_copy': '這段有未儲存的修改，請先儲存或捨棄草稿。',
+    return {'claim_dependency': '這段的譯法依賴待確認身分或關係，確認後可沿用已保存的檢查。',
+            'working_copy': '這段有未儲存的修改，請先儲存或捨棄草稿。',
             'locked_missing': '這段已鎖定且尚無選稿，請先確認內容。',
             'identity_dependency': '這段使用的稱呼涉及待確認的人工定案。先確認相關段落，再沿用已完成的工作。',
             'stale_finalization': '這段的定案依據已變更，請確認現稿或重新開啟人工審查。'}[reason]

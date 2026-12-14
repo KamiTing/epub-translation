@@ -73,7 +73,10 @@ class CombinedReviewTests(unittest.TestCase):
    _,rid=self.request(backend)
    def call(base,route,payload,*args,**kwargs):
     msg=payload.get('messages',payload.get('input'))[0]['content']
-    self.assertIn('editable_translation',msg);self.assertIn('entity-relations-v2',msg);self.assertNotIn('"_sources"',msg)
+    self.assertIn('editable_translation',msg);self.assertNotIn('"_sources"',msg)
+    self.assertIn('entity-relations-v3',msg);self.assertIn('text_dependencies',msg)
+    self.assertNotIn('entity-relations-v2',msg)
+    # Send the current contract to both providers, and accept a saved v2 reply.
     text=dumps(v)
     return {'choices':[{'message':{'content':text}}]} if backend=='chat' else {'output':[{'content':[{'type':'output_text','text':text}]}]}
    with patch.object(review_provider,'api_call',side_effect=call):

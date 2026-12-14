@@ -1,6 +1,6 @@
 """Immutable reading editions. Rendering never queries live project revisions."""
 import hashlib,json,os,time
-import manuscript
+import manuscript,publication_gate
 import epub,reader
 from store import uid,dumps,Conflict
 
@@ -33,6 +33,7 @@ def finish(store,id):
         if hashlib.sha256(data).hexdigest()!=r['sha256']:raise ValueError('成品快照校驗失敗')
         try:
             manifest=json.loads(r['manifest'])
+            publication_gate.finish(manifest,data,r['sha256'])
             if manifest.get('layout_audit'):
                 _finish_layout(store,id,data,manifest,r['sha256'])
                 return
@@ -109,7 +110,7 @@ def _finish_layout(store,ident,data,manifest,sha256):
 def preview(store,bid):
     import review_state
     with store.lock:
-        overview=review_state.overview(store,bid)
+        overview=review_state.projection(store,bid)
         draft_rows=store.rows('SELECT d.unit,d.version,u.chapter FROM workspace_drafts d JOIN units u ON u.id=d.unit WHERE u.book=? ORDER BY d.unit',(bid,))
         running=store.rows("SELECT id,state FROM book_pipelines WHERE book=? AND state IN ('running','pausing') ORDER BY id",(bid,))
         jobs=store.rows("SELECT id,state FROM jobs WHERE book=? AND state IN ('queued','running') ORDER BY id",(bid,))
@@ -117,12 +118,24 @@ def preview(store,bid):
         import source_coverage
         links={'unresolved_links':[],'preserved_notes':0}
         coverage=source_coverage.preview(store,bid,link_report=links)
-        fingerprint=hashlib.sha256(dumps([overview['status_revision'],draft_rows,copies,running,jobs,links]).encode()).hexdigest()
+        publication,fingerprint=publication_gate.plan(store,bid,overview,coverage,links,draft_rows,copies,running+jobs)
         first_missing={}
         for row in store.db.execute('''SELECT chapter,id FROM units WHERE book=? AND selected IS NULL
                       AND id NOT IN (SELECT member FROM unit_groups) ORDER BY ordinal''',(bid,)):
             first_missing.setdefault(row[0],row[1])
-        return {**links,'revision':fingerprint,'coverage':coverage,'copies':len(copies),'missing':overview['missing'],'pending':overview['pending'],'drafts':draft_rows,'running':running+jobs,'chapters':[{'id':c['id'],'title':c['title'],'missing':c['missing'],'pending':c['pending'],'first_missing':first_missing.get(c['id'])} for c in overview['chapters']]}
+        return {**links,'publication':publication,'revision':fingerprint,'coverage':coverage,'copies':len(copies),'missing':overview['missing'],'pending':overview['pending'],'drafts':draft_rows,'running':running+jobs,'chapters':[{'id':c['id'],'title':c['title'],'missing':c['missing'],'pending':c['pending'],'first_dependent':next(iter(c.get('dependent_units',[])),None),'first_missing':first_missing.get(c['id'])} for c in overview['chapters']]}
+
+
+def verify_preview(current,body,draft):
+    """Keep the legacy download route and the immutable edition gate in sync."""
+    gate=current['publication']
+    if body.get('preview_revision') is not None:
+        if current['revision']!=body['preview_revision']:raise Conflict('稿件或品質狀態已變更，請重新檢查匯出摘要')
+        if (gate['text_pending'] or current['drafts'] or current['copies'] or current['running']) and body.get('acknowledge_saved') is not True:raise ValueError('請確認以目前已保存版本匯出；草稿與待驗證項目會保留')
+    if gate['dependent']:
+        if not draft:raise ValueError('仍有譯法等待身分或關係判定，請先確認受影響的段落或建立試閱草稿')
+        if not body.get('preview_revision') or body.get('acknowledge_saved') is not True:
+            raise ValueError('請確認試閱草稿將使用等待判定段落的目前選稿')
 
 
 def create(store,bid,body):
@@ -133,7 +146,7 @@ def create(store,bid,body):
     title=body.get('title','').strip()
     if len(title)>300:raise ValueError('版本名稱過長')
     intent=dumps(dict(options,title=title))
-    with store.lock:
+    with store.atomic_write():
         previous=store.db.execute('SELECT id,options FROM editions WHERE project=? AND request_key=?',(bid,key)).fetchone()
         if previous:
             if previous['options']!=intent:raise Conflict('相同匯出請求的設定不同，請重新確認')
@@ -141,10 +154,8 @@ def create(store,bid,body):
         else:
             book=store.db.execute('SELECT * FROM books WHERE id=?',(bid,)).fetchone()
             if not book:raise ValueError('工作專案不存在')
-            if body.get('preview_revision') is not None:
-                current=preview(store,bid)
-                if current['revision']!=body['preview_revision']:raise Conflict('稿件或品質狀態已變更，請重新檢查匯出摘要')
-                if (current['pending'] or current['drafts'] or current['copies'] or current['running']) and body.get('acknowledge_saved') is not True:raise ValueError('請確認以目前已保存版本匯出；草稿與待驗證項目會保留')
+            current=preview(store,bid)
+            verify_preview(current,body,options['draft'])
             # Freeze bytes and metadata under the same project lock. Retry uses these bytes.
             links={}
             data,missing=store.export(bid,options['bilingual'],options['draft'],link_report=links)
@@ -156,7 +167,7 @@ def create(store,bid,body):
             source_issues=sum(key.startswith('coverage:') for key in missing)
             if source_issues and body.get('acknowledge_saved') is not True:
                 raise ValueError('請確認來源有待處理文字，試閱草稿可能保留原文')
-            manifest={**links,'source_issues':source_issues,'source_sha256':manuscript.source_hash(store,bid),'terms':store.terms(bid),'source_title':book['title'],'language':book['language'],'missing':len(missing),'revisions':store.rows('SELECT id,selected,version FROM units WHERE book=? AND id NOT IN (SELECT member FROM unit_groups)',(bid,))}
+            manifest={**links,'source_issues':source_issues,'source_sha256':manuscript.source_hash(store,bid),'terms':store.terms(bid),'source_title':book['title'],'language':book['language'],'missing':len(missing),'revisions':publication_gate.selected(store,bid)}
             info=manuscript.current(store,bid)
             if info:
                 manifest.update(manuscript_sha256=info[0]['manuscript']['sha256'],layout_version=info[2])
@@ -165,12 +176,12 @@ def create(store,bid,body):
             manifest['quality']={'pending':overview['pending'],'chapters':[{'id':c['id'],'missing':c['missing'],'workflow_complete':c['workflow_complete'],'human_verified':c['human_verified']} for c in overview['chapters']]}
             number=store.db.execute('SELECT COUNT(*) FROM editions WHERE project=?',(bid,)).fetchone()[0]+1
             manifest['edition_number']=number
+            publication_gate.freeze(manifest,current,data,options['draft'])
             id=uid();title=title or book['title']+' · '+('試閱草稿' if options['draft'] else '閱讀版')+' '+str(number)
-            with store.db:
-                store.db.execute('INSERT INTO editions VALUES(?,?,?,?,?,?,?,?,?,NULL)',(id,bid,key,intent,title,time.time(),'creating',hashlib.sha256(data).hexdigest(),dumps(manifest)))
-                store.db.execute('INSERT INTO edition_payloads VALUES(?,?)',(id,data))
-        finish(store,id)
-        return get(store,id)
+            store.db.execute('INSERT INTO editions VALUES(?,?,?,?,?,?,?,?,?,NULL)',(id,bid,key,intent,title,time.time(),'creating',hashlib.sha256(data).hexdigest(),dumps(manifest)))
+            store.db.execute('INSERT INTO edition_payloads VALUES(?,?)',(id,data))
+    finish(store,id)
+    return get(store,id)
 
 def get(store,id):
     with store.lock:
@@ -179,6 +190,8 @@ def get(store,id):
         r.update(unresolved_links=manifest.get('unresolved_links',[]),preserved_notes=manifest.get('preserved_notes',0),
                  preserved_toc_labels=manifest.get('preserved_toc_labels',[]))
         r.update(source_issues=manifest.get('source_issues',0),quality=manifest.get('quality'),edition_number=manifest.get('edition_number'),source_exists=bool(store.db.execute('SELECT 1 FROM books WHERE id=?',(r['project'],)).fetchone()))
+        if manifest.get('publication'):
+            r['publication']={k:v for k,v in manifest['publication'].items() if k not in ('asset_inventory','basis','coverage')}
         if 'layout_audit' in manifest:
             audit=manifest['layout_audit']
             r.update(layout_version=manifest['layout_version'],layout_summary=manifest['layout_summary'],

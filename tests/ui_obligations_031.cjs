@@ -209,12 +209,21 @@ async function run(){
  mark('manual');
  await page.locator('details.workspace-menu summary').click();
  await click('匯出閱讀成品');
- await page.getByText(/待人工驗證 [0-9]+ 項 · 執行中工作 0 個/).waitFor();
+ const preview=page.getByLabel('匯出品質摘要');
+ await preview.waitFor();
+ const split=await page.getByLabel('出版檢查').count()>0;
+ if(split){
+  await preview.getByText('正文待確認 0 項 · 執行中工作 0 個',{exact:true}).waitFor();
+  assert.match(await page.getByLabel('出版檢查').innerText(),/3／3 段/);
+  assert.equal(await page.getByLabel(/我確認以目前已保存版本建立成品/).count(),0);
+ }else{
+  await page.getByText(/待人工驗證 [0-9]+ 項 · 執行中工作 0 個/).waitFor();
+ }
  await shot('06-export');
- if(legacy){
+ if(!split&&legacy){
   await page.getByText(/待人工驗證 1 項/).waitFor();
   await page.getByLabel(/我確認以目前已保存版本建立成品/).check();
- }else{
+ }else if(!split){
   await page.getByText(/待人工驗證 0 項/).waitFor();
  }
  await label('版本名稱（選填）').fill('潮汐校閱本');

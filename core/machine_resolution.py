@@ -247,7 +247,11 @@ def process(store,run,row,profiles,execute,stopped):
     if not workflow_policy.requirements(policy):return True
     with store.lock:
         r=store.db.execute('SELECT snapshot,data FROM chapter_reviews WHERE id=?',(row['review'],)).fetchone()
-        snap=json.loads(r['snapshot']);data=json.loads(r['data']);chapter_review.verify(store,snap)
+        import chapter_products
+        previous=chapter_products.pending(row)
+        snap=json.loads(r['snapshot']);data=json.loads(r['data'])
+        snap=chapter_products.rebound(store,row,snap,previous,r)
+        chapter_review.verify(store,snap,adopted_by=row['review'] if previous else None)
         if data.get('fact_graph'):
             snap['fact_context']=data['fact_graph'];snap['_fact_review']=row['review']
             snap['_fact_entities']=data['entity_graph']['entities']
@@ -255,7 +259,7 @@ def process(store,run,row,profiles,execute,stopped):
         import check_coverage
         waivers=check_coverage.validate(store,row,policy)
         targets=[]
-        for id in chapter_review.units(snap):
+        for id in (() if previous else chapter_review.units(snap)):
             outcome,target=flow.unit_outcome(store,run,row,snap,data,id,waivers=waivers)
             if not outcome['can_apply'] and outcome['reason'] not in ('write_protected','position_required'):targets.append((id,outcome,target))
         checks={s:json.loads(row[s] or '{"decisions":[]}') for s in ('audit','recheck')}
@@ -361,6 +365,12 @@ def process(store,run,row,profiles,execute,stopped):
         except Exception as e:
             with store.lock,store.db:store.db.execute('UPDATE machine_resolution_attempts SET result=? WHERE id=?',(dumps({'status':'warning','reason':'自動處理未完成，保留現稿：'+str(e)[:500]}),attempt))
     if unresolved:
+        # Persist independent prose before the first graph call. An older queue
+        # already owns its input basis and must finish with that basis.
+        with store.lock:
+            if not previous and not resolution_queue._attempt(store,run,row):
+                previous=flow.apply_result(store,run,row,before_graph=True)
+                snap=chapter_products.rebound(store,row,json.loads(r['snapshot']),previous,r)
         return resolution_queue.process(store,run,row,profiles,execute,stopped,snap,data,unresolved)
     return True
 

@@ -428,6 +428,8 @@ def finish(store,rid,snapshot,result):
     windows=completed_windows(store,pid)
     import evidence_visibility
     exposed=evidence_visibility.spans(store,rid,snapshot,snapshot['analysis_reports'])
+    import product_links
+    product_links.visibility(snapshot,result,exposed)
     for evidence in result['fact_graph']['evidence']:
         if not evidence_visibility.covers(snapshot,exposed,evidence):
             raise InputBlocked('整合主張引用尚未交付的原文，請補讀後提交')
@@ -471,6 +473,7 @@ def finish(store,rid,snapshot,result):
                 pending.append({'id':'analysis-deferred:'+digest([pid,ordinal,claim['id']]),'kind':'claims','value':claim})
         import scene_evidence
         scene_evidence.finalize(parent,result,records)
+        product_links.merge(pid,records,result)
         result['analysis_dispositions']=ledger
         result['analysis_deferred']=pending
     return parent,result

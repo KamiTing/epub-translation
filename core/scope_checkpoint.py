@@ -176,6 +176,9 @@ def combine(store, run, row, plan, fresh):
             for item in graph:
                 if item['value'].get('evidence',{}).get('unit_id') in link['units']:
                     deferred.append(dict(item,id='carry:'+link['review']+':'+item['id']))
+        import product_links
+        detached = None if link['review'] in (fresh,selected.get('_graph_origin')) else link['review']
+        data.setdefault('text_dependencies',[]).extend(product_links.project(values,link['units'],detached))
         for key in link['units']:
             if selected['_sources'][key]['source_sha256'] != snap['_sources'][key]['source_sha256']:
                 raise Conflict('原文已改變，舊回執不適用')

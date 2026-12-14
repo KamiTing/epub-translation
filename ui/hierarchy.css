@@ -75,3 +75,12 @@
 .work-waiting li>div{display:flex;gap:.5rem;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:.36rem 0}
 .work-waiting li span{flex:1 1 17rem;overflow-wrap:anywhere}
 .work-waiting li button{flex-shrink:0;padding:.3rem .65rem}
+
+.chapter-products{display:grid;gap:3px;line-height:1.45;overflow-wrap:anywhere}
+.chapter-products small{display:block}
+.publication-status{display:grid;gap:.55rem;margin:1rem 0;padding:1rem;border:1px solid var(--line,#30404c);border-radius:10px;background:#111b21}
+.publication-status>div{display:grid;grid-template-columns:5.2em minmax(0,1fr);gap:1em}
+.publication-status strong{font-weight:600;color:#a4dfcc}
+.publication-status small{color:#b6c8d4}
+.publication-status p,.claim-detail p{margin:.1em 0;line-height:1.6}
+.claim-detail{margin:.65em 0;border-inline-start:3px solid #78c6ad;padding-inline-start:1em;overflow-wrap:anywhere}

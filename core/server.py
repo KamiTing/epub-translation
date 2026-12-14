@@ -497,11 +497,23 @@ def change_history(bid:str):
     with store.lock:return store.rows("SELECT id,state FROM changes WHERE book=? AND state='applied' ORDER BY rowid DESC LIMIT 10",(bid,))
 @app.post('/books/{bid}/export')
 def export(bid:str,body:dict):
-    links={}
-    data,missing=store.export(bid,body.get('bilingual',False),body.get('draft',False),link_report=links)
-    if links.get('unresolved_links') and body.get('acknowledge_saved') is not True:
-        raise ValueError('試閱草稿將略過連結，請先確認匯出摘要')
-    return {**links,'data':base64.b64encode(data).decode(),'missing':len(missing),'sha256':epub.digest(data),'source_sha256':manuscript.source_hash(store,bid),'source_path':imports.jobs.get(bid,{}).get('source_path')}
+    import publication_gate
+    draft=body.get('draft',False)
+    bilingual=body.get('bilingual',False)
+    if type(draft) is not bool or type(bilingual) is not bool:raise ValueError('匯出選項無效')
+    with store.atomic_write():
+        current=editions.preview(store,bid)
+        editions.verify_preview(current,body,draft)
+        links={}
+        data,missing=store.export(bid,bilingual,draft,link_report=links)
+        if links.get('unresolved_links') and body.get('acknowledge_saved') is not True:
+            raise ValueError('試閱草稿將略過連結，請先確認匯出摘要')
+        source=manuscript.source_hash(store,bid)
+        manifest=dict(links,source_sha256=source,revisions=publication_gate.selected(store,bid),missing=len(missing))
+        publication_gate.freeze(manifest,current,data,draft)
+        publication_gate.finish(manifest,data,epub.digest(data))
+        links.pop('publication_audit',None)
+    return {**links,'data':base64.b64encode(data).decode(),'missing':len(missing),'sha256':epub.digest(data),'source_sha256':source,'source_path':imports.jobs.get(bid,{}).get('source_path')}
 @app.post('/context/budget')
 def context_budget(body:dict):
     import context_plan

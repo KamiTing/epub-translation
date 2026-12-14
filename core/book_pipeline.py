@@ -7,7 +7,7 @@ STAGES=('translate','understand','audit','recheck','resolve','apply')
 RUNTIME={}
 import check_targets
 
-import work_obligations
+import work_obligations,chapter_products,product_links
 
 def setup(db):
     if db.execute("SELECT 1 FROM sqlite_master WHERE name='pipeline_stage_times'").fetchone():return
@@ -296,19 +296,32 @@ def unit_outcome(store,run,row,snap,data,id,*,waivers=None):
     return outcome,target
 
 
-def apply_result(store,run,row):
+def apply_result(store,run,row,*,before_graph=False):
     with store.atomic_write():
         review=store.db.execute('SELECT * FROM chapter_reviews WHERE id=?',(row['review'],)).fetchone();snap=json.loads(review['snapshot']);data=json.loads(review['data'])
         policy=workflow_policy.normalize(json.loads(run['config']).get('workflow'))
-        graph_items=items(data['entity_graph'])
-        a,b=[check_targets.graph_verdicts(graph_items,json.loads(row[stage] or '{}'),stage) for stage in ('audit','recheck')]
-        chapter_review.verify(store,snap)
+        previous=chapter_products.pending(row)
+        view=chapter_products.rebound(store,row,snap,previous,review)
+        chapter_review.verify(store,view,adopted_by=row['review'] if previous else None)
         import machine_resolution,finalization
         resolved=machine_resolution.results(store,run,row) if policy['review_mode']=='machine' else {}
         import check_coverage
         waivers=check_coverage.validate(store,row,policy)
+        graph,held,conflict,approved,judged=chapter_products.select_graph(store,run,row,data,policy,resolved)
+        links=product_links.blocked(data.get('text_dependencies',[]),approved)
         applied=[];pending=[];locked=[];outcomes={};warnings=[]
+        retained=set()
+        if previous:
+            # A resumed graph pass may only unblock a held text. Never select or
+            # record a second time for positions already settled by this run.
+            retained=set(previous['unit_outcomes'])-set(previous['products']['text']['waiting'])
+            applied=list(previous['applied'])
+            pending=[k for k in previous['pending_units'] if k in retained]
+            locked=[k for k in previous['locked'] if k in retained]
+            outcomes={k:previous['unit_outcomes'][k] for k in retained}
+            warnings=[w for w in previous['machine_warnings'] if w['unit_id'] in retained]
         for id,draft in chapter_review.units(snap).items():
+            if id in retained:continue
             u=store.unit(id);outcome,target=unit_outcome(store,run,row,snap,data,id,waivers=waivers)
             resolution=resolved.get(id) if outcome['reason']!='position_required' else None
             if outcome['reason']=='write_protected':
@@ -323,11 +336,14 @@ def apply_result(store,run,row):
                     outcome={'can_apply':True,'reason':'machine_resolved','decision_source':'machine','detail':resolution['reason']}
                 else:
                     warnings.append({'unit_id':id,'reason':resolution.get('reason','仍有疑點')})
+            if id in links:
+                outcome=dict(outcome,can_apply=False,reason='await_claim',checks_reason=outcome['reason'],
+                    dependencies=links[id],detail='譯法依賴尚未核准的身分或關係，已保留現稿。')
             outcome['changed']=target!=draft['editable_translation']
             outcomes[id]=outcome
             if not outcome['can_apply']:
                 pending.append(id)
-                if policy['review_mode']=='machine' and not any(w['unit_id']==id for w in warnings):warnings.append({'unit_id':id,'reason':outcome.get('detail','無有效自動處理結果，保留現稿')})
+                if policy['review_mode']=='machine' and id not in links and not any(w['unit_id']==id for w in warnings):warnings.append({'unit_id':id,'reason':outcome.get('detail','無有效自動處理結果，保留現稿')})
                 continue
             current=store.db.execute('SELECT text FROM revisions WHERE id=?',(u['selected'],)).fetchone()
             if not current or current['text']!=target:
@@ -339,35 +355,10 @@ def apply_result(store,run,row):
                 store.select_machine_revision(u,candidate)
                 receipt_scope.record_adoption(store,row['review'],run['id'],id,draft['revision'],candidate)
                 applied.append(id)
-        graph={'entities':[],'aliases':[],'relations':[],**({'claims':[]} if data.get('fact_graph') else {})};held=[]
-        for item in items(data['entity_graph']):
-            k=item['id'];v=item['value']
-            if policy['adoption']=='automatic' and workflow_policy.requirements(policy) and all(check.get(k)=='approved' for stage,check in (('audit',a),('recheck',b)) if policy[stage]) and not any(check.get(k) in ('rejected','uncertain') for check in (a,b)) and (item['kind']!='relations' or v['certainty']=='explicit'):graph[item['kind']].append(v)
-            else:held.append(item)
-        if resolved.get('@graph'):
-            judged={d['id']:d for d in resolved['@graph'].get('graph',[])}
-            for item in list(held):
-                decision=judged.get(item['id']);value=item['value']
-                if decision and decision['verdict']=='approved' and (item['kind']!='relations' or value['certainty']=='explicit'):
-                    graph[item['kind']].append(value);held.remove(item)
-        entity_ids={e['id'] for e in graph['entities']}
-        held.extend(i for i in items(data['entity_graph']) if i['kind']=='aliases' and i['value'] in graph['aliases'] and i['value']['entity_id'] not in entity_ids or i['kind']=='relations' and i['value'] in graph['relations'] and (i['value']['subject_id'] not in entity_ids or i['value']['object_id'] not in entity_ids))
-        graph['aliases']=[v for v in graph['aliases'] if v['entity_id'] in entity_ids]
-        graph['relations']=[v for v in graph['relations'] if v['subject_id'] in entity_ids and v['object_id'] in entity_ids]
-        # Conflicting target forms across chapters remain pending; never override human terms.
-        import graph_conflicts
-        graph,conflicting_items=graph_conflicts.filter_graph(graph,items(data['entity_graph']),memory(store,run['book']),store.terms(run['book']))
-        conflict=bool(conflicting_items);held.extend(i for i in conflicting_items if i not in held)
         if data.get('fact_graph'):
             import fact_memory
-            before=items(graph);valid=fact_memory.restrict(graph,data['fact_graph'],held)
-            held.extend(i for i in before if i['value'] not in graph.get(i['kind'],[]) and i not in held)
-            fact_memory.activate(store,row['review'],valid)
+            fact_memory.activate(store,row['review'],approved)
         basis=[{k:store.unit(id)[k] for k in ('id','selected','version','source_sha256')} for id in chapter_review.units(snap)]
-        store.db.execute('INSERT OR REPLACE INTO pipeline_memory VALUES(?,?,?,?,?)',(run['id'],row['chapter'],run['book'],dumps(graph),dumps(basis)))
-        # A reduction may defer an input claim; omission from the final graph
-        # must not silently turn it into an accepted relationship or disappear.
-        held.extend(data.get('analysis_deferred',[]))
         result={'machine_warnings':warnings,'review_mode':policy['review_mode'],'workflow':policy,'unit_outcomes':outcomes,'applied':applied,'pending_units':pending,'locked':locked,'pending_relationships':held,'machine_reviewed_graph':graph,'cross_chapter_conflict':conflict}
         # Explain held claims using the final graph verdict, not an earlier vote.
         if resolved.get('@graph'):
@@ -377,18 +368,28 @@ def apply_result(store,run,row):
         warnings.extend({'unit_id':id,'reason':v['warning']} for id,v in reused.items() if v.get('warning'))
         pending.extend(w['unit_id'] for w in warnings if w['unit_id'] not in pending)
         result.update(reused_units=list(reused),reuse_provenance=reused)
-        result['pending_relationships']+=review_reuse.held(store,run,row['chapter']) if reused else []
+        if reused:
+            _,waits,_=work_obligations.scope(store,run,row['chapter'])
+            owners={w['from_run'] for w in waits.values() if w['reason']=='claim_dependency'}
+            result['pending_relationships']+=review_reuse.held(store,run,row['chapter'],except_runs=owners)
         held=result['pending_relationships']
         basis.extend(v['basis'] for v in reused.values())
-        store.db.execute('UPDATE pipeline_memory SET basis=? WHERE run=? AND chapter=?',(dumps(basis),run['id'],row['chapter']))
+        if not before_graph or any(graph.values()):
+            store.db.execute('INSERT OR REPLACE INTO pipeline_memory VALUES(?,?,?,?,?)',(run['id'],row['chapter'],run['book'],dumps(graph),dumps(basis)))
         if policy['review_mode']=='machine':
             for id,outcome in outcomes.items():
-                if id in locked:continue
+                if id in locked or id in links or id in retained:continue
                 warning=next((w['reason'] for w in warnings if w['unit_id']==id),'')
                 machine_resolution.record(store,run,row,id,outcome,warning)
         waiting=work_obligations.attach(store,run,dict(row),result)
         import receipt_scope
         result['obligations']['dependencies']=receipt_scope.capture(store,dict(row),snap)
+        product=chapter_products.describe(store,row,result,data,approved,resolving=before_graph,saved=review)
+        product['memory']['adjudicated']=[k for k,d in judged.items() if d['verdict']=='approved']
+        if before_graph:
+            store.db.execute("UPDATE pipeline_chapters SET result=? WHERE run=? AND chapter=?",(dumps(result),run['id'],row['chapter']))
+            store.event('pipeline.text_saved',dict(run=run['id'],chapter=row['chapter'],**chapter_products.status(result)))
+            return result
         state='needs_attention' if locked or waiting else 'completed_with_warnings' if policy['review_mode']=='machine' and (pending or held) else 'needs_attention' if pending or held else 'completed'
         store.db.execute("UPDATE pipeline_chapters SET stage='done',state=?,result=? WHERE run=? AND chapter=?",(state,dumps(result),run['id'],row['chapter']))
         store.event('pipeline.chapter_finished',{'run':run['id'],'chapter':row['chapter'],**result})
@@ -479,13 +480,14 @@ def loop(store,id,execute,runtime):
                     if stage!='translate' and limited:
                         ids-=set(limited['pieces'])
                         settled={k:v for k,v in settled.items() if k in ids}
-                if not ids and waiting and stage!='translate':
+                saved_text=stage in ('resolve','apply') and chapter_products.pending(row)
+                if not saved_text and not ids and waiting and stage!='translate':
                     with store.lock,store.db:review_reuse.finish(store,run,row,settled)
                     continue
-                if ids and ids<=settled.keys():
+                if not saved_text and ids and ids<=settled.keys():
                     with store.lock,store.db:review_reuse.finish(store,run,row,settled)
                     continue
-                if (settled or waiting) and row['review'] and stage in ('audit','recheck','resolve','apply'):
+                if not saved_text and (settled or waiting) and row['review'] and stage in ('audit','recheck','resolve','apply'):
                     import checkpoint_artifacts
                     review=store.db.execute('SELECT snapshot,data FROM chapter_reviews WHERE id=?',(row['review'],)).fetchone()
                     snap=json.loads(review['snapshot'])
@@ -604,6 +606,12 @@ def change_policy(store,id,body,apply=False):
         store.db.execute('INSERT INTO pipeline_policy_changes VALUES(?,?,?,?,?)',(policy_id,id,dumps(old),dumps(new),time.time()))
         store.db.execute('UPDATE book_pipelines SET config=?,error=NULL WHERE id=?',(dumps(new),id))
         for row,plan in planned:
+            if chapter_products.pending(row):
+                # Already applied text is durable. Human mode ends automatic
+                # graph dispatch and hands unresolved claims to the reviewer.
+                if new['workflow']['review_mode']=='human':
+                    store.db.execute("UPDATE pipeline_chapters SET stage='apply',state='pending',job=NULL,error=NULL WHERE run=? AND chapter=?",(id,row['chapter']))
+                continue
             # Retain historical calls and candidates; only move the execution cursor.
             cp=plan.get('checkpoint');stage='translate' if plan['drafts']['translate'] else plan['next_stage']
             if plan.get('carry'):stage='understand'
