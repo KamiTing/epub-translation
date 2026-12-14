@@ -104,11 +104,15 @@ def convert(raw,terms,source,generate):
                 pieces[k]=result[0]
         return ''.join(pieces)
 
+    def render(rows):
+        if len(rows)==1:
+            return [rows[0][2]]
+        return [f'〔T{len(names)+1+i}〕'+row[2] for i,row in enumerate(rows)]
+
     def run(rows):
         lines=[s[2] for s in rows]
         # For a batch, prove row identity even when every character changes.
-        numbered=[f'〔T{len(names)+1+i}〕'+line for i,line in enumerate(lines)]
-        result=generate(rows[0][:2],numbered if len(rows)>1 else lines)
+        result=generate(rows[0][:2],render(rows))
         if len(rows)>1:
             if all(reply.startswith(f'〔T{len(names)+1+i}〕') for i,reply in enumerate(result)):
                 result=[reply.split('〕',1)[1].lstrip() for reply in result]
@@ -135,7 +139,7 @@ def convert(raw,terms,source,generate):
 
     batch=[]
     for slot in slots:
-        if batch and sum(len(t[2].encode())+1 for t in batch)+len(slot[2].encode())>LIMIT:
+        if batch and len('\n'.join(render(batch+[slot])).encode())>LIMIT:
             run(batch)
             batch=[]
         batch.append(slot)
