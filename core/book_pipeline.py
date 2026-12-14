@@ -7,9 +7,11 @@ STAGES=('translate','understand','audit','recheck','resolve','apply')
 RUNTIME={}
 import check_targets
 
-import work_obligations,chapter_products,product_links
+import work_obligations,chapter_products,product_links,volume_handoff
 
 def setup(db):
+    if not db.execute("SELECT 1 FROM sqlite_master WHERE name='pipeline_volumes'").fetchone():
+        volume_handoff.setup(db)
     if db.execute("SELECT 1 FROM sqlite_master WHERE name='pipeline_stage_times'").fetchone():return
     db.executescript('''
     CREATE TABLE IF NOT EXISTS book_pipelines(id TEXT PRIMARY KEY,book TEXT,config TEXT,state TEXT,created REAL,error TEXT);
@@ -90,6 +92,7 @@ def create(store,bid,profiles,chapters=None,request_key=None,intent=None,*,overr
         conf['workflow']=workflow_policy.normalize(profiles.get('workflow'))
         store.db.execute("INSERT INTO book_pipelines VALUES(?,?,?,'paused',?,NULL)",(id,bid,dumps(conf),time.time()))
         for c in sorted(selected):store.db.execute("INSERT INTO pipeline_chapters(run,chapter,stage,state) VALUES(?,?,'translate','pending')",(id,c))
+        volume_handoff.save(store,id,volume_handoff.plan(store,bid,selected))
         if request_key:store.db.execute('INSERT INTO pipeline_start_keys VALUES(?,?,?,?)',(bid,request_key,id,intent))
         return id
 
@@ -417,10 +420,11 @@ def snapshot(store,bid):
                 from pipeline_progress import describe
                 c['progress']=describe(store,c)
                 c.pop('audit');c.pop('recheck')
+            r['handoff']=volume_handoff.describe(store,r)
             r['usage']=store.rows("SELECT j.id,j.created,j.state,json_extract(j.config,'$._pipeline_stage') AS stage,t.seconds,u.data FROM jobs j LEFT JOIN model_usage u ON u.job=j.id LEFT JOIN pipeline_stage_times t ON t.job=j.id WHERE json_extract(j.config,'$._pipeline_id')=? ORDER BY j.created,u.created",(r['id'],))
         return runs
 
-def launch(store,id,profiles,execute):
+def launch(store,id,profiles,execute,*,volume_confirmation=None):
     with store.lock,store.db:
         run=store.db.execute('SELECT * FROM book_pipelines WHERE id=?',(id,)).fetchone()
         if not run or run['state'] not in ('paused','failed'):raise Conflict('流程無法續跑')
@@ -443,17 +447,36 @@ def launch(store,id,profiles,execute):
                 ids=set(hierarchy.chapter_units(store,run['book'],number,saved.get('unit_scope')))
                 if not ids or not ids<=finalization.evidence(store,run['book'],number).keys():
                     chapter_routes.require_model(store,run['book'],[number])
-        stop=threading.Event();runtime={'stop':stop,'profiles':{k:copy.deepcopy(profiles.get(k,saved[k])) for k in saved}}
+        visits=volume_handoff.prepare(store,run,volume_confirmation)
+        stop=threading.Event();runtime={'stop':stop,'visits':visits,'profiles':{k:copy.deepcopy(profiles.get(k,saved[k])) for k in saved}}
         thread=threading.Thread(target=loop,args=(store,id,execute,runtime),daemon=True);runtime['thread']=thread;RUNTIME[id]=runtime
         store.db.execute("UPDATE book_pipelines SET state='running',error=NULL WHERE id=?",(id,))
     thread.start()
 
 def loop(store,id,execute,runtime):
+    visits=runtime.get('visits',[])
+    route={n:v for v in visits for n in v['chapters']} if len(visits)>1 else {}
+    entered=None
     try:
         while not runtime['stop'].is_set():
             with store.lock:
                 run=dict(store.db.execute('SELECT * FROM book_pipelines WHERE id=?',(id,)).fetchone())
                 row=store.db.execute("SELECT * FROM pipeline_chapters WHERE run=? AND stage!='done' ORDER BY chapter LIMIT 1",(id,)).fetchone()
+            if route and (not row or route[row['chapter']] is not entered):
+                # A handoff error belongs to the workflow. Never mark an
+                # untouched chapter as skipped and fall through to the next.
+                try:
+                    with store.lock,store.db:
+                        if not row:
+                            volume_handoff.require_resolved(store,id)
+                        else:
+                            entered=route[row['chapter']]
+                            if not volume_handoff.enter(store,run,row['chapter'],runtime['profiles'],entered):
+                                return
+                except Exception as e:
+                    with store.lock,store.db:
+                        store.db.execute("UPDATE book_pipelines SET state='paused',error=? WHERE id=?",(str(e)[:600],id))
+                    return
             if not row:
                 with store.lock,store.db:
                     issues=store.db.execute("SELECT COUNT(*) FROM pipeline_chapters WHERE run=? AND state NOT IN ('completed','completed_with_warnings')",(id,)).fetchone()[0]
@@ -557,7 +580,13 @@ def loop(store,id,execute,runtime):
                     if stage in updates:store.db.execute(f'UPDATE pipeline_chapters SET {updates[stage]}=? WHERE run=? AND chapter=?',(result if stage=='understand' else dumps(result),id,row['chapter']))
                     store.db.execute("UPDATE pipeline_chapters SET stage=?,state='pending',error=NULL WHERE run=? AND chapter=?",(nxt,id,row['chapter']))
             except Conflict as e:
-                with store.lock,store.db:store.db.execute("UPDATE pipeline_chapters SET stage='done',state='needs_attention',error=? WHERE run=? AND chapter=?",(str(e),id,row['chapter']))
+                with store.lock,store.db:
+                    if route:
+                        import repair_policy
+                        if repair_policy.blocked(store,id):
+                            store.db.execute("UPDATE book_pipelines SET state='paused',error=? WHERE id=?",('派送結果待確認，請先檢查派送紀錄。',id))
+                            return
+                    store.db.execute("UPDATE pipeline_chapters SET stage='done',state='needs_attention',error=? WHERE run=? AND chapter=?",(str(e),id,row['chapter']))
             except Exception as e:
                 with store.lock,store.db:
                     store.db.execute("UPDATE pipeline_chapters SET state='failed',error=? WHERE run=? AND chapter=?",(str(e)[:600],id,row['chapter']))
@@ -633,16 +662,21 @@ def change_policy(store,id,body,apply=False):
         return dict(summary,saved=True)
 
 
-def action(store,id,action):
+def action(store,id,action,*,before=None):
     with store.lock,store.db:
         r=store.db.execute('SELECT state FROM book_pipelines WHERE id=?',(id,)).fetchone()
         if not r:raise ValueError('流程不存在')
+        if action in ('pause_volume','clear_volume_pause'):
+            if r['state']!='running':raise Conflict('工作已暫停或結束，請確認進度')
+            if action=='pause_volume' and type(before) is not int:raise ValueError('請指定下一卷起點')
+            return volume_handoff.set_pause(store,id,before if action=='pause_volume' else None)
         if action not in ('pause','cancel','skip'):raise ValueError('流程操作無效')
         if r['state'] not in ('running','pausing','paused'):raise Conflict('此流程已結束')
         runtime=RUNTIME.get(id)
         if action in ('skip','cancel') and runtime and runtime['thread'].is_alive():raise Conflict('目前階段仍在執行，請等候暫停完成')
         if action=='skip':
             if r['state']!='paused':raise Conflict('請先暫停再略過失敗章節')
+            volume_handoff.require_resolved(store,id)
             row=store.db.execute("SELECT chapter FROM pipeline_chapters WHERE run=? AND stage!='done' ORDER BY chapter LIMIT 1",(id,)).fetchone()
             if row:store.db.execute("UPDATE pipeline_chapters SET stage='done',state='needs_attention',error='使用者略過，保留現有稿' WHERE run=? AND chapter=?",(id,row[0]))
             return
