@@ -450,7 +450,7 @@ def render(path,scan,settings,title,ident,translations=None,*,verify=None,supple
                 assets.close()
 
 
-def translated(store,book,info,units,selected,bilingual,draft,*,link_report=None):
+def translated(store,book,info,units,selected,bilingual,draft,*,link_report=None,scope=None):
     from store import uid
     scan,settings,_=info
     missing=[]
@@ -475,6 +475,8 @@ def translated(store,book,info,units,selected,bilingual,draft,*,link_report=None
         output['_translated_only']=not missing and not bilingual
     import series_art
     series,placed=series_art.working(store,book)
+    if scope:
+        placed=scope.artwork(placed)
     data,audit=render(original_path(store,book,scan),scan,output,
                       scan['title'],uid(),targets,verify=verify,
                       supplements=series_art.supplement(store,series,placed))

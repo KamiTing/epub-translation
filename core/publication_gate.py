@@ -7,18 +7,24 @@ from reuse_evidence import fingerprint
 from store import Conflict
 
 
-def selected(store, book):
-    return store.rows("""SELECT id,selected,version FROM units WHERE book=?
-        AND id NOT IN (SELECT member FROM unit_groups) ORDER BY ordinal,id""", (book,))
+def selected(store, book, scope=None):
+    sql = 'SELECT id,selected,version FROM units WHERE book=? AND id NOT IN (SELECT member FROM unit_groups)'
+    params = (book,)
+    if scope:
+        sql += ' AND chapter IN (SELECT value FROM json_each(?))'
+        params += (json.dumps(scope.selection['chapters']),)
+    return store.rows(sql+' ORDER BY ordinal,id', params)
 
 
-def plan(store, book, view, coverage, links, drafts, copies, running):
+def plan(store, book, view, coverage, links, drafts, copies, running, scope=None):
     """Only selections, source/layout and decisions affecting the text can stale this preview."""
     import series_art
-    info = manuscript.current(store, book)
+    info = scope.info if scope else manuscript.current(store, book)
     if info:
         scan, layout, version = info
         _, placed = series_art.working(store, book)
+        if scope:
+            placed = scope.artwork(placed)
         source = dict(source=scan['original_sha256'], manuscript=scan['manuscript']['sha256'],
                       layout=version, arrangement=fingerprint(layout),
                       artwork=series_art.fingerprint(placed) if placed else None)
@@ -26,7 +32,9 @@ def plan(store, book, view, coverage, links, drafts, copies, running):
         source = dict(source=manuscript.source_hash(store, book))
         import source_coverage
         source['arrangement'] = fingerprint(source_coverage.legacy_layout(store, book))
-    rows = selected(store, book)
+    if scope:
+        source['volume'] = scope.selection
+    rows = selected(store, book, scope)
     blocked_units = {u for c in view['chapters'] for u in c.get('dependent_units', [])}
     unresolved = [i for i in view['issues'] if i['state'] in ('open','stale','warning')]
     blocked_units.update(i['unit_id'] for i in unresolved if i['kind']=='translation'

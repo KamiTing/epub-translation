@@ -1,6 +1,6 @@
 """Immutable reading editions. Rendering never queries live project revisions."""
 import hashlib,json,os,time
-import manuscript,publication_gate
+import manuscript,publication_gate,volume_publication
 import epub,reader
 from store import uid,dumps,Conflict
 
@@ -107,23 +107,34 @@ def _finish_layout(store,ident,data,manifest,sha256):
         resources.close()
         temporary.unlink(missing_ok=True)
 
-def preview(store,bid):
+def preview(store,bid,volume=None):
+    with store.lock:
+        return _preview(store,bid,volume_publication.resolve(store,bid,volume))
+
+
+def _preview(store,bid,scope):
     import review_state
     with store.lock:
         overview=review_state.projection(store,bid)
         draft_rows=store.rows('SELECT d.unit,d.version,u.chapter FROM workspace_drafts d JOIN units u ON u.id=d.unit WHERE u.book=? ORDER BY d.unit',(bid,))
         running=store.rows("SELECT id,state FROM book_pipelines WHERE book=? AND state IN ('running','pausing') ORDER BY id",(bid,))
         jobs=store.rows("SELECT id,state FROM jobs WHERE book=? AND state IN ('queued','running') ORDER BY id",(bid,))
-        copies=store.rows('SELECT c.id,c.version FROM draft_copies c JOIN units u ON u.id=c.unit WHERE u.book=? ORDER BY c.id',(bid,))
+        copies=store.rows('SELECT c.id,c.version,u.chapter FROM draft_copies c JOIN units u ON u.id=c.unit WHERE u.book=? ORDER BY c.id',(bid,))
+        if scope:
+            overview=scope.review(overview)
+            draft_rows=[row for row in draft_rows if row['chapter'] in scope.chapters]
+            copies=[row for row in copies if row['chapter'] in scope.chapters]
+        for copy in copies:
+            copy.pop('chapter')
         import source_coverage
         links={'unresolved_links':[],'preserved_notes':0}
-        coverage=source_coverage.preview(store,bid,link_report=links)
-        publication,fingerprint=publication_gate.plan(store,bid,overview,coverage,links,draft_rows,copies,running+jobs)
+        coverage=source_coverage.preview(store,bid,link_report=links,scope=scope)
+        publication,fingerprint=publication_gate.plan(store,bid,overview,coverage,links,draft_rows,copies,running+jobs,scope)
         first_missing={}
         for row in store.db.execute('''SELECT chapter,id FROM units WHERE book=? AND selected IS NULL
                       AND id NOT IN (SELECT member FROM unit_groups) ORDER BY ordinal''',(bid,)):
             first_missing.setdefault(row[0],row[1])
-        return {**links,'publication':publication,'revision':fingerprint,'coverage':coverage,'copies':len(copies),'missing':overview['missing'],'pending':overview['pending'],'drafts':draft_rows,'running':running+jobs,'chapters':[{'id':c['id'],'title':c['title'],'missing':c['missing'],'pending':c['pending'],'first_dependent':next(iter(c.get('dependent_units',[])),None),'first_missing':first_missing.get(c['id'])} for c in overview['chapters']]}
+        return {**links,'volumes':volume_publication.choices(store,bid),'volume':scope.selection['id'] if scope else None,'publication':publication,'revision':fingerprint,'coverage':coverage,'copies':len(copies),'missing':overview['missing'],'pending':overview['pending'],'drafts':draft_rows,'running':running+jobs,'chapters':[{'id':c['id'],'title':c['title'],'missing':c['missing'],'pending':c['pending'],'first_dependent':next(iter(c.get('dependent_units',[])),None),'first_missing':first_missing.get(c['id'])} for c in overview['chapters']]}
 
 
 def verify_preview(current,body,draft):
@@ -145,6 +156,10 @@ def create(store,bid,body):
     if any(type(v) is not bool for v in options.values()):raise ValueError('匯出選項無效')
     title=body.get('title','').strip()
     if len(title)>300:raise ValueError('版本名稱過長')
+    if body.get('volume') is not None:
+        if not body.get('preview_revision'):
+            raise ValueError('請先檢查本卷的匯出範圍')
+        options['volume']=body['volume']
     intent=dumps(dict(options,title=title))
     with store.atomic_write():
         previous=store.db.execute('SELECT id,options FROM editions WHERE project=? AND request_key=?',(bid,key)).fetchone()
@@ -154,11 +169,12 @@ def create(store,bid,body):
         else:
             book=store.db.execute('SELECT * FROM books WHERE id=?',(bid,)).fetchone()
             if not book:raise ValueError('工作專案不存在')
-            current=preview(store,bid)
+            scope=volume_publication.resolve(store,bid,options.get('volume'))
+            current=_preview(store,bid,scope)
             verify_preview(current,body,options['draft'])
             # Freeze bytes and metadata under the same project lock. Retry uses these bytes.
             links={}
-            data,missing=store.export(bid,options['bilingual'],options['draft'],link_report=links)
+            data,missing=store.export(bid,options['bilingual'],options['draft'],link_report=links,scope=scope)
             if links.get('unresolved_links'):
                 if body.get('acknowledge_saved') is not True or not body.get('preview_revision'):
                     raise ValueError('請先查看無法保留的連結，確認後才可建立試閱草稿')
@@ -167,17 +183,17 @@ def create(store,bid,body):
             source_issues=sum(key.startswith('coverage:') for key in missing)
             if source_issues and body.get('acknowledge_saved') is not True:
                 raise ValueError('請確認來源有待處理文字，試閱草稿可能保留原文')
-            manifest={**links,'source_issues':source_issues,'source_sha256':manuscript.source_hash(store,bid),'terms':store.terms(bid),'source_title':book['title'],'language':book['language'],'missing':len(missing),'revisions':publication_gate.selected(store,bid)}
+            manifest={**links,'source_issues':source_issues,'source_sha256':manuscript.source_hash(store,bid),'terms':scope.terms(store,bid) if scope else store.terms(bid),'source_title':scope.info[0]['title'] if scope else book['title'],'language':book['language'],'missing':len(missing),'revisions':publication_gate.selected(store,bid,scope)}
             info=manuscript.current(store,bid)
             if info:
                 manifest.update(manuscript_sha256=info[0]['manuscript']['sha256'],layout_version=info[2])
             import review_state
-            overview=review_state.overview(store,bid)
+            overview=scope.review(review_state.projection(store,bid)) if scope else review_state.overview(store,bid)
             manifest['quality']={'pending':overview['pending'],'chapters':[{'id':c['id'],'missing':c['missing'],'workflow_complete':c['workflow_complete'],'human_verified':c['human_verified']} for c in overview['chapters']]}
             number=store.db.execute('SELECT COUNT(*) FROM editions WHERE project=?',(bid,)).fetchone()[0]+1
             manifest['edition_number']=number
             publication_gate.freeze(manifest,current,data,options['draft'])
-            id=uid();title=title or book['title']+' · '+('試閱草稿' if options['draft'] else '閱讀版')+' '+str(number)
+            id=uid();title=title or manifest['source_title']+' · '+('試閱草稿' if options['draft'] else '閱讀版')+' '+str(number)
             store.db.execute('INSERT INTO editions VALUES(?,?,?,?,?,?,?,?,?,NULL)',(id,bid,key,intent,title,time.time(),'creating',hashlib.sha256(data).hexdigest(),dumps(manifest)))
             store.db.execute('INSERT INTO edition_payloads VALUES(?,?)',(id,data))
     finish(store,id)

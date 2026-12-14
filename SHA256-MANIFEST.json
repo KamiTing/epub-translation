@@ -6,8 +6,8 @@
   },
   {
     "path": "CHANGELOG.md",
-    "bytes": 32824,
-    "sha256": "82823428a7fd3a8a6fda53d98e49cae4bc73ff4059a5f0139fcac0a66bbc7b69"
+    "bytes": 33284,
+    "sha256": "67d24280ab1f4f7fd8c6974663fcd9aab69d994169d495e7ff2c4127cdd1b92e"
   },
   {
     "path": "HISTORY-0.8.md",
@@ -16,13 +16,13 @@
   },
   {
     "path": "README.md",
-    "bytes": 48832,
-    "sha256": "1ca8a334227dc34928259fa81644a45758fb34db093b12682976dfd7b43610c5"
+    "bytes": 49546,
+    "sha256": "efc04a9a9a8cc5ecf35a0ad51e494f9e73bc906430fc25fab920bb28ab812ab1"
   },
   {
     "path": "RELEASE-CHECKLIST.md",
-    "bytes": 14069,
-    "sha256": "3020275ade462623be6b7309c5de3800bf4f0d2c342a747e91207122a8e1d44b"
+    "bytes": 14500,
+    "sha256": "227c2b7b782ae8ee73ce2fdbdc875b61ce2baded71441ca6b04514cdd189d040"
   },
   {
     "path": "REUSE-IMPLEMENTATION.md",
@@ -36,8 +36,8 @@
   },
   {
     "path": "VALIDATION.json",
-    "bytes": 2179,
-    "sha256": "c333d7469a3c4722d94a62d700b496ae195ede22f6ef4651734da24ef1617d53"
+    "bytes": 2774,
+    "sha256": "4a4fc05d8b95e09a44b1948c90ab624ed9aceb71f5bbc9c53262a0109df91934"
   },
   {
     "path": "WORKFLOW-VALIDATION.md",
@@ -226,8 +226,8 @@
   },
   {
     "path": "core/editions.py",
-    "bytes": 18583,
-    "sha256": "127ef9757864bcf56ec1af08be02f47f095a60c664680f605ff053fa42679a3a"
+    "bytes": 19604,
+    "sha256": "cf1c7b0065b5448ab897786e8034ede103f422575d8cc6435c44bceaefeaf90d"
   },
   {
     "path": "core/entity_contract_v2.py",
@@ -396,8 +396,8 @@
   },
   {
     "path": "core/manuscript.py",
-    "bytes": 27223,
-    "sha256": "a06d00a58fcf4bf3fe50bdb512df4e619d2d134db45b729f4b030f6632a1ba4a"
+    "bytes": 27285,
+    "sha256": "d90b1745861159eacea16c5731aad3cfbddf07e30c7648a99bbb87338bb55a5c"
   },
   {
     "path": "core/mcp_bridge.py",
@@ -526,13 +526,13 @@
   },
   {
     "path": "core/publication_gate.py",
-    "bytes": 6470,
-    "sha256": "2df7d114480d0295207550d686bf330b52283f5c5fa21a732bc1ac08dbbbbc5e"
+    "bytes": 6810,
+    "sha256": "83dc8cd2f3eb06e0adcca9c9bd305747f7b60535fe996a3a3ef51d81ecc96009"
   },
   {
     "path": "core/publication_links.py",
-    "bytes": 6602,
-    "sha256": "28225488a06ca9720cbb2a02a8ad14db2b266067095bf4b21a5625f0dbe09b4e"
+    "bytes": 6862,
+    "sha256": "d52e5df3a911d803b40c525f3b4585ce93ff7665cd37bda4b1763fc881a583fa"
   },
   {
     "path": "core/raster_limits.py",
@@ -711,8 +711,8 @@
   },
   {
     "path": "core/server.py",
-    "bytes": 106226,
-    "sha256": "e666363523d1e59ecceb86519abbc18fc70f8e54bc4d497382e0d5c30ea09063"
+    "bytes": 106358,
+    "sha256": "213460ce15cbf643eac637dcdb796dde0288ba799453e95c693ec1c16481217e"
   },
   {
     "path": "core/session_schema.py",
@@ -726,8 +726,8 @@
   },
   {
     "path": "core/source_coverage.py",
-    "bytes": 17991,
-    "sha256": "ebcb6a338df90b878773be9ae0be8d0b77dcf0de80990054b1f7488c62b0d087"
+    "bytes": 18237,
+    "sha256": "865e1a9b3e363c5fda3fa2e09ed7e59782283b9e17ee810d93253dae60c8359b"
   },
   {
     "path": "core/source_index.py",
@@ -751,13 +751,13 @@
   },
   {
     "path": "core/standard_epub.py",
-    "bytes": 38636,
-    "sha256": "00a5ed56fa706245ef9680628a212c836cabed6d38562024fe1ed4c54b319d26"
+    "bytes": 39173,
+    "sha256": "c5048d665d535d4e4f266e404c834aecff08f2ce0f85fb47cb4c75ec5e51ef33"
   },
   {
     "path": "core/store.py",
-    "bytes": 27702,
-    "sha256": "d69a13ebb7958df9d331c57236e62042307c1d62603d19cccdcacc8dcffeac24"
+    "bytes": 27964,
+    "sha256": "c86f88b9f70886a3d63941de6bbcec2835a775d22c4875079d36eb2f05c46366"
   },
   {
     "path": "core/svg_policy.py",
@@ -818,6 +818,11 @@
     "path": "core/volume_plan.py",
     "bytes": 17390,
     "sha256": "f92ecb5bec329c0a5fad48282d916056a6bf40aad36e38664f439ca2a720cd7c"
+  },
+  {
+    "path": "core/volume_publication.py",
+    "bytes": 7340,
+    "sha256": "b7c2836e505781266d7f3124582d96614e4492612d75f1e258b31ab5ebaee241"
   },
   {
     "path": "core/work_obligations.py",
@@ -902,12 +907,12 @@
   {
     "path": "package-lock.json",
     "bytes": 16094,
-    "sha256": "9a4828be918988a83b356b6eb085e5084df9c82cbdfcbbdd081e0301e48084af"
+    "sha256": "cf6abfe6774a9eb47a94ab4a3f6b6b0a981a4a18ef608c82b6e3a1b6c91e3fb2"
   },
   {
     "path": "package.json",
     "bytes": 410,
-    "sha256": "d9f81a1901abb21a4abfe81900055a19d5a16f4967939fe158b82062eebe6530"
+    "sha256": "ba5849b4a5f6f23dbcb66fdce5c14fa2999dd8c5ef9f025ee44c7f5acf48dc6e"
   },
   {
     "path": "requirements.lock.txt",
@@ -1635,6 +1640,11 @@
     "sha256": "b68ca8a396bdb314deb898921aba5c05c44f8a1fdab0ba1af55e35528e9a3153"
   },
   {
+    "path": "tests/test_volume_publication.py",
+    "bytes": 3534,
+    "sha256": "23406b633b6e13d22d9444681bd7cca6a995375a5caa40315b01ea8fd7443468"
+  },
+  {
     "path": "tests/test_window_preparation.py",
     "bytes": 3580,
     "sha256": "bdb938bcfdd3b0dd753d6368bff52ca3abda7528a796b0533d7fc64240b0b14c"
@@ -1688,6 +1698,11 @@
     "path": "tests/ui_context_preview.cjs",
     "bytes": 5421,
     "sha256": "28d946a466d018095c5313e3e614fff1095401093ac0cd960bbd813f1cae28ef"
+  },
+  {
+    "path": "tests/ui_cross_volume.cjs",
+    "bytes": 23011,
+    "sha256": "05c341e26eb3927b346c02bc46631e423d3495501952d3d68c734b17781ab1e8"
   },
   {
     "path": "tests/ui_discovery.cjs",
@@ -1905,14 +1920,19 @@
     "sha256": "739fe4e5b0c49b7dd17df05b29ec0512a2613f1bbe79b71a571b80688ad25605"
   },
   {
+    "path": "tests/volume_sample.py",
+    "bytes": 8421,
+    "sha256": "2aea7f5fc4f3dd0230735cfaa091668ccdc7cb5626baa30bd452ef29fe840844"
+  },
+  {
     "path": "ui/AntigravityLogin.jsx",
     "bytes": 2399,
     "sha256": "ba8266545c377c47754810577e7f592b2fcf23646b5c8b8d4291c94e677eeaa8"
   },
   {
     "path": "ui/AppRouter.jsx",
-    "bytes": 28328,
-    "sha256": "462b4e7afc15c018e144e08ccb94d12d912f3bbb17437d3a4562cb61e6a6f181"
+    "bytes": 29666,
+    "sha256": "9987a775a1e6b139188b237439b728d48887e59ee4cd11c70b06156def879697"
   },
   {
     "path": "ui/AuditDecision.jsx",
@@ -2201,8 +2221,8 @@
   },
   {
     "path": "ui/bundle.js",
-    "bytes": 2123379,
-    "sha256": "7242d094ca523f4cf79e3b1e94d39849f66a7c11ea7759032bcacb85707b9e3f"
+    "bytes": 2125609,
+    "sha256": "5ab0598c0052890b9e4abff7f18db88cb3a62bde9a793a2b37eec98354517b44"
   },
   {
     "path": "ui/closeState.mjs",

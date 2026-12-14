@@ -378,15 +378,21 @@ class Store:
                                     (dumps(results),cid))
             if changed.rowcount!=1:raise Conflict('修改狀態已變更，本批未撤回')
             return results
-    def export(self,bid,bilingual,draft,*,link_report=None):
+    def export(self,bid,bilingual,draft,*,link_report=None,scope=None):
         with self.lock:
             b=dict(self.db.execute('SELECT * FROM books WHERE id=?',(bid,)).fetchone())
-            us=[self.unit(x['id']) for x in self.rows('SELECT id FROM units WHERE book=? AND id NOT IN (SELECT member FROM unit_groups) ORDER BY ordinal',(bid,))]
-            selected={x['id']:x['text'] for x in self.rows('SELECT u.id,r.text FROM units u JOIN revisions r ON r.id=u.selected WHERE u.book=?',(bid,))}
+            sql='SELECT u.id,r.text FROM units u LEFT JOIN revisions r ON r.id=u.selected WHERE u.book=? AND u.id NOT IN (SELECT member FROM unit_groups)'
+            params=(bid,)
+            if scope:
+                sql+=' AND u.chapter IN (SELECT value FROM json_each(?))'
+                params+=(dumps(scope.selection['chapters']),)
+            rows=self.rows(sql+' ORDER BY u.ordinal',params)
+            us=[self.unit(x['id']) for x in rows]
+            selected={x['id']:x['text'] for x in rows if x['text'] is not None}
             import manuscript
-            info=manuscript.current(self,bid)
+            info=scope.info if scope else manuscript.current(self,bid)
             if info:
-                return manuscript.translated(self,bid,info,us,selected,bilingual,draft,link_report=link_report)
+                return manuscript.translated(self,bid,info,us,selected,bilingual,draft,link_report=link_report,scope=scope)
             import source_coverage
             layout=source_coverage.legacy_layout(self,bid)
         return epub.export((self.path/(bid+'.epub')).read_bytes(),us,selected,b['opf'],bilingual,draft,layout=layout)
