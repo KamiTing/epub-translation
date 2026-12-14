@@ -1,6 +1,7 @@
 {
   "name": "epub-translation-demo",
   "private": true,
+  "license": "MIT",
   "version": "0.37.1",
   "main": "desktop/main.cjs",
   "scripts": {
