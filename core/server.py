@@ -28,6 +28,7 @@ import usage as model_usage
 import input_integrity
 import basalt_draft
 import llama_draft
+import tw_conversion
 import local_services,model_reports,model_checks,model_routes,chapter_routes
 from providers import Codex,api_call,translate_api,ProviderError
 
@@ -323,7 +324,7 @@ def unit_detail(id:str):
         u=store.unit(store.visible_unit_id(id))
         r=store.db.execute('SELECT text,author FROM revisions WHERE id=?',(u['selected'],)).fetchone()
         import manual_review
-        return dict(u,attention=manual_review.decision(store,u),translation=r['text'] if r else None,author=r['author'] if r else None,rendered_source=reader.fragment(u,u['source_text']),plain_source=understanding.plain(u),verification_basis=review_state.projection(store,u['book'])['_unit_basis'].get(u['id']))
+        return dict(u,tw=tw_conversion.details(store,u['selected']),attention=manual_review.decision(store,u),translation=r['text'] if r else None,author=r['author'] if r else None,rendered_source=reader.fragment(u,u['source_text']),plain_source=understanding.plain(u),verification_basis=review_state.projection(store,u['book'])['_unit_basis'].get(u['id']))
 @app.post('/units/{id}/edit')
 def edit(id:str,body:dict):
     with store.atomic_write():
@@ -937,7 +938,12 @@ def worker(jid,ids,config,terms_snapshot):
     try:
         config=llama_draft.migrate_profile(config)
         model_routes.validate_job(config)
+        tw=tw_conversion.Chapter(store,ROOT,config,cancel,pause,lambda msg:status(jid,message=msg),submit) if tw_conversion.enabled(config) else None
         for id in ids:
+            if tw:
+                with store.lock:
+                    chapter=store.unit(id)['chapter']
+                tw.boundary(chapter)
             if cancel.is_set():break
             while pause.is_set() and not cancel.wait(.2):pass
             if cancel.is_set():break
@@ -970,7 +976,7 @@ def worker(jid,ids,config,terms_snapshot):
                 fragment_scope=digest([fragment_scope,snap['_series_references']])
             with store.atomic_write():
                 if config.get('task')==chapter_review.TASK:chapter_review.verify(store,snap)
-                if config['backend']!='convert':
+                if tw or config['backend']!='convert':
                     import dispatch_state
                     dispatch_state.require_scope_ready(store,u['book'],snap,id)
                 if config['backend']!='convert':
@@ -979,7 +985,7 @@ def worker(jid,ids,config,terms_snapshot):
                     context_plan.save(store,rid,snap['_context_plan'])
                 store.db.execute('INSERT INTO requests VALUES(?,?,?,?,?,NULL)',(rid,jid,epoch,id,dumps(snap)))
                 reference_delivery.record(store,rid,u['book'],id,snap)
-                if config['backend']!='convert':
+                if tw or config['backend']!='convert':
                     dispatch_state.pin(store,rid,snap,fragment_scope,bool(config.get('api_key')))
                 if review_transport.enabled(snap):review_transport.bind(store,rid,snap)
             usage_id=uid()
@@ -1007,6 +1013,16 @@ def worker(jid,ids,config,terms_snapshot):
                 nonlocal attempt
                 if attempt is None:attempt=dispatch_event('started')
                 record_remote(rid,attempt,provider,thread,turn)
+            if tw:
+                def produce():
+                    if config['backend']=='convert':
+                        return snap['source_text']
+                    import http_work
+                    with model_reports.observe(config,store=store,rid=rid) as metrics, local_services.pool.hold(
+                            ROOT,config,cancel,metrics,tw.notify):
+                        return http_work.execute(store,rid,u,snap,config,fragment_scope,translate_api,submit,cancel=cancel,pause=pause)
+                tw.stage(rid,u,snap,produce)
+                continue
             if local_services.target(config):status(jid,message='等待本機模型資源')
             with model_reports.observe(config,store=store,rid=rid) as metrics, \
                     local_services.pool.hold(ROOT,config,cancel,metrics,lambda msg:status(jid,message=msg)):
@@ -1061,6 +1077,8 @@ def worker(jid,ids,config,terms_snapshot):
                 else:
                     import http_work
                     http_work.execute(store,rid,u,snap,config,fragment_scope,translate_api,submit,cancel=cancel,pause=pause)
+        if tw and not cancel.is_set():
+            tw.flush()
         if cancel.is_set():status(jid,'cancelled','已取消；已保存譯稿保留')
         else:status(jid,'completed','長篇理解完成，請核對大綱與重要詞語' if config.get('task')=='understand_chapters' else '辨識完成，請開啟辨識結果核對並加入對應表' if config.get('task')=='extract_catalog' else '候選已保存；既有人工選稿不會被覆蓋')
     except Exception as e:

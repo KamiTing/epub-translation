@@ -26,7 +26,7 @@ function Finding({finding:f,api,onPosition,selected,onSelect,disabled,onAction,o
 }
 
 export function UsageSummary({rows}){
- const labels={translate:'初譯',proofread:'校對',repair_review:'局部修正',repair_terms:'詞條局部修正',review_chapters:'全章核對',chapter_review:'全章核對／回查',understand_chapters:'原文理解',rewrite_selection:'選段重寫',extract_catalog:'專名辨識'};
+ const labels={tw:'Breeze2 繁中轉換',translate:'初譯',proofread:'校對',repair_review:'局部修正',repair_terms:'詞條局部修正',review_chapters:'全章核對',chapter_review:'全章核對／回查',understand_chapters:'原文理解',rewrite_selection:'選段重寫',extract_catalog:'專名辨識'};
  const groups=Object.entries(rows.reduce((all,row)=>{const name=labels[row.stage]||row.stage,g=all[name]??={input:0,output:0,unknown:0,calls:0};g.calls++;if(row.data.known){g.input+=row.data.input_tokens;g.output+=row.data.output_tokens;}else g.unknown++;return all;},{}));
  return <details className="review-usage"><summary>查看本書模型用量</summary>{groups.length?<table><thead><tr><th>工作</th><th>紀錄數</th><th>已知輸入 token</th><th>已知輸出 token</th><th>用量未知</th></tr></thead><tbody>{groups.map(([name,g])=><tr key={name}><td>{name}</td><td>{g.calls}</td><td>{g.input.toLocaleString()}</td><td>{g.output.toLocaleString()}</td><td>{g.unknown}</td></tr>)}</tbody></table>:<p>尚無用量紀錄。</p>}{rows.length>0&&<details><summary>快取與推理明細（服務有回報時）</summary><table><thead><tr><th>工作</th><th>快取輸入</th><th>推理輸出</th></tr></thead><tbody>{rows.map((r,i)=><tr key={i}><td>{labels[r.stage]||r.stage} #{i+1}</td><td>{r.data.cached_input_tokens??'未回報'}</td><td>{r.data.reasoning_output_tokens??'未回報'}</td></tr>)}</tbody></table><small>快取包含於輸入、推理包含於輸出，不可再加總。舊紀錄無法回補，不代表零用量。</small></details>}<McpUsage rows={rows}/><small>只加總服務回報的用量。未知紀錄不代表零用量；回查會增加輸入，尚未保證此流程一定比較省。</small></details>;
 }

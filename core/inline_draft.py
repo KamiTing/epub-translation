@@ -152,7 +152,7 @@ def translate(config,assignment,system,wire,call,convert):
     emit(config,'aligned_output',manifest)
     emit(config,'adapted_output',dict(text='\n'.join(adapted),adapter=config['output_mode'],stage='continuous_and_local_retries'))
     conversion='opencc_s2tw_preserve_approved_terms' if config['output_mode'] in ('sakura','galtransl') else 'none'
-    emit(config,'converted_output',dict(text=result,adapter=config['output_mode'],conversion=conversion))
+    if not config.get('_tw_pending'):emit(config,'converted_output',dict(text=result,adapter=config['output_mode'],conversion=conversion))
     if not assignment.get('draft_signals_requested'):
         return result
     reply={'text':result}

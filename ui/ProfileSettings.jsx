@@ -144,6 +144,12 @@ export function ProfileCard({role,value,onChange}){
   {long&&value.backend==='codex'&&!value.model&&<small>請選擇 Sol、Astra 或其他可用模型。</small>}
   {reference&&<div className="reference-preview"><b>測試範圍</b> · 僅本機 JSON · 讀取 0 卷 · 外送 0 段 · 引用 0 筆
    <small>本機測試只使用固定算式。到系列的「來源與對照」選擇人物與術語，再選取要分析的段落。</small></div>}
+    {draft&&<label>初譯的繁中轉換<select value={value.conversion_policy} onChange={e=>set({conversion_policy:e.target.value})}>
+     <option value="taiwan_phrases">OpenCC · 簡中書轉字形與用詞</option><option value="glyphs">OpenCC · 只轉字形</option>
+     <option value="breeze">Breeze2 Q4 · 日文專用初譯、簡中書</option>
+     <option value="breeze_mixed">Breeze2 Q4 · 也整理繁中來源的混合稿</option>
+    </select></label>}
+    {draft&&<small className="muted">{value.conversion_policy?.startsWith('breeze')?'本機逐章轉換 Sakura、GalTransl 的中間稿與簡中原稿。會切換模型，可能改變語意，請核對譯名。其他日文模型維持原流程。':'Sakura、GalTransl 一律使用 OpenCC 字形轉換。'}</small>}
   <details className="role-detail">
   <summary>{long?'進階設定與複查思考程度':special?'進階設定與本機測試':'連線與進階設定'}</summary>
    <p>{summaries[role]}</p>
@@ -182,9 +188,6 @@ export function ProfileCard({role,value,onChange}){
       </select></label>}
      {!special&&['openai_chat','openai_responses'].includes(value.protocol)&&<label className="checkbox"><input type="checkbox" checked={value.local_only} onChange={e=>change({local_only:e.target.checked})}/>僅本機端點</label>}
     </>}
-    {draft&&<label>簡中轉繁方式<select value={value.conversion_policy} onChange={e=>set({conversion_policy:e.target.value})}>
-     <option value="taiwan_phrases">臺灣字形與用詞</option><option value="glyphs">只轉臺灣字形</option>
-    </select></label>}
     {draft&&value.backend!=='convert'&&<label>單獨執行的工作類型<select value={value.task} onChange={e=>set({task:e.target.value})}>
      <option value="translate">初譯／重新翻譯</option><option value="proofread">校對既有稿</option>
     </select></label>}
