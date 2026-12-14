@@ -9,6 +9,16 @@ import tw_conversion as tw
 
 
 class Conversion(unittest.TestCase):
+    def test_numbered_payload_budget(self):
+        calls=[]
+        def echo(position,lines):
+            calls.append(len('\n'.join(lines).encode()))
+            return lines
+        raw='\n'.join(['沿著小路前行。']*60)
+        self.assertEqual(tw.convert(raw,[],False,echo),raw)
+        self.assertEqual(len(calls),2)
+        self.assertLessEqual(max(calls),1440)
+
     def setUp(self):
         tmp=tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)

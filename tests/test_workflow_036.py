@@ -43,6 +43,35 @@ class Delivery(unittest.TestCase):
         self.assertNotIn('白い塔',str(db.execute('SELECT * FROM mcp_writes').fetchall()))
         self.assertNotIn('白い塔',str(totals))
 
+    def test_continue_pinned_pages_after_upgrade(self):
+        cfg=dict(backend='codex',model='test',input_presentation='markdown')
+        block=dict(kind='source',id='u',path='data.0',payload='山。'*6000,
+                   source=dict(unit_id='u',source_sha256='0'*64))
+        with tempfile.TemporaryDirectory() as tmp,patch.object(page_capacity,'client',return_value='v1'),patch.object(
+                review_render,'build_context',return_value=dict(blocks=[block],semantic_hash='x')):
+            root=Path(tmp)
+            path=root/'.runtime'/'mcp-pages.json'
+            path.parent.mkdir()
+            key=page_capacity.identity(cfg,root)
+            rows=[dict(identity=key,fixture='same',cap=c,verified=True,pages=9-i,
+                       written_pages=9-i,seconds=10-i) for i,c in enumerate(wire.LADDER[:3])]
+            path.write_text(json.dumps(rows[:2]),encoding='utf8')
+            cap=page_capacity.profile(cfg,root)['cap']
+            snap=dict(_transport_limits=dict(version='bounded_legacy.1',max_tool_result_bytes=6144))
+            snap['_render']=review_render.render_bundle(snap,'markdown',cap,page_limit=cap)
+            snap['_render'].update(page_limit=cap,capability=key)
+            pages=copy.deepcopy(snap['_render']['pages'])
+            self.assertGreater(len(pages),1)
+            page_capacity.verify(snap,root)
+            path.write_text(json.dumps(rows),encoding='utf8')
+            page_capacity.verify(snap,root)
+            self.assertEqual(wire.limit_for(snap),12288)
+            self.assertEqual(snap['_render']['pages'],pages)
+            self.assertEqual(page_capacity.profile(cfg,root)['cap'],24576)
+            path.write_text(json.dumps(rows[::2]),encoding='utf8')
+            with self.assertRaises(input_integrity.InputBlocked):
+                page_capacity.verify(snap,root)
+
     def test_fixed_caps_and_paging(self):
         records=[dict(identity='machine',fixture='same',cap=c,verified=True,pages=9-i,
                       written_pages=9-i,seconds=10-i) for i,c in enumerate(wire.LADDER)]

@@ -86,5 +86,9 @@ def verify(snapshot,root=ROOT):
     if bundle.get('page_limit',DEFAULT)==DEFAULT:return
     from input_integrity import InputBlocked
     identity=bundle.get('capability',{})
-    if profile(identity,root)!=dict(identity=identity,cap=bundle['page_limit']):
+    # choose() only advances through consecutive verified rungs for one client.
+    current=profile(identity,root) if isinstance(identity,dict) else {}
+    cap=bundle['page_limit']
+    if (type(cap) is not int or cap not in LADDER or current.get('identity')!=identity
+            or current.get('cap',DEFAULT)<cap):
         raise InputBlocked('正文分頁驗證版本已變更，請先確認原工作回執，不可混讀不同版本',state='version_conflict')

@@ -6,8 +6,8 @@
   },
   {
     "path": "CHANGELOG.md",
-    "bytes": 34446,
-    "sha256": "f0908195bfd4b96fee06db59f26109f925596fa6fce5099eb14064fc4155960c"
+    "bytes": 34718,
+    "sha256": "68542e6c6d10ae1d7812d6a11e7983929f74dd8b70203aee78ae2bf334c6a9b7"
   },
   {
     "path": "HISTORY-0.8.md",
@@ -17,12 +17,12 @@
   {
     "path": "README.md",
     "bytes": 51554,
-    "sha256": "675a2ced9c92c7b33a0a65831970e2c29157eb632a5977db95ef90eda1c4fd7e"
+    "sha256": "ab18f24f30be7c90ea0742253e02948b0b1b0f95efab1115eb42056c5246e125"
   },
   {
     "path": "RELEASE-CHECKLIST.md",
-    "bytes": 15502,
-    "sha256": "19aea15ec29d49cd95b8912eca277445a98c9dd0f0d215544fe892686b1006bb"
+    "bytes": 15774,
+    "sha256": "772bc0ad81ce20705dac9c00b01955e1f58fb9f37eeff312b9e50d2e830051d2"
   },
   {
     "path": "REUSE-IMPLEMENTATION.md",
@@ -36,8 +36,8 @@
   },
   {
     "path": "VALIDATION.json",
-    "bytes": 2059,
-    "sha256": "acf8fa30ca21fa4acdedc5ea8ac24340398b6a1948149f1d0276fc49f4795f3b"
+    "bytes": 669,
+    "sha256": "3b1060687b41e0795efe6875458049a352d141940ae85c1a12db1755de3ff841"
   },
   {
     "path": "WORKFLOW-VALIDATION.md",
@@ -471,8 +471,8 @@
   },
   {
     "path": "core/page_capacity.py",
-    "bytes": 3606,
-    "sha256": "a903dc5adab86e1bf71fe03b31214c954e11ded94842504b70f9b3f3e40824f5"
+    "bytes": 3841,
+    "sha256": "3cca717a1fcbacb72a9cf10312c407690cd3d711a28ca100ce79f500776ec203"
   },
   {
     "path": "core/paragraph_drafts.py",
@@ -816,8 +816,8 @@
   },
   {
     "path": "core/tw_conversion.py",
-    "bytes": 15672,
-    "sha256": "895a97e794c6cfd02e3bd3117d572538ab5e363df68ab31ae70200cc6b37e7ad"
+    "bytes": 15711,
+    "sha256": "7b1ea089328b9fb68582213e8c9f660b8a935bb7db71e08ed6eb74d02617aa0c"
   },
   {
     "path": "core/txt_source.py",
@@ -932,12 +932,12 @@
   {
     "path": "package-lock.json",
     "bytes": 16094,
-    "sha256": "df34589a287bef3133408df9b23ad00dd972da403bf02cf761a4034c32623edd"
+    "sha256": "c2a07136b48e7dc39e3af3bf503f525922a89aba6740ddd054af6aceda354d05"
   },
   {
     "path": "package.json",
     "bytes": 410,
-    "sha256": "7c1201c5dd72fe82cd30551d6a5e846f080347725340c71b8198c5936376fe84"
+    "sha256": "6b830174d700c4a303910417f988cc4baf5905fadb4ed3afafdc1287b9659068"
   },
   {
     "path": "requirements.lock.txt",
@@ -1646,8 +1646,8 @@
   },
   {
     "path": "tests/test_tw_conversion.py",
-    "bytes": 5579,
-    "sha256": "a44a2720fc5ac259b378e893b5e1b6b7e06f588d775428839fec98919c146e39"
+    "bytes": 5954,
+    "sha256": "fc068446f3dc895b2c6e5f899ed0c581302a9d9e459211ee75191a704ce917e6"
   },
   {
     "path": "tests/test_txt_source.py",
@@ -1696,8 +1696,8 @@
   },
   {
     "path": "tests/test_workflow_036.py",
-    "bytes": 16118,
-    "sha256": "f949076d0882696d2d317ec3563ec901488a36a3eaaefd67f316e1d86aea3883"
+    "bytes": 17955,
+    "sha256": "ae84e33ed630e69e59148f22db3c157fe48f9a2a2e99c381ea00d77e7f8c4e80"
   },
   {
     "path": "tests/test_workflow_policy.py",

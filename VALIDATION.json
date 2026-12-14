@@ -1,57 +1,18 @@
 {
-  "version": "0.37.0",
+  "version": "0.37.1",
   "components": {
-    "core": "8a447dd43f0ee4bfd0fe6a5a4e1e3a0177c11ad9c63310251a3678a350b2e51c",
+    "core": "88a44efc76a1b8e29e160e30eff5dcf6b4adec40a904006e3e53cd67de9a6ab4",
     "desktop": "996f06a8e77d275a7144e6d197917deb8968054390909f0b6db8d6d6db9689ad",
     "ui": "d47ca4c882b3d763e15c19675353d87deed2a14a7705981e12e65d5440d4ce63"
   },
-  "build_id": "b0eb48acd25054315c6814b6dac6b402fd9427151435bbcdd03c74d4aeac27b4",
+  "build_id": "21ed8cd5690ceebab33132c7583868c0b1e82b2a1aa1e77bdc5de810bc908146",
   "date": "2026-12-14",
-  "previous_version": "0.36.0",
-  "scope": "TW01 到 TW05，本機整章轉換、驗證與接續",
-  "python_tests": 31,
+  "previous_version": "0.37.0",
+  "scope": "0.37.1-A、B，既有分頁續讀與 Breeze2 送出預算",
+  "python_tests": 4,
   "python_suites": [
-    "test_tw_conversion",
-    "test_inline_groups",
-    "test_local_services"
+    "test_workflow_036.Delivery",
+    "test_tw_conversion.Conversion.test_numbered_payload_budget"
   ],
-  "desktop": "正式 Electron 隔離書庫，OpenCC 預設，改選 Breeze2 後儲存、離開並重開設定成功。",
-  "continuity": {
-    "synthetic_ja_units": 2,
-    "breakpoint": "Sakura 已保存，Breeze2 載入前模擬中斷",
-    "sakura_calls": 2,
-    "breeze_calls": 2,
-    "saved": 2,
-    "elapsed_seconds": 8.437,
-    "unknown_retry_calls": 0
-  },
-  "comparison": {
-    "method": "四組合成文字，每組三行，逐行核對指定項目。首組為模擬初稿，其他為簡中、混合、純繁中。無實書或遠端呼叫。",
-    "lines": 12,
-    "opencc_s2tw_hits": 9,
-    "opencc_s2twp_hits": 12,
-    "breeze_hits": 12,
-    "breeze_pure_hant_unchanged": 3,
-    "breeze_calls": 4,
-    "load_ms": 2376.9,
-    "release_ms": 396.6,
-    "request_ms": [
-      625,
-      531,
-      422,
-      328
-    ],
-    "prompt_eval_ms": 150.09,
-    "generation_ms": 1695.79,
-    "total_ms": 4724.4,
-    "input_tokens": 704,
-    "output_tokens": 189,
-    "device_memory_mib_sample": 7118
-  },
-  "decision": "預設維持日文專用初譯 s2tw、簡中書 s2twp，Breeze2 Q4 可選。P4b 未開始。",
-  "limitations": [
-    "指定項目命中非翻譯準確率。開發途中的未編號版將衣擺誤改為衣襟。",
-    "顯存為整卡瞬間值。未測整書、人工盲評、長篇訂閱呼叫或 GalTransl 實機。",
-    "單一超限且無安全句界時保留中間稿。舊稿缺少中間版本不逆推。"
-  ]
+  "live_models": false
 }
