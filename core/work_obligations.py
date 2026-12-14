@@ -78,7 +78,7 @@ def _disputed(store, unit, status, terms, registrations):
     return disputes
 
 
-def _earlier_disputes(store, book, chapter, terms, registrations, candidates):
+def _earlier_disputes(store, book, chapter, terms, registrations, candidates, decisions):
     """Look backwards within this work's permitted narrative scope only."""
     if not chapter or not candidates:
         return {}
@@ -98,7 +98,7 @@ def _earlier_disputes(store, book, chapter, terms, registrations, candidates):
     result={}
     for key, in rows:
         unit=store.unit(key)
-        status=finalization.status(store,unit)
+        status=finalization.status(store,unit,decisions=decisions)
         if status['state']=='stale':
             disputed=_disputed(store,unit,status,terms,registrations)&candidates
             if disputed:
@@ -106,23 +106,21 @@ def _earlier_disputes(store, book, chapter, terms, registrations, candidates):
     return result
 
 
-def partition(store, book, chapter, ids):
+def partition(store, book, chapter, ids, *, inputs=None):
     """Separate manual protection from runnable work, even in forced modes."""
     selected = set(ids)
-    drafts = {r[0] for r in store.db.execute(
-        'SELECT d.unit FROM workspace_drafts d JOIN units u ON u.id=d.unit WHERE u.book=? AND u.chapter=?',
-        (book, chapter))}
+    if inputs is None:
+        from planning_inputs import BookInputs
+        inputs = BookInputs(store,book).chapter(chapter)
+    drafts = inputs.drafts
     waiting, settled, disputed = {}, {}, {}
-    # Include out-of-selection decisions as *local* blockers, not model context.
-    marked = {r[0] for r in store.db.execute("""SELECT DISTINCT u.id FROM units u
-        JOIN human_decisions h ON h.book=u.book AND h.issue='unit:'||u.id
-        WHERE u.book=? AND u.chapter=? AND u.id NOT IN (SELECT member FROM unit_groups)""",
-        (book, chapter))}
-    terms = store.terms(book)
+    # Out-of-selection decisions are local blockers only.
+    marked = {k for k in inputs.units if 'unit:'+k in inputs.book.decisions.latest}
+    terms = inputs.book.terms
     registrations = _registrations(terms)
     for key in sorted(marked):
-        u = store.unit(key)
-        status = finalization.status(store, u)
+        u = inputs.units[key]
+        status = inputs.status(key)
         if status['state'] == 'stale':
             if key in selected:
                 waiting[key] = dict(reason='stale_finalization', changed=status['changed'])
@@ -132,18 +130,18 @@ def partition(store, book, chapter, ids):
         elif (status['state'] == 'finalized' and key in selected
               and u['selected'] and key not in drafts):
             settled[key] = finalization.verified_basis(u, status['decision'])
-    relevant = {k:set(_uses(store,store.unit(k),registrations)) for k in ids
+    relevant = {k:set(_uses(store,inputs.units[k],registrations)) for k in ids
                 if registrations and k not in settled and k not in waiting and k not in drafts}
     if chapter and any(relevant.values()):
         disputed.update(_earlier_disputes(store,book,chapter,terms,registrations,
-                                          set().union(*relevant.values())))
+                                          set().union(*relevant.values()),inputs.book.decisions))
     for key in ids:
         if key in settled or key in waiting:
             continue
         if key in drafts:
             waiting[key] = dict(reason='working_copy')
             continue
-        unit = store.unit(key)
+        unit = inputs.units[key]
         if unit['locked'] and not unit['selected']:
             waiting[key] = dict(reason='locked_missing')
             continue
@@ -153,10 +151,10 @@ def partition(store, book, chapter, ids):
     return waiting, settled
 
 
-def scope(store, run, chapter, *, whole=False):
+def scope(store, run, chapter, *, whole=False, inputs=None):
     config = json.loads(run['config'])
     ids = hierarchy.chapter_units(store, run['book'], chapter, config.get('unit_scope'), whole_only=whole)
-    waiting, settled = partition(store, run['book'], chapter, ids)
+    waiting, settled = partition(store, run['book'], chapter, ids, inputs=inputs)
     return ids, waiting, settled
 
 
@@ -172,7 +170,7 @@ def review_config(store, book, chapter, profiles, config, waiting):
     return config
 
 
-def plan_rows(store, plan, ids, policy):
+def plan_rows(store, plan, ids, policy, *, inputs=None):
     """The public ledger exposes local IDs and versions, never prose or credentials."""
     required = list(workflow_policy.requirements(policy))
     processing = set(plan['targets'])
@@ -186,7 +184,7 @@ def plan_rows(store, plan, ids, policy):
         votes[stage] = {v['id']: v['verdict'] for v in json.loads(saved)['decisions']} if saved else {}
     rows = []
     for key in ids:
-        unit = store.unit(key)
+        unit = inputs.units[key] if inputs else store.unit(key)
         wait = plan['waiting'].get(key)
         previous = plan['reused'].get(key)
         checks = [] if plan.get('local') or key in partial else required

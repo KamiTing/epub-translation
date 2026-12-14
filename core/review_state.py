@@ -64,8 +64,8 @@ def projection(store,bid):
 def build(store,bid,stamp=None):
     import progress_cache
     terms=store.terms(bid)
-    decisions={}
-    for d in store.rows('SELECT * FROM human_decisions WHERE book=? ORDER BY created,rowid',(bid,)):decisions[d['issue']]=d
+    import finalization
+    decisions={d['issue']:d for d in finalization.ordered_decisions(store,bid)}
     chapters,per_chapter,units,final_states,bases,name_warnings,chapter_basis=progress_cache.details(store,bid,terms,decisions,digest,stamp)
     def unit_basis(id):return bases[id]
     issues=[];latest={};review_rows={}
@@ -126,6 +126,7 @@ def build(store,bid,stamp=None):
                     if not prior['limited']:break
             covered=set()
             completed={u['id'] for u in us if final_states[u['id']]=='finalized'}
+            outside_due=set()
             for p in contributions:
                 limited=json.loads(p['limited'] or '{}')
                 pieces=limited.get('pieces',{})
@@ -133,6 +134,20 @@ def build(store,bid,stamp=None):
                 result=json.loads(p['result']) if p['result'] else None
                 basis=result['local_basis'] if result and result.get('local_basis') else memories.get((p['run'],cid),[])
                 relevant=[b for b in basis if b['id'] not in covered]
+                if result:
+                    selection=result.get('obligations',{}).get('selection',{})
+                    for key,item in selection.get('follow_up',{}).items():
+                        if (not item.get('outside') or key in covered or key in outside_due
+                                or key not in units or final_states[key] in ('finalized','stale')):
+                            continue
+                        import check_targets
+                        u=units[key]
+                        current=store.db.execute('SELECT text FROM revisions WHERE unit=? AND id=?',
+                                                 (key,u['selected'])).fetchone()
+                        if current and item['version']==check_targets.version('recheck','unit:'+key,current[0],u['source_sha256']):
+                            outside_due.add(key)
+                            add(['follow_up',p['run'],key],cid,'workflow','範圍外譯稿待補查',
+                                '同場景或同類文本出現疑點。下次選取此段或整章時補查，現稿已保留。',key)
                 if covered and not relevant:continue
                 if p is not newest:primary=dict(c)
                 c.update(pipeline_stage=p['stage'],pipeline_state=p['state'],pipeline_error=p['error'],run=p['run'],run_state=p['run_state'])
@@ -252,6 +267,9 @@ def build(store,bid,stamp=None):
                 if newest['stage']=='done' and newest['result']:
                     c['review_status']='已處理所選段落，可繼續其他段落' if not c['stage_complete'] else '各段已分別處理'
                 c['completion_basis']='partial' if not c['stage_complete'] else c.get('completion_basis','local_text')
+            if outside_due:
+                c.update(stage_complete=False,model_passed=False,completion_basis='partial',
+                         recheck_due=len(outside_due),review_status=f'另有 {len(outside_due)} 段在上次選取範圍外，待補查')
             p=newest
         elif r:
             snap=r['snap'];entries=[u for ch in snap['draft_chapters'] if ch['chapter']==cid for u in ch['units']]
@@ -337,7 +355,7 @@ def overview(store,bid):
     value=projection(store,bid)
     return {k:v for k,v in value.items() if k not in ('issues','_unit_basis','_unit_states')}
 
-def _remaining(store,bid,valid,profiles,body):
+def _remaining(store,bid,valid,profiles,body,inputs):
     """Only reconsider completed chapters when the requested checks need work.
 
     Reuse evidence is evaluated locally, before the language or model gate.
@@ -356,12 +374,19 @@ def _remaining(store,bid,valid,profiles,body):
         for c in complete:
             if c.get('completion_basis')=='local_text' and overrides.get(str(c['id']))!='ja':
                 continue
-            if reuse_plan.build(store,run,c['id'])['next_stage']!='done':
+            if reuse_plan.build(store,run,c['id'],book_inputs=inputs)['next_stage']!='done':
                 remaining.add(c['id'])
     return [c['id'] for c in valid if c['id'] in remaining]
 
 
 def preview(store,bid,body,*,scope_only=False):
+    import progress_cache
+    from planning_inputs import BookInputs
+    with progress_cache.snapshot(store):
+        return _preview(store,bid,body,scope_only,BookInputs(store,bid))
+
+
+def _preview(store,bid,body,scope_only,inputs):
     import book_pipeline
     value=projection(store,bid);book=store.db.execute('SELECT language FROM books WHERE id=?',(bid,)).fetchone()
     profiles=dict(body.get('profiles',{}));profiles['workflow']=book_pipeline.workflow_policy.normalize(body.get('workflow',profiles.get('workflow')))
@@ -380,7 +405,7 @@ def preview(store,bid,body,*,scope_only=False):
     import chapter_routes
     profiles.pop('chapter_languages',None)
     profiles.pop('reference',None)
-    required=_remaining(store,bid,valid,profiles,body) if scope=='remaining' else chosen
+    required=_remaining(store,bid,valid,profiles,body,inputs) if scope=='remaining' else chosen
     required_set=set(required)
     included=[c for c in valid if c['id'] in required_set]
     excluded=[c for c in valid if c['id'] in chosen and c['id'] not in required_set]
@@ -394,7 +419,7 @@ def preview(store,bid,body,*,scope_only=False):
         book_pipeline.validate_profiles(profiles,book['language'])
     with chapter_routes.preview_scope(bid,profiles.get('chapter_languages',{})):
         import reuse_plan
-        raw_plans={c['id']:reuse_plan.build(store,{'id':'preview','book':bid,'config':dumps(profiles)},c['id']) for c in included}
+        raw_plans={c['id']:reuse_plan.build(store,{'id':'preview','book':bid,'config':dumps(profiles)},c['id'],book_inputs=inputs) for c in included}
         plans={key:reuse_plan.public(plan) for key,plan in raw_plans.items()}
         safe={k:book_pipeline.safe_config(profiles[k]) for k in ('translation','understanding','audit') if k in profiles}
         draft_plan={k:[u for p in raw_plans.values() for u in p['drafts'][k]] for k in ('translate','reuse','protected')}
@@ -467,7 +492,7 @@ def decide(store,bid,id,body):
     return {'saved':True,'issue':next((i for i in projection(store,bid)['issues'] if i['id']==id),None)}
 
 def history(store,bid,id):
-    with store.lock:return store.rows('SELECT id,basis,action,note,created FROM human_decisions WHERE book=? AND issue=? ORDER BY created DESC',(bid,id))
+    with store.lock:return store.rows('SELECT id,basis,action,note,created FROM human_decisions WHERE book=? AND issue=? ORDER BY created DESC,rowid DESC',(bid,id))
 
 def verify_unit(store,id,body):
     with store.atomic_write():

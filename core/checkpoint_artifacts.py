@@ -4,7 +4,7 @@ import chapter_review,review_reuse,understanding
 from store import Conflict,dumps,uid
 
 
-def derive(store,row,targets,reused):
+def derive(store,row,targets,reused,*,inputs=None):
     snap=json.loads(row['snapshot']);data=json.loads(row['data'])
     import glossary_dependencies
     if not glossary_dependencies.matches(snap,store.terms(snap['_book'])):raise Conflict('本次範圍使用的詞庫已變更')
@@ -13,13 +13,18 @@ def derive(store,row,targets,reused):
     old_units=chapter_review.units(snap)
     if not set(targets)<=old_units.keys():raise Conflict('分析未涵蓋本次範圍')
     candidates={c['unit_id']:c for c in data['candidates']}
+    import machine_resolution,workflow_policy
+    by_chapter={}
     for id,draft in old_units.items():
-        current=store.unit(id)
+        current=inputs.units[id] if inputs and id in inputs.units else store.unit(id)
         selected=store.db.execute('SELECT text FROM revisions WHERE id=?',(current['selected'],)).fetchone()
         if not selected or store.db.execute('SELECT 1 FROM workspace_drafts WHERE unit=?',(id,)).fetchone():raise Conflict('存在未保存稿或缺稿')
         # Only original analysis input or its exact proposed output is eligible.
-        import machine_resolution,workflow_policy
-        machine=machine_resolution.evidence(store,current['book'],current['chapter'],workflow_policy.normalize({'audit':False,'recheck':False}))
+        cid=current['chapter']
+        if cid not in by_chapter:
+            by_chapter[cid]=machine_resolution.evidence(store,current['book'],cid,
+                workflow_policy.normalize({'audit':False,'recheck':False}),inputs=inputs)
+        machine=by_chapter[cid]
         if selected['text'] not in (draft['editable_translation'],candidates.get(id,{}).get('text')) and id not in machine:raise Conflict('分析以外的改稿')
         if id in machine:
             snap.setdefault('_machine_evidence',{})[id]=machine[id]
@@ -84,7 +89,7 @@ def checks_for_target(store,row,stage,snapshot,data,*,audit=None,machine=None):
     if any(d['id'] not in valid for d in checks['decisions'] if not d['id'].startswith('unit:')):return None
     candidates={c['unit_id']:c['text'] for c in data['candidates']}
     request=store.db.execute('''SELECT r.snapshot FROM pipeline_checks c JOIN requests r ON r.id=c.request
-        WHERE c.run=? AND c.chapter=? AND c.stage=? AND c.data=? ORDER BY c.created DESC LIMIT 1''',
+        WHERE c.run=? AND c.chapter=? AND c.stage=? AND c.data=? ORDER BY c.created DESC,c.rowid DESC LIMIT 1''',
         (row['run'],row['chapter'],stage,row[stage])).fetchone()
     old=chapter_review.units(json.loads(request['snapshot'])) if request else {}
     by_id={d['id']:d for d in checks['decisions']}

@@ -6,24 +6,34 @@ from store import dumps,Conflict
 def basis(store,id):
     return {k:store.unit(id)[k] for k in ('id','selected','version','source_sha256')}
 
-def prepare(store,run,chapter):
+def prepare(store,run,chapter,*,inputs=None):
     if json.loads(run['config'])['translation'].get('draft_policy','reuse')!='reuse':return {}
     from human_reuse import human_evidence
     import workflow_policy
     policy=workflow_policy.normalize(json.loads(run['config']).get('workflow'))
-    terms=store.terms(run['book']);reused=human_evidence(store,run['book'],chapter,policy)
+    if inputs is None:
+        from planning_inputs import BookInputs
+        inputs=BookInputs(store,run['book']).chapter(chapter)
+    terms=inputs.book.terms
+    reused=human_evidence(store,run['book'],chapter,policy,inputs=inputs)
     if policy['adoption']=='manual' and policy['manual_scope']=='all_units':
         reused={id:e for id,e in reused.items() if e['completion_basis']=='human_verified'}
     import machine_resolution
-    reused=dict(machine_resolution.reusable(store,run['book'],chapter,policy),**reused)
+    selection=run.get('_repair_selection') if isinstance(run,dict) else None
+    effective=dict(policy,retry_unresolved=selection['retry']) if selection else policy
+    machine=machine_resolution.reusable(store,run['book'],chapter,effective,inputs=inputs)
+    if selection:
+        machine={k:v for k,v in machine.items() if not (
+            k in selection['extend'] and v.get('from_run')==selection['run'] and v.get('warning'))}
+    reused=dict(machine,**reused)
     seen=set(reused)
     if policy['review_mode']=='human' and policy['adoption']=='manual':
-        machine=machine_resolution.evidence(store,run['book'],chapter,policy)
+        machine=machine_resolution.evidence(store,run['book'],chapter,policy,inputs=inputs)
         seen.update(id for id,e in machine.items() if policy['manual_scope']=='all_units' or e.get('changed'))
     from reuse_evidence import fingerprint
     rows=store.rows('''SELECT p.*,r.snapshot,r.data FROM pipeline_chapters p
         JOIN book_pipelines b ON b.id=p.run JOIN chapter_reviews r ON r.id=p.review
-        WHERE b.book=? AND p.chapter=? AND p.run!=? ORDER BY b.created DESC''',(run['book'],chapter,run['id']))
+        WHERE b.book=? AND p.chapter=? AND p.run!=? ORDER BY b.created DESC,b.rowid DESC''',(run['book'],chapter,run['id']))
     for row in rows:
         snap=json.loads(row['snapshot']);data=json.loads(row['data'])
         prior_result=json.loads(row['result'] or '{}')
@@ -39,7 +49,7 @@ def prepare(store,run,chapter):
         evidence={}
         for stage in ('audit','recheck'):
             if not row[stage]:continue
-            saved=store.db.execute("SELECT r.snapshot FROM pipeline_checks c JOIN requests r ON r.id=c.request WHERE c.run=? AND c.chapter=? AND c.stage=? AND c.data=? ORDER BY c.created DESC LIMIT 1",(row['run'],chapter,stage,row[stage])).fetchone()
+            saved=store.db.execute("SELECT r.snapshot FROM pipeline_checks c JOIN requests r ON r.id=c.request WHERE c.run=? AND c.chapter=? AND c.stage=? AND c.data=? ORDER BY c.created DESC,c.rowid DESC LIMIT 1",(row['run'],chapter,stage,row[stage])).fetchone()
             # New checks bind targets themselves; legacy checks need request snapshots.
             checked=chapter_review.units(json.loads(saved['snapshot'])) if saved else {}
             evidence[stage]={}
@@ -103,14 +113,17 @@ def apply_prepared(store,reused):
             if not revision:raise Conflict('歷史候選不存在')
             import reference_delivery
             reference_delivery.guard_candidate(store,revision['request'],id)
-            if not store.db.execute("""SELECT 1 FROM review_findings f JOIN pipeline_chapters p ON p.review=f.review
+            origin=store.db.execute("""SELECT f.review FROM review_findings f JOIN pipeline_chapters p ON p.review=f.review
                     WHERE p.run=? AND f.unit=? AND f.candidate=? AND f.state='generated'""",
-                    (entry['from_run'],id,candidate)).fetchone():
+                    (entry['from_run'],id,candidate)).fetchone()
+            if not origin:
                 raise Conflict('歷史候選已被改動或駁回，沒有套用')
             epub.validate_text(u,revision['text'])
             import name_consistency
             if name_consistency.check(store,u,revision['text']):raise Conflict('歷史候選與目前核准稱呼衝突，未自動套用')
+            import receipt_scope
             store.select_machine_revision(u,candidate)
+            receipt_scope.record_adoption(store,origin[0],entry['from_run'],id,u['selected'],candidate)
             entry['basis']=basis(store,id)
     return result
 
@@ -190,7 +203,7 @@ def held(store,run,chapter):
     row=store.db.execute('''SELECT p.result,r.data FROM pipeline_chapters p JOIN book_pipelines b ON b.id=p.run
         LEFT JOIN chapter_reviews r ON r.id=p.review
         WHERE b.book=? AND p.chapter=? AND p.run!=? AND (p.result IS NOT NULL OR p.recheck IS NOT NULL)
-        ORDER BY b.created DESC LIMIT 1''',(run['book'],chapter,run['id'])).fetchone()
+        ORDER BY b.created DESC,b.rowid DESC LIMIT 1''',(run['book'],chapter,run['id'])).fetchone()
     if not row:return []
     from book_pipeline import items
     from review_state import projection,graph_identity,digest

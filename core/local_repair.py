@@ -198,7 +198,7 @@ def merge_review(snapshot, text):
     return apply(base, spec['issues'], value['replacements'])[0]
 
 
-def verify_saved(store, attempt, context, result, stages):
+def verify_saved(store, attempt, context, result, stages, *, generation=0):
     """Reconstruct the authorized candidate from sealed receipts before adoption."""
     import json
     from reuse_evidence import fingerprint
@@ -210,7 +210,8 @@ def verify_saved(store, attempt, context, result, stages):
     basis = repair_routing.basis(context)
 
     def sealed(phase):
-        step = phase + str(n)
+        import repair_policy
+        step = repair_policy.prefix(generation) + phase + str(n)
         row = store.db.execute("""SELECT s.result,r.receipt FROM machine_resolution_steps s
             JOIN requests r ON r.job=s.job WHERE s.attempt=? AND s.step=?
             AND r.receipt IS NOT NULL ORDER BY r.rowid DESC LIMIT 1""", (attempt,step)).fetchone()

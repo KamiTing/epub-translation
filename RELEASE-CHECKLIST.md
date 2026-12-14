@@ -64,6 +64,13 @@
 35. P3c、P3d 執行 `tests/test_check_projection.py`、`tests/test_repair_routing.py` 和 `tests/check_acceptance.py`。新舊比較用 `EPUB_APP_ROOT` 分別指向舊版與本版。首包及分頁量以相同序列化方式計算，確認兩版的判定目標與預期選稿一致。分開記錄 Token 與未知結果。
 36. P3a、P3b 執行 `tests/test_check_coverage.py`、`tests/test_review_policy.mjs`、`node tests/ui_obligations_031.cjs --sampling`。核對預設雙查、單查、兩者皆關、調高比例、人工指定、保留否決與擴查。完整雙查保留為預設，調整前須另驗 P4。
 
+## 0.32.1 的接續與匯出
+
+- 執行 `tests/test_delivery_dependencies.py`、`tests/test_check_coverage.py`、`tests/test_machine_resolution.py` 和 `tests/test_work_obligations.py`。逐案比對實際交付範圍、待補查、重試代次、既有候選及人工保護。用 `tests/reuse_upgrade.py` 驗證舊版暫停後接續。
+- 用 `tests/preview_benchmark.py` 在兩個版本量測相同的合成章節，記錄 SQL、決策讀回量、持鎖時間及預覽耗時。時間僅供觀察，沿用及派送數須完全一致。
+- `tests/test_batch_rename.py` 驗證兩條連線競寫、暫存、部分衝突及整批回滾。`tests/test_publication_titles.py` 重開 EPUB，核對正文、標題、目錄階層和連結。
+- 在正式目錄用隔離書庫執行 `tests/ui_fix_0321.cjs`，檢查預覽可見、補查段號及衝突後的重新預覽。再以 `tests/ui_obligations_031.cjs` 一般及 `--sampling` 兩條路徑確認暫停重開、少送和唯讀成品。
+
 ## 發布前
 
 1. 解決需求驗收清單的剩餘項目，更新版本及使用說明。

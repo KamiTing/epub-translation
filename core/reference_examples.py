@@ -432,7 +432,7 @@ def current_review(store,book,review,*,background=False,snapshot=None):
         import receipt_scope
         receipt_scope.verify_background(store,book,snapshot)
         if snapshot.get('_unit_origins'):
-            receipt_scope.verify_origins(store,book,snapshot)
+            receipt_scope.verify_origins(store,book,snapshot,owner=review)
         guard(store,book,snapshot)
         return True
     except (ValueError,OSError):

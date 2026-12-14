@@ -1,0 +1,293 @@
+{
+  "version": "0.32.1",
+  "components": {
+    "core": "f760b0680da5faadf2f9668c457df653f5205bc4df8aa9fab88f7fd08eb6ba2d",
+    "desktop": "996f06a8e77d275a7144e6d197917deb8968054390909f0b6db8d6d6db9689ad",
+    "ui": "79652d295838de19e64bdcc73070be2ca3cc85a81b0fc25c99a06cb564536509"
+  },
+  "build_id": "c2607d9244d31abf65cfb4c52eccdba8c0783b19cfc442a9bd1aacd7deede713",
+  "date": "2026-12-14",
+  "scope": [
+    "0.32.1-A",
+    "0.32.1-B",
+    "0.32.1-C",
+    "0.32.1-D",
+    "0.32.1-E",
+    "0.32.1-F"
+  ],
+  "baseline": "0.32.0",
+  "environment": {
+    "os": "Windows",
+    "data": "synthetic",
+    "providers": "fixture replies",
+    "model_calls": 0,
+    "model_usage": null
+  },
+  "regression": {
+    "python_modules": 97,
+    "python_tests": 933,
+    "per_group": [
+      65,
+      28,
+      403,
+      393,
+      44
+    ],
+    "node_suites": 14,
+    "official_targeted": 108,
+    "electron_flows": [
+      "政策預覽、儲存後保持暫停、範圍外補查的段號、批次改名衝突與重新預覽。",
+      "單卷匯入、預覽、暫停重開、續跑、人工定案、唯讀匯出、工作稿回退與成品重開。",
+      "重點複查、追加單段及恢復完整複查。最後僅補缺少的一段。",
+      "窄視窗導覽與同章等待，先保護一段、沿用兩段，確認後沿用三段。",
+      "審核差異、保留現稿、反證與定位。",
+      "局部修正、同名定位、關係證據與修正候選採用。"
+    ],
+    "clock_repeat_passes": 80
+  },
+  "dependencies": {
+    "windows": [
+      [
+        1,
+        2
+      ],
+      [
+        3,
+        4
+      ],
+      [
+        5,
+        6
+      ]
+    ],
+    "lead_from_first_to_second": true,
+    "targets_after_edit": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "targets_after_finalization": [
+      2,
+      3,
+      4
+    ],
+    "targets_after_identical_save": []
+  },
+  "scope_follow_up": {
+    "total": 10,
+    "rate_percent": 20,
+    "initial_recheck": 2,
+    "limited_recheck": 1,
+    "denominator": 1,
+    "follow_up_after_confirmation": 7,
+    "follow_up_with_extra_human_approval": 6,
+    "repeat_dispatches": 0
+  },
+  "policy": {
+    "unknown_dispatch_blocked": true,
+    "same_save_restarts": 0,
+    "explicit_retry_generations": 1,
+    "extension_additional_rounds": 1
+  },
+  "preview": {
+    "measurement": "warm pipeline_preview after projection, one observation per size and version",
+    "units": "ms",
+    "before": [
+      {
+        "units": 50,
+        "sql": 1373,
+        "decision_rows_via_store": 3677,
+        "later_rows": 3627,
+        "lock_ms": 29.621,
+        "preview_ms": 29.626,
+        "long_calls_minimum": 0,
+        "reused": 50,
+        "processing": 0,
+        "waiting": 0
+      },
+      {
+        "units": 100,
+        "sql": 2723,
+        "decision_rows_via_store": 14917,
+        "later_rows": 14817,
+        "lock_ms": 58.612,
+        "preview_ms": 58.616,
+        "long_calls_minimum": 0,
+        "reused": 100,
+        "processing": 0,
+        "waiting": 0
+      },
+      {
+        "units": 200,
+        "sql": 5423,
+        "decision_rows_via_store": 59564,
+        "later_rows": 59364,
+        "lock_ms": 131.46,
+        "preview_ms": 131.463,
+        "long_calls_minimum": 0,
+        "reused": 200,
+        "processing": 0,
+        "waiting": 0
+      },
+      {
+        "units": 400,
+        "sql": 10823,
+        "decision_rows_via_store": 239716,
+        "later_rows": 239316,
+        "lock_ms": 545.493,
+        "preview_ms": 545.497,
+        "long_calls_minimum": 0,
+        "reused": 400,
+        "processing": 0,
+        "waiting": 0
+      },
+      {
+        "units": 1000,
+        "sql": 27023,
+        "decision_rows_via_store": 1499500,
+        "later_rows": 1498500,
+        "lock_ms": 2338.559,
+        "preview_ms": 2338.563,
+        "long_calls_minimum": 0,
+        "reused": 1000,
+        "processing": 0,
+        "waiting": 0
+      }
+    ],
+    "after": [
+      {
+        "units": 50,
+        "sql": 15,
+        "decision_rows_via_store": 50,
+        "later_rows": 0,
+        "lock_ms": 7.586,
+        "preview_ms": 7.59,
+        "long_calls_minimum": 0,
+        "reused": 50,
+        "processing": 0,
+        "waiting": 0
+      },
+      {
+        "units": 100,
+        "sql": 15,
+        "decision_rows_via_store": 100,
+        "later_rows": 0,
+        "lock_ms": 3.336,
+        "preview_ms": 3.34,
+        "long_calls_minimum": 0,
+        "reused": 100,
+        "processing": 0,
+        "waiting": 0
+      },
+      {
+        "units": 200,
+        "sql": 15,
+        "decision_rows_via_store": 200,
+        "later_rows": 0,
+        "lock_ms": 6.357,
+        "preview_ms": 6.36,
+        "long_calls_minimum": 0,
+        "reused": 200,
+        "processing": 0,
+        "waiting": 0
+      },
+      {
+        "units": 400,
+        "sql": 15,
+        "decision_rows_via_store": 400,
+        "later_rows": 0,
+        "lock_ms": 12.471,
+        "preview_ms": 12.474,
+        "long_calls_minimum": 0,
+        "reused": 400,
+        "processing": 0,
+        "waiting": 0
+      },
+      {
+        "units": 1000,
+        "sql": 15,
+        "decision_rows_via_store": 1000,
+        "later_rows": 0,
+        "lock_ms": 31.315,
+        "preview_ms": 31.318,
+        "long_calls_minimum": 0,
+        "reused": 1000,
+        "processing": 0,
+        "waiting": 0
+      }
+    ]
+  },
+  "batch_rename_ui": {
+    "applied": 1,
+    "conflicts": 1,
+    "conflicting_text_preserved": true,
+    "repreview": true
+  },
+  "publication": {
+    "reopened": true,
+    "cases": [
+      "flat/nested",
+      "manual label",
+      "shared link",
+      "unlinked group",
+      "paragraph anchor",
+      "missing target",
+      "bilingual"
+    ]
+  },
+  "upgrade": {
+    "interrupted_audit": [
+      {
+        "version": "0.32.0",
+        "status": "paused",
+        "draft_requests": 3,
+        "review_targets": [
+          [
+            "understand",
+            [
+              1,
+              2,
+              3
+            ]
+          ],
+          [
+            "audit",
+            [
+              1,
+              2,
+              3
+            ]
+          ]
+        ],
+        "repeat_requests": null
+      },
+      {
+        "version": "0.32.1",
+        "status": "completed",
+        "draft_requests": 0,
+        "review_targets": [
+          [
+            "audit",
+            [
+              2,
+              3
+            ]
+          ],
+          [
+            "recheck",
+            [
+              1,
+              2,
+              3
+            ]
+          ]
+        ],
+        "repeat_requests": 0
+      }
+    ],
+    "pending_scope_rechecked": 7,
+    "retry_local_steps": 8,
+    "new_global_checks_on_retry": 0
+  }
+}

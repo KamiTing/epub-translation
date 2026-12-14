@@ -2,7 +2,7 @@
 import copy,json,time
 import chapter_review,epub,finalization,local_repair,name_consistency,workflow_policy
 import name_alignment
-import repair_routing
+import repair_routing,repair_policy
 import dispatch_state,resolution_graph,resolution_queue
 from reuse_evidence import fingerprint
 from store import Conflict,dumps,uid
@@ -53,7 +53,7 @@ def _later_objections(store,bid,chapter,since):
     return {key:t for key,(verdict,t) in votes.items() if verdict!='approved'}
 
 
-def evidence(store,bid,chapter,policy):
+def evidence(store,bid,chapter,policy,*,inputs=None):
     """Exact current selection and dependencies; a newer record supersedes old evidence."""
     result={};seen=set();grants={};waivers={}
     rows=store.rows('SELECT * FROM machine_unit_evidence WHERE book=? AND chapter=? ORDER BY created DESC,rowid DESC',(bid,chapter))
@@ -61,21 +61,28 @@ def evidence(store,bid,chapter,policy):
     vetoes=_later_objections(store,bid,chapter,rows[-1]['created'])
     for r in rows:
         if r['unit'] in seen:continue
-        seen.add(r['unit']);u=store.unit(r['unit']);data=json.loads(r['data'])
+        seen.add(r['unit'])
+        cached=inputs is not None and r['unit'] in inputs.units
+        u=inputs.units[r['unit']] if cached else store.unit(r['unit'])
+        data=json.loads(r['data'])
         import receipt_scope
         invalid=receipt_scope.entry_current(store,bid,chapter,r['run'],grants)
         if invalid is None or u['id'] in invalid:continue
-        if json.loads(r['basis'])!=finalization.stamp(store,u):continue
+        if json.loads(r['basis'])!=finalization.stamp(store,u,inputs=inputs.stamp_inputs(u['id']) if cached else None):continue
         if vetoes:
             import check_targets
             current=store.db.execute('SELECT text FROM revisions WHERE unit=? AND id=?',(r['unit'],u['selected'])).fetchone()
             if current is None or any(vetoes.get((r['unit'],stage,check_targets.version(
                     stage,'unit:'+r['unit'],current[0],u['source_sha256'])),0)>r['created']
                     for stage in ('audit','recheck')):continue
-        if store.db.execute('SELECT 1 FROM workspace_drafts WHERE unit=?',(u['id'],)).fetchone():continue
-        if finalization.status(store,u)['state'] in ('stale','reopened'):continue
-        reopened=store.rows("SELECT item FROM human_decisions WHERE book=? AND action='reopen' AND created>?",(bid,r['created']))
-        if any(json.loads(d['item']).get('unit_id')==u['id'] for d in reopened):continue
+        if cached:
+            if u['id'] in inputs.drafts or inputs.status(u['id'])['state'] in ('stale','reopened'):continue
+            if inputs.book.last_reopen.get(u['id'],0)>r['created']:continue
+        else:
+            if store.db.execute('SELECT 1 FROM workspace_drafts WHERE unit=?',(u['id'],)).fetchone():continue
+            if finalization.status(store,u)['state'] in ('stale','reopened'):continue
+            reopened=store.rows("SELECT item FROM human_decisions WHERE book=? AND action='reopen' AND created>?",(bid,r['created']))
+            if any(json.loads(d['item']).get('unit_id')==u['id'] for d in reopened):continue
         import check_coverage
         required=set(workflow_policy.requirements(policy))
         waiver=data['outcome'].get('waiver')
@@ -93,8 +100,8 @@ def evidence(store,bid,chapter,policy):
         if waiver:result[u['id']]['waiver']=waiver
     return result
 
-def reusable(store,bid,chapter,policy):
-    result=evidence(store,bid,chapter,policy)
+def reusable(store,bid,chapter,policy,*,inputs=None):
+    result=evidence(store,bid,chapter,policy,inputs=inputs)
     if policy['review_mode']!='machine':
         if policy['adoption']=='manual':return {}
         return {k:v for k,v in result.items() if not v['warning']}
@@ -266,7 +273,9 @@ def process(store,run,row,profiles,execute,stopped):
             if old:attempt=old['id'];plan=json.loads(old['plan'])
             else:
                 attempt=uid()
-                plan={'limit':policy['max_repair_rounds'],'verification_stages':list(workflow_policy.requirements(policy))}
+                plan={'limit':policy['max_repair_rounds'],'verification_stages':list(workflow_policy.requirements(policy)),
+                      'generation':0,'policy':repair_policy.revision(store,run['id'])}
+            if not old or plan.pop('refresh_context',False):
                 u=store.unit(id);finalization.guard_model_edit(store,u)
                 if u['locked']:continue
                 import check_windows
@@ -280,13 +289,27 @@ def process(store,run,row,profiles,execute,stopped):
                 direct=repair_routing.select(store,u,plan['context'],plan['verification_stages'],plan['snapshot'])
                 if direct:
                     plan['context']['_direct']=direct
-                store.db.execute('INSERT INTO machine_resolution_attempts VALUES(?,?,?,?,?,?,NULL,?)',(attempt,run['id'],row['chapter'],id,row['review'],dumps(plan),time.time()))
+                if old:
+                    store.db.execute('UPDATE machine_resolution_attempts SET plan=? WHERE id=?',(dumps(plan),attempt))
+                else:
+                    store.db.execute('INSERT INTO machine_resolution_attempts VALUES(?,?,?,?,?,?,NULL,?)',(attempt,run['id'],row['chapter'],id,row['review'],dumps(plan),time.time()))
         try:
             def call(step,context):
                 if stopped():raise InterruptedError('暫停自動處理')
-                return execute(run,row,profiles,attempt,step,snapshot(store,plan,attempt,step,context))
+                packet=snapshot(store,plan,attempt,step,context)
+                step=repair_policy.prefix(plan.get('generation',0))+step
+                packet['_resolution']['step']=step
+                return execute(run,row,profiles,attempt,step,packet)
             context=copy.deepcopy(plan['context']);result={'status':'warning','reason':'自動修正已達上限，保留現稿'}
-            for n in range(1,plan['limit']+1):
+            # A policy edit can reduce the cap while a later round is in flight.
+            # Complete its verification, but never start another round above the cap.
+            prefix=repair_policy.prefix(plan.get('generation',0))
+            active_limit=policy['max_repair_rounds']
+            if active_limit==1 and store.db.execute(
+                    'SELECT 1 FROM machine_resolution_steps WHERE attempt=? AND step=?',
+                    (attempt,prefix+'judge2')).fetchone():
+                active_limit=2
+            for n in range(1,active_limit+1):
                 direct=context.get('_direct') if n==1 else None
                 if direct and direct['route']=='hold':
                     result={'status':'warning','reason':direct['reason'],'route':'hold'}
@@ -327,6 +350,8 @@ def process(store,run,row,profiles,execute,stopped):
                     break
                 context['previous_failure']={'verification':verified,'name_conflicts':conflicts}
                 result={'status':'warning','reason':verified['reason']+('；人物稱呼仍有分歧' if conflicts else '')}
+            else:
+                result['exhausted']=True
             with store.lock,store.db:
                 chapter_review.verify(store,plan['snapshot'])
                 name_alignment.record(store,id,result.get('name_alignment_requirement'),result)
@@ -349,14 +374,15 @@ def results(store,run,row):
     stages=workflow_policy.requirements(json.loads(run['config']).get('workflow'))
     results={}
     for r in store.rows("""SELECT id,unit,result,json_type(plan,'$.verify_input') independent,
-            json_extract(plan,'$.local_version') local_version, json_extract(plan,'$.context') context
+            json_extract(plan,'$.local_version') local_version, json_extract(plan,'$.context') context,
+            coalesce(json_extract(plan,'$.generation'),0) generation
             FROM machine_resolution_attempts WHERE run=? AND chapter=? AND review=? AND result IS NOT NULL""",
             (run['id'],row['chapter'],row['review'])):
         uid=r['unit'];result=json.loads(r['result'])
         if uid=='@graph':resolution_queue.validate(store,run,row,result)
         if (r['independent'] or r['local_version']) and result.get('status')=='approved':
             if r['local_version']:
-                local_repair.verify_saved(store,r['id'],json.loads(r['context']),result,stages)
+                local_repair.verify_saved(store,r['id'],json.loads(r['context']),result,stages,generation=r['generation'])
             if not stages:raise Conflict('未啟用驗證，不能套用局部修正')
             for stage in stages:
                 decision=result.get('checks',{}).get(stage,{})
@@ -372,6 +398,8 @@ def details(store,run,chapter):
         result.append({'unit_id':r['unit'],'before':context.get('current_translation',''),'after':out.get('text',context.get('current_translation','')),'result':out,
                        'steps':store.rows('SELECT step,job,result FROM machine_resolution_steps WHERE attempt=? ORDER BY rowid',(r['id'],))})
         if r['unit']!='@graph':
+            result[-1].update(generation=plan.get('generation',0),policy=plan.get('policy','initial'),
+                              limit=plan['limit'],history=plan.get('history',[]))
             result[-1]['route']=out.get('route') or context.get('_direct',{}).get('route','judge')
             if context.get('_direct'):
                 result[-1]['routing_reason']=context['_direct']['reason']
