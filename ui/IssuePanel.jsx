@@ -7,7 +7,7 @@ import CandidateComparison from './CandidateComparison.jsx';
 import {readLocal} from './Reader.jsx';
 const states={open:'待人工驗證',stale:'版本已變更，請重新確認',resolved:'人工已處理',dismissed:'人工確認不適用'};
 export default function IssuePanel({uiState={},onState,book,chapter,api,onOpenUnit,onChanged,onCatalog,onClose,repairConfig={}}){
- const dialog=useRef(),target=useRef(null);
+ const dialog=useRef(),target=useRef(uiState.focus?.id||null);
  function follow(link){
   const start=50*Math.floor(link.index/50);
   setListMode(false);
@@ -21,7 +21,7 @@ export default function IssuePanel({uiState={},onState,book,chapter,api,onOpenUn
  }
  const [repair,setRepair]=useState(null);
  useEffect(()=>{const previous=document.activeElement;dialog.current?.focus();const before=document.body.style.overflow;document.body.style.overflow='hidden';return()=>{document.body.style.overflow=before;previous?.focus?.();};},[]);
- const [scope,setScope]=useState(uiState.scope||'chapter'),[filter,setFilter]=useState(uiState.filter||'pending'),[offset,setOffset]=useState(0),[result,setResult]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[notes,setNotes]=useState(uiState.notes||{}),[comparison,setComparison]=useState(null),[history,setHistory]=useState(null),[archive,setArchive]=useState(null),[notice,setNotice]=useState(''),[cursor,setCursor]=useState(0),[listMode,setListMode]=useState(false);
+ const [scope,setScope]=useState(uiState.scope||'chapter'),[filter,setFilter]=useState(uiState.filter||'pending'),[offset,setOffset]=useState(uiState.focus?.offset||0),[result,setResult]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[notes,setNotes]=useState(uiState.notes||{}),[comparison,setComparison]=useState(null),[history,setHistory]=useState(null),[archive,setArchive]=useState(null),[notice,setNotice]=useState(''),[cursor,setCursor]=useState(0),[listMode,setListMode]=useState(false);
  useEffect(()=>{
   if(!result||!target.current)return;
   const index=result.items.findIndex(i=>i.id===target.current);

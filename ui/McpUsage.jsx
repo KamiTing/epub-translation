@@ -9,6 +9,7 @@ export default function McpUsage({rows}){
  const later=replies.filter(r=>r.round>1);
  const kb=list=>(list.reduce((sum,r)=>sum+(r.body_bytes||0),0)/1024).toFixed(1);
  const blocked=[...unique.values()].reduce((sum,v)=>sum+(v.blocked_calls||0),0);
+ const sum=key=>[...unique.values()].reduce((n,x)=>n+(x[key]||0),0);
  const tools=new Map();
  for(const record of unique.values())for(const row of record.tools){
   const total=tools.get(row.tool)||{calls:0,response_bytes:0,repeated_calls:0,repeated_bytes:0};
@@ -22,5 +23,6 @@ export default function McpUsage({rows}){
   </>}
   {unique.size>0&&<>
   <p>MCP 共 {unique.size} 個工作請求。另有 {blocked} 次讀取因輸入檢查受阻，未計入成功交付。</p>
-  <p className="muted">這是程式可觀測的工具封裝大小估算（採保守封裝計算），不是 Token 或費用；不含服務端隱藏上下文。重複讀取表示相同工具、參數與回覆再次交付。舊紀錄沒有此資料，不代表零用量。</p><table><thead><tr><th>工具</th><th>交付次數</th><th>回覆 KB</th><th>重複次數</th><th>重複交付 KB</th></tr></thead><tbody>{[...tools].map(([tool,total])=><tr key={tool}><td>{names[tool]||tool}</td><td>{total.calls}</td><td>{(total.response_bytes/1024).toFixed(1)}</td><td>{total.repeated_calls}</td><td>{(total.repeated_bytes/1024).toFixed(1)}</td></tr>)}</tbody></table></>}</details>;
+  <p>已確認寫出 {sum('confirmed_calls')} 次，{(sum('written_bytes')/1024).toFixed(1)} KiB，工具等待 {(sum('elapsed_ms')/1000).toFixed(2)} 秒。待回執 {sum('pending_calls')} 次，寫出失敗 {sum('failed_calls')} 次。</p>
+  <p className="muted">資料本體 {(sum('data_bytes')/1024).toFixed(1)} KiB，工具參數 {(sum('argument_bytes')/1024).toFixed(1)} KiB，封裝預留 {(sum('reserved_bytes')/1024).toFixed(1)} KiB。補讀 {sum('lookup_calls')} 次。舊版估算 {sum('legacy_calls')} 次，僅核心估算 {sum('estimated_calls')} 次。表中有回執時採寫出量，其餘採預留估算。寫出只代表橋接程式已送出，無法證明模型完整讀取。工具次數、模型呼叫、Token 和費用分開計算。</p><table><thead><tr><th>工具</th><th>交付次數</th><th>回覆 KiB</th><th>重複次數</th><th>重複交付 KiB</th></tr></thead><tbody>{[...tools].map(([tool,total])=><tr key={tool}><td>{names[tool]||tool}</td><td>{total.calls}</td><td>{(total.response_bytes/1024).toFixed(1)}</td><td>{total.repeated_calls}</td><td>{(total.repeated_bytes/1024).toFixed(1)}</td></tr>)}</tbody></table></>}</details>;
 }

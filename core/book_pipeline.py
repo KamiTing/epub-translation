@@ -404,6 +404,9 @@ def snapshot(store,bid):
         runs=store.rows('SELECT * FROM book_pipelines WHERE book=? ORDER BY created DESC,rowid DESC LIMIT 1',(bid,))
         for r in runs:
             runtime=RUNTIME.get(r['id']);r['worker_active']=bool(runtime and runtime['thread'].is_alive())
+            if r['state']=='paused' and (r.get('error') or '').startswith('指定停點｜'):
+                r['manual_stop']=r.pop('error').split('｜',1)[1]
+                r['error']=None
             r['can_resume']=r['state']=='paused' and not r['worker_active'] and not store.db.execute("SELECT 1 FROM jobs WHERE book=? AND state IN ('running','queued','paused')",(bid,)).fetchone()
             r['config']=json.loads(r['config']);r['chapters']=store.rows('SELECT * FROM pipeline_chapters WHERE run=? ORDER BY chapter',(r['id'],))
             for c in r['chapters']:
@@ -420,6 +423,9 @@ def snapshot(store,bid):
                 from pipeline_progress import describe
                 c['progress']=describe(store,c)
                 c.pop('audit');c.pop('recheck')
+            import manual_review
+            if not r['worker_active']:
+                r['personal']=manual_review.queue(store,r)
             r['handoff']=volume_handoff.describe(store,r)
             r['usage']=store.rows("SELECT j.id,j.created,j.state,json_extract(j.config,'$._pipeline_stage') AS stage,t.seconds,u.data FROM jobs j LEFT JOIN model_usage u ON u.job=j.id LEFT JOIN pipeline_stage_times t ON t.job=j.id WHERE json_extract(j.config,'$._pipeline_id')=? ORDER BY j.created,u.created",(r['id'],))
         return runs
@@ -448,6 +454,10 @@ def launch(store,id,profiles,execute,*,volume_confirmation=None):
                 if not ids or not ids<=finalization.evidence(store,run['book'],number).keys():
                     chapter_routes.require_model(store,run['book'],[number])
         visits=volume_handoff.prepare(store,run,volume_confirmation)
+        if 'volume' in saved.get('workflow',{}).get('pause_at',[]) and len(visits)>1:
+            next_chapter=volume_handoff.next_boundary(visits,volume_handoff.pending(store,id))
+            if next_chapter is not None:
+                store.db.execute('UPDATE pipeline_volumes SET pause_before=? WHERE run=?',(next_chapter,id))
         stop=threading.Event();runtime={'stop':stop,'visits':visits,'profiles':{k:copy.deepcopy(profiles.get(k,saved[k])) for k in saved}}
         thread=threading.Thread(target=loop,args=(store,id,execute,runtime),daemon=True);runtime['thread']=thread;RUNTIME[id]=runtime
         store.db.execute("UPDATE book_pipelines SET state='running',error=NULL WHERE id=?",(id,))
@@ -579,6 +589,12 @@ def loop(store,id,execute,runtime):
                     sequence=workflow_policy.stages(json.loads(run['config']).get('workflow'));nxt=sequence[sequence.index(stage)+1];updates={'understand':'review','audit':'audit','recheck':'recheck'}
                     if stage in updates:store.db.execute(f'UPDATE pipeline_chapters SET {updates[stage]}=? WHERE run=? AND chapter=?',(result if stage=='understand' else dumps(result),id,row['chapter']))
                     store.db.execute("UPDATE pipeline_chapters SET stage=?,state='pending',error=NULL WHERE run=? AND chapter=?",(nxt,id,row['chapter']))
+                    import manual_review
+                    reason=manual_review.stop_reason(store,run,row['chapter'],stage,ids-set(settled),result)
+                    if reason:
+                        store.db.execute("UPDATE book_pipelines SET state='paused',error=? WHERE id=?",('指定停點｜'+reason,id))
+                        store.event('pipeline.manual_stop',dict(run=id,chapter=row['chapter'],stage=stage))
+                        return
             except Conflict as e:
                 with store.lock,store.db:
                     if route:
@@ -624,7 +640,9 @@ def change_policy(store,id,body,apply=False):
                 plan['repair_changes']=repair_policy.changes(store,row,plan,previous,new['workflow'])
                 planned.append((row,plan))
         token=fingerprint([id,repair_policy.revision(store,id),old,new,planned])
+        import manual_review
         summary={'preview_revision':token,'chapters':[dict(reuse_plan.public(p),
+            impact=manual_review.impact(p,previous,new['workflow']),
             repairs=[{k:v for k,v in change.items() if k not in ('attempt','basis')}
                      for change in p['repair_changes']]) for _,p in planned],
             'previous_workflow':previous,
@@ -635,6 +653,32 @@ def change_policy(store,id,body,apply=False):
         store.db.execute('INSERT INTO pipeline_policy_changes VALUES(?,?,?,?,?)',(policy_id,id,dumps(old),dumps(new),time.time()))
         store.db.execute('UPDATE book_pipelines SET config=?,error=NULL WHERE id=?',(dumps(new),id))
         for row,plan in planned:
+            if (row['stage']=='done' and row['result'] and not plan['targets']
+                    and not plan['drafts']['translate'] and not plan.get('repair_changes')
+                    and not any(e.get('pending_candidate') for e in plan['reused'].values())
+                    and plan['next_stage'] in ('done','await_human')):
+                # Keep applied revisions, checks and the historical memory receipt intact.
+                current=json.loads(row['result'])
+                old_pending=set(current.get('pending_units',[]))-set(current.get('personal_only',[]))
+                old_pending.difference_update(k for k,v in plan['reused'].items()
+                                              if v.get('completion_basis')=='human_verified')
+                held=plan['waiting']
+                current['waiting_reasons']=held
+                current['awaiting_confirmation']=list(held)
+                due=list(plan['personal_due'])
+                if manual_review.every(new['workflow']):
+                    due.extend(k for k in held if k not in plan['draft_only'] and k not in due)
+                current['personal_only']=[key for key in due if key not in old_pending]
+                current['personal_review']=due
+                current['pending_units']=list(dict.fromkeys([k for k in current.get('pending_units',[]) if k in old_pending]+due))
+                current['workflow']=new['workflow']
+                current['review_mode']=new['workflow']['review_mode']
+                state=('needs_attention' if held or current['pending_units'] or current.get('locked')
+                       else 'completed_with_warnings' if current.get('pending_relationships') or current.get('machine_warnings')
+                       else 'completed')
+                store.db.execute("UPDATE pipeline_chapters SET state=?,result=? WHERE run=? AND chapter=?",
+                                 (state,dumps(current),id,row['chapter']))
+                continue
             if chapter_products.pending(row):
                 # Already applied text is durable. Human mode ends automatic
                 # graph dispatch and hands unresolved claims to the reviewer.

@@ -129,7 +129,12 @@ def create(store,run,chapter,stage,review,snapshot,config,*,selection=None):
     saved=check_reuse.retained(store,run,chapter,stage,review,snapshot,snapshot['check_items'])
     coverage=None
     targets=snapshot['check_items']
-    if selection:
+    comparison=None
+    if selection and selection.get('compare_only'):
+        import check_coverage
+        comparison=check_coverage.select(store,selection['run'],chapter,review,snapshot,
+                           selection['policy'],selection['audit'],saved,compare_only=True)
+    elif selection:
         import check_coverage
         if stage!='recheck' or not check_targets.modern(snapshot):
             raise Conflict('選擇性複查只能套用於完整審核後的複查')
@@ -150,6 +155,7 @@ def create(store,run,chapter,stage,review,snapshot,config,*,selection=None):
     data={'version':'stage_windows.v1','expected_check_ids':[i['id'] for i in targets],
           'source_basis':{uid:{'source_sha256':snapshot['_sources'][uid]['source_sha256'],'revision':u['revision'],'version':u['version']} for uid,u in chapter_review.units(snapshot).items()},
           'windows':len(pending),'retained':saved}
+    if comparison:data['comparison']=comparison
     if coverage:
         data['coverage']=coverage
     if check_targets.modern(snapshot):

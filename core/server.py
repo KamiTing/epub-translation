@@ -234,11 +234,17 @@ def project_overview(bid:str):return review_state.overview(store,bid)
 @app.get('/books/{bid}/decisions')
 def project_decisions(bid:str,offset:int=0):return review_state.decision_log(store,bid,offset)
 @app.get('/books/{bid}/issues')
-def project_issues(bid:str,chapter:int|None=None,state:str='pending',offset:int=0):return review_state.issues(store,bid,chapter,state,offset)
+def project_issues(bid:str,chapter:int|None=None,state:str='pending',offset:int=0,focus:str|None=None):
+    return review_state.issues(store,bid,chapter,state,offset,focus=focus)
 @app.post('/books/{bid}/issues/{id}/decision')
 def issue_decision(bid:str,id:str,body:dict):return review_state.decide(store,bid,id,body)
 @app.get('/books/{bid}/issues/{id}/history')
 def issue_history(bid:str,id:str):return review_state.history(store,bid,id)
+@app.post('/units/{id}/attention')
+def set_attention(id:str,body:dict):
+    import manual_review
+    return manual_review.save(store,id,body)
+
 @app.post('/units/{id}/verify')
 def unit_verify(id:str,body:dict):return review_state.verify_unit(store,id,body)
 @app.get('/books/{bid}/session/{kind}')
@@ -316,7 +322,8 @@ def unit_detail(id:str):
     with store.lock:
         u=store.unit(store.visible_unit_id(id))
         r=store.db.execute('SELECT text,author FROM revisions WHERE id=?',(u['selected'],)).fetchone()
-        return dict(u,translation=r['text'] if r else None,author=r['author'] if r else None,rendered_source=reader.fragment(u,u['source_text']),plain_source=understanding.plain(u),verification_basis=review_state.projection(store,u['book'])['_unit_basis'].get(u['id']))
+        import manual_review
+        return dict(u,attention=manual_review.decision(store,u),translation=r['text'] if r else None,author=r['author'] if r else None,rendered_source=reader.fragment(u,u['source_text']),plain_source=understanding.plain(u),verification_basis=review_state.projection(store,u['book'])['_unit_basis'].get(u['id']))
 @app.post('/units/{id}/edit')
 def edit(id:str,body:dict):
     with store.atomic_write():
@@ -885,15 +892,28 @@ def _mcp_call(body:dict,request:Request):
 def mcp_call(body:dict,request:Request):
     import tool_payloads
     name=body.get('name');args=body.get('arguments',{});rid=args.get('request_id')
+    import mcp_wire
+    meta=body.get('wire') if mcp_wire.read(name) else None
+    if name=='_bridge_confirm':
+        if not rid or rid!=request.state.scope['request']:raise ValueError('SCOPE_DENIED')
+        with store.lock,store.db:return mcp_wire.confirm(store,rid,args)
     key='submit' if name=='epub_submit_candidates' else input_integrity.operation(name,args)
     try:
         with store.lock,store.db:
             _mcp_call({'name':'epub_get_job_status','arguments':{'request_id':rid}},request)
-            result=tool_payloads.page(store,rid,args.get('payload_id'),args.get('page')) if name=='epub_get_tool_page' else tool_payloads.package(store,rid,_mcp_call(body,request))
+            mcp_wire.validate(meta)
+            cap=mcp_wire.DEFAULT
+            if name==mcp_wire.PAGE and meta:
+                snap=json.loads(store.db.execute('SELECT snapshot FROM requests WHERE id=?',(rid,)).fetchone()[0])
+                import page_capacity
+                page_capacity.verify(snap)
+                cap=mcp_wire.limit_for(snap)
+            result=(tool_payloads.page(store,rid,args.get('payload_id'),args.get('page'))
+                    if name=='epub_get_tool_page' else tool_payloads.package(store,rid,_mcp_call(body,request),cap))
             import context_plan
-            context_plan.charge_read(store,rid,name,args,result)
+            context_plan.charge_read(store,rid,name,args,result,meta=meta,cap=cap)
             input_integrity.resolve(store,rid,key)
-            return result
+            return {'_wire':mcp_wire.VERSION,'cap':cap,'result':result} if meta else result
     except input_integrity.InputBlocked as error:
         import context_plan
         with store.lock,store.db:
@@ -1175,7 +1195,8 @@ def start_understanding_job(body):
                 if config.get('term_analysis',False):
                     snapshot['term_candidates'],snapshot['_candidate_occurrences']=term_analysis.candidates(snapshot)
                     snapshot.update(data_contract_version='review_data.v3',output_contract_version='review_output.v2')
-                snapshot['_render']=render_bundle(snapshot,presentation)
+                import page_capacity
+                snapshot['_render']=page_capacity.render(snapshot,presentation,config)
                 rendered_chars=sum(len(p['text']) for p in snapshot['_render']['pages'])+len(review_contracts.contract(snapshot,chapter_review.CONTRACT))+len(snapshot['context_contract'])
                 if rendered_chars>config.get('max_source_chars',80000):raise ValueError('呈現後核對資料與規則超過字元上限，請縮小章節或提高上限；沒有截斷正文')
             selected_chapters=[c for c in snapshot['draft_chapters'] if c['units']]
@@ -1276,7 +1297,11 @@ def pipeline_check_windows(run,row,profiles):
         snapshot['source_language']=config['language']
         import check_coverage
         policy=book_pipeline.workflow_policy.normalize(json.loads(run['config']).get('workflow'))
-        selection=(dict(run=run,policy=policy,audit=audit) if stage=='recheck' and check_coverage.active(policy) else None)
+        selection=None
+        if stage=='recheck' and policy['audit']:
+            import check_targets
+            if check_coverage.active(policy) or (audit and check_targets.modern(snapshot)):
+                selection=dict(run=run,policy=policy,audit=audit,compare_only=not check_coverage.active(policy))
         pid=stage_windows.create(store,run['id'],chapter,stage,row['review'],snapshot,config,selection=selection)
     def replan_truncated(job,ordinal):
         import dispatch_state
@@ -1447,6 +1472,11 @@ def pipeline_detail(bid:str,id:str,chapter:int):
                 snap=json.loads(req['snapshot'])
                 if 'draft_chapters' in snap:value['review_scope']={'processing':len(chapter_review.units(snap)),'reused':len(snap.get('_reused_units',{}))}
         value['progress']=describe(store,value)
+        if value.get('review') and store.db.execute("SELECT 1 FROM sqlite_master WHERE name='stage_window_plans'").fetchone():
+            report=store.db.execute("""SELECT json_extract(data,'$.comparison') FROM stage_window_plans
+                WHERE run=? AND chapter=? AND stage='recheck' AND review=? ORDER BY rowid DESC LIMIT 1""",
+                (id,chapter,value['review'])).fetchone()
+            if report and report[0]:value['comparison']=json.loads(report[0])
         config=store.db.execute('SELECT config FROM book_pipelines WHERE id=?',(id,)).fetchone()[0]
         workflow=book_pipeline.workflow_policy.normalize(json.loads(config).get('workflow'))
         value['enabled_checks']={stage:workflow[stage] for stage in ('audit','recheck')}

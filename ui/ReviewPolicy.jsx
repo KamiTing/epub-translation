@@ -8,6 +8,13 @@ export default function ReviewPolicy({value,onChange,unitId,disabled=false,check
    <button type="button" aria-pressed={p.review_mode==='machine'} onClick={()=>onChange(chooseReviewMode(p,'machine'))}><b>交由機器處理</b><small>自動判斷、局部修正與採用</small></button>
   </div>
   {p.review_mode==='human'?<label>人工確認範圍<select aria-label="人工確認範圍" value={confirmationScope(p)} onChange={e=>onChange(chooseConfirmationScope(p,e.target.value))}><option value="issues">只確認有疑點的部分</option><option value="changes">確認所有修改建議</option><option value="all">每一段都確認</option></select></label>:<p>只使用已啟用的審核／複查階段判斷疑點，理解模型負責局部修正。改稿須通過已啟用階段的驗證；無法解決就保留現稿與疑點，繼續下一章。兩項都關閉時，不另呼叫模型判斷或修正疑點。</p>}
+  {p.review_mode==='human'&&<details className="manual-stops">
+   <summary>自動暫停時機 · {p.pause_at?.length?p.pause_at.length+' 項':'不中斷'}</summary>
+   {[['draft','每章初稿完成後'],['names','發現稱呼衝突時'],['volume','進入下一卷前']].map(([k,label])=><label key={k} className="checkbox">
+    <input type="checkbox" checked={!!p.pause_at?.includes(k)} onChange={e=>onChange({...p,pause_at:e.target.checked?[...(p.pause_at||[]),k]:(p.pause_at||[]).filter(v=>v!==k)})}/>{label}
+   </label>)}
+   <small>停下來後可檢查現稿，按繼續才會執行下一步。</small>
+  </details>}
   <small>已人工定案的內容保留；切換審查方式不會重新翻譯。</small>
   <details><summary>進階檢查設定</summary>
    <label className="checkbox"><input type="checkbox" checked={p.audit} disabled={checksLocked} onChange={e=>onChange({...p,audit:e.target.checked})}/>模型審核</label>

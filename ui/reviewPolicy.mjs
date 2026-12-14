@@ -1,6 +1,7 @@
 export function reviewPolicy(value={}){
  const p={audit:true,recheck:true,adoption:'automatic',manual_scope:'changes_and_issues',review_mode:'human',max_repair_rounds:1,retry_unresolved:false,...value};
  if(!p.audit||!p.recheck||!p.sampling)delete p.sampling;
+ if(p.review_mode==='machine'||!p.pause_at?.length)delete p.pause_at;
  return p;
 }
 export function confirmationScope(value){const p=reviewPolicy(value);return p.adoption==='automatic'?'issues':p.manual_scope==='all_units'?'all':'changes';}

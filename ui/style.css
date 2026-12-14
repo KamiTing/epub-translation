@@ -1276,3 +1276,15 @@ button:focus-visible, [role="button"]:focus-visible { outline: 2px solid var(--f
 .selection-row {display:grid; grid-template-columns:auto minmax(8em,auto) 1fr; gap:.7rem; align-items:center; padding:.5rem 0; border-bottom:1px solid #34434b}
 .selection-row small {overflow-wrap:anywhere}
 @media(max-width:720px) {.selection-row {grid-template-columns:auto 1fr} .selection-row small {grid-column:1/-1}}
+
+.personal-review{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.6rem;margin:0 0 .85rem;padding:.8rem;background:var(--panel,#17232a);border:1px solid #385553;border-radius:10px}
+.personal-review>div{display:flex;gap:.55rem;flex-wrap:wrap;align-items:center}
+.personal-review [role=status]{font-size:.9rem;color:#b3c8d2}
+.personal-review b,.manual-stops summary{color:#92dfc8}
+.personal-review button{padding:.42rem .7rem;font-size:.9rem}
+.personal-review input{min-width:14rem;flex:1}
+.manual-stops{margin:.65rem 0}
+
+dialog.personal-comparison:not([open]){display:none}
+dialog.personal-comparison[open]{position:fixed;margin:auto;inset:0;color:inherit;max-width:min(94vw,68rem);max-height:88vh;overflow:auto}
+dialog.personal-comparison::backdrop{background:rgb(0 0 0 / .68)}

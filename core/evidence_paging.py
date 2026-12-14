@@ -26,7 +26,7 @@ def bounded_prefix(text, build, limit=DEFAULT_LIMIT):
 def bounded_rows(rows, build, limit=DEFAULT_LIMIT, measure=None):
     if type(limit) is not int or not 1024 <= limit <= DEFAULT_LIMIT:
         raise ValueError('工具頁面預算必須介於 1024 與 6144 bytes')
-    size=lambda value:max(envelope_bytes(value),measure(value) if measure else 0)
+    size=lambda value:(measure(value) if measure else 0) or envelope_bytes(value)
     chosen=[]
     if size(build(chosen))>limit:raise InputBlocked('工具頁面標頭超過預算')
     for row in rows:
@@ -49,7 +49,7 @@ def source_page(unit_id, text, offset, limit=DEFAULT_LIMIT, measure=None):
     low, high, chosen = 0, min(5000, len(text) - offset), -1
     while low <= high:
         size = (low + high) // 2
-        if max(envelope_bytes(result(size)),measure(result(size)) if measure else 0) <= limit:
+        if ((measure(result(size)) if measure else 0) or envelope_bytes(result(size))) <= limit:
             chosen = size
             low = size + 1
         else:
@@ -59,14 +59,7 @@ def source_page(unit_id, text, offset, limit=DEFAULT_LIMIT, measure=None):
     return result(chosen)
 
 
-def envelope_bytes(result):
-    # Match the bridge's legacy tool representation, including both copies.
-    tool = {
-        'content': [{'type': 'text', 'text': json.dumps(result, ensure_ascii=False)}],
-        'structuredContent': result, 'isError': False,
-    }
-    envelope = {'jsonrpc': '2.0', 'id': 'x' * 128, 'result': tool}
-    return len(json.dumps(envelope, ensure_ascii=False).encode('utf8'))
+from mcp_wire import reserved as envelope_bytes
 
 
 def review_pages(body, limit=DEFAULT_LIMIT):

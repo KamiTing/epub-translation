@@ -196,17 +196,23 @@ def _prior_waivers(store, book, chapter, previous, excluded):
                         source_run=source_run,position=pos,outside=True), state in ('finalized','stale')
 
 
-def select(store, run, chapter, review, snapshot, policy, audit, retained):
+def select(store, run, chapter, review, snapshot, policy, audit, retained, *, compare_only=False):
     """Compute once, before splitting windows. This structure is never part of a prompt."""
     import term_forms
-    spec=policy['sampling']
+    spec=dict(percent=20,extra={}) if compare_only else policy['sampling']
     raw=store.db.execute('SELECT snapshot,data FROM chapter_reviews WHERE id=? AND book=?',
                          (review,run['book'])).fetchone()
     if not raw:
         raise Conflict('缺少長篇理解的原始回執')
     original,data=map(json.loads,raw)
-    verified=_first_pass(store,run,chapter,review,snapshot,audit,original,data)
-    receipt=_durable(store,run,chapter,review,audit)
+    if compare_only:
+        # This diagnostic never grants an exemption and cannot change the task set.
+        verified={v['id']:v for v in audit.get('decisions',[])}
+        if any(i['id'] not in verified for i in snapshot['check_items']):return None
+        receipt=None
+    else:
+        verified=_first_pass(store,run,chapter,review,snapshot,audit,original,data)
+        receipt=_durable(store,run,chapter,review,audit)
     drafts=chapter_review.units(original)
     units=chapter_review.units(snapshot)
     previous=_earlier(store,run['book'],chapter,run['id'])
@@ -225,6 +231,10 @@ def select(store, run, chapter, review, snapshot, policy, audit, retained):
     terms.update(value[k] for i in snapshot['check_items'] if i['kind']!='unit'
                  for value in [i['value']] for k in ('canonical_source','source','alias_source')
                  if isinstance(value.get(k),str) and value[k])
+    import risk_locations,book_pipeline
+    risk_map=risk_locations.dependents(data,snapshot,verified,book_pipeline.items(data['entity_graph']))
+    name_map=risk_locations.names(snapshot)
+    linked=set(risk_map['affected'])
     uncertain=(None in cited or data.get('context',{}).get('uncertainties') or data.get('analysis_deferred') or
                any(not k.startswith('unit:') and v['verdict']!='approved' for k,v in verified.items()))
     seed=fingerprint([VERSION,run['book'],chapter])[:20]
@@ -249,17 +259,34 @@ def select(store, run, chapter, review, snapshot, policy, audit, retained):
             reasons.append('evidence')
         if prior['verdict']!='approved':
             reasons.append('first_objection')
-        if uncertain or not zone or None in flags or None in concerns:
+        if risk_map['whole'] or None in cited or not zone or None in flags or None in concerns:
             reasons.append('unlocated_risk')
-        if not receipt:
+        elif uid in linked:
+            reasons.append('located_claim')
+            entry['claim_refs']=risk_map['references'][uid]
+        if not receipt and not compare_only:
             reasons.append('no_sealed_first_pass')
         if uid in spec.get('extra',{}):
             reasons.append('manual')
             entry['manual_reason']=spec['extra'][uid]
         if key in retained:
             reasons.append('prior_receipt')
-        if not reasons:
+        entry['old_required']=bool(uncertain or set(reasons)-{'located_claim'})
+        # Compare sentence-level signals without ever waiving a mandatory
+        # finding on the strength of a language heuristic.
+        entry['comparison']=risk_locations.locate(row,item,name_map,reasons,
+            risk_map['positions'].get(uid,()),snapshot['_sources'][uid]['source_sha256'])
+        if any(set(hit['mandatory']) & {'name_conflict','speaker_conflict','polarity','quantity'}
+               for hit in entry['comparison']['locations']):
+            reasons.append('location_guard')
+        if compare_only:
+            entry['bucket']='full'
+        elif not reasons:
             groups[(zone,entry['kind'])].append(key)
+    if compare_only:
+        report=dict(entries=entries,risk_map=risk_map,population=list(entries),comparison_only=True)
+        report['stats']=risk_locations.summary(report)
+        return report
     strata=[]
     for (zone,kind),keys in sorted(groups.items()):
         keys.sort(key=lambda key:fingerprint([seed,zone,kind,key,entries[key]['version']]))
@@ -291,9 +318,13 @@ def select(store, run, chapter, review, snapshot, policy, audit, retained):
                 protected.append(uid)
             else:
                 carried[uid]=entry
+    outside=linked-set(units)
+    risk_map['outside_pending']=sorted(outside-set(protected)-set(carried))
+    due={k:dict(carried.get(k,{}),triggers=risk_map['references'][k],outside=True)
+         for k in sorted(outside) if k not in protected and k in carried}
     return dict(version=VERSION,seed=seed,percent=spec['percent'],total=len(entries),
-                chapter_positions=positions,
-                carried=carried,protected=protected,follow_up={},notices=[],
+                chapter_positions=positions,risk_map=risk_map,
+                carried=carried,protected=protected,follow_up=due,notices=sorted(outside.intersection(protected)),
                 population=list(entries),entries=entries,strata=strata,audit_plan=receipt,
                 first_pass=fingerprint(audit),events=[])
 
@@ -306,15 +337,22 @@ def promote(coverage,decisions):
     fresh=[v['id'] for v in bad if v['id'] not in known]
     if not fresh:
         return []
-    zones={entries[d['id']].get('zone') for d in bad}
-    kinds={entries[d['id']].get('kind') for d in bad}
-    whole=(None in zones or len(bad)>=2 or len(zones)>1
-           or any(d.get('needed_source_ids') or d['verdict']=='uncertain' for d in bad))
+    routes=coverage.get('risk_map',{}).get('graph_routes',{})
+    localized={d['id']:routes[d['id']] for d in bad if d['id'] in routes
+               and routes[d['id']]['scope']!='chapter' and not d.get('needed_source_ids')}
+    direct={uid for route in localized.values() for uid in route['units']}
+    broad=[d for d in bad if d['id'] not in localized]
+    zones={entries[d['id']].get('zone') for d in broad}
+    kinds={entries[d['id']].get('kind') for d in broad}
+    whole=(None in zones or len(broad)>=2 or len(zones)>1
+           or any(d.get('needed_source_ids') or d['verdict']=='uncertain' for d in broad))
     added=[]
     for key,entry in entries.items():
         if entry['bucket']!='skipped':
             continue
         reasons=[]
+        if key.startswith('unit:') and key[5:] in direct:
+            reasons.append('located_claim')
         if entry.get('zone') in zones:
             reasons.append('same_scene')
         if entry.get('kind') in kinds:
@@ -331,12 +369,14 @@ def promote(coverage,decisions):
     for uid,previous in coverage.get('carried',{}).items():
         if uid in coverage['follow_up']:
             continue
-        if (whole or previous.get('zone') in zones or previous.get('kind') in kinds
-                or previous.get('zone') not in {v.get('zone') for v in entries.values()}):
+        if (whole or uid in direct or previous.get('zone') in zones or previous.get('kind') in kinds
+                or (broad and previous.get('zone') not in {v.get('zone') for v in entries.values()})):
             coverage['follow_up'][uid]=dict(previous,triggers=fresh)
             affected.append(uid)
-    coverage['notices']=list(coverage.get('protected',()))
-    coverage['events'].append(dict(triggers=fresh,full=whole,added=added,follow_up=affected))
+    coverage['notices']=[uid for uid in coverage.get('protected',()) if broad or uid in direct or uid in coverage.get('notices',())]
+    increase=sum(entries[k].get('comparison',{}).get('source_chars',0) for k in added)
+    coverage['events'].append(dict(triggers=fresh,full=whole,added=added,follow_up=affected,
+                                   **({'additional_chars':increase,'scoped':bool(localized and not broad)} if 'risk_map' in coverage else {})))
     return added
 
 
@@ -356,6 +396,9 @@ def summary(coverage,decisions):
     totals['recheck_due']=len(coverage.get('follow_up',{}))
     totals['outside_due']=sum(bool(v.get('outside')) for v in coverage.get('follow_up',{}).values())
     totals['protected_notices']=len(coverage.get('notices',[]))
+    if 'risk_map' in coverage:
+        from risk_locations import summary as locations
+        totals['location_stats']=locations(coverage)
     return totals
 
 

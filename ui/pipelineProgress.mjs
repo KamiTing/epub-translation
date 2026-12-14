@@ -6,6 +6,7 @@ export function outcomeText(chapter){
  const p=chapter.progress;
  if(!p)return '';
  const parts=[`已套用 ${p.applied} 段`,`沿用 ${p.reused} 段${p.human_reused?`（人工確認／處置 ${p.human_reused} 段）`:""}`,`未通過 ${p.not_passed} 段`];
+ if(p.personal_remaining)parts.push('待親閱 '+p.personal_remaining+' 段');
  if(p.products?.dependent)parts.push(p.products.dependent+' 段譯法待判');
  if(p.selection)parts.push(selectionLabel(p.selection));
  if(p.selection?.recheck_due)parts.push(`先前沿用稿待補查 ${p.selection.recheck_due} 段`);

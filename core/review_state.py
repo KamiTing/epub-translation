@@ -264,6 +264,9 @@ def build(store,bid,stamp=None):
                         if result['products']['graph_pending']:continue
                         add(['pipeline',p['run'],cid,'unit',id],cid,'translation','譯法等待身分或關係判定',reason,
                             id,e,candidates.get(id),payload={'dependencies':positions},stale=not valid)
+                        if id in result.get('personal_review',[]):
+                            issues[-1]['requires_unit_approval']=True
+                            if issues[-1]['state'] in ('resolved','dismissed'):issues[-1]['state']='open'
                         issues[-1]['claim_targets']=chapter_products.related(pipeline_review['data'],
                             result.get('graph_history',result['pending_relationships']),positions)
                     for id in result['pending_units']:
@@ -415,6 +418,18 @@ def build(store,bid,stamp=None):
             if item['kind'] in ('finalization','workflow','basis'):continue
             if item.get('previous_decision',{} ) and item['previous_decision']['action']=='reopen':continue
             item['state']='warning';item['decision_source']='machine';item['title']=item['title'].replace('需要人工驗證','仍有疑點').replace('待確認','保留疑點')
+    # A user's explicit veto remains visible across later, unrelated runs.
+    held={k[10:]:v for k,v in decisions.items() if k.startswith('attention:') and
+          v['action'] in ('hold','reject') and k[10:] in units and final_states.get(k[10:])!='finalized'}
+    by_unit={i.get('unit_id'):i for i in issues if i['kind'] in ('workflow','translation')
+             and i['state'] in ('open','stale')}
+    for key,entry in held.items():
+        if key not in by_unit:
+            add(['attention',entry['id']],units[key]['chapter'],'workflow',
+                '已駁回建議' if entry['action']=='reject' else '已保留待判',
+                '請到工作區確認現稿或解除保留。',key)
+            by_unit[key]=issues[-1]
+        by_unit[key].update(requires_unit_approval=True,state='open')
     open_issues=[i for i in issues if i['state'] in ('open','stale')]
     for c in chapters:
         if c['units'] and c['human_verified']==c['units']:
@@ -426,6 +441,10 @@ def build(store,bid,stamp=None):
         c['text_complete']=bool(not c['missing'] and (c['human_verified']==c['units'] or
             (product['text']=='ready' and product['total']==c['units'] if product else c['stage_complete'] and
              not any(i['kind'] in ('translation','basis','finalization','workflow') for i in affected))))
+        personal={i.get('unit_id') for i in affected if i.get('requires_unit_approval')}
+        if personal:
+            c.update(personal_remaining=len(personal),workflow_complete=False,text_complete=False,
+                     review_status=f'仍有 {len(personal)} 段待親閱或保留待判')
         c['memory_complete']=bool(product and product['memory'] in ('published','empty'))
         if product and product['dependent']:c['workflow_complete']=False
         if product and product['memory']=='resolving':
@@ -507,6 +526,9 @@ def _preview(store,bid,body,scope_only,inputs):
         draft_plan={k:[u for p in raw_plans.values() for u in p['drafts'][k]] for k in ('translate','reuse','protected')}
         limits=profiles.get('unit_scope',{})
         counts=hierarchy.stats(store,bid,required,limits,value)
+        import manual_review
+        counts['personal']=sum(manual_review.impact(p,profiles['workflow'],profiles['workflow'])['personal']
+                              for p in raw_plans.values() if not p.get('local')) if manual_review.every(profiles['workflow']) else 0
         counts['processing']=sum(len(set(p['targets'])|set(p['drafts']['translate'])) for p in raw_plans.values())
         counts['carried_analysis']=sum(p['carried_analysis'] for p in plans.values())
         counts['pending_apply']=sum(p['pending_apply'] for p in plans.values())
@@ -544,10 +566,13 @@ def _preview(store,bid,body,scope_only,inputs):
         signature=digest([route['revision'],languages,planned,draft_plan,chosen_scope,counts,[(c['id'],c['basis'],c['workflow_complete']) for c in valid if c['id'] in chosen],safe,scope,profiles['workflow']])
         return {'volume_visits':route['visits'],'counts':counts,'unit_scope':limits,'chapter_languages':languages,'chapters':[c['id'] for c in included],'included':[{'id':c['id'],'title':c['title'],'missing':c['missing'],'units':c['units']} for c in included],'excluded':[{'id':c['id'],'title':c['title'],'reason':'目前版本已完成且無待處理事項'} for c in excluded],'preview_revision':signature,'scope':scope,'execution_plan':planned,'long_calls_minimum':sum(p['long_calls'] for p in planned),'missing_units':sum(c['missing'] for c in included),'draft_counts':{k:len(v) for k,v in draft_plan.items()}}
 
-def issues(store,bid,chapter=None,state='pending',offset=0,limit=50):
+def issues(store,bid,chapter=None,state='pending',offset=0,limit=50,*,focus=None):
     if state not in ('pending','all','resolved','warnings') or offset<0 or not 1<=limit<=200:raise ValueError('問題查詢範圍無效')
     value=projection(store,bid)
     rows=[i for i in value['issues'] if (chapter is None or chapter in i.get('chapters',[i['chapter']])) and (state=='all' or state=='pending' and i['state'] in ('open','stale') or state=='warnings' and i['state']=='warning' or state=='resolved' and i['state'] in ('resolved','dismissed'))]
+    if focus:
+        index=next((n for n,i in enumerate(rows) if i.get('unit_id')==focus and i['kind']=='translation'),None)
+        return {'focus':dict(id=rows[index]['id'],offset=index//limit*limit) if index is not None else None}
     page=rows[offset:offset+limit]
     if any(i.get('claim_targets') for i in page):
         import chapter_products
@@ -600,6 +625,8 @@ def verify_unit(store,id,body):
         if body.get('basis')!=basis:raise Conflict('稿件已變更，請重新確認')
         store.db.execute('INSERT INTO human_unit_checks VALUES(?,?,?) ON CONFLICT(unit) DO UPDATE SET basis=excluded.basis,created=excluded.created',(id,basis,time.time()))
         store.db.execute('INSERT INTO human_decisions VALUES(?,?,?,?,?,?,?,?)',(uid(),u['book'],'unit:'+id,basis,'confirm',note,dumps({'unit_id':id,'selected':u['selected'],'chapter':u['chapter'],'title':'目前整段譯稿已定案','_finalization':{'version':1,'scope':'whole_selected_unit','stamp':finalization.stamp(store,u),'identities':work_obligations.identities(store.terms(u['book']),u['source_text'])},'_content_stamp':__import__('human_reuse').content_stamp(store,u)}),time.time()))
+        import manual_review
+        manual_review.release_on_confirm(store,u,basis)
         store.event('unit.human_verified',{'unit':id,'basis':basis})
         return {'saved':True,'basis':basis}
 
@@ -649,6 +676,10 @@ def decision_log(store,bid,offset=0,limit=50):
         for row in rows:
             raw_item=row['item'];item=json.loads(row.pop('item'));now=current.get(row['issue'])
             row.update(title=item.get('title','段落人工確認'),chapter=item.get('chapter'),current_state=now['state'] if now else 'superseded',still_valid=bool(now and now['decision_version']==row['id'] and now['previous_decision'] and now['previous_decision']['still_valid']))
+            if row['issue'].startswith('attention:'):
+                current_decision=__import__('manual_review').decision(store,store.unit(item['unit_id']))
+                valid=bool(current_decision and current_decision['id']==row['id'])
+                row.update(still_valid=valid,current_state='open' if valid else 'superseded')
             if row['issue'].startswith('unit:'):
                 unit_id=row['issue'][5:];valid=latest_units.get(row['issue'])==row['id'] and unit_id in projected['_unit_basis'] and __import__('finalization').status(store,store.unit(unit_id))['state']=='finalized'
                 unit=store.db.execute('SELECT chapter FROM units WHERE id=? AND book=?',(unit_id,bid)).fetchone()

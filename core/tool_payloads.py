@@ -11,12 +11,11 @@ def setup(store):
     store.db.execute('CREATE TABLE IF NOT EXISTS tool_payloads(request TEXT,payload TEXT,pages TEXT,bytes INTEGER,PRIMARY KEY(request,payload))')
     store.db.execute('CREATE TABLE IF NOT EXISTS tool_payload_reads(request TEXT,payload TEXT,page INTEGER,PRIMARY KEY(request,payload,page))')
 
-def result_bytes(result):
-    from review_render import tool_result
-    return len(json.dumps({'jsonrpc':'2.0','id':'x'*128,'result':tool_result(result)},ensure_ascii=False).encode('utf8'))
+from mcp_wire import reserved as result_bytes, DEFAULT
 
-def package(store,request,result):
-    if result_bytes(result)<=LIMIT:return result
+def package(store,request,result,limit=DEFAULT):
+    if result_bytes(result)<=limit:return result
+    if limit!=DEFAULT:raise InputBlocked('固定正文頁超過驗證上限，不能改用其他分頁版本')
     body=json.dumps(result,ensure_ascii=False,sort_keys=True,separators=(',',':'))
     size=len(body.encode('utf8'))
     if size>MAX_BYTES:raise InputBlocked('工具資料超過單次資料預算；請拆分工作，未截斷內容')
