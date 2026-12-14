@@ -20,6 +20,9 @@ class Store:
         CREATE TRIGGER IF NOT EXISTS immutable_revision BEFORE UPDATE ON revisions BEGIN SELECT RAISE(ABORT,'immutable');END;
         CREATE TABLE IF NOT EXISTS terms(id TEXT PRIMARY KEY,book TEXT REFERENCES books,source TEXT,target TEXT,kind TEXT,aliases TEXT,note TEXT,version INTEGER DEFAULT 1);
         CREATE TABLE IF NOT EXISTS term_history(id TEXT,version INTEGER,data TEXT,PRIMARY KEY(id,version));
+        CREATE TABLE IF NOT EXISTS review_adoptions(
+            review TEXT, unit TEXT, original TEXT, selected TEXT, run TEXT,
+            PRIMARY KEY(review,unit,original,selected));
         CREATE TABLE IF NOT EXISTS changes(id TEXT PRIMARY KEY,book TEXT,plan TEXT,result TEXT,state TEXT);
         CREATE TABLE IF NOT EXISTS jobs(id TEXT PRIMARY KEY,book TEXT,config TEXT,state TEXT,epoch INTEGER DEFAULT 0,done INTEGER DEFAULT 0,total INTEGER,error TEXT,created REAL);
         CREATE TABLE IF NOT EXISTS requests(id TEXT PRIMARY KEY,job TEXT,epoch INTEGER,unit TEXT,snapshot TEXT,receipt TEXT);
@@ -294,7 +297,8 @@ class Store:
         if not old or not new or old==new:raise ValueError('請提供不同的舊譯名與新譯名')
         items=[]
         with self.lock,self.db:
-            rows=self.rows('SELECT u.*,r.text FROM units u JOIN revisions r ON r.id=u.selected WHERE u.book=?',(bid,))
+            rows=self.rows('''SELECT u.*,r.text FROM units u JOIN revisions r ON r.id=u.selected AND r.unit=u.id
+                WHERE u.book=? AND u.id NOT IN (SELECT member FROM unit_groups) ORDER BY u.ordinal''',(bid,))
             for row in rows:
                 if chapter is not None and row['chapter']!=chapter:continue
                 if old not in row['text']:continue
@@ -309,31 +313,71 @@ class Store:
             cid=uid();plan={'old':old,'new':new,'items':items}
             self.db.execute('INSERT INTO changes VALUES(?,?,?,?,?)',(cid,bid,dumps(plan),'[]','preview'))
             return {'id':cid,**plan}
+    def _apply_rename(self,book,p):
+        # A checked locked row is an explicit human override of that exact
+        # selection, never of a later lock or an unsaved draft.
+        with self.atomic_write():
+            current=self.db.execute("""SELECT u.*,r.text FROM units u
+                JOIN revisions r ON r.id=u.selected AND r.unit=u.id
+                WHERE u.id=? AND u.book=? AND u.id NOT IN (SELECT member FROM unit_groups)""",
+                (p['unit'],book)).fetchone()
+            if (not current or current['version']!=p['version'] or current['selected']!=p['base']
+                    or current['locked']!=int(p['locked']) or current['text']!=p['before']):
+                raise Conflict('選稿或鎖定狀態已變更')
+            if self.db.execute('SELECT 1 FROM workspace_drafts WHERE unit=?',(p['unit'],)).fetchone():
+                raise Conflict('有尚未保存的草稿')
+            epub.validate_text(self.unit(p['unit']),p['after'])
+            rid=uid()
+            self.db.execute('INSERT INTO revisions VALUES(?,?,?,?,?,NULL)',
+                            (rid,p['unit'],p['after'],'人工批次修改',time.time()))
+            changed=self.db.execute("""UPDATE units SET selected=?,version=version+1,locked=1
+                WHERE id=? AND book=? AND version=? AND selected IS ? AND locked=?
+                AND NOT EXISTS(SELECT 1 FROM workspace_drafts WHERE unit=units.id)""",
+                (rid,p['unit'],book,p['version'],p['base'],int(p['locked'])))
+            if changed.rowcount!=1:
+                raise Conflict('選稿已變更，請重新預覽')
+            return dict(p,status='applied',result=rid,result_version=p['version']+1)
+
     def apply_change(self,cid,ids):
-        with self.lock,self.db:
+        if not isinstance(ids,list) or not ids or not all(isinstance(k,str) for k in ids):
+            raise ValueError('請勾選要修改的段落')
+        if len(ids)>500:raise ValueError('每次最多修改 500 段，請縮小章節範圍')
+        with self.atomic_write():
             row=self.db.execute('SELECT * FROM changes WHERE id=?',(cid,)).fetchone()
             if not row or row['state']!='preview':raise Conflict('預覽已套用或不存在')
             items=json.loads(row['plan'])['items'];results=[]
-            if len(ids)>500:raise ValueError('Demo 每次最多修改 500 段，請縮小章節範圍')
+            chosen=set(ids)
+            if len(chosen)!=len(ids) or chosen-{p['unit'] for p in items}:
+                raise ValueError('勾選範圍與預覽不符')
             for p in items:
-                if p['unit'] not in ids:continue
-                u=self.unit(p['unit'])
-                if u['version']!=p['version'] or u['selected']!=p['base']:results.append(dict(p,status='conflict'));continue
-                # Inline writes keep the entire selected small batch in one transaction.
-                rid=uid();self.db.execute('INSERT INTO revisions VALUES(?,?,?,?,?,NULL)',(rid,u['id'],p['after'],'人工批次修改',time.time()))
-                self.db.execute('UPDATE units SET selected=?,version=version+1,locked=1 WHERE id=?',(rid,u['id']))
-                results.append(dict(p,status='applied',result=rid,result_version=u['version']+1))
-            self.db.execute("UPDATE changes SET result=?,state='applied' WHERE id=?",(dumps(results),cid));return results
+                if p['unit'] not in chosen:continue
+                try:
+                    results.append(self._apply_rename(row['book'],p))
+                except Conflict as exc:
+                    results.append(dict(p,status='conflict',reason=str(exc)))
+            state='applied' if any(p['status']=='applied' for p in results) else 'conflict'
+            changed=self.db.execute("UPDATE changes SET result=?,state=? WHERE id=? AND state='preview'",
+                                    (dumps(results),state,cid))
+            if changed.rowcount!=1:raise Conflict('預覽已失效，本批未套用')
+            return results
+
     def undo_change(self,cid):
-        with self.lock,self.db:
+        with self.atomic_write():
             row=self.db.execute('SELECT * FROM changes WHERE id=?',(cid,)).fetchone()
             if not row or row['state']!='applied':raise Conflict('找不到可撤回的修改')
             results=json.loads(row['result'])
             for p in results:
                 if p['status']!='applied':continue
-                c=self.db.execute('UPDATE units SET selected=?,version=version+1,locked=? WHERE id=? AND selected=? AND version=?',(p['base'],int(p['locked']),p['unit'],p['result'],p['result_version']))
-                p['status']='reverted' if c.rowcount else 'conflict'
-            self.db.execute("UPDATE changes SET result=?,state='reverted' WHERE id=?",(dumps(results),cid));return results
+                c=self.db.execute("""UPDATE units SET selected=?,version=version+1,locked=?
+                    WHERE id=? AND book=? AND selected IS ? AND version=? AND locked=1
+                    AND NOT EXISTS(SELECT 1 FROM workspace_drafts WHERE unit=units.id)
+                    AND id NOT IN (SELECT member FROM unit_groups)""",
+                    (p['base'],int(p['locked']),p['unit'],row['book'],p['result'],p['result_version']))
+                p['status']='reverted' if c.rowcount==1 else 'conflict'
+            changed=self.db.execute("UPDATE changes SET result=?,state='reverted' WHERE id=? AND state='applied'",
+                                    (dumps(results),cid))
+            if changed.rowcount!=1:raise Conflict('修改狀態已變更，本批未撤回')
+            return results
     def export(self,bid,bilingual,draft,*,link_report=None):
         with self.lock:
             b=dict(self.db.execute('SELECT * FROM books WHERE id=?',(bid,)).fetchone())

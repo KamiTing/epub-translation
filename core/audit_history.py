@@ -25,7 +25,7 @@ def _snapshot(store, detail, stage):
                 JOIN book_pipelines b ON p.run=b.id WHERE p.chapter=? AND p.review=?
                 AND b.book=(SELECT book FROM book_pipelines WHERE id=?) AND p.{stage} IS NOT NULL
                 AND EXISTS(SELECT 1 FROM pipeline_checks c WHERE c.run=p.run
-                    AND c.chapter=p.chapter AND c.stage=?) ORDER BY b.created DESC""",
+                    AND c.chapter=p.chapter AND c.stage=?) ORDER BY b.created DESC,b.rowid DESC""",
                 (detail['chapter'], review, detail['run'], stage))
             for row in prior:
                 saved = json.loads(row['decisions'])
@@ -39,7 +39,7 @@ def _snapshot(store, detail, stage):
                 continue
             break
     rows = store.rows("""SELECT c.data,r.snapshot FROM pipeline_checks c JOIN requests r ON r.id=c.request
-         WHERE c.run=? AND c.chapter=? AND c.stage=? ORDER BY c.created DESC""",
+         WHERE c.run=? AND c.chapter=? AND c.stage=? ORDER BY c.created DESC,c.rowid DESC""",
          (run, detail['chapter'], stage))
     row = next((r for r in rows if json.loads(r['data']) == result), None)
     snap = json.loads(row['snapshot']) if row else stage_windows.completed_input(store, run, detail['chapter'], stage, result)

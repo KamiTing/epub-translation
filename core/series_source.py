@@ -153,6 +153,7 @@ def nav_entries(resources, manifest, preferred=''):
         navigation += [manifest[preferred]] if preferred in manifest else []
     navigation += [row for row in manifest.values() if row['media'] == 'application/x-dtbncx+xml' and row not in navigation]
     result = []
+    categories = {}
     for item in navigation:
         path = item['path']
         tree = epub.xml(resources[path])
@@ -179,6 +180,22 @@ def nav_entries(resources, manifest, preferred=''):
                     except ValueError:
                         target, fragment = None, ''
                     result.append({'label': label[:300], 'href': href[:1000], 'path': target, 'fragment': fragment, 'depth': min(12, depth), 'origin': path})
+                    if not ncx:
+                        # Keep unlinked EPUB 3 span groups on their descendants.
+                        # This also preserves them when a project includes only
+                        # part of the original contents, without inventing URLs.
+                        levels = [li for li in node.iterancestors() if epub.local(li)=='li'][::-1]
+                        groups = []
+                        for level,li in enumerate(levels[:min(depth,12)]):
+                            if li not in categories:
+                                title_node=next((c for c in li if epub.local(c) in ('a','span')),None)
+                                name=text(title_node).strip() if title_node is not None and epub.local(title_node)=='span' else ''
+                                categories[li]=(len(categories),name[:300])
+                            index,name=categories[li]
+                            if name:
+                                groups.append(dict(depth=level,id=index,label=name))
+                        if groups:
+                            result[-1]['categories']=groups
         if result and not ncx:
             # The EPUB 3 navigation document is authoritative when both forms exist.
             break

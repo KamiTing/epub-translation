@@ -34,6 +34,9 @@ def packet_group(stage, packet):
         reads.update(e['unit_id'] for e in packet.get('fact_context', {}).get('evidence', ()))
         reads.update(packet.get('window_scope', {}).get('required_source_ids', ()))
     group = dict(stage=stage, targets=targets, reads=sorted(reads | set(targets)))
+    # Source-only lookups are distinct from the drafts actually delivered.
+    group['draft_context'] = sorted({u['unit_id'] for c in packet.get('readonly_context', ())
+                                     for u in c['units']} - set(targets))
     if packet.get('scene_context', {}).get('leads', {}).get('items'):
         if packet.get('_lead_receipt'):
             group['lead'] = packet['_lead_receipt']
@@ -97,18 +100,76 @@ def changed_sources(store, snap):
     return {k for k, v in sources.items() if current.get(k) != v.get('source_sha256')}
 
 
-def affected(snap, receipt, changed, *, retired=frozenset(), rules=frozenset(), missing=frozenset()):
+def record_adoption(store, review, run, key, original, selected):
+    """Link an actual selection to the review that authorized it, atomically."""
+    if not store.db.in_transaction:
+        raise RuntimeError('採用回執必須和選稿一起保存')
+    store.db.execute("""INSERT OR IGNORE INTO review_adoptions
+        (review,unit,original,selected,run) VALUES(?,?,?,?,?)""",
+        (review,key,original,selected,run))
+
+
+def _adoptions(result):
+    basis = result.get('obligations', {}).get('basis', {})
+    return {k:basis[k]['selected'] for k in result.get('applied', ())
+            if basis.get(k, {}).get('selected')}
+
+
+def _original_result(store, review):
+    # Fully reused chapters may point to an earlier review for its graph.
+    # They never become the authority for that review's input or output.
+    row = store.db.execute("""SELECT result FROM pipeline_chapters WHERE review=? AND stage='done'
+        AND result IS NOT NULL AND (audit IS NOT NULL OR recheck IS NOT NULL
+            OR json_extract(result,'$.obligations.dependencies') IS NOT NULL)
+        ORDER BY rowid DESC LIMIT 1""",(review,)).fetchone()
+    return json.loads(row[0]) if row else {}
+
+
+def changed_drafts(store, snap, result, review=None, *, inherited=None):
+    """Compare immutable revision content, not revision counters or the current lock.
+
+    A verified candidate adopted in this review is its output. Use its post-
+    apply basis. Other reviews keep their own original input revisions.
+    """
+    expected = {u['unit_id']:u['revision']
+                for c in [*snap.get('draft_chapters', ()), *snap.get('readonly_context', ())]
+                for u in c['units'] if u.get('revision')}
+    if not expected or not snap.get('_book'):
+        return set()
+    accepted = _adoptions(result)
+    if inherited:
+        accepted.update(inherited)
+    for key,selected in accepted.items():
+        if key in expected:
+            expected[key] = selected
+    # Includes a verified pending candidate applied in a later transaction.
+    # A same-text save is harmless. A different review cannot use this grant.
+    return {r[0] for r in store.db.execute("""
+        SELECT e.key FROM json_each(?) e
+        LEFT JOIN units u ON u.id=e.key AND u.book=?
+        LEFT JOIN revisions input ON input.id=e.value AND input.unit=u.id
+        LEFT JOIN revisions current ON current.id=u.selected AND current.unit=u.id
+        WHERE input.id IS NULL OR current.id IS NULL OR (
+          current.text IS NOT input.text AND NOT EXISTS(
+            SELECT 1 FROM review_adoptions a JOIN revisions output
+              ON output.id=a.selected AND output.unit=a.unit
+            WHERE a.review=? AND a.unit=e.key AND a.original=e.value AND output.text=current.text))
+        """,(dumps(expected),snap['_book'],review))}
+
+
+def affected(snap, receipt, changed, *, retired=frozenset(), rules=frozenset(), missing=frozenset(),
+             drafts=frozenset()):
     """Data flows within understanding only along actual producer -> consumer links.
 
     A shared read-only neighbour is not such a link. Stage boundaries still
     propagate changes in a proposal to the checks that saw it.
     """
-    if not (changed or retired or rules or missing):
+    if not (changed or drafts or retired or rules or missing):
         return set()
     targets = set(chapter_review.units(snap))
     version = receipt.get('version')
     if version not in (VERSION, LEGACY) or not receipt.get('groups'):
-        return targets if changed or retired or missing else rules & targets
+        return targets if changed or drafts or retired or missing else rules & targets
     groups = receipt['groups']
     invalid = set(changed)
     for stage in ('understand', 'audit', 'recheck'):
@@ -131,6 +192,16 @@ def affected(snap, receipt, changed, *, retired=frozenset(), rules=frozenset(), 
                         consumers.setdefault(key, set()).add(i)
                 if (invalid.intersection(g['reads']) or retired.intersection(g.get('examples', ()))
                         or g.get('unbound_lead') or g.get('artifact',{}).get('id') in missing):
+                    affected_nodes.add(i)
+            for i,g in enumerate(current):
+                # A delivered lead depends on the whole producer. Standalone
+                # verdicts belong to their individual targets. A read-only
+                # draft is background for all targets of its consumer.
+                context = g.get('draft_context', set(g['reads']) - set(g['targets']))
+                producer = g.get('artifact', {}).get('id') in consumers
+                if (drafts.intersection(context) or
+                        ((producer or version == LEGACY or g.get('unknown'))
+                         and drafts.intersection(g['targets']))):
                     affected_nodes.add(i)
             queue = list(affected_nodes)
             # A change to a single applicable name need not affect every
@@ -155,14 +226,16 @@ def affected(snap, receipt, changed, *, retired=frozenset(), rules=frozenset(), 
             for i in affected_nodes:
                 touched.update(current[i]['targets'])
             # Rules by themselves are verified per target by the callers.
-            if rules and not (changed or retired or missing):
+            if rules and not (changed or drafts or retired or missing):
                 touched -= set(rules)
         else:
             for group in current:
-                if invalid.intersection(group['reads']) or retired.intersection(group.get('examples', ())):
+                context = group.get('draft_context', set(group['reads']) - set(group['targets']))
+                if (invalid.intersection(group['reads']) or drafts.intersection(context)
+                        or retired.intersection(group.get('examples', ()))):
                     touched.update(group['targets'])
         invalid.update(touched)
-    return targets & (invalid | set(rules))
+    return targets & (invalid | set(rules) | drafts)
 
 
 def linked_dependencies(store, book, snap, receipt):
@@ -223,12 +296,15 @@ def _obsoleted_examples(store, book, review, snap, receipt):
 def invalid_units(store, book, review, snap, result=None):
     """Historical eligibility differs from permission to send another packet."""
     result = result or {}
+    if result.get('reuse_provenance') and not result.get('obligations',{}).get('dependencies'):
+        result = _original_result(store,review) or result
     receipt = result.get('obligations', {}).get('dependencies', {})
     denied = set()
     if not reference_examples.current_review(store, book, review, snapshot=snap):
         denied = _obsoleted_examples(store,book,review,snap,receipt)
     missing, rules = linked_dependencies(store, book, snap, receipt)
-    return denied | affected(snap, receipt, changed_sources(store, snap), rules=rules, missing=missing)
+    return denied | affected(snap, receipt, changed_sources(store, snap), rules=rules, missing=missing,
+                             drafts=changed_drafts(store, snap, result, review))
 
 
 def entry_current(store, book, chapter, run, cache):
@@ -254,8 +330,8 @@ def _verify_people(store, book, people):
         return
     import progress_cache
     import review_state
-    decisions = {r['issue']: r for r in store.rows(
-        'SELECT * FROM human_decisions WHERE book=? ORDER BY created,rowid', (book,))}
+    import finalization
+    decisions = {r['issue']: r for r in finalization.ordered_decisions(store,book)}
     inputs = progress_cache._Inputs(store, book, store.terms(book), decisions)
     bases = {}
     for person in people:
@@ -356,8 +432,11 @@ def verify_packet(store, review, book):
     return original
 
 
-def verify_origins(store, book, snapshot, config=None):
+def verify_origins(store, book, snapshot, config=None, *, owner=None):
     """A derivative can restrict scope but cannot renew or expand a grant."""
+    # When several scopes were combined, their approval was recorded on the
+    # child review. Pass only its actually adopted units back up their links.
+    adopted = _adoptions(_original_result(store,owner)) if owner else {}
     queue = list(snapshot.get('_unit_origins', ()))
     seen = {}
     while queue:
@@ -383,11 +462,14 @@ def verify_origins(store, book, snapshot, config=None):
             reference_examples.guard_destination(store, book, parent, config)
             hierarchy_context.verify(store, parent, config)
         changed = changed_sources(store, parent)
-        if changed or parent.get('_scene_index'):
+        if changed or parent.get('_scene_index') or parent.get('draft_chapters'):
             previous = store.db.execute('SELECT result FROM pipeline_chapters WHERE review=? AND run=?',
                                         (rid, link['run'])).fetchone()
-            proof = json.loads((previous and previous[0]) or '{}').get('obligations', {}).get('dependencies', {})
+            result = json.loads((previous and previous[0]) or '{}')
+            proof = result.get('obligations', {}).get('dependencies', {})
             missing, rules = linked_dependencies(store, book, parent, proof)
-            if affected(parent, proof, changed, missing=missing, rules=rules).intersection(needed):
-                raise Conflict('先前理解所讀的原文範圍已改變')
+            if affected(parent, proof, changed, missing=missing, rules=rules,
+                        drafts=changed_drafts(store,parent,result,rid,
+                            inherited={k:adopted[k] for k in needed if k in adopted})).intersection(needed):
+                raise Conflict('先前理解所讀的原文或譯稿已改變')
         queue.extend(parent.get('_unit_origins', ()))

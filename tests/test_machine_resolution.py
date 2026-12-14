@@ -145,6 +145,119 @@ class MachineResolutionTests(unittest.TestCase):
    flow.change_policy(self.store,run,{'workflow':policy,'preview_revision':preview['preview_revision']},True)
    self.calls.clear();self.steps.clear();new=json.loads(self.store.db.execute('SELECT config FROM book_pipelines WHERE id=?',(run,)).fetchone()[0]);flow.launch(self.store,run,new,server.pipeline_execute);result=self.wait(run)
   self.assertEqual(result['state'],'completed',result.get('error'));self.assertEqual(self.calls,[]);self.assertTrue(self.steps)
+ def policy_resume(self,old,new,phase,decision='repair',retry=False):
+  self.configure(decision,verdict='rejected')
+  self.profiles['workflow']['max_repair_rounds']=old
+  self.pause_on=phase
+  with patch.object(server,'translate_api',side_effect=self.initial),patch.object(review_provider,'api_call',side_effect=self.model):
+   run=self.launch([self.chapters[0]])
+   initial=self.wait(run)
+   self.assertEqual(initial['state'],'paused',initial.get('error'))
+   first=self.steps[0][1]
+   policy=dict(self.profiles['workflow'],max_repair_rounds=new,retry_unresolved=retry)
+   preview=flow.change_policy(self.store,run,{'workflow':policy})
+   flow.change_policy(self.store,run,{'workflow':policy,'preview_revision':preview['preview_revision']},True)
+   self.calls.clear()
+   cfg=json.loads(self.store.db.execute('SELECT config FROM book_pipelines WHERE id=?',(run,)).fetchone()[0])
+   flow.launch(self.store,run,cfg,server.pipeline_execute)
+   report=self.wait(run)
+   self.assertEqual(report['state'],'completed_with_warnings',report.get('error'))
+   self.assertFalse(self.calls)
+   return [p for p,unit,_ in self.steps if unit==first],preview,report
+
+ def test_resume_lower_limit(self):
+  steps,_,_=self.policy_resume(2,1,'judge')
+  self.assertEqual(steps,['judge','repair','verify'])
+
+ def test_resume_raise_limit(self):
+  steps,_,_=self.policy_resume(1,2,'judge')
+  self.assertEqual(steps,['judge','repair','verify']*2)
+
+ def test_resume_retry_completed_warning(self):
+  steps,_,_=self.policy_resume(1,1,'judge','defer',True)
+  self.assertEqual(steps,['judge','judge'])
+
+ def test_saved_retry_keeps_old_seals_and_resumes_once_after_restart(self):
+  self.configure('defer')
+  self.pause_on='judge'
+  with patch.object(server,'translate_api',side_effect=self.initial),patch.object(review_provider,'api_call',side_effect=self.model):
+   run=self.launch([self.chapters[0]])
+   self.assertEqual(self.wait(run)['state'],'paused')
+   unit=self.steps[0][1]
+   cfg=dict(self.profiles['workflow'],retry_unresolved=True)
+   def save():
+    preview=flow.change_policy(self.store,run,dict(workflow=cfg))
+    body=dict(workflow=cfg,preview_revision=preview['preview_revision'])
+    result=flow.change_policy(self.store,run,body,True)
+    with self.assertRaises(Conflict):flow.change_policy(self.store,run,body,True)
+    return result['chapters'][0]['repairs'][0]
+   self.assertEqual(save()['action'],'retry')
+   self.assertEqual(save()['action'],'continue')
+   self.store.db.close()
+   self.store=server.store=fixtures.Store(self.tmp.name)
+   flow.recover(self.store)
+   self.decision='repair'
+   profiles=json.loads(self.store.db.execute('SELECT config FROM book_pipelines WHERE id=?',(run,)).fetchone()[0])
+   self.calls.clear()
+   flow.launch(self.store,run,profiles,server.pipeline_execute)
+   report=self.wait(run)
+   self.assertEqual(report['state'],'completed',report.get('error'))
+   self.assertEqual(self.calls,[])
+   self.assertEqual([p for p,k,_ in self.steps if k==unit],['judge','judge','repair','verify','verify'])
+   record=next(r for r in machine_resolution.details(self.store,run,self.chapters[0]) if r['unit_id']==unit)
+   self.assertEqual(record['generation'],1)
+   self.assertEqual(record['history'][0]['result']['status'],'warning')
+   self.assertEqual([s['step'] for s in record['steps']],['judge1','g1/judge1','g1/repair1','g1/verify1','g1/verify_recheck1'])
+
+ def test_completed_chapter_extension_survives_two_saves_while_next_is_paused(self):
+  self.configure('repair',verdict='rejected')
+  first,second=self.chapters
+  keys=[u['id'] for u in self.store.units(self.bid,first)['items']][:2]
+  self.profiles['unit_scope']={str(first):dict(units=keys,pieces={})}
+  def pause_on_next(cfg,snap,*args,**kw):
+   if self.store.unit(snap['unit_id'])['chapter']==second:
+    flow.action(self.store,cfg['_pipeline_id'],'pause')
+   return self.initial(cfg,snap,*args,**kw)
+  with patch.object(server,'translate_api',side_effect=pause_on_next),patch.object(review_provider,'api_call',side_effect=self.model):
+   run=self.launch(self.chapters)
+   self.assertEqual(self.wait(run)['state'],'paused')
+   self.assertEqual([step for step,k,_ in self.steps if k==keys[1]],['judge','repair','verify'])
+   review_state.verify_unit(self.store,keys[0],dict(basis=review_state.projection(self.store,self.bid)['_unit_basis'][keys[0]]))
+   selected=self.store.unit(keys[0])['selected']
+   policy=dict(review_mode='machine',max_repair_rounds=2)
+   for action in ('extend','continue'):
+    body=dict(workflow=policy)
+    info=flow.change_policy(self.store,run,body)
+    affected=info['chapters'][0]
+    self.assertEqual(affected['processing_units'],1)
+    self.assertEqual([(r['unit'],r['action'],r['remaining']) for r in affected['repairs']],[(keys[1],action,1)])
+    flow.change_policy(self.store,run,dict(body,preview_revision=info['preview_revision']),True)
+   cfg=json.loads(self.store.db.execute('SELECT config FROM book_pipelines WHERE id=?',(run,)).fetchone()[0])
+   self.steps.clear();self.verdict='approved'
+   flow.launch(self.store,run,cfg,server.pipeline_execute)
+   report=self.wait(run)
+   self.assertEqual(report['state'],'completed',report['error'])
+   self.assertEqual(self.store.unit(keys[0])['selected'],selected)
+   self.assertEqual([k for _,k,_ in self.steps if k in keys],[keys[1]]*4)
+   self.assertEqual([step for step,k,_ in self.steps if k==keys[1]],['judge','repair','verify','verify'])
+
+ def test_policy_change_cannot_bypass_unknown_dispatch(self):
+  import dispatch_state
+  self.configure('defer')
+  self.pause_on='judge'
+  report=self.run_one()
+  self.assertEqual(report['state'],'paused')
+  run=report['id']
+  body={'workflow':dict(self.profiles['workflow'],retry_unresolved=True)}
+  body['preview_revision']=flow.change_policy(self.store,run,body)['preview_revision']
+  dispatch_state.setup(self.store)
+  with self.store.db:
+   rid=self.store.db.execute("SELECT r.id FROM requests r JOIN machine_resolution_steps s ON r.job=s.job LIMIT 1").fetchone()[0]
+   self.store.db.execute('UPDATE requests SET receipt=NULL WHERE id=?',(rid,))
+   self.store.db.execute("INSERT INTO request_dispatches VALUES('unknown',?,'started',1,1)",(rid,))
+  with self.assertRaisesRegex(Conflict,'未知'):flow.change_policy(self.store,run,body,True)
+  self.assertFalse(self.store.db.execute("SELECT id FROM pipeline_policy_changes WHERE run=?",(run,)).fetchall())
+
  def test_source_and_term_changes_invalidate_machine_evidence(self):
   self.configure('keep');self.run_one();policy=workflow_policy.normalize({'review_mode':'machine'})
   evidence=machine_resolution.evidence(self.store,self.bid,self.chapters[0],policy);self.assertTrue(evidence)

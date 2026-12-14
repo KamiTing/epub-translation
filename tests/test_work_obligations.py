@@ -91,6 +91,52 @@ class Obligations(unittest.TestCase):
         self.assertEqual(finalization.status(self.store,self.store.unit(key))['state'],'stale')
         return self.store.unit(key)['selected']
 
+    def test_one_read_view_for_human_decisions_and_no_repeated_suffix_queries(self):
+        for k in self.ids:
+            self.store.edit(k,'已人工確認。',0)
+            self.verify(k)
+        review_state.projection(self.store,self.bid)
+        seen=[]
+        writes=self.store.db.total_changes
+        self.store.db.set_trace_callback(seen.append)
+        try:
+            report=self.preview()
+        finally:
+            self.store.db.set_trace_callback(None)
+        self.assertEqual(report['counts']['reused'],len(self.ids))
+        self.assertEqual(report['long_calls_minimum'],0)
+        self.assertEqual(self.store.db.total_changes,writes)
+        self.assertFalse(self.store.db.in_transaction)
+        queries=[s.lower() for s in seen if 'from human_decisions' in s.lower()]
+        self.assertEqual(len(queries),1,queries)
+        self.assertNotIn('created>',queries[0])
+        self.assertFalse(server.translate_api.called)
+        self.assertFalse(self.inputs)
+
+    def test_new_preview_detects_peer_edit_without_changing_inflight_snapshot(self):
+        import planning_inputs
+        for k in self.ids:
+            self.store.edit(k,'已人工確認。',0)
+            self.verify(k)
+        peer=Store(self.store.path)
+        try:
+            original=planning_inputs.BookInputs.chapter
+            writes=[]
+            def edit_during_read(inputs,chapter):
+                if not writes:
+                    writes.append(peer.edit(self.ids[0],'新稿。',1))
+                return original(inputs,chapter)
+            with patch.object(planning_inputs.BookInputs,'chapter',edit_during_read):
+                current=self.preview()
+            self.assertEqual(current['counts']['reused'],len(self.ids))
+            self.assertEqual(len(writes),1)
+            updated=self.preview()
+            self.assertEqual(updated['counts']['waiting'],1)
+            self.assertEqual(updated['counts']['reused'],len(self.ids)-1)
+            self.assertEqual(self.store.unit(self.ids[0])['selected'],writes[0])
+        finally:
+            peer.db.close()
+
     def test_two_derivatives_must_prove_both_sets_even_on_the_same_parent_review(self):
         finished=self.execute()
         self.assertEqual(finished['state'],'completed')
@@ -165,6 +211,42 @@ class Obligations(unittest.TestCase):
         self.assertTrue(review_state.overview(self.store,self.bid)['chapters'][0]['workflow_complete'])
         self.assertEqual(self.execute()['state'],'completed')
         self.assertEqual(self.calls,[])
+
+    def test_equal_creation_times_show_latest_work_after_confirmation(self):
+        # Fast reuse-only passes can share one system-clock tick on Windows.
+        self.stale(self.ids[0])
+        earlier=self.execute()
+        self.assertEqual(earlier['state'],'completed_with_issues')
+        self.verify(self.ids[0])
+        self.execute()
+        self.assertFalse(self.calls)
+        with self.store.db:
+            self.store.db.execute("UPDATE book_pipelines SET created=123 WHERE book=?",(self.bid,))
+        newest=self.store.db.execute("SELECT id FROM book_pipelines WHERE book=? ORDER BY rowid DESC LIMIT 1",(self.bid,)).fetchone()[0]
+        current=flow.snapshot(self.store,self.bid)[0]
+        self.assertEqual(current['id'],newest)
+        self.assertEqual(current['state'],'completed')
+        self.assertEqual(self.preview()['counts']['reused'],6)
+
+    def test_equal_decision_times_respect_reopen_and_reconfirmation(self):
+        import planning_inputs
+        key=self.ids[0]
+        self.store.edit(key,'露娜回來了。',0)
+        self.verify(key)
+        with self.store.db:
+            self.store.db.execute("""INSERT INTO human_decisions(id,book,issue,basis,action,note,item,created)
+                SELECT 'reopened',book,'finding',basis,'reopen','',item,created
+                FROM human_decisions WHERE book=? AND issue=?""",(self.bid,'unit:'+key))
+        def check(state):
+            self.assertEqual(finalization.status(self.store,self.store.unit(key))['state'],state)
+            self.assertEqual(planning_inputs.BookInputs(self.store,self.bid).chapter(0).status(key)['state'],state)
+            self.assertEqual(review_state.overview(self.store,self.bid)['chapters'][0]['human_verified'],
+                             int(state=='finalized'))
+        check('reopened')
+        self.verify(key)
+        with self.store.db:
+            self.store.db.execute("UPDATE human_decisions SET created=123 WHERE book=?",(self.bid,))
+        check('finalized')
 
     def test_waiting_cannot_be_overridden_by_force_or_machine(self):
         key = self.ids[0]

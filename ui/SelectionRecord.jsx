@@ -23,21 +23,24 @@ export default function SelectionRecord({detail,onOpen}){
  const p=detail.progress?.selection||detail.result?.selection;
  const due=Object.keys(ledger?.follow_up||{});
  const protectedIds=ledger?.notices||[];
+ const positions=ledger?.chapter_positions||{};
  const order=new Map((detail.result?.obligations?.targets||[]).map((id,i)=>[id,i+1]));
  return <details className="selection-record">
   <summary>複查範圍與原因{ledger?' · 低風險抽查 '+ledger.percent+'%':''}</summary>
   {p&&<p>本次 {p.total} 段，必查 {p.mandatory}、抽查 {p.sampled}、擴查 {p.expanded}、未列入 {p.skipped}。人物與關係另計 {p.graph} 項。</p>}
   {extra.length>0&&<p>另沿用 {extra.length} 段僅經首查的譯稿。</p>}
-  {ledger?.events?.map((e,i)=><p key={i}>第 {i+1} 次擴查 · {e.full?'全部剩餘範圍':'同場景與同類文本'} · 追加 {e.added.length} 段</p>)}
-  {due.length>0&&<p>先前只做首查的 {due.length} 段受到影響，已保留現稿。下次翻譯同一範圍時補查。{due.map(id=><button key={id} onClick={()=>onOpen(id)}>第 {order.get(id)} 段</button>)}</p>}
-  {protectedIds.length>0&&<p>本章擴查時另有 {protectedIds.length} 段已人工定案，保留原稿，僅供查閱。{protectedIds.map(id=><button key={id} onClick={()=>onOpen(id)}>第 {order.get(id)} 段</button>)}</p>}
+  {ledger?.events?.map((e,i)=><p key={i}>第 {i+1} 次擴查 · {e.full?'全部剩餘範圍':'同場景與同類文本'} · {e.added.length?`本次追加 ${e.added.length} 段`:'本次未追加派送'}{e.follow_up?.length>0&&`，另列 ${e.follow_up.length} 段待補查`}</p>)}
+  {due.length>0&&<><p>先前只做首查的 {due.length} 段待補查，現稿已保留。{p?.outside_due>0&&`其中 ${p.outside_due} 段在本次範圍外。`}下次選取這些段落或整章時補查。</p>
+   <div className="selection-links">{due.map(id=><button key={id} onClick={()=>onOpen(id)}>第 {positions[id]??order.get(id)} 段</button>)}</div></>}
+  {protectedIds.length>0&&<><p>另有 {protectedIds.length} 段受人工定案保護，本次保留原稿，僅供查閱。</p>
+   <div className="selection-links">{protectedIds.map(id=><button key={id} onClick={()=>onOpen(id)}>第 {positions[id]??order.get(id)} 段</button>)}</div></>}
   <small>未列入複查的段落只通過首查。要補查可在進階檢查設定調高比例，或指定目前段落。</small>
   {rows.map((key,i)=>{
    const id=key.slice(5),v=entries[key]||carried[id];
    const vote=votes.get(key);
    const status=v.bucket==='skipped'?'僅經首查':vote==='approved'?'通過':vote?'未通過':'未完成';
    return <div className="selection-row" key={key}>
-    <button onClick={()=>onOpen(id)}>第 {order.get(id)??i+1} 段</button>
+    <button onClick={()=>onOpen(id)}>第 {positions[id]??order.get(id)??i+1} 段</button>
     <span>{entries[key]?labels[v.bucket]:'沿用'} · {status}</span>
     <small>{v.reasons.map(k=>reasons[k]||k).join('、')}{v.manual_reason?'（'+v.manual_reason+'）':''}</small>
    </div>;

@@ -26,8 +26,8 @@ export default function ReviewPolicy({value,onChange,unitId,disabled=false,check
     </>}
    </div>}
    {!p.audit&&p.recheck&&<small>僅開啟複查時會完整核對全部原文。</small>}
-   <small>{checksLocked?'既有工作的檢查階段保留；這裡只變更審查方式。':'關閉檢查不等於通過檢查；停用的階段不會在背景被呼叫。'}</small>
-   {p.review_mode==='machine'&&<><label>每段自動修正上限<select aria-label="自動修正上限" value={p.max_repair_rounds} onChange={e=>onChange({...p,max_repair_rounds:Number(e.target.value)})}><option value={1}>最多 1 輪</option><option value={2}>最多 2 輪</option></select></label><label className="checkbox"><input type="checkbox" checked={p.retry_unresolved} onChange={e=>onChange({...p,retry_unresolved:e.target.checked})}/>重試先前未解決的疑點</label><small>預設沿用先前的處理結果；勾選後才會重新呼叫模型嘗試疑點。</small></>}
+   <small>{checksLocked?'已啟動的工作會保留原有的審核和複查階段。':'關閉檢查不等於通過檢查；停用的階段不會在背景被呼叫。'}</small>
+   {p.review_mode==='machine'&&<><label>每段自動修正上限<select aria-label="自動修正上限" value={p.max_repair_rounds} onChange={e=>onChange({...p,max_repair_rounds:Number(e.target.value)})}><option value={1}>最多 1 輪</option><option value={2}>最多 2 輪</option></select></label><label className="checkbox"><input type="checkbox" checked={p.retry_unresolved} onChange={e=>onChange({...p,retry_unresolved:e.target.checked})}/>重試先前未解決的疑點</label><small>{checksLocked?'已啟動的輪次計入上限。新勾選「重試」才會為未解的譯文疑點重算輪數。重複儲存不會再重算。':'保留已確認的譯稿。勾選後，模型會重新嘗試處理未解的譯文疑點。'}</small></>}
   </details>
  </fieldset>;
 }

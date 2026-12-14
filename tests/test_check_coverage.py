@@ -260,6 +260,55 @@ class Coverage(unittest.TestCase):
             self.complete()
         self.assertEqual(self.calls(),[])
 
+    def scoped_follow_up(self,mode='human',protect=False):
+        c=self.c
+        self.cfg['review_mode']=mode
+        first=self.complete()
+        skipped=list(first['chapters'][0]['result']['obligations']['not_required']['recheck'])
+        self.assertEqual(len(skipped),8)
+        current=skipped[0]
+        if protect:
+            c.verify(skipped[1])
+        due=skipped[2 if protect else 1:]
+        before={k:c.store.unit(k)['selected'] for k in self.ids}
+        self.cfg['sampling']['extra']={current:'指定單段補查'}
+        c.scope([current])
+        c.reviewMock.stop()
+        with patch.object(review_provider,'api_call',side_effect=self.reject):
+            report=c.execute()
+        self.assertEqual(c.inputs,[('recheck',[current])])
+        ledger=self.ledger(report)
+        self.assertCountEqual(ledger['follow_up'],due)
+        self.assertEqual(ledger['total'],1)
+        self.assertEqual(ledger['chapter_positions'][current],self.ids.index(current)+1)
+        for k in due:
+            self.assertEqual(ledger['chapter_positions'][k],self.ids.index(k)+1)
+        self.assertEqual(ledger['notices'],skipped[1:2] if protect else [])
+        self.assertEqual(before,{k:c.store.unit(k)['selected'] for k in self.ids})
+        self.db.close()
+        c.store=server.store=suite.Store(c.tmp.name)
+        self.db=c.store.db
+        flow.recover(c.store)
+        del c.profiles['unit_scope']
+        self.assertTrue(set(due)<=set(c.plan()['targets']))
+        c.verify(current)
+        self.assertCountEqual(c.plan()['targets'],due)
+        progress=review_state.overview(c.store,c.bid)['chapters'][0]
+        self.assertEqual(progress['recheck_due'],len(due))
+        self.assertFalse(progress['workflow_complete'])
+        with patch.object(review_provider,'api_call',side_effect=c.capture):
+            self.complete()
+            self.assertEqual(self.calls(),[('recheck',len(due))])
+            self.assertCountEqual(c.inputs[0][1],due)
+            self.complete()
+        self.assertEqual(self.calls(),[])
+
+    def test_single_selection_reopens_out_of_scope_after_restart(self):
+        self.scoped_follow_up()
+
+    def test_single_selection_respects_human_confirmation(self):
+        self.scoped_follow_up(protect=True)
+
     def test_two_failures_expand_across_zones_and_replays_are_inert(self):
         entries={k:dict(zone=z,kind=t,bucket='sampled' if k=='a' else 'skipped',reasons=[])
                  for k,z,t in [('a',1,'n'),('b',1,'d'),('c',2,'n'),('d',2,'d')]}

@@ -12,7 +12,7 @@ import epub
 from publication_links import EXTERNAL, PublicationLinks
 from series_source import (
     EPUB_NS, XHTML, XML_LANG, XLINK_HREF, body_hash, content, exact_text_hash, image_type,
-    package, paragraph_exclusion, reference, stable, text,
+    package, paragraph_exclusion, reference, stable, text, normalized,
 )
 
 OPF = 'http://www.idpf.org/2007/opf'
@@ -93,12 +93,12 @@ def svg_asset(raw):
     return validate(raw)
 
 
-def _title_nodes(nodes, chapters, headings, translated, edits):
+def _title_nodes(nodes, chapters, headings, translated):
     """Find a single proven title per section before replacing any text."""
     found = {}
     for i,chapter in enumerate(chapters):
         key = chapter['id']
-        if 'title' in edits.get(key,{}) or chapter['role'] in ('contents','publication','illustration'):
+        if chapter['role'] in ('contents','publication','illustration'):
             continue
         start = chapter['node']
         end = chapters[i+1]['node'] if i+1<len(chapters) else len(nodes)
@@ -116,6 +116,45 @@ def _title_nodes(nodes, chapters, headings, translated, edits):
             # A later subtitle never becomes the title of a text-only chapter.
             break
     return found
+
+
+def _heading_targets(nodes, titles, roots, doc, targets):
+    """Prove the link destination against the original heading before replacing it."""
+    for index,key in titles.items():
+        name=normalized(text(nodes[index]))
+        targets[doc,index]=(key,name)
+        # A container or empty anchor directly before a heading may point
+        # to that heading. Never step back through other visible text.
+        for previous in range(index-1,max(0,index-4),-1):
+            node=nodes[previous]
+            if text(node).strip() and not any(node is parent for parent in nodes[index].iterancestors()):
+                break
+            if (node.tail or '').strip():
+                break
+            targets.setdefault((doc,previous),(key,name))
+        if roots.get(key)==0:
+            targets[doc,0]=(key,name)
+
+
+def _navigation_label(row, sections, edits, translated, translated_only, warnings):
+    key=row['section']
+    original=row['label']
+    if row.get('fallback'):
+        return sections[key]
+    manual='title' in edits.get(key,{})
+    if not manual and not translated_only:
+        return original
+    # A group may link to the first child for convenience. Its own name
+    # belongs to the group, even if the first chapter has a manual title.
+    if row['children'] and not row['matches'] and not row['redirected']:
+        return original
+    if manual and (row['matched_target'] or row['section_start'] or row['redirected']):
+        return sections[key]
+    if key in translated and (row['matched_target'] or row['redirected']):
+        return sections[key]
+    if translated_only and original:
+        warnings.append(dict(label=original,target=row['target']))
+    return original
 
 
 def _tidy_txt(body):
@@ -163,7 +202,8 @@ def _export(resources, source, layout, title, edition_id, *, read_body=None, tra
     hidden,omitted = formatter.effective(source,layout)
     documents = [d for d in source['documents'] if d['role'] != 'navigation' and d['id'] not in hidden]
     paths = {d['id']:f'chapter-{d["ordinal"]+1:04}.xhtml' for d in documents}
-    translated_titles=set()
+    translated_only = translations is not None and layout.get('_translated_only',False)
+    translated_titles,heading_targets,title_warnings=set(),{},[]
     sections = {c['id']:chapter_edits.get(c['id'], {}).get('title', c['title']) for c in source['chapters']}
     relevant = defaultdict(set)
     for d in documents:
@@ -294,7 +334,6 @@ def _export(resources, source, layout, title, edition_id, *, read_body=None, tra
         if language == 'und':
             language = layout.get('_original_language',layout['language'])
         original_language = language
-        translated_only = translations is not None and layout.get('_translated_only',False)
         if translated_only:
             language = 'zh-Hant'
         root, placeholder = xhtml(sections[first['id']],language)
@@ -422,7 +461,9 @@ def _export(resources, source, layout, title, edition_id, *, read_body=None, tra
             # Work from the sanitized tree so moved media and rewritten links stay local.
             selected=translations.pop(path)
             titles=(_title_nodes(nodes,document_sections,set(d.get('heading_nodes',())),
-                                 selected,chapter_edits) if translated_only else {})
+                                 selected) if translated_only else {})
+            _heading_targets(nodes,titles,{c['id']:c['node'] for c in document_sections},
+                             d['id'],heading_targets)
             for index,(part,value,bilingual) in selected.items():
                 if index in excluded or not 0<index<len(nodes):
                     raise epub.EpubError('譯文位置已排除或不存在')
@@ -452,7 +493,7 @@ def _export(resources, source, layout, title, edition_id, *, read_body=None, tra
                     mapping={t:mapping[renumber[t]] if t in renumber else '' for t in part['mapping']}
                 epub.replace_inner(node,dict(part,mapping=mapping),value)
                 epub.set_language(node,'zh-Hant',nested=True)
-                if index in titles:
+                if index in titles and 'title' not in chapter_edits.get(titles[index],{}):
                     title_value=' '.join(text(node).split())
                     if title_value:
                         sections[titles[index]]=title_value
@@ -498,12 +539,30 @@ def _export(resources, source, layout, title, edition_id, *, read_body=None, tra
         mapped = section_map.get(target_id)
         if not mapped:
             continue
-        depth = min(entry['depth'],len(ancestry))
-        ancestry = ancestry[:depth]
-        target = mapped['path']+'#'+(anchor(entry['node']) if target_id == entry['section'] else mapped['fragment'])
-        label = entry['label'] or sections[target_id]
-        item = {'pos':(position[mapped['document']], chapters[target_id]['node'],order), 'target':target,
-                'label':label,'section':target_id,'children':[]}
+        point=(position[mapped['document']], chapters[target_id]['node'],order)
+        for category in entry.get('categories',()):
+            depth=category['depth']
+            if depth<len(ancestry) and ancestry[depth].get('group')==category['id']:
+                continue
+            ancestry=ancestry[:depth]
+            group=dict(pos=point,group=category['id'],label=category['label'],children=[])
+            (ancestry[-1]['children'] if ancestry else toc_root).append(group)
+            ancestry.append(group)
+        ancestry=ancestry[:entry['depth']]
+        redirected=entry['section_key'] in layout['toc']
+        original_target=target_id == entry['section']
+        fragment=anchor(entry['node']) if original_target else mapped['fragment']
+        target=mapped['path']+'#'+fragment
+        heading=heading_targets.get((mapped['document'],entry['node'])) if original_target else None
+        label=entry['label'] or sections[target_id]
+        matches=normalized(label)==(heading[1] if heading else normalized(chapters[target_id]['title']))
+        if heading and matches and not redirected:
+            target_id=heading[0]
+        proven=bool(heading and heading[0]==target_id and
+                    (entry['status']=='valid' or matches))
+        item=dict(pos=point,target=target,label=label,section=target_id,children=[],
+                  matches=matches,matched_target=proven,redirected=redirected,
+                  section_start=entry['node']==chapters[target_id]['node'])
         (ancestry[-1]['children'] if ancestry else toc_root).append(item)
         ancestry.append(item)
         listed.add(target_id)
@@ -531,14 +590,16 @@ def _export(resources, source, layout, title, edition_id, *, read_body=None, tra
             mapped = section_map[chapter_id]
             insert_fallback(toc_root,{'pos':(d['ordinal'],chapters[chapter_id]['node'],len(source['toc'])),
                                       'target':mapped['path']+'#'+mapped['fragment'],'label':sections[chapter_id],
-                                      'section':chapter_id,'children':[]})
+                                      'section':chapter_id,'children':[],'fallback':True})
 
     def write_toc(listing,items):
         for row in sorted(items,key=lambda item:(bounds(item)[0],item['pos'][2])):
             item = ET.SubElement(listing,HTML+'li')
-            changed = row['section'] in translated_titles or 'title' in chapter_edits.get(row['section'],{})
-            label = sections[row['section']] if changed and not row['children'] else row['label']
-            ET.SubElement(item,HTML+'a',href=row['target']).text = label
+            if 'group' in row:
+                ET.SubElement(item,HTML+'span').text=row['label']
+            else:
+                label=_navigation_label(row,sections,chapter_edits,translated_titles,translated_only,title_warnings)
+                ET.SubElement(item,HTML+'a',href=row['target']).text=label
             if row['children']:
                 write_toc(ET.SubElement(item,HTML+'ol'),row['children'])
 
@@ -598,6 +659,7 @@ def _export(resources, source, layout, title, edition_id, *, read_body=None, tra
     verify(epub_bytes, source_audit, placements)
     return epub_bytes, {'chapters':reading_map,'sections':section_map,'illustrations':placements,'source_documents':source_audit,
                         'hidden_documents':[d['path'] for d in source['documents'] if d['id'] in hidden], 'hidden_paragraphs':excluded_paragraphs,
+                        'preserved_toc_labels':title_warnings,
                         'unresolved_toc':[e['label'] for e in source['toc'] if e['status']=='unresolved' and e['section_key'] not in layout['toc']],
                         **links.report()}
 

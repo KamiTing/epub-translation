@@ -219,7 +219,7 @@ def checked_target_matches(store,run,row,stage,decision,unit_id,text):
         return check_targets.matches(decision,stage,'unit:'+unit_id,text,store.unit(unit_id)['source_sha256'])
     checks=store.rows('''SELECT c.data,r.snapshot FROM pipeline_checks c
         JOIN requests r ON r.id=c.request WHERE c.run=? AND c.chapter=? AND c.stage=?
-        ORDER BY c.created DESC''',(run['id'],row['chapter'],stage))
+        ORDER BY c.created DESC,c.rowid DESC''',(run['id'],row['chapter'],stage))
     saved=json.loads(row[stage])
     for check in checks:
         if json.loads(check['data'])!=saved:continue
@@ -235,7 +235,7 @@ def disabled_check_has_finding(store,run,row,policy,unit_id,target,snapshot):
         if policy[stage]:continue
         for saved in store.rows('''SELECT c.data,r.snapshot,c.run FROM pipeline_checks c
             JOIN requests r ON r.id=c.request JOIN book_pipelines p ON p.id=c.run
-            WHERE p.book=? AND c.chapter=? AND c.stage=? ORDER BY c.created DESC''',
+            WHERE p.book=? AND c.chapter=? AND c.stage=? ORDER BY c.created DESC,c.rowid DESC''',
             (run['book'],row['chapter'],stage)):
             old=json.loads(saved['snapshot']);draft=chapter_review.units(old).get(unit_id,{})
             result=json.loads(saved['data'])
@@ -332,10 +332,13 @@ def apply_result(store,run,row):
             current=store.db.execute('SELECT text FROM revisions WHERE id=?',(u['selected'],)).fetchone()
             if not current or current['text']!=target:
                 finalization.guard_model_edit(store,u);epub.validate_text(u,target)
-                existing=store.db.execute('SELECT id FROM revisions WHERE unit=? AND text=? ORDER BY created DESC LIMIT 1',(id,target)).fetchone()
+                existing=store.db.execute('SELECT id FROM revisions WHERE unit=? AND text=? ORDER BY created DESC,rowid DESC LIMIT 1',(id,target)).fetchone()
                 candidate=existing['id'] if existing else uid()
                 if not existing:store.db.execute('INSERT INTO revisions VALUES(?,?,?,?,?,?)',(candidate,id,target,'machine_resolution',time.time(),None))
-                store.select_machine_revision(u,candidate);applied.append(id)
+                import receipt_scope
+                store.select_machine_revision(u,candidate)
+                receipt_scope.record_adoption(store,row['review'],run['id'],id,draft['revision'],candidate)
+                applied.append(id)
         graph={'entities':[],'aliases':[],'relations':[],**({'claims':[]} if data.get('fact_graph') else {})};held=[]
         for item in items(data['entity_graph']):
             k=item['id'];v=item['value']
@@ -393,7 +396,8 @@ def apply_result(store,run,row):
 def snapshot(store,bid):
     setup(store.db)
     with store.lock:
-        runs=store.rows('SELECT * FROM book_pipelines WHERE book=? ORDER BY created DESC LIMIT 1',(bid,))
+        # Reuse-only runs can finish within the same system-clock tick.
+        runs=store.rows('SELECT * FROM book_pipelines WHERE book=? ORDER BY created DESC,rowid DESC LIMIT 1',(bid,))
         for r in runs:
             runtime=RUNTIME.get(r['id']);r['worker_active']=bool(runtime and runtime['thread'].is_alive())
             r['can_resume']=r['state']=='paused' and not r['worker_active'] and not store.db.execute("SELECT 1 FROM jobs WHERE book=? AND state IN ('running','queued','paused')",(bid,)).fetchone()
@@ -562,40 +566,60 @@ def loop(store,id,execute,runtime):
 
 def change_policy(store,id,body,apply=False):
     """Preview and commit a paused run policy revision without dispatching a model."""
-    import reuse_plan,checkpoint_artifacts
+    import reuse_plan,checkpoint_artifacts,repair_policy
     from reuse_evidence import fingerprint
-    with store.lock,store.db:
+    import progress_cache
+    from planning_inputs import BookInputs
+    with store.atomic_write() if apply else progress_cache.snapshot(store):
         saved=store.db.execute('SELECT * FROM book_pipelines WHERE id=?',(id,)).fetchone()
         if not saved or saved['state']!='paused':raise Conflict('請先暫停並等待目前階段完成，再變更審查方式')
         if id in RUNTIME and RUNTIME[id]['thread'].is_alive():raise Conflict('目前階段仍在收尾')
         if store.db.execute("SELECT 1 FROM jobs WHERE book=? AND state IN ('running','queued','paused')",(saved['book'],)).fetchone():raise Conflict('仍有模型工作進行中')
+        if repair_policy.blocked(store,id):
+            raise Conflict('這項工作仍有派送結果未知或待驗證，請先檢查派送紀錄再變更審查方式')
         old=json.loads(saved['config']);new=copy.deepcopy(old);new['workflow']=workflow_policy.normalize(body.get('workflow'))
         previous=workflow_policy.normalize(old.get('workflow'))
         if any(new['workflow'].get(k)!=previous.get(k) for k in ('audit','recheck','sampling')):raise ValueError('此處只變更審查方式；檢查階段請在新工作設定')
         new['translation']['draft_policy']='reuse'
         language=store.db.execute('SELECT language FROM books WHERE id=?',(saved['book'],)).fetchone()[0]
         validate_profiles(new,language)
+        inputs=BookInputs(store,saved['book'])
         planned=[];preview_run={'id':'policy-preview','book':saved['book'],'config':dumps(new)}
         for row in store.rows('SELECT * FROM pipeline_chapters WHERE run=? ORDER BY chapter',(id,)):
             import chapter_routes
             if not chapter_routes.local(new,row['chapter']):
-                plan=reuse_plan.build(store,preview_run,row['chapter']);planned.append((row,plan))
-        token=fingerprint([old,new,planned]);summary={'preview_revision':token,'chapters':[reuse_plan.public(p) for _,p in planned],
+                preview_run['_repair_selection']=repair_policy.selection(store,row,previous,new['workflow'])
+                plan=reuse_plan.build(store,preview_run,row['chapter'],book_inputs=inputs)
+                plan['repair_changes']=repair_policy.changes(store,row,plan,previous,new['workflow'])
+                planned.append((row,plan))
+        token=fingerprint([id,repair_policy.revision(store,id),old,new,planned])
+        summary={'preview_revision':token,'chapters':[dict(reuse_plan.public(p),
+            repairs=[{k:v for k,v in change.items() if k not in ('attempt','basis')}
+                     for change in p['repair_changes']]) for _,p in planned],
+            'previous_workflow':previous,
             'workflow':new['workflow'],'message':'沿用已有初稿與有效結果；不重新翻譯人工定案內容。儲存後保持暫停，按繼續才呼叫模型。'}
         if not apply:return summary
         if body.get('preview_revision')!=token:raise Conflict('稿件或設定已變更，請重新預覽')
-        store.db.execute('INSERT INTO pipeline_policy_changes VALUES(?,?,?,?,?)',(uid(),id,dumps(old),dumps(new),time.time()))
+        policy_id=uid()
+        store.db.execute('INSERT INTO pipeline_policy_changes VALUES(?,?,?,?,?)',(policy_id,id,dumps(old),dumps(new),time.time()))
         store.db.execute('UPDATE book_pipelines SET config=?,error=NULL WHERE id=?',(dumps(new),id))
         for row,plan in planned:
             # Retain historical calls and candidates; only move the execution cursor.
             cp=plan.get('checkpoint');stage='translate' if plan['drafts']['translate'] else plan['next_stage']
             if plan.get('carry'):stage='understand'
             if stage in ('done','await_human'):
+                # Keep the original result, checks and adoption basis for a
+                # completed chapter. A changed limit cannot demote its evidence.
+                if (row['stage']=='done' and stage=='done' and row['result']
+                        and previous['review_mode']==new['workflow']['review_mode']=='machine'
+                        and not any(v.get('pending_candidate') for v in plan['reused'].values())):
+                    continue
                 if any(v.get('pending_candidate') for v in plan['reused'].values()) and row['review']:
                     store.db.execute("UPDATE pipeline_chapters SET stage='apply',state='pending',job=NULL,result=NULL,error=NULL WHERE run=? AND chapter=?",(id,row['chapter']))
                     continue
                 review_reuse.finish(store,dict(saved,config=dumps(new)),row,plan['reused']);continue
             review=checkpoint_artifacts.materialize(store,cp['artifact']) if cp and cp.get('artifact') else cp['review'] if cp else None
+            repair_policy.commit(store,plan['repair_changes'],policy_id,review)
             store.db.execute("UPDATE pipeline_chapters SET stage=?,state='pending',review=?,audit=?,recheck=?,job=NULL,result=NULL,error=NULL WHERE run=? AND chapter=?",(stage,review,cp['audit'] if cp else None,cp['recheck'] if cp else None,id,row['chapter']))
         store.event('pipeline.policy_changed',{'run':id,'before':previous,'after':new['workflow']})
         return dict(summary,saved=True)

@@ -159,6 +159,43 @@ def _durable(store, run, chapter, review, audit, *, expected=None):
     return None
 
 
+def _prior_waivers(store, book, chapter, previous, excluded):
+    """Host-only. Read the latest *applied*, same-version waivers outside this selection.
+
+    A recheck plan can be frozen before the corresponding draft is applied.
+    Require both the historical exemption and a matching current text, and
+    never put other units in the dispatch population or allow writes to them.
+    """
+    from planning_inputs import BookInputs
+    candidates = {key[5:] for (key,_),item in previous.items()
+                  if key.startswith('unit:') and item.get('bucket')=='skipped'} - excluded
+    if not candidates:
+        return
+    grants = {}
+    inputs = BookInputs(store,book).chapter(chapter)
+    for pos,(uid,unit) in enumerate(inputs.units.items(),1):
+        text,source=inputs.texts[uid],unit['source_sha256']
+        if uid not in candidates or text is None:
+            continue
+        key = 'unit:'+uid
+        version = check_targets.version('recheck',key,text,source)
+        item = previous.get((key,version),{})
+        if item.get('bucket')!='skipped':
+            continue
+        source_run = item['run']
+        if source_run not in grants:
+            saved = store.db.execute("""SELECT json_extract(c.result,'$.obligations.not_required.recheck')
+                FROM pipeline_chapters c JOIN book_pipelines b ON b.id=c.run
+                WHERE c.run=? AND c.chapter=? AND b.book=?""",(source_run,chapter,book)).fetchone()
+            grants[source_run] = json.loads(saved[0]) if saved and saved[0] else {}
+        waiver = grants[source_run].get(uid)
+        if not waiver or waiver != {k:v for k,v in item.items() if k!='run'}:
+            continue
+        state = inputs.status(uid)['state']
+        yield uid, dict(version=version,zone=item.get('zone'),kind=item.get('kind'),
+                        source_run=source_run,position=pos,outside=True), state in ('finalized','stale')
+
+
 def select(store, run, chapter, review, snapshot, policy, audit, retained):
     """Compute once, before splitting windows. This structure is never part of a prompt."""
     import term_forms
@@ -238,7 +275,24 @@ def select(store, run, chapter, review, snapshot, policy, audit, retained):
     carried={k:{field:v['waiver'].get(field) for field in ('version','zone','kind')}
              for k,v in reused.items() if v.get('waiver')}
     protected=[k for k,v in reused.items() if v.get('completion_basis')=='human_verified']
+    positions={}
+    scope=json.loads(run['config']).get('unit_scope',{}).get(str(chapter))
+    if scope:
+        # Waiting and partial units are still part of the user's selection,
+        # even when they are excluded from the model's writable units.
+        selected=set(scope['units'])|set(units)|set(reused)
+        positions={k:i for i,(k,) in enumerate(store.db.execute(
+            """SELECT id FROM units WHERE book=? AND chapter=?
+               AND id NOT IN (SELECT member FROM unit_groups) ORDER BY ordinal""",
+            (run['book'],chapter)),1) if k in selected}
+        for uid,entry,locked in _prior_waivers(store,run['book'],chapter,previous,selected):
+            positions[uid]=entry['position']
+            if locked:
+                protected.append(uid)
+            else:
+                carried[uid]=entry
     return dict(version=VERSION,seed=seed,percent=spec['percent'],total=len(entries),
+                chapter_positions=positions,
                 carried=carried,protected=protected,follow_up={},notices=[],
                 population=list(entries),entries=entries,strata=strata,audit_plan=receipt,
                 first_pass=fingerprint(audit),events=[])
@@ -300,6 +354,7 @@ def summary(coverage,decisions):
     totals['required']=totals['total']-totals['skipped']
     totals['graph']=coverage['total']-totals['total']
     totals['recheck_due']=len(coverage.get('follow_up',{}))
+    totals['outside_due']=sum(bool(v.get('outside')) for v in coverage.get('follow_up',{}).values())
     totals['protected_notices']=len(coverage.get('notices',[]))
     return totals
 
@@ -377,7 +432,15 @@ def attach(result,row,policy):
                 if item.get('waiver') and policy.get('recheck')}
     if ledger:
         result['selection']=summary(ledger,second['decisions'])
-        for uid in ledger.get('follow_up',{}):
+        for uid,entry in ledger.get('follow_up',{}).items():
+            if entry.get('outside'):
+                source=ledger.get('carried',{}).get(uid)
+                if (uid in result['obligations']['targets'] or not source or not source.get('source_run')
+                        or source!={k:v for k,v in entry.items() if k!='triggers'}):
+                    raise Conflict('範圍外補查缺少對應的歷史免查依據')
+                # Stored in selection.follow_up, never counted as a vote or a
+                # pending edit in the current selection.
+                continue
             if uid not in exemptions:
                 raise Conflict('受擴查影響的沿用清單已變更')
             del exemptions[uid]

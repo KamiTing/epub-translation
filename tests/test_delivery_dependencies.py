@@ -20,7 +20,7 @@ class Dependencies(unittest.TestCase):
         self.addCleanup(c.doCleanups)
         self.addCleanup(c.tearDown)
 
-    def windows(self, leads, expected, budget=30000):
+    def windows(self, leads, expected, budget=30000, edit=None):
         c = self.c
         rows = [('翌朝、' if n else '')+'光は港に立った。'+str(n+1)+'番の舟だった。'+'光は空を見上げた。'*34
                 for n in range(6)]
@@ -57,6 +57,32 @@ class Dependencies(unittest.TestCase):
             self.assertEqual([u for stage,u in sent if stage=='understand'],
                              [[1,2],[3,4],[5,6]] if budget==30000 else [[1,2,3],[4,5,6]])
             self.assertFalse(c.plan()['targets'])
+            if edit:
+                key=ids[0]
+                orig=s.unit(key)
+                text=s.db.execute('SELECT text FROM revisions WHERE id=?',(orig['selected'],)).fetchone()[0]
+                s.edit(key,text if edit=='same' else '光已離開港口。',orig['version'])
+                if edit=='same':
+                    self.assertEqual(c.plan()['targets'],[])
+                    return
+                selected=s.unit(key)['selected']
+                if edit=='final':
+                    c.verify(key)
+                s.db.close()
+                c.store=server.store=s=suite.Store(c.tmp.name)
+                suite.flow.recover(s)
+                plan=c.plan()
+                self.assertCountEqual(plan['targets'],ids[int(edit=='final'):expected])
+                self.assertEqual(c.preview()['counts']['processing'],len(plan['targets']))
+                sent.clear()
+                report=c.execute()
+                self.assertEqual(report['state'],'completed',report['error'])
+                for stage in ('understand','audit','recheck'):
+                    self.assertCountEqual([n for kind,us in sent if kind==stage for n in us],
+                                          range(1+int(edit=='final'),expected+1))
+                self.assertEqual(s.unit(key)['selected'],selected)
+                self.assertFalse(c.plan()['targets'])
+                return
             with s.db:
                 s.db.execute("UPDATE units SET data=json_set(data,'$.source_sha256',?) WHERE id=?",('2'*64,ids[0]))
             self.assertCountEqual(c.plan()['targets'],ids[:expected])
@@ -69,6 +95,18 @@ class Dependencies(unittest.TestCase):
                 self.assertCountEqual([n for kind,units in sent if kind==stage for n in units],range(1,expected+1))
             self.assertCountEqual(x['chapters'][0]['result']['reused_units'],ids[expected:])
             self.assertFalse(c.plan()['targets'])
+
+    def test_edit_invalidates_delivered_lead_not_independent_window(self):
+        self.windows({1},4,edit='edit')
+
+    def test_confirmed_edit_does_not_confirm_downstream(self):
+        self.windows({1},6,33000,edit='final')
+
+    def test_reconfirmed_edit_keeps_independent_third_window(self):
+        self.windows({1},4,edit='final')
+
+    def test_same_draft_saved_again_stays_current(self):
+        self.windows({1,3},0,edit='same')
 
     def test_two_windows(self):
         self.windows({1},6,33000)

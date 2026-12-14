@@ -19,6 +19,28 @@ const waitReason={
  identity_dependency:'稱呼依據尚待確認，請先檢查相關人物的定案。',
  locked_missing:'鎖定的區塊沒有選稿，請先檢查內容。'
 };
+function PolicyImpact({preview}){
+ const machine=preview.workflow.review_mode==='machine';
+ const before=preview.previous_workflow;
+ const impact=useRef(null);
+ useEffect(()=>{impact.current?.scrollIntoView({block:'start'});},[preview]);
+ return <section role="status" className="policy-impact" ref={impact}><h3>變更後的處理範圍</h3>
+  {machine&&<p>每段修正上限　{before?.review_mode==='machine'?`${before.max_repair_rounds} 輪 → `:''}{preview.workflow.max_repair_rounds} 輪</p>}
+  {preview.chapters.map(c=><div key={c.chapter}>
+   <p>第 {c.chapter+1} 章 · 沿用 {c.reused_units} 段，處理 {c.processing_units} 段 · {phase[c.next_stage]||c.next_stage}</p>
+   {c.awaiting_confirmation?.length>0&&<p>另有 {c.awaiting_confirmation.length} 段等待處理。{[...new Set(Object.values(c.waiting_reasons).map(r=>waitReason[r.reason]))].join(' ')}</p>}
+   {c.repairs?.length>0&&<details open={c.repairs.length<=5}>
+    <summary>已有修補紀錄 {c.repairs.length} 段 · 重新嘗試 {c.repairs.filter(r=>r.action==='retry').length} 段</summary>
+    {c.repairs.map(r=><p key={r.unit}>第 {r.ordinal+1} 段 · 已用 {r.used} 輪 · {
+     r.action==='preserve'?'保留已存結果':
+     r.action==='retry'?`重新嘗試，最多 ${r.remaining} 輪`:
+     r.remaining?`最多再開 ${r.remaining} 輪`:'完成進行中的步驟，不再加開新一輪'
+    }</p>)}
+   </details>}
+  </div>)}
+  <p>{preview.message}</p>
+ </section>;
+}
 function WaitingList({preview,chapters,onOpenUnit}){
  const [limit,setLimit]=useState(8);
  if(!preview.counts.waiting)return null;
@@ -162,6 +184,6 @@ export default function WorkRequestBar({unitId,onOpenUnit,go,statusRevision,lang
     {!local&&<p>沿用檢查結果 {preview.execution_plan.reduce((n,p)=>n+p.reused_units,0)} 區塊，其中人工確認或處置 {preview.execution_plan.reduce((n,p)=>n+p.human_reused,0)} 區塊。長篇理解、審核、複查共至少 {preview.long_calls_minimum} 次，分窗和接續可能增加呼叫。</p>}</>}{customContent}{workMode!=="auto"||emptyRange?null:preview?<><p>處理 {preview.chapters.length} 章 · 沿用 {preview.excluded.length} 章 · 缺少初稿 {preview.missing_units} 區塊</p>{preview.execution_plan?.filter(p=>p.analysis_windows).map(p=><p key={'window:'+p.chapter}>第 {p.chapter+1} 章：{p.analysis_windows.status==='ready'?`${p.analysis_windows.local_retry?'局部理解 · ':''}${p.analysis_windows.scene_count??'待定'} 個場景 · ${p.analysis_windows.source_windows} 個長篇來源窗口${p.analysis_windows.needs_synthesis?'，另需整合':''}`:p.analysis_windows.note}</p>)}{preview.included.map(c=><p key={c.id}>處理：{c.title} · {routeName(preview.chapter_languages?.[c.id])}</p>)}{preview.excluded.map(c=><p key={c.id}>沿用：{c.title} · {c.reason}</p>)}</>:<p>{summary.blocked?'確認範圍與語言後即可預覽。':!modelReady?'選擇模型後即可預覽範圍。':scope==='selected'&&!chosen.length?'請勾選章節。':'正在檢查處理範圍…'}</p>}</details></>}
   {loadError&&<p role="alert" className="callout">工作設定載入失敗：{loadError}<button onClick={()=>setLoadRetry(n=>n+1)}>重新載入工作設定</button></p>}
   {active?.worker_active&&active.state==='paused'&&<p role="status">目前階段仍在收尾，完成後才可續跑。</p>}{active?.error&&!active.worker_active&&<p role="alert">{active.error}</p>}{error&&<p role="alert" className="callout">{error}{!busy&&<button onClick={()=>{if(active)setShowRange(true);else{setExpanded(true);setRetry(n=>n+1);}}}>{active?'查看原範圍':'重新檢查範圍'}</button>}</p>}
- {policyDraft&&createPortal(<div className="overlay"><section className="modal review-policy-modal" role="dialog" aria-modal="true" aria-label="變更審查方式"><button className="close" aria-label="關閉審查設定" disabled={busy} onClick={()=>setPolicyDraft(null)}>×</button><h2>變更審查方式</h2><p>保留初稿、已完成的檢查與人工定案。儲存後保持暫停。</p><ReviewPolicy value={policyDraft} onChange={p=>{setPolicyDraft(p);setPolicyPreview(null);}} disabled={busy} checksLocked/>{policyError&&<p role="alert">{policyError}</p>}{policyPreview&&<section role="status"><h3>變更後的處理範圍</h3>{policyPreview.chapters.map(c=><p key={c.chapter}>第 {c.chapter+1} 章：沿用 {c.reused_units} 段，處理 {c.processing_units} 段 · {phase[c.next_stage]||c.next_stage}</p>)}<p>{policyPreview.message}</p></section>}<div className="review-policy-actions"><button disabled={busy} onClick={()=>setPolicyDraft(null)}>取消</button>{policyPreview?<button className="primary" disabled={busy} onClick={savePolicy}>儲存審查方式</button>:<button className="primary" disabled={busy} onClick={previewPolicy}>預覽變更影響</button>}</div></section></div>,document.body)}
+ {policyDraft&&createPortal(<div className="overlay"><section className="modal review-policy-modal" role="dialog" aria-modal="true" aria-label="變更審查方式"><button className="close" aria-label="關閉審查設定" disabled={busy} onClick={()=>setPolicyDraft(null)}>×</button><h2>變更審查方式</h2><p>保留初稿、已完成的檢查與人工定案。儲存後保持暫停。</p><ReviewPolicy value={policyDraft} onChange={p=>{setPolicyDraft(p);setPolicyPreview(null);}} disabled={busy} checksLocked/>{policyError&&<p role="alert">{policyError}</p>}{policyPreview&&<PolicyImpact preview={policyPreview}/>}<div className="review-policy-actions"><button disabled={busy} onClick={()=>setPolicyDraft(null)}>取消</button>{policyPreview?<button className="primary" disabled={busy} onClick={savePolicy}>儲存審查方式</button>:<button className="primary" disabled={busy} onClick={previewPolicy}>預覽變更影響</button>}</div></section></div>,document.body)}
  </section>;
 }

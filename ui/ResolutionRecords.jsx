@@ -45,6 +45,9 @@ export default function ResolutionRecords({records}){
    <b>{m.unit_id==='@graph'?'人物與關係':'局部處理'}</b>
    {m.graph_detail?<GraphDetail info={m.graph_detail}/>:<>
     {m.route&&<small>{{term:'依核准稱呼建立候選',span:'直接修補指定片段',judge:'送交模型裁決',hold:'保留現稿待確認'}[m.route]} · {m.steps?.length||0} 次派送</small>}
+    {m.history?.length>0&&<details><summary>先前的修正紀錄</summary>
+     {m.history.map((h,n)=><p key={n}>第 {h.generation+1} 次嘗試 · 已用 {h.used}／{h.limit} 輪 · {h.result.reason||'保留疑點'}（{h.action==='retry'?'重新嘗試':'提高上限後接續'}）</p>)}
+    </details>}
     <p>{m.result.status==='approved'?'機器驗證通過':m.result.graph?'關係判斷已保存':m.result.status?'保留現稿，尚有疑點':'尚未完成'}{m.result.reason?' · '+m.result.reason:''}</p>
     {m.before&&<><h4>{m.before===m.after?'保留現稿':'處理前'}</h4><pre><Passage record={m}/></pre>
      {m.before!==m.after&&<><h4>處理後</h4><pre><Passage record={m} after/></pre></>}</>}

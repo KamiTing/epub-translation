@@ -1224,7 +1224,13 @@ button:focus-visible, [role="button"]:focus-visible { outline: 2px solid var(--f
 
 .local-repair-modal label{display:block;margin:16px 0 8px}.local-repair-modal textarea{display:block;width:100%;box-sizing:border-box;min-height:100px;margin-top:8px;font:inherit;line-height:1.8;padding:12px;background:var(--input);color:var(--text);border:1px solid var(--border);border-radius:8px}.local-repair-modal textarea[readonly]{min-height:100px}.local-repair-modal pre{white-space:pre-wrap;max-height:240px;overflow:auto}
 
-.review-mode-options{display:flex;gap:12px;flex-wrap:wrap}.review-mode-options button{flex:1;text-align:left;min-width:200px}.review-mode-options small{display:block;margin-top:6px}.review-mode-options button[aria-pressed="true"]{border-color:var(--accent,#83dcb7);background:#203d35}.review-policy{margin:14px 0;padding:16px;border:1px solid #344550;border-radius:12px}.review-policy details{margin-top:12px}.review-policy-modal{max-width:850px}.review-policy-actions{position:sticky;bottom:-1px;background:#172028;padding:16px;display:flex;justify-content:flex-end;gap:12px}.machine-resolution-record{padding:16px;border:1px solid #344550;margin:14px 0}.machine-resolution-record pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.review-mode-options{display:flex;gap:12px;flex-wrap:wrap}.review-mode-options button{flex:1;text-align:left;min-width:200px}.review-mode-options small{display:block;margin-top:6px}.review-mode-options button[aria-pressed="true"]{border-color:var(--accent,#83dcb7);background:#203d35}.review-policy{margin:14px 0;padding:16px;border:1px solid #344550;border-radius:12px}.review-policy details{margin-top:12px}.review-policy-modal{max-width:850px;scroll-padding-bottom:6rem}
+.review-policy details>small{display:block;margin:.45rem 0}
+.policy-impact{scroll-margin-top:.75rem}
+.policy-impact summary{cursor:pointer}
+.selection-record .selection-links{display:flex;gap:.4rem;flex-wrap:wrap;margin:.45rem 0 .8rem;max-height:11rem;overflow:auto}
+.selection-record .selection-links button{padding:.35rem .6rem}
+.review-policy-actions{position:sticky;bottom:-1px;background:#172028;padding:16px;display:flex;justify-content:flex-end;gap:12px}.machine-resolution-record{padding:16px;border:1px solid #344550;margin:14px 0}.machine-resolution-record pre{white-space:pre-wrap;overflow-wrap:anywhere}
 
 .person-evidence-dialog{color:var(--text,#dce4e8);margin:auto;max-height:85vh;overflow:auto}.person-evidence-dialog::backdrop{background:rgba(0,0,0,.65)}
 

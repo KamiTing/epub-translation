@@ -2826,6 +2826,28 @@ button:focus-visible,
 }
 .review-policy-modal {
   max-width: 850px;
+  scroll-padding-bottom: 6rem;
+}
+.review-policy details > small {
+  display: block;
+  margin: .45rem 0;
+}
+.policy-impact {
+  scroll-margin-top: .75rem;
+}
+.policy-impact summary {
+  cursor: pointer;
+}
+.selection-record .selection-links {
+  display: flex;
+  gap: .4rem;
+  flex-wrap: wrap;
+  margin: .45rem 0 .8rem;
+  max-height: 11rem;
+  overflow: auto;
+}
+.selection-record .selection-links button {
+  padding: .35rem .6rem;
 }
 .review-policy-actions {
   position: sticky;

@@ -176,7 +176,8 @@ def get(store,id):
     with store.lock:
         r=row(store,id);manifest=json.loads(r.pop('manifest'));r['options']=json.loads(r['options'])
         r.update(chapters=manifest.get('chapters',[]),terms=manifest['terms'],missing=manifest['missing'],source_title=manifest['source_title'])
-        r.update(unresolved_links=manifest.get('unresolved_links',[]),preserved_notes=manifest.get('preserved_notes',0))
+        r.update(unresolved_links=manifest.get('unresolved_links',[]),preserved_notes=manifest.get('preserved_notes',0),
+                 preserved_toc_labels=manifest.get('preserved_toc_labels',[]))
         r.update(source_issues=manifest.get('source_issues',0),quality=manifest.get('quality'),edition_number=manifest.get('edition_number'),source_exists=bool(store.db.execute('SELECT 1 FROM books WHERE id=?',(r['project'],)).fetchone()))
         if 'layout_audit' in manifest:
             audit=manifest['layout_audit']

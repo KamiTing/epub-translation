@@ -22,6 +22,14 @@ def stamp(store,u,*,inputs=None):
             'format':fingerprint([u.get('mapping'),u.get('parts'),u.get('boundaries')]),
             'dependencies':fingerprint(sorted(dependencies,key=lambda x:json.dumps(x,sort_keys=True)))}
 
+def decision_order(row):
+    # The ordinal only breaks ties within human_decisions. It never leaves the
+    # read snapshot as a revision ID or a receipt.
+    return row['created'],row.get('_decision_seq',0)
+
+def ordered_decisions(store,bid):
+    return store.rows('SELECT *,rowid AS _decision_seq FROM human_decisions WHERE book=? ORDER BY created,rowid',(bid,))
+
 class DecisionIndex:
     """Latest action per issue, restricted to one book and one snapshot."""
     def __init__(self,decisions):
@@ -30,20 +38,25 @@ class DecisionIndex:
         for r in decisions.values():
             if r['action']=='reopen':
                 unit=json.loads(r['item']).get('unit_id')
-                self.reopened[unit]=max(r['created'],self.reopened.get(unit,r['created']))
+                key=decision_order(r)
+                self.reopened[unit]=max(key,self.reopened.get(unit,key))
 
 def status(store,u,*,decisions=None,inputs=None):
     issue='unit:'+u['id']
     d=decisions.latest.get(issue) if decisions else store.db.execute(
-        "SELECT * FROM human_decisions WHERE book=? AND issue=? ORDER BY created DESC,rowid DESC LIMIT 1",
+        "SELECT *,rowid AS _decision_seq FROM human_decisions WHERE book=? AND issue=? ORDER BY created DESC,rowid DESC LIMIT 1",
         (u['book'],issue)).fetchone()
     if not d or d['action']!='confirm':return {'state':'none'}
     d=dict(d);item=json.loads(d['item'])
+    key=decision_order(d)
+    d.pop('_decision_seq',None)
     if decisions is None:
         latest={}
-        for r in store.rows('SELECT issue,action,item,created FROM human_decisions WHERE book=? AND created>? ORDER BY created,rowid',(u['book'],d['created'])):latest[r['issue']]=r
+        for r in store.rows('''SELECT issue,action,item,created,rowid AS _decision_seq FROM human_decisions
+                WHERE book=? AND (created,rowid)>(?,?) ORDER BY created,rowid''',(u['book'],*key)):
+            latest[r['issue']]=r
         decisions=DecisionIndex(latest)
-    reopened=decisions.reopened.get(u['id'],d['created'])>d['created']
+    reopened=decisions.reopened.get(u['id'],key)>key
     if reopened:return {'state':'reopened','decision':d}
     if item.get('_finalization'):
         current=stamp(store,u,inputs=inputs);old=item['_finalization']['stamp']
