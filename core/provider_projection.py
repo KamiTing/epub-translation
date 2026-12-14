@@ -6,7 +6,7 @@ def emit(config,kind,data):
     if callable(callback):callback(kind,data)
 
 def save(store,request,kind,data):
-    if kind not in ('context_plan','source_plan','provider_input','provider_wire_input','raw_output','adapted_output','converted_output','aligned_output'):raise ValueError('不支援的模型資料層')
+    if kind not in ('tw_input','tw_result','context_plan','source_plan','provider_input','provider_wire_input','raw_output','adapted_output','converted_output','aligned_output'):raise ValueError('不支援的模型資料層')
     body=json.dumps(data,ensure_ascii=False,sort_keys=True,separators=(',',':'))
     store.db.execute('CREATE TABLE IF NOT EXISTS provider_artifacts(id INTEGER PRIMARY KEY,request TEXT,kind TEXT,hash TEXT,data TEXT,created REAL)')
     store.db.execute('CREATE INDEX IF NOT EXISTS provider_artifacts_request_kind ON provider_artifacts(request,kind,id)')

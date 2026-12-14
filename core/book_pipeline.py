@@ -415,6 +415,10 @@ def snapshot(store,bid):
                     import input_integrity,dispatch_state
                     c.update(input_integrity.job_state(store,c['job']))
                     c.update(dispatch_state.job_state(store,c['job']))
+                    if c['stage']=='translate':
+                        job=store.db.execute("SELECT error,done,total FROM jobs WHERE id=? AND state IN ('running','paused') AND json_extract(config,'$.conversion_policy') IN ('breeze','breeze_mixed')",(c['job'],)).fetchone()
+                        if job:
+                            c['tw_progress']=dict(message=job[0],saved=job[1],total=job[2])
                     request=store.db.execute('SELECT snapshot FROM requests WHERE job=? ORDER BY rowid DESC LIMIT 1',(c['job'],)).fetchone()
                     if request:
                         saved=json.loads(request['snapshot'])
@@ -427,7 +431,7 @@ def snapshot(store,bid):
             if not r['worker_active']:
                 r['personal']=manual_review.queue(store,r)
             r['handoff']=volume_handoff.describe(store,r)
-            r['usage']=store.rows("SELECT j.id,j.created,j.state,json_extract(j.config,'$._pipeline_stage') AS stage,t.seconds,u.data FROM jobs j LEFT JOIN model_usage u ON u.job=j.id LEFT JOIN pipeline_stage_times t ON t.job=j.id WHERE json_extract(j.config,'$._pipeline_id')=? ORDER BY j.created,u.created",(r['id'],))
+            r['usage']=store.rows("SELECT j.id,j.created,j.state,case when u.stage='tw' then 'tw' else json_extract(j.config,'$._pipeline_stage') end AS stage,case when u.stage!='tw' then t.seconds end as seconds,u.data FROM jobs j LEFT JOIN model_usage u ON u.job=j.id LEFT JOIN pipeline_stage_times t ON t.job=j.id WHERE json_extract(j.config,'$._pipeline_id')=? ORDER BY j.created,u.created",(r['id'],))
         return runs
 
 def launch(store,id,profiles,execute,*,volume_confirmation=None):

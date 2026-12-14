@@ -1,49 +1,57 @@
 {
-  "version": "0.36.0",
+  "version": "0.37.0",
   "components": {
-    "core": "8c7cebf04fe99c9a93169964d476e8d20047e587ffbd718f338758111fcca4af",
+    "core": "8a447dd43f0ee4bfd0fe6a5a4e1e3a0177c11ad9c63310251a3678a350b2e51c",
     "desktop": "996f06a8e77d275a7144e6d197917deb8968054390909f0b6db8d6d6db9689ad",
-    "ui": "545b03f036c49d65ca758fa9dccfcba02b46785bad5cf3115ca11207ab556e94"
+    "ui": "d47ca4c882b3d763e15c19675353d87deed2a14a7705981e12e65d5440d4ce63"
   },
-  "build_id": "94468d42c69689e3f86836c337ec5d8a0e010635898b782ff3a629c017e3e7bc",
+  "build_id": "b0eb48acd25054315c6814b6dac6b402fd9427151435bbcdd03c74d4aeac27b4",
   "date": "2026-12-14",
-  "previous_version": "0.35.0",
-  "scope": "T01、T02、R01、R02、M01 交付。P4b 只定評讀規則。",
-  "python_tests": 49,
-  "frontend_suites": 3,
-  "official_targeted": 1,
-  "full_regression": false,
-  "regression_detail": "累計 49 個不同的 Python 案例，修正後只補驗受影響路徑。另驗前端審查方式、工作狀態保存及續跑設定，未做整套回歸。",
-  "desktop": {
-    "script": "tests/ui_review_modes_036.cjs",
-    "result": "通過。正式 Electron 使用隔離書庫和模擬回覆，重載回到第 5 段。確認、保留及駁回後仍暫停，模型工作數不變。"
-  },
-  "coverage": [
-    "封裝、重讀、缺回執阻擋及相容 API",
-    "正文分頁校準及版本不符保護",
-    "語句定位、局部修正、跨段反證與範圍外待辦",
-    "人工定案、待判、駁回、停點及續跑",
-    "既有卷界接續與授權變動"
+  "previous_version": "0.36.0",
+  "scope": "TW01 到 TW05，本機整章轉換、驗證與接續",
+  "python_tests": 31,
+  "python_suites": [
+    "test_tw_conversion",
+    "test_inline_groups",
+    "test_local_services"
   ],
-  "migration": "沿用書庫第 9 版。首次使用新橋接計量時增建 mcp_writes 表及索引，舊紀錄只標估算。人工決定沿用 human_decisions。",
-  "model_calls": 6,
-  "model_usage": {
-    "codex": {
-      "totalTokens": 468894,
-      "inputTokens": 467453,
-      "cachedInputTokens": 341888,
-      "cacheWriteInputTokens": 0,
-      "outputTokens": 1441,
-      "reasoningOutputTokens": 0
-    },
-    "antigravity": null
+  "desktop": "正式 Electron 隔離書庫，OpenCC 預設，改選 Breeze2 後儲存、離開並重開設定成功。",
+  "continuity": {
+    "synthetic_ja_units": 2,
+    "breakpoint": "Sakura 已保存，Breeze2 載入前模擬中斷",
+    "sakura_calls": 2,
+    "breeze_calls": 2,
+    "saved": 2,
+    "elapsed_seconds": 8.437,
+    "unknown_retry_calls": 0
   },
-  "fixture_requests": 6,
-  "model_calls_scope": "6 次訂閱工具校準回合，只送合成文字與隨機核對碼。未翻實書。服務端內部推論數、實際費用未知。",
+  "comparison": {
+    "method": "四組合成文字，每組三行，逐行核對指定項目。首組為模擬初稿，其他為簡中、混合、純繁中。無實書或遠端呼叫。",
+    "lines": 12,
+    "opencc_s2tw_hits": 9,
+    "opencc_s2twp_hits": 12,
+    "breeze_hits": 12,
+    "breeze_pure_hant_unchanged": 3,
+    "breeze_calls": 4,
+    "load_ms": 2376.9,
+    "release_ms": 396.6,
+    "request_ms": [
+      625,
+      531,
+      422,
+      328
+    ],
+    "prompt_eval_ms": 150.09,
+    "generation_ms": 1695.79,
+    "total_ms": 4724.4,
+    "input_tokens": 704,
+    "output_tokens": 189,
+    "device_memory_mib_sample": 7118
+  },
+  "decision": "預設維持日文專用初譯 s2tw、簡中書 s2twp，Breeze2 Q4 可選。P4b 未開始。",
   "limitations": [
-    "分頁上限只適用同版客戶端、相同後端、模型、正文工具與格式。每檔各測一次，速度含服務等待及快取。",
-    "Antigravity 12 KiB 未通過核對，無法據此確定原因。",
-    "實書盲評尚未開始，完整首查與複查預設保留。未重驗第三方閱讀器。"
-  ],
-  "package_scope": "程式、說明、合成測試及相依清單。排除個人環境、原書、實書節錄、實際譯稿、工作庫及模型。私人 GitHub 另附去除書稿的進度與驗收統計。"
+    "指定項目命中非翻譯準確率。開發途中的未編號版將衣擺誤改為衣襟。",
+    "顯存為整卡瞬間值。未測整書、人工盲評、長篇訂閱呼叫或 GalTransl 實機。",
+    "單一超限且無安全句界時保留中間稿。舊稿缺少中間版本不逆推。"
+  ]
 }

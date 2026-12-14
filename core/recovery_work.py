@@ -101,7 +101,9 @@ def offline(store,rid,translate,submit):
             def commit(request,text,**kwargs):
                 return _commit(store,submit,request,text,**kwargs)
             try:
-                http_work.execute(store,rid,unit,snap,config,scope,translate,commit,mode='offline')
+                recovered=http_work.execute(store,rid,unit,snap,config,scope,translate,commit,mode='offline')
+                if isinstance(recovered,dict) and recovered.get('state')=='partial':
+                    return recovered
             except http_dispatch.NeedMore as missing:
                 store.db.execute("UPDATE dispatch_context SET reason='partial',remaining_wire=? WHERE request=?",(missing.wire,rid))
                 store.db.execute("UPDATE jobs SET state='interrupted',error='已沿用已保存回覆，還有未派送內容' WHERE id=?",(row['job'],))

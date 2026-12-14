@@ -99,9 +99,20 @@ def execute(store,rid,unit,snapshot,config,scope,translate,submit,*,mode='live',
             bound=dict(options,_format_unit=projected,_format_rules=[],_format_near={})
         else:
             bound=inline_draft.bind(store,unit,options)
+        import tw_conversion
+        bound['_tw_pending']=tw_conversion.enabled(config)
         journal.bind_inputs(scope,bound)
         text=translate(bound,snapshot)
     journal.require_consumed()
     if cancel.is_set():
         raise Conflict('工作已取消，未提交晚到結果')
+    if task=='translate' and tw_conversion.enabled(config):
+        if mode=='live':
+            return text
+        # Offline recovery must never publish the intermediate or start another model.
+        tw_conversion.Chapter(store,None,config,cancel,pause,lambda _:None,None).stage(
+            rid,unit,snapshot,lambda:text)
+        with store.atomic_write():
+            store.db.execute("UPDATE jobs SET state='interrupted',error='簡中稿已保存，請續跑繁中轉換' WHERE id=?",(job,))
+        return dict(request=rid,state='partial',reason='簡中稿已保存，請續跑繁中轉換')
     return submit(rid,text,**({'partial_signals':True} if partial.is_set() else {}))

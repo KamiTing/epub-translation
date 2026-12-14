@@ -2,6 +2,7 @@
 import subprocess
 
 PROFILES = {
+    'breeze': (18082, 'breeze2-8b-q4', 'Llama-Breeze2-8B-Instruct-Text.i1-Q4_K_M.gguf', 4096),
     'galtransl': (18081, 'galtransl', 'galtransl-4b-q6.gguf', 8192),
     'sakura': (8080, 'sakura-14b-v2-nvfp4-fp8attn-q8embd.gguf', 'sakura-14b-nvfp4.gguf', 4096),
 }
@@ -21,6 +22,8 @@ def launch(root, mode, env):
     from providers import ProviderError
     port, model, filename, context = PROFILES[mode]
     model_path = root.parent/'local-inference/models'/filename
+    if mode=='breeze' and not model_path.is_file():
+        model_path=root.parent/'sakura-nvfp4-work/s2tw_bench/models'/filename
     engine = root.parent/'sakura-nvfp4-work/llama-cpp/llama-server.exe'
     if not model_path.is_file() or not engine.is_file():
         raise ProviderError(f'找不到 {model} 的現有權重或 llama-server，未下載模型。')

@@ -98,6 +98,7 @@ def plain_translate(config,assignment,call):
             import inline_draft
             converter=OpenCC('s2tw')
             return inline_draft.translate(config,assignment,system,galtransl_wire,call,
+                (lambda line:line) if config.get('_tw_pending') else
                 lambda line:traditional_preserving_terms(line,assignment.get('terms',[]),converter))
     # Old snapshots without a verified local source still use the strict adapter.
     # Hide structural boundaries from the model, then restore only after one-to-one line validation.
