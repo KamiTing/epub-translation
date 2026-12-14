@@ -29,6 +29,8 @@ class PublicationLinks:
         doc = self.visible.get(path)
         if not doc or (fragment and fragment not in doc['anchors']):
             return None
+        if not fragment and doc.get('_volume_ranges', [(0,None)])[0][0] != 0:
+            return None
         return self.paths[doc['id']]+'#source-'+str(doc['anchors'].get(fragment, 0))
 
     def _note(self, path, fragment):
@@ -127,7 +129,10 @@ def preview(db, resources, source, layout):
     for doc in documents:
         body = manuscript.body_for(db,doc['path']) if db is not None else content(resources,doc['path'])[1]
         absent = {n for i,n in enumerate(body.iter()) if i in omitted.get(doc['id'],())}
-        for node in body.iter():
+        from volume_publication import contains
+        for index,node in enumerate(body.iter()):
+            if '_volume_ranges' in doc and not contains(doc,index):
+                continue
             if epub.local(node) in ('a','area') and node.get('href'):
                 if absent and (node in absent or any(p in absent for p in node.iterancestors())):
                     continue

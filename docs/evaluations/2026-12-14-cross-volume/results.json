@@ -1,0 +1,117 @@
+{
+  "date": "2026-12-14",
+  "prior": "0.34.0",
+  "official": "0.35.0",
+  "build_id": "56d76ce4ea20fbac3cae55c1c21a642931fb302efed6159586f6738b167659e6",
+  "synthetic": true,
+  "selection": {
+    "works": 2,
+    "volumes": 3,
+    "total_units": 11,
+    "selected_units": 8,
+    "human_confirmed": 1,
+    "translated": 7,
+    "unselected": 3
+  },
+  "backend": "loopback_chat_fixture",
+  "model_calls": 0,
+  "token_usage": null,
+  "requests": [
+    {
+      "scope": "epub-upper",
+      "stages": {
+        "translate": 4,
+        "understand": 2,
+        "audit": 2,
+        "recheck": 2
+      },
+      "requests": 10,
+      "input_http_body_bytes": 128623,
+      "worker_stage_seconds": 0.63,
+      "mentions_in_requests": {
+        "upper": 10,
+        "lower": 0,
+        "reference": 2,
+        "example": 2,
+        "memory": 2
+      }
+    },
+    {
+      "scope": "epub-lower",
+      "stages": {
+        "translate": 2,
+        "understand": 1,
+        "audit": 1,
+        "recheck": 1
+      },
+      "requests": 5,
+      "input_http_body_bytes": 62729,
+      "worker_stage_seconds": 0.165,
+      "mentions_in_requests": {
+        "upper": 0,
+        "lower": 5,
+        "reference": 0,
+        "example": 0,
+        "memory": 0
+      }
+    },
+    {
+      "scope": "txt-paragraph",
+      "stages": {
+        "translate": 1,
+        "understand": 1,
+        "audit": 1,
+        "recheck": 1
+      },
+      "requests": 4,
+      "input_http_body_bytes": 50949,
+      "worker_stage_seconds": 0.138,
+      "mentions_in_requests": {
+        "upper": 0,
+        "lower": 0,
+        "reference": 0,
+        "example": 0,
+        "memory": 0
+      }
+    }
+  ],
+  "dispatch": {
+    "receipted": 19
+  },
+  "remote_note_denied_stages_offline": 4,
+  "reused_upper_jobs": 2,
+  "upper_redispatches": 0,
+  "automatic_other_work_starts": 0,
+  "publication": {
+    "state": "verified",
+    "draft": false,
+    "total": 5,
+    "selected": 5,
+    "text_pending": 1,
+    "dependent": 0,
+    "source_issues": 0,
+    "link_issues": 0,
+    "documents": 2,
+    "toc": 2,
+    "anchors": 5,
+    "links": 1,
+    "assets": 1,
+    "illustrations": 1
+  },
+  "ui_step_seconds": {
+    "import": 3.84,
+    "split-and-human-lock": 2.13,
+    "selection": 2.35,
+    "paused": 3.72,
+    "whole-blocked": 1.6,
+    "publish-only-upper": 2.55,
+    "separate-confirmation": 3.88,
+    "restore": 1.83,
+    "reopen": 1.46
+  },
+  "caveats": [
+    "各步含介面自動操作與開關視窗，不含人工思考或真實推論，無法估算真書速度。",
+    "升版、修正測試定位與分段重開的時間不列入。",
+    "HTTP 請求本文大小包含格式與指示。沒有實際模型 Token 統計。"
+  ]
+}

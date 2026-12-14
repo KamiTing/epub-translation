@@ -309,6 +309,9 @@ def native(db,scan,settings,units,resources=None):
             owners = {n:i for i,n in enumerate(body.iter()) if i in blocks}
             rows = (r for r,_ in slots(body,owners))
         start=len(check.stats['issues'])
+        if '_volume_ranges' in doc:
+            from volume_publication import contains
+            rows = [row for row in rows if contains(doc,row[0])]
         check.document(doc,rows,claims.pop(path,{}),hidden,excluded.get(key,()),settings,blocks)
         if len(check.stats['issues'])>start and doc['role']!='navigation':
             check.samples(start,manuscript.body_for(db,path))
@@ -362,12 +365,13 @@ def legacy_layout(store,book):
     return (json.loads(row[0]),json.loads(row[1])) if row else (None,None)
 
 
-def preview(store,book,*,link_report=None):
+def preview(store,book,*,link_report=None,scope=None):
     import manuscript
     from contextlib import ExitStack
-    info = manuscript.current(store,book)
+    info = scope.info if scope else manuscript.current(store,book)
     units = (json.loads(row[0]) for row in store.db.execute(
-        'SELECT data FROM units WHERE book=? AND id NOT IN (SELECT member FROM unit_groups)',(book,)))
+        'SELECT data,chapter FROM units WHERE book=? AND id NOT IN (SELECT member FROM unit_groups)',(book,))
+        if not scope or row[1] in scope.chapters)
     with ExitStack() as stack:
         if info:
             scan, settings, _ = info

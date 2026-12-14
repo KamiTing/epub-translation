@@ -211,7 +211,7 @@ def _export(resources, source, layout, title, edition_id, *, read_body=None, tra
     for c in chapters.values():
         relevant[c['document']].add(c['node'])
     for entry in source['toc']:
-        if entry['section']:
+        if entry['section'] in chapters:
             relevant[chapters[entry['section']]['document']].add(entry['node'])
     for operation in image_edits.values():
         if operation['placement'] in ('before', 'after'):
@@ -310,14 +310,22 @@ def _export(resources, source, layout, title, edition_id, *, read_body=None, tra
             if is_text and text(nodes[index]).endswith('\n'):
                 newline.add(index)
             formatter.apply_cut(nodes[index],bounds)
-        if cuts:
+        outside = set()
+        if '_volume_ranges' in d:
+            from volume_publication import trim
+            outside = trim(body, nodes, d)
+            excluded.difference_update(outside)
+            spacers = spacers - outside
+        if cuts or outside:
             expected_hash=body_hash(body)
             if expected_text_hash:
                 expected_text_hash=exact_text_hash(body)
         excluded.update(spacers-relevant[d['id']])
         if excluded:
             projected = deepcopy(body)
-            projected_nodes = list(projected.iter())
+            # Original indices remain stable when another volume shares this XHTML.
+            originals = {node:i for i,node in enumerate(nodes)}
+            projected_nodes = {originals[node]:copy for node,copy in zip(body.iter(),projected.iter())}
             for index in sorted(excluded):
                 if not 0 < index < len(nodes) or paragraph_exclusion(nodes[index]) or index in relevant[d['id']] or index in d.get('heading_nodes',[]):
                     raise epub.EpubError('段落包含受保護內容或無法定位：'+path)
@@ -341,6 +349,8 @@ def _export(resources, source, layout, title, edition_id, *, read_body=None, tra
         image_nodes = {o['node']:o for o in source_images[d['id']]}
         has_svg = False
         for index,node in enumerate(nodes):
+            if index in outside:
+                continue
             tag = epub.local(node)
             if not tag:
                 continue
@@ -465,7 +475,7 @@ def _export(resources, source, layout, title, edition_id, *, read_body=None, tra
             _heading_targets(nodes,titles,{c['id']:c['node'] for c in document_sections},
                              d['id'],heading_targets)
             for index,(part,value,bilingual) in selected.items():
-                if index in excluded or not 0<index<len(nodes):
+                if index in excluded or index in outside or not 0<index<len(nodes):
                     raise epub.EpubError('譯文位置已排除或不存在')
                 node=nodes[index]
                 if bilingual:

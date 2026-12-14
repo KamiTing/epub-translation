@@ -29747,19 +29747,38 @@
   function ExportPage({ id }) {
     const { books, error: bookError } = useBooks();
     const [draft2, setDraft] = (0, import_react57.useState)(false), [bilingual, setBilingual] = (0, import_react57.useState)(false), [title, setTitle] = (0, import_react57.useState)(""), [busy, setBusy] = (0, import_react57.useState)(false), [error, setError] = (0, import_react57.useState)(""), [result, setResult] = (0, import_react57.useState)(null), [preview, setPreview] = (0, import_react57.useState)(null), [ack, setAck] = (0, import_react57.useState)(false), [savingDrafts, setSavingDrafts] = (0, import_react57.useState)(false);
-    const request = (0, import_react57.useRef)(crypto.randomUUID());
+    const request = (0, import_react57.useRef)(crypto.randomUUID()), check = (0, import_react57.useRef)(0);
+    const [volume, setVolume] = (0, import_react57.useState)(""), [volumes, setVolumes] = (0, import_react57.useState)([]);
     const book = books?.find((b) => b.id === id);
-    async function refresh() {
+    async function inspect(selected) {
+      const n = ++check.current;
+      setPreview(null);
+      setAck(false);
+      setError("");
       try {
-        setPreview(await api3(`/books/${id}/export-preview`));
-        setAck(false);
-        setError("");
+        const report = await api3(`/books/${id}/export-preview` + (selected ? "?volume=" + encodeURIComponent(selected) : ""));
+        if (n !== check.current) return;
+        if ((report.volume || "") !== selected) throw Error("\u532F\u51FA\u7BC4\u570D\u8207\u9078\u53D6\u7684\u5377\u6B21\u4E0D\u7B26\uFF0C\u8ACB\u91CD\u65B0\u6AA2\u67E5\u3002");
+        setVolumes(report.volumes || []);
+        setPreview(report);
       } catch (e) {
-        setError(e.message);
+        if (n === check.current) setError(e.message);
       }
     }
+    function refresh() {
+      return inspect(volume);
+    }
+    function changeRange2(value) {
+      request.current = crypto.randomUUID();
+      setVolume(value);
+      inspect(value);
+    }
     (0, import_react57.useEffect)(() => {
-      refresh();
+      setVolumes([]);
+      changeRange2("");
+      return () => {
+        check.current++;
+      };
     }, [id]);
     const unsaved = preview?.drafts.length || 0;
     const brokenLinks = !!preview?.unresolved_links?.length;
@@ -29767,18 +29786,18 @@
     async function create() {
       setBusy(true);
       try {
-        setResult(await api3(`/books/${id}/editions`, { request_key: request.current, draft: draft2, bilingual, title, preview_revision: preview?.revision, acknowledge_saved: ack }));
+        setResult(await api3(`/books/${id}/editions`, { request_key: request.current, draft: draft2, bilingual, title, volume: volume || void 0, preview_revision: preview?.revision, acknowledge_saved: ack }));
       } catch (e) {
         setError(e.message);
       } finally {
         setBusy(false);
       }
     }
-    return /* @__PURE__ */ import_react57.default.createElement(Frame, { title: result ? "\u95B1\u8B80\u6210\u54C1\u5DF2\u5EFA\u7ACB" : "\u532F\u51FA\u95B1\u8B80\u6210\u54C1", subtitle: "\u5DE5\u4F5C\u5C08\u6848\u8207\u4FEE\u8A02\u6B77\u53F2\u6703\u7E7C\u7E8C\u4FDD\u7559\u3002", back: readLocal("export-origin:" + id, `/projects/${id}/workspace`) }, /* @__PURE__ */ import_react57.default.createElement(ErrorBox, { error: error || bookError }), result ? /* @__PURE__ */ import_react57.default.createElement("section", { className: "setup-card" }, /* @__PURE__ */ import_react57.default.createElement("h2", null, result.title), /* @__PURE__ */ import_react57.default.createElement(PublicationStatus, { report: result, draft: draft2 }), /* @__PURE__ */ import_react57.default.createElement(EditionCopy, { id: result.id }), /* @__PURE__ */ import_react57.default.createElement(ExportLinks, { report: result, draft: draft2, finished: true }), /* @__PURE__ */ import_react57.default.createElement("p", null, "\u5DF2\u56FA\u5B9A\u672C\u6B21\u5167\u5BB9\u4E26\u52A0\u5165\u66F8\u5EAB\u3002\u4E4B\u5F8C\u4FEE\u6539\u5DE5\u4F5C\u7A3F\u4E0D\u6703\u8B8A\u52D5\u9019\u4EFD\u6210\u54C1\u3002"), /* @__PURE__ */ import_react57.default.createElement("button", { className: "primary", onClick: () => go(`/editions/${result.id}/read`) }, "\u958B\u59CB\u95B1\u8B80"), /* @__PURE__ */ import_react57.default.createElement("button", { onClick: () => go(`/projects/${id}/workspace`) }, "\u8FD4\u56DE\u5DE5\u4F5C\u5340")) : /* @__PURE__ */ import_react57.default.createElement("section", { className: "setup-card" }, /* @__PURE__ */ import_react57.default.createElement("h2", null, book?.title), preview ? /* @__PURE__ */ import_react57.default.createElement(PublicationStatus, { report: preview, draft: draft2 }) : /* @__PURE__ */ import_react57.default.createElement("p", null, "\u6AA2\u67E5\u5DF2\u4FDD\u5B58\u7684\u7A3F\u4EF6\u2026"), /* @__PURE__ */ import_react57.default.createElement(ExportLinks, { report: preview, draft: draft2 }), /* @__PURE__ */ import_react57.default.createElement(SourceCoverage, { value: preview?.coverage, exporting: true, draft: draft2, onLocate: preview?.coverage?.layout ? (item) => {
+    return /* @__PURE__ */ import_react57.default.createElement(Frame, { title: result ? "\u95B1\u8B80\u6210\u54C1\u5DF2\u5EFA\u7ACB" : "\u532F\u51FA\u95B1\u8B80\u6210\u54C1", subtitle: "\u5DE5\u4F5C\u5C08\u6848\u8207\u4FEE\u8A02\u6B77\u53F2\u6703\u7E7C\u7E8C\u4FDD\u7559\u3002", back: readLocal("export-origin:" + id, `/projects/${id}/workspace`) }, /* @__PURE__ */ import_react57.default.createElement(ErrorBox, { error: error || bookError }), result ? /* @__PURE__ */ import_react57.default.createElement("section", { className: "setup-card" }, /* @__PURE__ */ import_react57.default.createElement("h2", null, result.title), /* @__PURE__ */ import_react57.default.createElement(PublicationStatus, { report: result, draft: draft2 }), /* @__PURE__ */ import_react57.default.createElement(EditionCopy, { id: result.id }), /* @__PURE__ */ import_react57.default.createElement(ExportLinks, { report: result, draft: draft2, finished: true }), /* @__PURE__ */ import_react57.default.createElement("p", null, "\u5DF2\u56FA\u5B9A\u672C\u6B21\u5167\u5BB9\u4E26\u52A0\u5165\u66F8\u5EAB\u3002\u4E4B\u5F8C\u4FEE\u6539\u5DE5\u4F5C\u7A3F\u4E0D\u6703\u8B8A\u52D5\u9019\u4EFD\u6210\u54C1\u3002"), /* @__PURE__ */ import_react57.default.createElement("button", { className: "primary", onClick: () => go(`/editions/${result.id}/read`) }, "\u958B\u59CB\u95B1\u8B80"), /* @__PURE__ */ import_react57.default.createElement("button", { onClick: () => go(`/projects/${id}/workspace`) }, "\u8FD4\u56DE\u5DE5\u4F5C\u5340")) : /* @__PURE__ */ import_react57.default.createElement("section", { className: "setup-card" }, /* @__PURE__ */ import_react57.default.createElement("h2", null, book?.title), (volumes.length > 1 || volume) && /* @__PURE__ */ import_react57.default.createElement(import_react57.default.Fragment, null, /* @__PURE__ */ import_react57.default.createElement("label", null, "\u532F\u51FA\u7BC4\u570D", /* @__PURE__ */ import_react57.default.createElement("select", { "aria-label": "\u532F\u51FA\u7BC4\u570D", value: volume, disabled: busy || savingDrafts, onChange: (e) => changeRange2(e.target.value) }, /* @__PURE__ */ import_react57.default.createElement("option", { value: "" }, "\u6574\u500B\u5DE5\u4F5C\u6A94"), volumes.map((v, i) => /* @__PURE__ */ import_react57.default.createElement("option", { key: v.id, value: v.id }, i + 1, " \xB7 ", v.title, "\uFF08", v.chapters.length, " \u7AE0\uFF09")))), volume && preview && /* @__PURE__ */ import_react57.default.createElement("p", null, "\u53EA\u532F\u51FA\u672C\u5377 ", preview.chapters.length, " \u7AE0\uFF0C\u5176\u4ED6\u5377\u7684\u9032\u5EA6\u8207\u9078\u7A3F\u6703\u4FDD\u7559\u3002")), error && !preview && /* @__PURE__ */ import_react57.default.createElement("button", { onClick: refresh }, "\u91CD\u65B0\u6AA2\u67E5\u532F\u51FA\u6458\u8981"), preview ? /* @__PURE__ */ import_react57.default.createElement(PublicationStatus, { report: preview, draft: draft2 }) : /* @__PURE__ */ import_react57.default.createElement("p", null, "\u6AA2\u67E5\u5DF2\u4FDD\u5B58\u7684\u7A3F\u4EF6\u2026"), /* @__PURE__ */ import_react57.default.createElement(ExportLinks, { report: preview, draft: draft2 }), /* @__PURE__ */ import_react57.default.createElement(SourceCoverage, { value: preview?.coverage, exporting: true, draft: draft2, onLocate: preview?.coverage?.layout ? (item) => {
       locateExportProblem(id, { kind: "layout", item });
       writeLocal("workshop-layout-origin:" + id, "/projects/" + id + "/export");
       go("/projects/" + id + "/layout");
-    } : void 0 }), preview?.copies > 0 && /* @__PURE__ */ import_react57.default.createElement("p", { className: "callout" }, "\u6709 ", preview.copies, " \u4EFD\u5F85\u6BD4\u8F03\u526F\u672C\uFF0C\u4E0D\u6703\u532F\u5165\u6210\u54C1\u3002", /* @__PURE__ */ import_react57.default.createElement("button", { onClick: () => go("/projects/" + id + "/workspace") }, "\u56DE\u5DE5\u4F5C\u5340\u6BD4\u8F03")), unsaved > 0 && /* @__PURE__ */ import_react57.default.createElement(import_react57.default.Fragment, null, /* @__PURE__ */ import_react57.default.createElement("p", { className: "callout" }, "\u6709 ", unsaved, " \u500B\u66AB\u5B58\u8349\u7A3F\u3002\u6B64\u6B21\u53EA\u532F\u51FA\u5DF2\u4FDD\u5B58\u9078\u7A3F\uFF0C\u66AB\u5B58\u8349\u7A3F\u6703\u4FDD\u7559\u3002"), /* @__PURE__ */ import_react57.default.createElement(ExportDrafts, { bookId: id, revision: preview.revision, api: api3, onSaved: refresh, onBusy: setSavingDrafts })), preview && /* @__PURE__ */ import_react57.default.createElement("div", { "aria-label": "\u532F\u51FA\u54C1\u8CEA\u6458\u8981" }, /* @__PURE__ */ import_react57.default.createElement("p", null, "\u6B63\u6587\u5F85\u78BA\u8A8D ", preview.publication?.text_pending ?? preview.pending, " \u9805 \xB7 \u57F7\u884C\u4E2D\u5DE5\u4F5C ", preview.running.length, " \u500B"), /* @__PURE__ */ import_react57.default.createElement("details", null, /* @__PURE__ */ import_react57.default.createElement("summary", null, "\u67E5\u770B\u7F3A\u7A3F\u8207\u7591\u9EDE\u7AE0\u7BC0"), preview.chapters.filter((c) => c.missing || c.pending || c.first_dependent).map((c) => /* @__PURE__ */ import_react57.default.createElement("p", { key: c.id }, c.title, " \xB7 \u7F3A\u7A3F ", c.missing, c.pending > 0 ? " \xB7 \u5F85\u9A57\u8B49 " + c.pending : "", " ", c.first_dependent && /* @__PURE__ */ import_react57.default.createElement("button", { onClick: () => {
+    } : void 0 }), preview?.copies > 0 && /* @__PURE__ */ import_react57.default.createElement("p", { className: "callout" }, "\u6709 ", preview.copies, " \u4EFD\u5F85\u6BD4\u8F03\u526F\u672C\uFF0C\u4E0D\u6703\u532F\u5165\u6210\u54C1\u3002", /* @__PURE__ */ import_react57.default.createElement("button", { onClick: () => go("/projects/" + id + "/workspace") }, "\u56DE\u5DE5\u4F5C\u5340\u6BD4\u8F03")), unsaved > 0 && /* @__PURE__ */ import_react57.default.createElement(import_react57.default.Fragment, null, /* @__PURE__ */ import_react57.default.createElement("p", { className: "callout" }, "\u6709 ", unsaved, " \u500B\u66AB\u5B58\u8349\u7A3F\u3002\u6B64\u6B21\u53EA\u532F\u51FA\u5DF2\u4FDD\u5B58\u9078\u7A3F\uFF0C\u66AB\u5B58\u8349\u7A3F\u6703\u4FDD\u7559\u3002"), volume ? /* @__PURE__ */ import_react57.default.createElement("button", { onClick: () => go("/projects/" + id + "/workspace") }, "\u56DE\u5DE5\u4F5C\u5340\u6AA2\u67E5\u672C\u5377\u8349\u7A3F") : /* @__PURE__ */ import_react57.default.createElement(ExportDrafts, { bookId: id, revision: preview.revision, api: api3, onSaved: refresh, onBusy: setSavingDrafts })), preview && /* @__PURE__ */ import_react57.default.createElement("div", { "aria-label": "\u532F\u51FA\u54C1\u8CEA\u6458\u8981" }, /* @__PURE__ */ import_react57.default.createElement("p", null, "\u6B63\u6587\u5F85\u78BA\u8A8D ", preview.publication?.text_pending ?? preview.pending, " \u9805 \xB7 \u57F7\u884C\u4E2D\u5DE5\u4F5C ", preview.running.length, " \u500B"), /* @__PURE__ */ import_react57.default.createElement("details", null, /* @__PURE__ */ import_react57.default.createElement("summary", null, "\u67E5\u770B\u7F3A\u7A3F\u8207\u7591\u9EDE\u7AE0\u7BC0"), preview.chapters.filter((c) => c.missing || c.pending || c.first_dependent).map((c) => /* @__PURE__ */ import_react57.default.createElement("p", { key: c.id }, c.title, " \xB7 \u7F3A\u7A3F ", c.missing, c.pending > 0 ? " \xB7 \u5F85\u9A57\u8B49 " + c.pending : "", " ", c.first_dependent && /* @__PURE__ */ import_react57.default.createElement("button", { onClick: () => {
       locateExportProblem(id, { kind: "unit", unit: c.first_dependent });
       go("/projects/" + id + "/workspace");
     } }, "\u524D\u5F80\u5F85\u5224\u8B6F\u6587"), c.first_missing && /* @__PURE__ */ import_react57.default.createElement("button", { onClick: () => {

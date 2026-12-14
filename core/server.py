@@ -267,7 +267,7 @@ def edition_position(id:str):return editions.reading_state(store,id)
 @app.post('/editions/{id}/reading-state')
 def edition_position_save(id:str,body:dict):return editions.reading_state(store,id,body)
 @app.get('/books/{bid}/export-preview')
-def edition_preview(bid:str):return editions.preview(store,bid)
+def edition_preview(bid:str,volume:str|None=None):return editions.preview(store,bid,volume)
 @app.post('/books/{bid}/editions')
 def edition_create(bid:str,body:dict):return editions.create(store,bid,body)
 @app.post('/imports')
@@ -497,6 +497,8 @@ def change_history(bid:str):
     with store.lock:return store.rows("SELECT id,state FROM changes WHERE book=? AND state='applied' ORDER BY rowid DESC LIMIT 10",(bid,))
 @app.post('/books/{bid}/export')
 def export(bid:str,body:dict):
+    if body.get('volume') is not None:
+        raise ValueError('請從匯出閱讀成品選取卷次')
     import publication_gate
     draft=body.get('draft',False)
     bilingual=body.get('bilingual',False)
