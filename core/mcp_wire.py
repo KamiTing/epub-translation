@@ -93,6 +93,8 @@ def confirm(store, rid, args):
     store.db.execute('UPDATE mcp_writes SET state=?,written=?,elapsed_ms=? WHERE read_id=?',
                      ('written' if ok else 'failed', actual if ok else None, elapsed if ok else None, seq))
     if ok:
+        import memory_pages
+        memory_pages.acknowledge(store,rid,args['nonce'])
         # A later complete reread repairs a failed delivery, never the reverse.
         if not store.db.execute("""SELECT 1 FROM mcp_writes WHERE request=? AND operation=?
                                    AND read_id>? AND state!='written'""",(rid,key,seq)).fetchone():

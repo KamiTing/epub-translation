@@ -1,18 +1,51 @@
 {
-  "version": "0.37.1",
+  "version": "0.38.0",
   "components": {
-    "core": "88a44efc76a1b8e29e160e30eff5dcf6b4adec40a904006e3e53cd67de9a6ab4",
+    "core": "1daeb409ee9214f08f3976aed7a72ae26c5d2b3e9ec10243ccbc7cee6399256e",
     "desktop": "996f06a8e77d275a7144e6d197917deb8968054390909f0b6db8d6d6db9689ad",
-    "ui": "d47ca4c882b3d763e15c19675353d87deed2a14a7705981e12e65d5440d4ce63"
+    "ui": "fbf16d7d4dc84efb18206f81d95d94d4c2bfa453513e0c0c9d6ed64b2bb04795"
   },
-  "build_id": "21ed8cd5690ceebab33132c7583868c0b1e82b2a1aa1e77bdc5de810bc908146",
-  "date": "2026-12-14",
-  "previous_version": "0.37.0",
-  "scope": "0.37.1-A、B，既有分頁續讀與 Breeze2 送出預算",
-  "python_tests": 4,
+  "build_id": "a1a7095bfda6ef0fba73d8d0656d2d330313e99fc134fb0fcc11a69b7db8e136",
+  "date": "2026-12-15",
+  "previous_version": "0.37.1",
+  "scope": "K10b-1～6 系列知識取用、精準補讀、局部重翻及接續",
+  "python_tests": 194,
   "python_suites": [
-    "test_workflow_036.Delivery",
-    "test_tw_conversion.Conversion.test_numbered_payload_budget"
+    "test_memory_context",
+    "test_memory_pages",
+    "test_sakura_wire",
+    "test_scene_analysis",
+    "test_analysis_windows",
+    "test_work_obligations",
+    "test_reference_examples",
+    "test_parallel_memory",
+    "test_person_context",
+    "test_dispatch_recovery",
+    "test_name_finalization",
+    "test_scene_pipeline",
+    "test_knowledge_route",
+    "test_window_preparation",
+    "test_inline_groups",
+    "test_check_coverage",
+    "test_book_pipeline.PipelineTests.test_analysis_windows_pause_resume_preserves_candidates_and_receipts",
+    "test_book_pipeline.PipelineTests.test_long_output_truncation_replaces_only_failed_window_and_resumes",
+    "test_book_pipeline.PipelineTests.test_unknown_analysis_dispatch_resume_does_not_create_or_call_again",
+    "test_book_pipeline.PipelineTests.test_unknown_audit_dispatch_resume_does_not_repeat",
+    "test_book_pipeline.PipelineTests.test_new_run_resumes_saved_analysis",
+    "test_book_pipeline.PipelineTests.test_remaining_pause_resume_and_legacy_ollama_review_never_reopen_finalized_chapter",
+    "test_context_plan",
+    "test_input_integrity",
+    "test_hierarchy.ScopedPipeline"
   ],
+  "targeted_followups": [
+    "test_work_obligations.Obligations.test_synthesis_keeps_reads_from_completed_children_only",
+    "test_book_pipeline.PipelineTests.test_mismatched_saved_recheck_target_only_rechecks_affected_unit",
+    "test_book_pipeline.PipelineTests.test_analysis_windows_pause_resume_preserves_candidates_and_receipts",
+    "test_knowledge_route.Routing.test_scoped_exact_page_receipt_revocation_and_limit",
+    "test_memory_pages.MemoryPageTests.test_pages_are_complete_bounded_and_request_scoped",
+    "test_knowledge_route",
+    "test_memory_context"
+  ],
+  "desktop": "tests/ui_parallel_memory.cjs, isolated, simulated model",
   "live_models": false
 }

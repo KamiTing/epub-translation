@@ -66,6 +66,10 @@ def previous(store, chapter, snapshot, config, run=None):
         packet = json.loads(task['snapshot'])
         if packet.get('_analysis_plan') or not packet.get('_analysis_intermediate'):
             return None
+        try:
+            chapter_review.verify(store,packet)
+        except (ValueError,OSError):
+            return None
         packets.append(packet)
         if task['state'] != 'completed':
             continue

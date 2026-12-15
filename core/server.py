@@ -134,6 +134,7 @@ def series_reference(series_id:str,operation:str,body:dict):
     if operation=='start':
         return reference_runs.start(store,ROOT,series_id,body)
     handlers={'page':reference_scope.page,'preview':reference_runs.preview,'runs':reference_runs.status,
+              'batches':reference_runs.batches,
               'items':series_memory.inventory,'detail':series_memory.detail,'lookup':reference_delivery.preview}
     if operation not in handlers:
         raise ValueError('未知的參考操作')
@@ -608,7 +609,9 @@ def assignment(jid,epoch,u,config,terms):
         result['selection']=selection_edit.prepare(u,current,config['selection'])
         result['output_contract']='只提交 selection.text 的替換片段；current_translation 是上下文，不要回傳整段。保留選取片段內的格式標記，範圍外文字由程式保留。'
     if config.get('task')!='extract_catalog':result['format_contract']=format_guard.contract(u,result['selection']['text'] if result.get('selection') else None)
-    result['human_checked_context']=review_state.human_context(store,u['book'],access['before']-1,access=access)
+    sakura=result['task']=='translate' and config.get('output_mode')=='sakura'
+    if not sakura:
+        result['human_checked_context']=review_state.human_context(store,u['book'],access['before']-1,access=access)
     # A chapter-wide analysis cannot establish what was known at an earlier
     # sentence. Unscoped overviews/relationships stay in the local editor.
     if config.get('task')!='extract_catalog':result['chapter_context']=None
@@ -616,7 +619,7 @@ def assignment(jid,epoch,u,config,terms):
     if approved is None:
         approved=understanding.approved_context(store,u['book'],access=access) if access['before'] else {}
     earlier=context_access.approved_summaries(approved,access)
-    if earlier:
+    if earlier and not sakura:
         previous=max(earlier);context=earlier[previous]
         result['previous_chapter_summary']={'chapter':previous,'scope_chapters':context.get('scope_chapters',[previous]),'summary':context['chapter_summary'],'instruction':'只作前情參考，不得把摘要事件補入本段譯文。'}
     if config.get('task','translate')=='translate' and config.get('backend')!='convert':
@@ -839,7 +842,7 @@ def _mcp_call(body:dict,request:Request):
             chapter_review.verify(store,snapshot)
             if name=='epub_review_memory':
                 import memory_pages
-                return memory_pages.read(store,rid,snapshot,args.get('query'),args.get('offset',0))
+                return memory_pages.read(store,rid,snapshot,args.get('query'),args.get('offset',0),record=False)
             if review_transport.enabled(snapshot):
                 bundle=review_transport.bind(store,rid,snapshot)
                 if name=='epub_get_assignment':return {'task':chapter_review.TASK,'output_contract':review_contracts.contract(snapshot,snapshot.get('output_contract',chapter_review.CONTRACT)),'context_contract':snapshot['context_contract'],'input_presentation':snapshot['input_presentation'],'output_contract_version':snapshot['output_contract_version'],'render_hash':bundle['render_hash'],'draft_pages':len(bundle['pages']),'read_instruction':'讀完 0 到 draft_pages-1 全部資料頁；頁面已是可讀文字，不必串接成單一 JSON。依區塊 path 和範圍閱讀續文，最後提交本次 output_contract 指定的 JSON。'}
@@ -909,10 +912,20 @@ def mcp_call(body:dict,request:Request):
                 import page_capacity
                 page_capacity.verify(snap)
                 cap=mcp_wire.limit_for(snap)
-            result=(tool_payloads.page(store,rid,args.get('payload_id'),args.get('page'))
-                    if name=='epub_get_tool_page' else tool_payloads.package(store,rid,_mcp_call(body,request),cap))
+            if name=='epub_get_tool_page':
+                result=tool_payloads.page(store,rid,args.get('payload_id'),args.get('page'))
+            else:
+                raw=_mcp_call(body,request)
+                result=tool_payloads.package(store,rid,raw,cap)
             import context_plan
             context_plan.charge_read(store,rid,name,args,result,meta=meta,cap=cap)
+            if name=='epub_review_memory':
+                import memory_pages
+                if meta:
+                    memory_pages.pending(store,rid,meta['nonce'],raw)
+                else:
+                    source=store.db.execute('SELECT snapshot FROM requests WHERE id=?',(rid,)).fetchone()
+                    memory_pages.confirm(store,rid,json.loads(source[0]),raw)
             input_integrity.resolve(store,rid,key)
             return {'_wire':mcp_wire.VERSION,'cap':cap,'result':result} if meta else result
     except input_integrity.InputBlocked as error:
@@ -972,6 +985,9 @@ def worker(jid,ids,config,terms_snapshot):
                 fragment_scope=digest([fragment_scope,snap.get('_volume_grant'),snap.get('previous_chapter_summary'),snap.get('human_checked_context')])
             if snap.get('_paragraph_scope'):
                 fragment_scope=digest([fragment_scope,snap['_paragraph_scope']])
+            if config.get('output_mode')=='sakura':
+                fragment_scope=digest([fragment_scope,snap.get('book_guidance'),snap.get('terms'),
+                    snap.get('_occurrence_choices'),snap.get('_series_references')])
             if snap.get('_series_references'):
                 fragment_scope=digest([fragment_scope,snap['_series_references']])
             with store.atomic_write():

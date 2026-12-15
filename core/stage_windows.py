@@ -11,6 +11,9 @@ def setup(store):
     store.db.execute('CREATE TABLE IF NOT EXISTS check_window_inputs(plan TEXT PRIMARY KEY,snapshot TEXT NOT NULL)')
 
 def fits(snapshot,config):
+    human=snapshot.get('human_checked_context')
+    if isinstance(human,dict) and human.get('omitted_required'):
+        return False
     import review_transport
     if config.get('input_presentation') or review_transport.enabled(snapshot):
         from review_render import RenderTooLarge

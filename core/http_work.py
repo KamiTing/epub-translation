@@ -63,7 +63,7 @@ def execute(store,rid,unit,snapshot,config,scope,translate,submit,*,mode='live',
             if kind=='search':
                 return chapter_review.search(store,rid,snapshot,value)
             if kind=='memory':
-                return memory_pages.read(store,rid,snapshot,value.get('query'),value.get('offset',0))
+                return memory_pages.read(store,rid,snapshot,value.get('query'),value.get('offset',0),record=False)
             if kind=='term_occurrences':
                 result=term_analysis.occurrences(snapshot,value.get('candidate_id'),value.get('offset',0))
                 chapter_review.charge_lookup(store,rid,snapshot,result['charged_chars'])
@@ -75,9 +75,14 @@ def execute(store,rid,unit,snapshot,config,scope,translate,submit,*,mode='live',
         def apply():
             active()
             chapter_review.verify(store,snapshot)
-            review_transport.deliver_initial(store,rid,snapshot)
+            rendered=review_transport.enabled(snapshot)
+            if rendered:
+                review_transport.deliver_initial(store,rid,snapshot)
             for result in results:
-                review_transport.deliver_lookup(store,rid,snapshot,result)
+                if isinstance(result,dict) and {'query','json_text','offset','total_chars'}<=result.keys():
+                    memory_pages.confirm(store,rid,snapshot,result)
+                if rendered:
+                    review_transport.deliver_lookup(store,rid,snapshot,result)
         return journal.operation('deliver',results,apply)
 
     partial=threading.Event()
@@ -96,7 +101,7 @@ def execute(store,rid,unit,snapshot,config,scope,translate,submit,*,mode='live',
             import paragraph_drafts
             with store.lock:
                 projected=paragraph_drafts.verified(store.unit(unit['id']),snapshot)
-            bound=dict(options,_format_unit=projected,_format_rules=[],_format_near={})
+            bound=dict(options,_format_unit=projected,_format_rules=snapshot.get('_machine_name_rules',[]),_format_near={})
         else:
             bound=inline_draft.bind(store,unit,options)
         import tw_conversion

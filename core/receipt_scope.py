@@ -411,13 +411,34 @@ def pin_lookups(store, request, snapshot, *, plan=None):
             FROM stage_tasks t JOIN requests r ON r.job=t.job JOIN memory_page_reads m ON m.request=r.id
             WHERE t.plan=? AND t.state='completed' AND r.receipt IS NOT NULL
               AND json_extract(r.receipt,'$.review_id')=json_extract(t.result,'$.review_id')""", (plan,))))
+    if plan:
+        # A planned leaf can be split, cancelled or never sent. Only bind
+        # authorized evidence from the request behind a completed receipt.
+        delivered=set(snapshot.get('_read_memory_chapters',[]))
+        for row in store.db.execute("""SELECT DISTINCT json_extract(r.snapshot,'$.machine_reviewed_context')
+                FROM stage_tasks t JOIN requests r ON t.job=r.job
+                WHERE t.plan=? AND t.state='completed' AND r.receipt IS NOT NULL
+                AND json_extract(r.receipt,'$.review_id')=json_extract(t.result,'$.review_id')
+                AND json_extract(r.snapshot,'$._memory_catalog.id')=?""",(plan,ref['id'])):
+            delivered.update(m['chapter'] for m in json.loads(row[0] or '[]'))
+        if delivered:
+            snapshot['_read_memory_chapters']=sorted(delivered)
     if not keys:
         return
     if any(key != ref['id'] for key, _ in keys):
         raise Conflict('分窗補讀的記憶目錄與本次工作不符')
     _, catalog = memory_pages.catalog(store, snapshot)
-    matches = {m['chapter'] for m in catalog for _, q in keys
-               if q in dumps(m['graph']) or q in dumps(m.get('facts', {}))}
+    matches = set()
+    for key,q in keys:
+        rows=store.db.execute('SELECT chapter_ids FROM memory_usage WHERE catalog=? AND query=? AND request=?',(key,q,request)).fetchall() if request else []
+        if plan:
+            rows+=store.db.execute('''SELECT m.chapter_ids FROM memory_usage m JOIN requests r ON m.request=r.id
+                JOIN stage_tasks t ON t.job=r.job WHERE t.plan=? AND t.state='completed' AND m.catalog=? AND m.query=?
+                AND json_extract(r.receipt,'$.review_id')=json_extract(t.result,'$.review_id')''',(plan,key,q)).fetchall()
+        if rows:
+            matches.update(c for row in rows for c in json.loads(row[0]))
+        else:
+            matches.update(m['chapter'] for m in memory_pages.resolve(snapshot,catalog,q)[0])
     snapshot['_read_memory_chapters'] = sorted(matches.union(snapshot.get('_read_memory_chapters', [])))
 
 

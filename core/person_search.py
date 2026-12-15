@@ -44,7 +44,11 @@ def chapter_choices(store,book,chapter,units):
 
 def matches(store,snapshot,unit):
     expected=[r for r in snapshot.get('_fragment_choices_basis',snapshot.get('_occurrence_choices',[])) if r['unit_id']==unit['id']]
-    return sorted(expected,key=lambda r:(r['start_cp'],r['end_cp']))==current_choices(store,unit)
+    actual=current_choices(store,unit)
+    if snapshot.get('_paragraph_scope'):
+        from knowledge_route import paragraph_choices
+        actual=paragraph_choices(unit,snapshot['_paragraph_scope']['blocks'],actual)
+    return sorted(expected,key=lambda r:(r['start_cp'],r['end_cp']))==actual
 
 
 def decide(store, book, review, entity_id, body):

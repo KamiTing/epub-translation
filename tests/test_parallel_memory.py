@@ -267,6 +267,30 @@ class Artwork(Cases):
 
 
 class Extraction(Cases):
+    def test_knowledge_windows_and_local_spelling_hints(self):
+        spec=self.scope(self.make('第一卷 序章\n'+''.join(f'小光走過第{i}扇門。\n' for i in range(18))))
+        groups=runs.batches(self.s,self.sid,dict(scope=spec))['groups']
+        self.assertEqual([len(g['selected']) for g in groups],[8,8,3])
+        for group in groups:
+            self.assertEqual(group['signature'],self.preview(dict(scope=spec,selected=group['selected']))['signature'])
+        term=dict(original='北方古王國',surface='北方古王國')
+        self.assertFalse(gate._matches(term,'zh-Hans','前往北方新王国'))
+        self.assertEqual(gate._near_forms(term,'zh-Hans','前往北方新王国'),[('北方新王国','北方古王国')])
+
+    def test_batch_plan_preserves_receipts_and_boundaries(self):
+        scope=self.scope(self.make())
+        def plan():
+            return runs.batches(self.s,self.sid,dict(scope=scope))['groups']
+        batch=plan()[0]
+        self.assertEqual(batch['signature'],self.preview(dict(scope=scope,selected=batch['selected']))['signature'])
+        self.extract(self.packet(scope,1),[item('月島光','月島光走到星砂塔前。')])
+        groups=plan()
+        self.assertEqual([k for g in groups for k in g['selected']],[x['id'] for x in self.rows(scope)])
+        self.assertEqual([g['first'] for g in groups if g['state']=='completed'],[2])
+        with self.s.db:
+            self.s.db.execute("UPDATE reference_runs SET state='unknown' WHERE series=?",(self.sid,))
+        self.assertEqual([g['first'] for g in plan() if g['state']=='unknown'],[2])
+
     def test_single_language_exact_proof_and_no_reverse_or_remote_inference(self):
         spec=self.scope(self.make())
         params=self.packet(spec,1)
@@ -429,6 +453,7 @@ class Extraction(Cases):
         self.assertFalse(self.calls)
         self.extract(params,[],retry=ident)
         self.assertEqual(len(self.calls),1)
+        self.assertFalse(any(g['state']=='unknown' for g in runs.batches(self.s,self.sid,dict(scope=spec))['groups']))
         with self.s.db:
             self.s.db.execute("UPDATE reference_runs SET state='sent' WHERE id=?",(self.run_id,))
         runs.recover(self.s)

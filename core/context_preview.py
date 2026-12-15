@@ -476,7 +476,11 @@ def _render(store,book,chapter,units,blocks,scope,request,config,stage):
         return lookup_page(span,request.get('offset',0),costs['page_bytes'],position_hash,request['lookup'])
     series = store.db.execute('SELECT s.title,b.volume_order FROM series_books b JOIN series s ON s.id=b.series WHERE b.book=?',(book,)).fetchone()
     volume = next(v['title'] for v in volume_plan.view(store,book,include_signals=False) if chapter['id'] in v['chapters'])
-    return dict(hierarchy=permissions,
+    import knowledge_route
+    selection=[knowledge_route.route(stage,'mapping',hit=r.get('required',False)) for r in evidence_rows]
+    selection.extend(('lookup','context') for _ in lookups)
+    selection.extend(('forbidden','scope') for _ in blocked)
+    return dict(hierarchy=permissions,retrieval=knowledge_route.summary(selection),
                 references=references if series else None,version='window_preview.v1',plan_id=position_hash,stage=stage,where=where,
                 series=series[0] if series else None,volume=volume,chapter=chapter['id'],
                 language=scope['language'],role=STAGES[stage][0],decision=decision,

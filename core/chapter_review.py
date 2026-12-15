@@ -72,7 +72,7 @@ def prepare(store,bid,selected,max_chars,terms,mode='selective',lookup_limit=600
         snap={'task':TASK,'mode':mode,'source_language':source['source_language'],'target_language':'zh-TW','draft_chapters':chapters,'_sources':private,'terms':source['terms'],'book_guidance':source['book_guidance'],'automatic_flags':flags,'sample':{'method':'每章開頭、中間、結尾的區塊；獨立於模型疑點','unit_ids':sampled,'total_units':len(private),'coverage':len(sampled)/len(private)},'lookup_limit':lookup_limit,'max_lookup_calls':24,'output_contract':CONTRACT,'context_contract':understanding.CONTRACT}
         snap['_transport_limits']={'version':'bounded_legacy.1','max_tool_result_bytes':6144}
         import review_state
-        snap['human_checked_context']=review_state.human_context(store,bid,access['before']-1,access=access)
+        snap['human_checked_context']=review_state.human_context(store,bid,access['before']-1,access=access,uncapped=for_windows)
         if len(dumps(snap).encode())>(understanding.MAX_HOST_SNAPSHOT_BYTES if for_windows else 3*1024*1024):raise ValueError('核對快照超過本機分窗準備上限；未截斷內容' if for_windows else '核對快照超過傳送上限，請減少章節；未截斷內容')
         if mode=='combined':
             snap.update(output_contract=combined_review.CONTRACT,context_contract='',_book=bid,_glossary=terms)
