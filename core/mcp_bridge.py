@@ -8,7 +8,7 @@ sys.stdin.reconfigure(encoding='utf8');sys.stdout.reconfigure(encoding='utf8')
 def schema(properties,optional=()):return {'type':'object','properties':properties,'required':[k for k in properties if k not in optional],'additionalProperties':False}
 rid={'type':'string'}
 tools=[
- {'name':'epub_review_memory','description':'查詢本次固定跨章記憶，依 next_offset 補讀全部 JSON 分頁；不提供原文全文。','inputSchema':schema({'request_id':rid,'query':rid,'offset':{'type':'integer','minimum':0}})},
+ {'name':'epub_review_memory','description':'用本窗 proof_queries 的 query 或精確原表記查詢核准記憶，依 next_offset 補讀全部 JSON 分頁；不提供原文全文。','inputSchema':schema({'request_id':rid,'query':rid,'offset':{'type':'integer','minimum':0}})},
  {'name':'epub_get_tool_page','description':'讀取大型工具結果的完整分頁；依 paged_result 的 payload_id，讀完 0 到 total_pages-1，串接 json_text 還原原工具 JSON。','inputSchema':schema({'request_id':rid,'payload_id':rid,'page':{'type':'integer','minimum':0}})},
  {'name':'epub_term_occurrences','description':'回查本輪候選的原文用例，屬於本次授權章節；offset 從 0 開始。','inputSchema':schema({'request_id':rid,'candidate_id':rid,'offset':{'type':'integer','minimum':0}})},
  {'name':'epub_get_review_text','description':'全章核對：依 assignment 指定格式讀完整資料頁，提交前必須讀完所有 draft_pages。','inputSchema':schema({'request_id':rid,'page':{'type':'integer','minimum':0}})},

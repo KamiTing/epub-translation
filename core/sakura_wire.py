@@ -1,22 +1,22 @@
 """Sakura v3 user-only translation contract; structural tokens stay in the host."""
-from term_forms import mappings
+from knowledge_route import draft_rules,summary
 
 LIMIT=5000
 
 def prompt(assignment,lines):
     from context_plan import FRAGMENT_RULE
     source='\n'.join(lines)
-    terms=[f'{s}->{t}' for term in assignment.get('terms',[]) for s,t in mappings(term) if s and s in source]
+    pairs,scoped,_=draft_rules(assignment,source)
+    terms=[f'{s}->{t}' for s,t in pairs]
     user=('根据以下术语表（可以为空）：\n'+'\n'.join(terms)+'\n将下面的日文文本根据对应关系和备注翻译成中文：') if terms else '将下面的日文文本翻译成中文：'
     # Never send unpaired previous translations or unapproved alias mappings.
     guidance=assignment.get('book_guidance')
     if guidance:user='翻译要求：\n'+str(guidance)+'\n'+user
-    if assignment.get('human_checked_context'):user='已确认的人工要求：\n'+str(assignment['human_checked_context'])+'\n'+user
+    # Confirmed graph observations are not translation instructions.
     from person_context import translation_rules
-    scoped=assignment.get('person_context',{}).get('confirmed_occurrences',[])
     if scoped:
         rules=[f"原句「{r['context']}」中这一处「{r['source']}」译作「{r['target']}」" for r in scoped if r['source'] in source
-               and ('_immutable_spans' not in assignment or r['context'] in source)]
+               and r.get('context') and source.count(r['context'])==1]
         if rules:user='仅在对应原句采用下列称呼：\n'+'\n'.join(rules)+'\n'+user
     if translation_rules(assignment,source):user='人物称呼：保留原文的简称、昵称和敬称，不展开为全名，不猜测假名对应的汉字姓名。\n'+user
     return '<|im_start|>user\n'+FRAGMENT_RULE+user+source+'<|im_end|>\n<|im_start|>assistant\n'
@@ -44,16 +44,19 @@ def translate(config,assignment,system,lines,call,token_pattern):
         return local_payload(config,prompt(assignment,lines),4096,2048)
     def invoke(body,lines):
         import urllib.parse
-        consumed=['book_guidance','human_checked_context']
+        consumed=['book_guidance'] if assignment.get('book_guidance') else []
+
         source='\n'.join(lines)
-        if any(s and s in source for t in assignment.get('terms',[]) for s,_ in mappings(t)):consumed.append('terms.mappings')
+        pairs,choices,reasons=draft_rules(assignment,source)
+        if pairs:consumed.append('terms.mappings')
+        if choices:consumed.append('person_context.confirmed_occurrences')
         from person_context import translation_rules
         if translation_rules(assignment,source):consumed.append('person_context.name_forms')
         parsed=urllib.parse.urlparse(config.get('base_url',''))
         from model_routes import protocol
         llama_server=protocol(config)=='llama_completion'
         adapter_name='sakura.v3.llama' if llama_server else 'sakura.v3'
-        emit(config,'provider_input',input_record(adapter_name,body['prompt'],assignment,consumed,body['options']['num_ctx'],body['options']['num_predict']))
+        emit(config,'provider_input',dict(retrieval=summary(reasons),**input_record(adapter_name,body['prompt'],assignment,consumed,body['options']['num_ctx'],body['options']['num_predict'])))
         root_url=config['base_url'].rstrip('/')[:-3]
         if llama_server:
             llama_body={'prompt':body['prompt'],'n_predict':body['options']['num_predict'],'temperature':body['options']['temperature'],'stop':['<|im_end|>','<|im_start|>'],'cache_prompt':False}

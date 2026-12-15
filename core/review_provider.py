@@ -29,7 +29,7 @@ def review_api(config,snapshot,access,usage,cancel,pause=None,deliver=None):
         response=api_call(config.get('base_url',''),'responses' if config['backend']=='responses' else 'chat/completions',payload,config.get('api_key',''),config.get('local_only',False),timeout=600,**({'dispatch':config['_dispatch_callback']} if callable(config.get('_dispatch_callback')) else {}))
         raw_usage=response.get('usage');usage({'round':turn+1,**normalize(raw_usage),'input_characters':sum(len(m['content']) for m in messages)})
         if cancel.is_set():raise ProviderError('工作已取消')
-        if rendered and deliver:
+        if deliver and (rendered or pending):
             deliver(pending);pending=[]
         stop=response.get('choices',[{}])[0].get('finish_reason') if response.get('choices') else response.get('status')
         if stop in ('length','max_tokens','incomplete'):

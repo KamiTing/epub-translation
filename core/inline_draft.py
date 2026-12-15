@@ -93,6 +93,25 @@ def translate(config,assignment,system,wire,call,convert):
     signals=[]
     def send(lines,index,phase,bases):
         view=_wire_view(assignment,lines,visible)
+        if config.get('output_mode')=='sakura' and phase=='read':
+            # Coordinates, not a substring search, distinguish repeated sentences.
+            rows=assignment.get('person_context',{}).get('confirmed_occurrences',[])
+            if rows and all('end_cp' in row and 'start_cp' in row for row in rows):
+                from understanding import plain
+                resolved=[]
+                for line in plan.groups[index]:
+                    start=len(plain(dict(unit,source_text=unit['source_text'][:line.start])))
+                    for row in rows:
+                        a,b=row['start_cp']-start,row['end_cp']-start
+                        if not 0<=a<b<=len(line.text):
+                            continue
+                        if line.text[a:b]!=row['source']:
+                            raise InputBlocked('逐處指定與這一行原文位置不符，未送出。')
+                        context=line.text[max(0,a-18):b+18]
+                        if '\n'.join(lines).count(context)!=1:
+                            raise InputBlocked('同句有多處相同稱呼，無法安全套用逐處指定。')
+                        resolved.append(dict(row,context=context))
+                view['person_context']=dict(view['person_context'],confirmed_occurrences=resolved)
         view['_immutable_spans']=bases
         if phase=='read' and config.get('_format_near'):
             from draft_context import for_group

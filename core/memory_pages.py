@@ -5,6 +5,9 @@ from store import dumps,Conflict
 from input_integrity import InputBlocked
 
 def setup(store):
+    store.db.execute('''CREATE TABLE IF NOT EXISTS memory_usage(
+        request TEXT,catalog TEXT,query TEXT,start INTEGER,first_bytes INTEGER,
+        page_bytes INTEGER,chars INTEGER,chapter_ids TEXT)''')
     store.db.execute('CREATE TABLE IF NOT EXISTS memory_catalogs(id TEXT PRIMARY KEY,book TEXT,data TEXT)')
     store.db.execute('CREATE TABLE IF NOT EXISTS memory_chapter_versions(book TEXT,id TEXT,data TEXT NOT NULL,PRIMARY KEY(book,id))')
     store.db.execute('CREATE TABLE IF NOT EXISTS memory_page_reads(request TEXT,catalog TEXT,query TEXT,start INTEGER,end INTEGER,total INTEGER,PRIMARY KEY(request,catalog,query,start))')
@@ -49,24 +52,126 @@ def catalog(store,snapshot):
     if access:context_access.require(access,chapters)
     return ref['id'],chapters
 
-def read(store,request,snapshot,query,offset=0):
+def resolve(snapshot,memories,query,store=None):
+    if query.startswith('@proof:'):
+        from memory_context import proof_id
+        proof=snapshot.get('_proof_index',{}).get(query)
+        offered=snapshot.get('machine_context_coverage',{}).get('proof_queries',[])
+        if not proof or proof_id(proof)!=query or not any(r['query']==query for r in offered):
+            raise Conflict('這個證據識別碼不屬於目前視窗')
+        originals=[m for m in memories if m['chapter']==proof['chapter']]
+        if len(originals)!=1:
+            raise Conflict('查無核准的證據版本')
+        return originals,[proof]
+    if snapshot.get('machine_context_coverage',{}).get('version')=='memory_selection.v2':
+        # A textual fallback can retrieve a spelling, never enumerate the graph
+        # by searching a JSON field name or another person's evidence.
+        from memory_context import _groups,relevant_view
+        originals=[]
+        matches=[]
+        for item in memories:
+            graph=item['graph']
+            forms={e.get('canonical_source') for e in graph.get('entities',[])}
+            forms.update(a.get('source') for a in graph.get('aliases',[]))
+            if query in forms:
+                originals.append(item)
+                view=relevant_view(store,item,query) if store else item
+                matches.extend(p for _,p in _groups(view,query,''))
+        return originals,matches
+    rows=[m for m in memories if query in dumps(m['graph']) or query in dumps(m.get('facts',{}))]
+    return rows,rows
+
+
+def usage(store,request):
+    setup(store)
+    first,pages,count,chars=store.db.execute(
+        'SELECT MAX(first_bytes),SUM(page_bytes),COUNT(*),SUM(chars) FROM memory_usage WHERE request=?',
+        (request,)).fetchone()
+    return dict(first_bytes=first or 0,lookup_bytes=pages or 0,pages=count,
+                lookup_chars=chars or 0,window_bytes=(first or 0)+(pages or 0))
+
+
+def read(store,request,snapshot,query,offset=0,*,record=True):
     if not isinstance(query,str) or not 1<=len(query.strip())<=200:raise ValueError('記憶查詢須為 1～200 字')
     if type(offset) is not int or offset<0:raise ValueError('記憶頁面位置無效')
     key,memories=catalog(store,snapshot);query=query.strip()
-    matches=[m for m in memories if query in dumps(m['graph']) or query in dumps(m.get('facts',{}))]
-    validate_current(store,snapshot,matches)
+    if store.db.execute("SELECT 1 FROM sqlite_master WHERE name='requests'").fetchone():
+        saved_request=store.db.execute('SELECT snapshot FROM requests WHERE id=?',(request,)).fetchone()
+        expected=json.loads(saved_request[0]) if saved_request else {}
+        for field in ('_book','_memory_catalog','analysis_window','_analysis_fragment','_proof_index','machine_context_coverage','lookup_limit','max_lookup_calls'):
+            if expected.get(field)!=snapshot.get(field):
+                raise Conflict('跨章記憶不屬於這個請求或視窗')
+    originals,matches=resolve(snapshot,memories,query,store)
+    validate_current(store,snapshot,originals)
     body=dumps({'matches':matches,'coverage':'固定工作快照中的核准背景；不是原文全文，不能取代本次原文證據。'})
+    if query.startswith('@proof:') and offset:
+        if not store.db.execute('SELECT 1 FROM memory_page_reads WHERE request=? AND catalog=? AND query=? AND end=?',
+                                (request,key,query,offset)).fetchone():
+            raise InputBlocked('請由上次回執的 next_offset 接續補讀')
     if offset>=len(body):raise ValueError('記憶頁面超出範圍')
     from evidence_paging import bounded_prefix
     def packet(chunk):return {'query':query,'offset':offset,'next_offset':offset+len(chunk) if offset+len(chunk)<len(body) else None,'total_chars':len(body),'json_text':chunk,'instruction':'依 offset 讀完同一 query 的全部頁面，串接 json_text 還原完整記憶 JSON；未讀完不可提交。'}
-    chunk=bounded_prefix(body[offset:],packet,6144)
+    from evidence_paging import envelope_bytes
+    from knowledge_route import size
+    stats=usage(store,request)
+    first=size({'memory':snapshot.get('machine_reviewed_context',[]),
+                'coverage':snapshot.get('machine_context_coverage',{})})
+    bounds=snapshot.get('_transport_limits',{})
+    maximum=min(6144,bounds.get('max_tool_result_bytes',6144))
+    remaining=snapshot.get('lookup_limit',60000)
+    if stats['pages']>=snapshot.get('max_lookup_calls',24) or stats['lookup_chars']>=remaining:
+        raise InputBlocked('記憶補讀額度已用完，未標示已讀')
+    chunk=bounded_prefix(body[offset:offset+remaining-stats['lookup_chars']],packet,maximum)
+    charge=envelope_bytes(packet(chunk))
+    if not chunk or first+stats['lookup_bytes']+charge>bounds.get('memory_window_bytes',first+remaining*4):
+        raise InputBlocked('記憶補讀超過整窗預算，請縮小範圍')
+    if not record:
+        return packet(chunk)
+    if store.db.execute("SELECT 1 FROM sqlite_master WHERE name='review_access'").fetchone() and 'lookup_limit' in snapshot:
+        from chapter_review import charge_lookup
+        charge_lookup(store,request,snapshot,len(chunk))
+    store.db.execute('INSERT INTO memory_usage VALUES(?,?,?,?,?,?,?,?)',
+        (request,key,query,offset,first,charge,len(chunk),dumps([m['chapter'] for m in originals])))
     store.db.execute('INSERT OR REPLACE INTO memory_page_reads VALUES(?,?,?,?,?,?)',(request,key,query,offset,offset+len(chunk),len(body)))
     return packet(chunk)
+
+def pending(store,request,nonce,page):
+    from review_context import digest
+    store.db.execute('''CREATE TABLE IF NOT EXISTS memory_pending(
+        request TEXT,nonce TEXT,query TEXT,start INTEGER,proof TEXT,PRIMARY KEY(request,nonce))''')
+    store.db.execute('INSERT INTO memory_pending VALUES(?,?,?,?,?)',
+                     (request,nonce,page['query'],page['offset'],digest(page)))
+
+
+def acknowledge(store,request,nonce):
+    if not store.db.execute("SELECT 1 FROM sqlite_master WHERE name='memory_pending'").fetchone():
+        return
+    row=store.db.execute('SELECT query,start,proof FROM memory_pending WHERE request=? AND nonce=?',
+                         (request,nonce)).fetchone()
+    if not row:
+        return
+    from review_context import digest
+    snapshot=json.loads(store.db.execute('SELECT snapshot FROM requests WHERE id=?',(request,)).fetchone()[0])
+    page=read(store,request,snapshot,row[0],row[1])
+    if digest(page)!=row[2]:
+        raise Conflict('已寫出頁面與授權證據不符')
+    store.db.execute('DELETE FROM memory_pending WHERE request=? AND nonce=?',(request,nonce))
+
+
+def confirm(store,request,snapshot,page):
+    # Called inside the same transaction as the wire budget or HTTP delivery.
+    current=read(store,request,snapshot,page['query'],page['offset'])
+    if current!=page:
+        raise Conflict('補讀頁面或授權已變更，請重新準備')
+
 
 def validate_current(store,snapshot,selected):
     from book_pipeline import memory
     access=context_access.scope(store,snapshot['_book'],context_access.chapters(snapshot)) if 'draft_chapters' in snapshot else None
-    current={m['chapter']:m for m in memory(store,snapshot['_book'],access=access)}
+    chapters={m['chapter'] for m in selected}
+    if not chapters:
+        return
+    current={m['chapter']:m for m in memory(store,snapshot['_book'],access=access,only=chapters)}
     if any(current.get(m['chapter'])!=m for m in selected):raise Conflict('查詢的跨章記憶已變更，請重新準備工作')
 
 def require_complete(store,request,snapshot):
@@ -79,4 +184,5 @@ def require_complete(store,request,snapshot):
             cursor=max(cursor,end)
         if cursor!=total:raise InputBlocked('跨章記憶尚未讀完，不能提交')
         _,memories=catalog(store,snapshot)
-        validate_current(store,snapshot,[m for m in memories if query in dumps(m['graph']) or query in dumps(m.get('facts',{}))])
+        originals,_=resolve(snapshot,memories,query,store)
+        validate_current(store,snapshot,originals)

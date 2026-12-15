@@ -104,7 +104,20 @@ def effective(store,book,units,*,matching_only=False):
                 minimum=0
                 if ordinal==rule['revealed_at']['ordinal']:
                     current=store.unit(unit['unit_id']);normalized=understanding.plain(current)
-                    if unit['source_text']==normalized:minimum=rule['revealed_at']['end_cp']
+                    if unit.get('_selected_blocks'):
+                        from paragraph_drafts import project,block_id
+                        blocks=unit['_selected_blocks']
+                        partial=project(current,blocks)
+                        if partial['source_text']!=unit['source_text']:continue
+                        pos=offset=0
+                        threshold=rule['revealed_at']['end_cp']
+                        for part in current['parts']:
+                            n=len(understanding.plain(part))
+                            if block_id(part) in blocks:
+                                offset+=min(n+2,max(0,threshold-pos))
+                            pos+=n+2
+                        minimum=raw_boundary(partial,offset)
+                    elif unit['source_text']==normalized:minimum=rule['revealed_at']['end_cp']
                     elif unit['source_text']==current['source_text']:minimum=raw_boundary(current,rule['revealed_at']['end_cp'])
                     else:continue
                 eligible.append({'unit_id':unit['unit_id'],'minimum_cp':minimum})

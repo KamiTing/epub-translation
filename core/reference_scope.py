@@ -110,7 +110,10 @@ def select(store,series,spec,selected,cache=None,*,prior=False):
     cache={} if cache is None else cache
     if key not in cache:
         cache[key]=scope(store,series,spec,prior=prior)
-    data=cache[key]
+    return subset(cache[key],selected)
+
+
+def subset(data,selected):
     if (not isinstance(selected,list) or not 1<=len(selected)<=MAX_ROWS or
             not all(isinstance(k,str) for k in selected) or len(set(selected))!=len(selected)):
         raise ValueError('一次請選同一場景中連續的 1 至 8 組')
@@ -136,6 +139,15 @@ def select(store,series,spec,selected,cache=None,*,prior=False):
 
 def packet(data):
     direction=data['direction']
+    import knowledge_route
+    sides={'ja-index':('ja',None),'zh-only':('zh',None),'ja-zh':('zh','ja'),'zh-zh':('zh','zh')}[direction]
+    for row in data['rows']:
+        for field,side in zip(('target','other'),sides):
+            languages=data.get('languages',[])
+            index=int(field=='other')
+            actual=languages[index].split('-')[0] if index<len(languages) else side
+            if row[field] and knowledge_route.route('extract',actual,side=side)[0]!='required':
+                raise Conflict('單側提取不可讀取另一側資料')
     guide={'zh-only':'只有中文。surface 是原文實際表記，禁止推定日文、讀音或另一譯法。',
            'ja-index':'只有日文。surface 只記原表記，禁止翻譯。只索引名稱與稱呼。',
            'zh-zh':'中文對照。surface 取繁中，original 取另一側中文，不推測日文。',

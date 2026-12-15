@@ -22,7 +22,7 @@ function Record({job,open,cancel}){
  </div>;
 }
 
-function Scene({api,base,spec,profile,job,setJob,fail,open,refresh,restore}){
+function Scene({api,base,spec,profile,job,setJob,fail,open,refresh,restore,sections}){
  const [offset,page]=useState(restore?.offset||0),[picks,select]=useState(restore?.located||[]);
  const selected=picks.map(o=>o.id);
  const [plan,show]=useState(null),[busy,wait]=useState(false);
@@ -55,6 +55,7 @@ function Scene({api,base,spec,profile,job,setJob,fail,open,refresh,restore}){
   </div>
   {rows.meta.some(m=>!m.trusted)&&<p className="src-warning">目前可建立候選。若要核准，請先在來源檔案確認信任，再以新修訂提取。</p>}
   <p>請勾選同一場景的連續段落。只會送出勾選的文字，略過的段落不會用來補足上下文。</p>
+  <Batch key={JSON.stringify([spec,profile])} {...{api,route,spec,profile,disabled,fail,refresh,open,sections}}/>
   <div className="reference-scroll">
    {rows.items.map((row,i)=><label key={row.id} className="reference-row">
     <input type="checkbox" aria-label={'選取第 '+row.number+' 段'} checked={selected.includes(row.id)}
@@ -83,6 +84,72 @@ function Scene({api,base,spec,profile,job,setJob,fail,open,refresh,restore}){
     <button className="primary" disabled={disabled} onClick={start}>{previous?.state==='unknown'?'上次結果不明，確認重新送出':'交給本機 Qwen4 提取'}</button>}
   </div>}
  </>;
+}
+
+function Batch({api,route,spec,profile,disabled,fail,refresh,open,sections}){
+ const [plan,show]=useState(null),[busy,setBusy]=useState(false),[message,say]=useState('');
+ const [end,setEnd]=useState(spec.section);
+ const choices=sections.slice(Math.max(0,sections.findIndex(s=>s.id===spec.section)));
+ const stop=React.useRef(false),alive=React.useRef(true);
+ React.useEffect(()=>{alive.current=true;return ()=>{alive.current=false;stop.current=true;};},[]);
+ const load=async()=>{
+  const scopes=spec.alignment?[spec]:choices.slice(0,1+choices.findIndex(s=>s.id===end)).map(s=>({...spec,section:s.id}));
+  if(!scopes.length)throw Error('範圍已變更，請重新選擇章節');
+  const data={total:0,groups:[],meta:[]};
+  for(const scope of scopes){
+   if(!alive.current)return;
+   const section=await api(route+'batches',{scope,profile});
+   data.total+=section.total;
+   data.meta.push(...section.meta);
+   data.groups.push(...section.groups.map(g=>({...g,scope,title:section.meta[0].chapter})));
+  }
+  if(alive.current)show(data);
+  return data;
+ };
+ async function run(start){
+  if(busy||disabled)return;
+  stop.current=false;setBusy(true);say('');
+  try{
+   if(!start){await load();return;}
+   const list=plan.groups.filter(g=>g.state==='ready');
+   for(const [i,g] of list.entries()){
+    if(stop.current)break;
+    say('第 '+(i+1)+'／'+list.length+' 批 · 等待本機回執');
+    let job=await api(route+'start',{scope:g.scope,profile,selected:g.selected,signature:g.signature,
+      confirmed:true,request_key:crypto.randomUUID()});
+    while(active(job.state)&&alive.current){
+     await new Promise(resolve=>setTimeout(resolve,850));
+     if(!alive.current)return;
+     job=await api(route+'runs',{id:job.id});
+    }
+    if(!alive.current)return;
+    if(job.state!=='completed'){stop.current=true;say(job.message);break;}
+    say(stop.current?'已暫停，重新預覽即可接續':'已保存 '+(i+1)+'／'+list.length+' 批');
+   }
+   if(alive.current){refresh();await load();}
+  }catch(e){if(alive.current){show(null);fail(e);}}
+  finally{if(alive.current)setBusy(false);}
+ }
+ const counts=plan?.groups.reduce((m,g)=>{m[g.state]=(m[g.state]||0)+g.selected.length;return m;},{});
+ return <details className="src-note">
+  <summary>分批提取 · 預覽與接續</summary>
+  <p>從目前章節開始，對照本只含本章已確認配對。這裡不使用下方手動勾選。只建立候選，不核准或改稿。離開此頁會在本批後停止。</p>
+  {choices.length>1&&<Choice label="提取到哪一章" disabled={busy} value={end} change={v=>{setEnd(v);show(null);say('');}} items={choices.map(s=>({key:s.id,title:s.title}))}/>}
+  <button disabled={disabled||busy} onClick={()=>run(false)}>檢查分批範圍</button>
+  {plan&&<>
+   <details><summary>來源與授權 · 只在本機提取</summary>{plan.meta.map((m,i)=><p key={i}>{m.volume} 卷 · {m.chapter} · {m.trusted?'已信任':'待核對'} · {m.cite?'允許引用':'未授權引用'} · {m.send?'允許外送':'不可外送'}</p>)}</details>
+   <p>共 {plan.total} 組 · 已檢視 {counts.completed||0} · 待提取 {counts.ready||0} · 待查或處理中 {plan.total-(counts.completed||0)-(counts.ready||0)}</p>
+   <div className="reference-scroll">{plan.groups.map((g,i)=><div className="src-bar" key={i}>
+    <small>{g.title}</small>
+    <span>第 {g.first}～{g.first+g.selected.length-1} 組 · {g.reason||({ready:g.chars+' 字，待提取',completed:'已保存',limit:'候選達上限，需檢查',unknown:'結果未知，不重送',failed:'失敗，請手動檢查',cancelled:'已取消，請手動檢查'}[g.state]||'處理中')}</span>
+    {g.metrics?.candidates!=null&&<span>{g.metrics.candidates} 項候選 · {g.metrics.unsupported} 項待補證</span>}
+    {['limit','completed'].includes(g.state)&&<button disabled={busy} onClick={()=>open(g.id)}>查看候選</button>}
+   </div>)}</div>
+   {busy?<button onClick={()=>{stop.current=true;say('本批保存後暫停');}}>本批後暫停</button>:
+    <button disabled={disabled||!counts.ready} onClick={()=>run(true)}>用本機 Qwen4 提取待處理的 {counts.ready||0} 組</button>}
+  </>}
+  <p role="status">{message}</p>
+ </details>;
 }
 
 
@@ -157,7 +224,7 @@ export default function ReferenceExtract({api,base,data,open,initial,refresh,fai
     </fieldset>
    </details>
    {job&&<Record {...{job,open}} cancel={()=>api(endpoint,{id:job.id,cancel:true}).then(setJob).catch(fail)}/>}
-   {spec&&<Scene key={JSON.stringify([spec,restore?.key])} restore={restore} {...{api,base,spec,job,setJob,fail,open,refresh:()=>reload(v=>v+1)}} profile={profiles.reference}/>}
+   {spec&&<Scene key={JSON.stringify([spec,restore?.key])} restore={restore} {...{api,base,spec,sections,job,setJob,fail,open,refresh:()=>reload(v=>v+1)}} profile={profiles.reference}/>}
   </section>
   {!!logs.value?.items.length&&<section className="src-panel"><h3>最近提取紀錄</h3>
    {logs.value.items.map(r=><div key={r.id} className="src-work"><div>

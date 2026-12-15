@@ -93,7 +93,7 @@ def check_snapshot(store, book, snapshot, *, history=False):
     require(access,confirmed)
     if confirmed and not history:
         import review_state
-        active = review_state.human_context(store,book,access['before']-1,access=access)
+        active = review_state.human_context(store,book,access['before']-1,access=access,uncapped=True)
         if any(item not in active['items'] for item in confirmed):
             raise Conflict('人工核准資料已更新，請重新準備上下文')
     # Legacy queued packets may predate the scoped name ledger.
@@ -108,10 +108,10 @@ def check_snapshot(store, book, snapshot, *, history=False):
         if snapshot.get('machine_reviewed_context') and not ref:
             raise Conflict('記憶無可驗證的目錄，請重新準備上下文')
         return
-    if ref and snapshot.get('machine_reviewed_context'):
+    if ref and (snapshot.get('machine_reviewed_context') or snapshot.get('_read_memory_chapters')):
         import memory_pages
         _,entries = memory_pages.catalog(store,snapshot)
-        selected = {m['chapter'] for m in snapshot['machine_reviewed_context']}
+        selected = {m['chapter'] for m in snapshot.get('machine_reviewed_context',[])}|set(snapshot.get('_read_memory_chapters',[]))
         originals = [m for m in entries if m['chapter'] in selected]
         if {m['chapter'] for m in originals}!=selected:
             raise Conflict('記憶缺少來源版本')

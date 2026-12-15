@@ -87,6 +87,77 @@ def preview(store,series,body):
                     max_tokens=request['max_tokens'],bytes=len(dumps(request).encode()))
 
 
+def batches(store,series,body):
+    """Plan without dispatching. Rebuild progress from pinned per-batch receipts."""
+    check_fields(body,('scope','profile'))
+    spec=body.get('scope')
+    config=profile(body.get('profile'))
+    with store.lock:
+        data=witness.scope(store,series,spec)
+        rows=data['rows']
+        index={r['id']:r for r in rows}
+        covered={}
+        latest=set()
+        for record in store.rows('SELECT * FROM reference_runs WHERE series=? ORDER BY created DESC',(series,)):
+            if record['signature'] in latest:
+                continue
+            latest.add(record['signature'])
+            prior=json.loads(record['spec'])
+            if prior['scope']!=spec or prior['profile']!=config:
+                continue
+            ids=prior['selected']
+            if not all(k in index for k in ids):
+                continue
+            part=dict(data,rows=[index[k] for k in ids])
+            if witness.stamp(spec,part,config)!=record['signature']:
+                continue
+            state=record['state']
+            metrics=json.loads(record['metrics'])
+            if state=='completed' and (metrics.get('saturated') or metrics.get('candidates',0)>=8):
+                state='limit'
+            for k in ids:
+                # Never let a smaller completed batch hide an unresolved dispatch.
+                if k not in covered or state in (*ACTIVE,'unknown'):
+                    covered[k]=(state,record['id'],metrics)
+        result=partition(data,spec,config,covered)
+        return dict(total=len(rows),direction=data['direction'],meta=data['meta'],groups=result)
+
+
+def partition(data,spec,config,covered):
+    rows=data['rows']
+    groups=[]
+    start=0
+    while start<len(rows):
+        first=rows[start]
+        old=covered.get(first['id'])
+        group=dict(first=start+1,selected=[first['id']],state='blocked')
+        if old:
+            state,ident,metrics=old
+            group.update(state=state,id=ident,metrics=metrics)
+            for row in rows[start+1:start+witness.MAX_ROWS]:
+                if covered.get(row['id'])!=old:
+                    break
+                group['selected'].append(row['id'])
+        else:
+            selected=[]
+            for row in rows[start:start+witness.MAX_ROWS]:
+                if row['id'] in covered or (selected and any(b.possible_shift for side in ('target','other') for b in row[side])):
+                    break
+                selected.append(row['id'])
+                try:
+                    sub=witness.subset(dict(data,rows=rows[start:start+len(selected)]),selected)
+                    size=len(dumps(payload(sub,config)).encode())
+                except (Conflict,ValueError) as exc:
+                    if len(selected)==1:
+                        group['reason']=str(exc)
+                    break
+                group.update(state='ready',selected=list(selected),chars=sub['chars'],size=size,
+                             signature=witness.stamp(spec,sub,config))
+        groups.append(group)
+        start+=len(group['selected'])
+    return groups
+
+
 def _parse(response,config,metrics):
     if not isinstance(response,dict):
         raise Conflict('缺少結構化回覆')
@@ -158,7 +229,10 @@ def _worker(store,root,series,ident,cancel):
                     raise Conflict('已取消，不採用晚到結果')
                 data=memory.material(store,series,record)
                 stats.update(memory.ingest(store,series,ident,data,items))
+                stats['saturated']=len(items)>=8
                 success=('completed',f"提取完成 · {stats['candidates']} 項候選 · {stats['unsupported']} 項須補證")
+                if stats['saturated']:
+                    success=('completed','已保存 · 候選達上限，請檢查有無漏項')
                 _update(store,series,ident,*success,stats)
             final=success  # Only report success once the candidates and receipt committed.
     except Exception as e:

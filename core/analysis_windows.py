@@ -16,8 +16,7 @@ def scope(snapshot,selected,*,include_neighbors=True):
     from review_reuse import adjacent_sources
     # The host-only ranking pool is read-only. Each window gets its own
     # selected quotes. Never mutate the pool by editing a window.
-    ranking=snapshot.get('_reference_pool')
-    result=copy.deepcopy(snapshot,{id(ranking):ranking} if ranking else {})
+    result=copy.deepcopy(snapshot,{id(snapshot[k]):snapshot[k] for k in ('_reference_pool','_knowledge_pool') if k in snapshot})
     order=list(original)
     neighbors=adjacent_sources(snapshot,selected) if include_neighbors else set()
     neighbors=scene_analysis.neighborhood(snapshot,selected,neighbors)
@@ -183,9 +182,11 @@ def create(store,run,chapter,snapshot,config,*,reuse=False):
         # All retained packets belong to this frozen, revalidated catalogue.
         snapshot=dict(snapshot,_memory_catalog=resume['_memory_catalog'])
     snapshot=dict(packets[0] if len(packets)==1 and not packets[0].get('_analysis_fragment') else snapshot)
+    snapshot.pop('_knowledge_pool',None)
     snapshot.pop('_reference_pool',None)
     pins=[]
     for packet in packets:
+        packet.pop('_knowledge_pool',None)
         packet.pop('_reference_pool',None)
         for pin in packet.get('_reference_pins',[]):
             if pin not in pins:pins.append(pin)
@@ -237,12 +238,14 @@ def split_failed(store,pid,ordinal):
     snapshot=json.loads(row['snapshot']);owned=list(chapter_review.units(snapshot))
     if not owned:return False
     if store.db.execute('SELECT 1 FROM analysis_levels WHERE plan=?',(pid,)).fetchone():raise Conflict('已開始整合的來源窗口不可重新切分')
+    import memory_context
     if len(owned)==1:
         import analysis_fragments
         parent=json.loads(store.db.execute('SELECT parent FROM analysis_plans WHERE id=?',(pid,)).fetchone()[0])
         unit_id=owned[0]
         if not parent['_sources'][unit_id].get('part_alignment',{}).get('spans'):
             return False
+        memory_context.reload_pool(store,parent)
         isolated=scope(parent,owned,include_neighbors=False)
         if snapshot.get('prior_examples'):
             isolated.update(prior_examples=snapshot['prior_examples'],_reference_pins=snapshot['_reference_pins'])
@@ -251,10 +254,13 @@ def split_failed(store,pid,ordinal):
         children=analysis_fragments.packets(isolated,unit_id,{},bisect_range=bounds)
         if not children:return False
     else:
+        memory_context.reload_pool(store,snapshot)
         middle=scene_analysis.split_at(snapshot,owned)
         children=[scope(snapshot,owned[:middle]),scope(snapshot,owned[middle:])]
     start=store.db.execute('SELECT COALESCE(MAX(ordinal),-1)+1 FROM stage_tasks WHERE plan=?',(pid,)).fetchone()[0]
-    for child in children:child['_analysis_intermediate']=True
+    for child in children:
+        child.pop('_knowledge_pool',None)
+        child['_analysis_intermediate']=True
     for i,child in enumerate(children):store.db.execute("INSERT INTO stage_tasks VALUES(?,?,?,'pending',NULL,NULL)",(pid,start+i,dumps(child)))
     position=source_ordinals.index(ordinal)
     source_ordinals[position:position+1]=[start,start+1]

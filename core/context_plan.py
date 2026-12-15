@@ -15,6 +15,7 @@ def protected_forms(assignment):
     terms={s for term in assignment.get('terms',[]) for s,_ in mappings(term) if s}
     terms.update(r['source'] for r in translation_rules(assignment,source) if r.get('source'))
     terms.update(assignment.get('_immutable_spans',()))
+    terms.update(r['context'] for r in assignment.get('person_context',{}).get('confirmed_occurrences',[]) if r.get('context'))
     return terms
 
 def safe_boundaries(text,protected_terms=()):

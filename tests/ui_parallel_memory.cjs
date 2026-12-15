@@ -146,10 +146,10 @@ async function run(){
  await button('撤回引用').waitFor();await button('預覽實際引用').click();
  await field('引用工作').selectOption({index:1});await field('預覽原文語言').selectOption('zh-Hans');
  await selectBlock('核對位置',2);
- await text('本區塊可引用 1 筆').waitFor();
+ await text('本區塊可引用 1 筆精簡對應').waitFor();
  await text('長篇理解可參考的前卷引句').waitFor();await fit();await shot('04-use');
  await field('模擬遠端派送，只檢查授權').check();
- await text('本區塊可引用 0 筆').waitFor();await button('關閉視窗').click();
+ await text('本區塊可引用 0 筆精簡對應').waitFor();await button('關閉視窗').click();
  console.log('Alignment, exact local payload, evidence, approval, reference preview and remote denial PASS');
  await tab('跨版補圖');
  await field('補圖到').selectOption({index:1});

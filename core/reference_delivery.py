@@ -140,7 +140,23 @@ def _point(work,unit,block,offset):
                 block=block.block,offset=offset)
 
 
-def _rules(store,unit,language,remote,terms):
+def _near_forms(item,language,text):
+    """Local human lookup only. Never expand a model rule by fuzzy matching."""
+    spelling=item['original'] or item['surface']
+    if language=='zh-Hans':
+        spelling=_simplify.convert(spelling)
+    if not 4<=len(spelling)<=24 or not spelling.isalpha():
+        return []
+    variants=set()
+    for i in range(len(spelling)):
+        pattern=re.escape(spelling[:i])+r'[^\W\d_]'+re.escape(spelling[i+1:])
+        for match in re.finditer(pattern,text):
+            if match.group()!=spelling:
+                variants.add(match.group())
+    return [(v,spelling) for v in sorted(variants)[:3]]
+
+
+def _rules(store,unit,language,remote,terms,*,near=None):
     if language not in ('ja','zh-Hans'):
         return []
     book=unit['book']
@@ -158,8 +174,13 @@ def _rules(store,unit,language,remote,terms):
     overrides=[s for t in terms if t.get('kind')!='記憶' for s in term_forms.sources(t) if s and s in text]
     # A choice on a particular occurrence, or a previously settled work
     # rule, takes priority over a broad series-level spelling.
-    overrides.extend(v['source'] for _,v in person_search.choices(store,book,unit['id'],digest(text)).values() if v)
-    overrides.extend(r['source'] for r in name_rules.effective(store,book,[unit]))
+    original=store.unit(unit['id'])
+    decisions=person_search.current_choices(store,original)
+    if unit.get('_selected_blocks'):
+        from knowledge_route import paragraph_choices
+        decisions=paragraph_choices(original,unit['_selected_blocks'],decisions)
+    overrides.extend(v['source'] for v in decisions)
+    overrides.extend(r['source'] for r in name_rules.effective(store,book,[dict(unit,unit_id=unit['id'])]) if r['source'] in text)
     cache={}
     work=selected=None
     possible=[]
@@ -169,7 +190,11 @@ def _rules(store,unit,language,remote,terms):
         if item['kind'] not in ('name','address','term'):
             continue
         matches=[s for s in _matches(item,language,text) if not any(s in m or m in s for m in overrides)]
-        if not matches:
+        hints=[]
+        if not matches and near is not None and not remote and len(near)<8:
+            hints=[(v,s) for v,s in _near_forms(item,language,text)
+                   if not any(v in m or m in v for m in overrides)]
+        if not matches and not hints:
             continue
         series=r['series']
         try:
@@ -183,6 +208,10 @@ def _rules(store,unit,language,remote,terms):
                 work=catalog.work(store,series,book)
                 ref=dict(parallel_text.anchor(work),section=work['sections'][unit['chapter']]['id'])
                 selected=[b for b in visibility._work_blocks(store,series,ref)[2] if b.unit==unit['id']]
+                if unit.get('_selected_blocks'):
+                    selected=[b for b in selected if b.block in unit['_selected_blocks']]
+                    if [b.block for b in selected]!=unit['_selected_blocks']:
+                        raise Conflict('局部譯名的段落位置無法確認')
             if not selected:
                 continue
             # One assignment is sent together. No evidence may be revealed to
@@ -191,7 +220,9 @@ def _rules(store,unit,language,remote,terms):
             shareable=not remote or all(m['send'] for m in data['meta'])
             opts=dict(id=r['rule'],revision=r['rule_revision'],remote=remote and shareable,
                       usage='term' if rule['mode']=='term' else 'plot')
-            if not visibility.check(store,series,dict(opts,at=first))['eligible']:
+            import knowledge_route
+            decision=knowledge_route.route('translate','mapping',visible=visibility.check(store,series,dict(opts,at=first))['eligible'])
+            if decision[0]!='required':
                 continue
             if rule.get('until'):
                 from context_positions import cluster_edges
@@ -199,11 +230,17 @@ def _rules(store,unit,language,remote,terms):
                 last=_point(work,unit,selected[-1],cp)
                 if not visibility.check(store,series,dict(opts,at=last))['eligible']:
                     continue
+            if hints:
+                for current,previous in hints:
+                    hint=dict(current=current,previous=previous,target=item['surface'],volume=data['meta'][0]['volume'])
+                    if hint not in near and len(near)<8:
+                        near.append(hint)
+                continue
             for source in matches:
                 # A private homonym can exclude a public result. Never permit
                 # disclosure merely because its competing spelling is local.
                 meanings.setdefault(source,set()).add((claim['entity'],item['surface']))
-                if not shareable:
+                if knowledge_route.route('translate','mapping',authorized=shareable)[0]!='required':
                     continue
                 pin=dict(series=series,binding=r['id'],revision=r['revision'],claim=claim['id'],
                          knowledge=claim['revision'],rule=r['rule'],rule_revision=r['rule_revision'],
@@ -225,8 +262,6 @@ def _rules(store,unit,language,remote,terms):
             continue
         if not any(p['term']==match['term'] for p in result):
             result.append(match)
-        if len(result)==2:
-            break
     return result
 
 
@@ -242,7 +277,8 @@ def attach(store,unit,config,terms,result):
     remote=is_remote(config)
     matches=rules(store,unit,result.get('source_language'),remote,terms)
     import reference_examples
-    reference_examples.attach_draft(store,unit,config,result)
+    if not result.get('_paragraph_scope'):
+        reference_examples.attach_draft(store,unit,config,result)
     if matches:
         result['terms']=[*result['terms'],*(m['term'] for m in matches)]
         result['_series_references']=matches
@@ -267,6 +303,9 @@ def _guard_references(store,book,snapshot,unit_id):
     if unit['book']!=book or snapshot.get('task')!='translate':
         raise Conflict('引用工作或段落版本不符')
     finalization.guard_model_edit(store,unit)
+    if snapshot.get('_paragraph_scope'):
+        from paragraph_drafts import project
+        unit=project(unit,snapshot['_paragraph_scope']['blocks'])
     current=rules(store,unit,snapshot['source_language'],matches[0]['pin']['remote'],store.terms(book))
     if current!=matches or any(m['term'] not in snapshot.get('terms',[]) for m in matches):
         raise Conflict('引用來源、授權、對齊、揭露點或核准譯名已變更，未採用舊回覆')
@@ -317,11 +356,18 @@ def preview(store,series,body):
         block=next(b for b in rows if b.block==at['block'])
         unit=store.unit(block.unit)
         finalization.guard_model_edit(store,unit)
-        matches=rules(store,unit,language,remote,store.terms(unit['book']))
+        near=[]
+        matches=_rules(store,unit,language,remote,store.terms(unit['book']),near=near)
         import reference_examples
         from understanding import plain
         examples=reference_examples.preview(store,unit['book'],[unit],language,{} if remote else
             dict(backend='convert'),'understand',plain(unit))
-        return dict(unit=unit['id'],paragraph=at['paragraph'],chapter=chapter['title'],examples=examples,
+        draft=reference_examples.preview(store,unit['book'],[unit],language,
+            dict(backend='chat',output_mode='structured',local_only=not remote,base_url='http://127.0.0.1'),
+            'translate',plain(unit))
+        import knowledge_route
+        decisions=[knowledge_route.route('translate','mapping') for m in matches]
+        decisions.extend(('skip','near_form') for hint in near)
+        return dict(retrieval=knowledge_route.summary(decisions),unit=unit['id'],paragraph=at['paragraph'],chapter=chapter['title'],examples=examples,draft_examples=draft,near=near,
                     items=[dict(term=m['term'],claim=m['pin']['claim'],revision=m['pin']['knowledge'])
                            for m in matches],remote=remote)

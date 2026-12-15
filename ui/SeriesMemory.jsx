@@ -143,8 +143,17 @@ function UseEvidence({api,base,data,claim,commit,dirty,problem}){
   </footer>:<>
    <label className="src-ack"><input type="checkbox" checked={remote} onChange={e=>toggle(e.target.checked)}/>模擬遠端派送，只檢查授權</label>
    {at&&(test.value?<div className="src-note" role="status">
-    <b>本區塊可引用 {test.value.items.length} 筆</b>
+    <b>本區塊可引用 {test.value.items.length} 筆精簡對應</b>
+    <p>以下依目前位置和授權試算。Sakura 只接收精簡對應，純文字初譯不附前卷引句。</p>
     {test.value.items.map(x=><p key={x.claim}>{x.term.source} → {x.term.target}</p>)}
+    {!!test.value.near?.length&&<details><summary>相近表記 · 僅供人工比對，未套用</summary>
+     {test.value.near.map((h,i)=><p key={i}>此處「{h.current}」與第 {h.volume} 卷「{h.previous} → {h.target}」相差一字。請核對是否為相同對象。</p>)}
+    </details>}
+    <details><summary>支援譯例的初譯通道 · {test.value.draft_examples?.items.length??0} 則</summary>
+     {test.value.draft_examples?.items.map(r=><p key={r.binding}>第 {r.citations[0].volume} 卷 · 第 {r.citations[0].paragraph} 段　{r.example.target_quote}</p>)}
+     {test.value.draft_examples?.omissions?.map(reason=><p key={reason}>{reason}</p>)}
+    </details>
+    <p>審核與複查不直接插入前卷譯例。請另核對受驗稿和適用規則。</p>
     {!!test.value.examples?.items.length&&<><b>長篇理解可參考的前卷引句</b>
      {test.value.examples.items.map(r=><p key={r.binding}>第 {r.citations[0].volume} 卷 · 第 {r.citations[0].paragraph} 段　{r.example.target_quote}</p>)}</>}
     {!test.value.items.length&&!test.value.examples?.items.length&&<p>沒有命中。請檢查原文表記、語言、授權、工作對應表及整個區塊的起訖位置。</p>}

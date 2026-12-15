@@ -1,6 +1,6 @@
 """Bounded, explicitly partial model context; internal conflict checks stay full."""
 from store import dumps
-import copy,json
+import copy,json,re
 
 def relevant_view(store,item,source):
     """Project only with saved dependency proofs and currently active facts."""
@@ -25,21 +25,127 @@ def relevant_view(store,item,source):
     fact_memory.restrict(subset,projected)
     return dict(item,graph=subset,facts=projected)
 
-def select(memories,source,max_bytes=12000):
-    def relevance(item):
-        graph=item['graph']
-        names={e['canonical_source'] for e in graph.get('entities',[])}|{a['source'] for a in graph.get('aliases',[])}
-        return sum(bool(name) and name in source for name in names)
-    ranked=sorted(enumerate(memories),key=lambda pair:(-relevance(pair[1]),pair[0]))
-    chosen=[];oversized=0
-    for _,item in ranked:
-        if len(dumps([item]).encode('utf-8'))>max_bytes:oversized+=1;continue
-        if not relevance(item):continue
-        if len(dumps(chosen+[item]).encode('utf-8'))<=max_bytes:chosen.append(item)
-    return chosen,{'version':'memory_selection.v1','total_chapters':len(memories),'included_chapters':len(chosen),
-        'omitted_chapters':len(memories)-len(chosen),'oversized_chapters':oversized,'budget_bytes':max_bytes,
-        'included_bytes':len(dumps(chosen).encode('utf-8')),
-        'coverage':'只選入相關背景；不是全書完整記憶。未選入不代表沒有該人物或關係，不得據此猜測或否定。必要依據缺漏時回報待確認。'}
+from knowledge_route import size
+from review_context import digest
+
+
+def people_in(graph,text):
+    people={e['id'] for e in graph.get('entities',[]) if e.get('canonical_source') and e['canonical_source'] in text}
+    people.update(a['entity_id'] for a in graph.get('aliases',[]) if a.get('source') and a['source'] in text)
+    return people
+
+
+def _groups(item, text, prior):
+    """One edge only. Keep both directions and conflicting assertions together."""
+    graph=item['graph']
+    direct=people_in(graph,text)
+    hits=direct|people_in(graph,prior)
+    if not hits:
+        return
+    entities={e['id']:e for e in graph['entities']}
+    edges={}
+    facts=item.get('facts') or {}
+    rich='entity_dependencies' in facts
+    if rich:
+        quotes={e['id']:e['quote'] for e in facts['evidence']}
+        for c in facts['claims']:
+            pair={c['subject'],c['object']}&entities.keys()
+            if pair & hits:
+                # Non-person objects distinguish separate events involving one
+                # person. A negation about the same object stays with its claim.
+                topic='' if len(pair)>1 else next((c[k] for k in ('object','subject')
+                                                   if c[k] not in entities),'')
+                edges.setdefault((tuple(sorted(pair)),topic),[]).append(c)
+    elif not facts and not graph.get('claims'):
+        for r in graph.get('relations',[]):
+            pair={r['subject_id'],r['object_id']}
+            if pair & hits and pair<=entities.keys():
+                edges.setdefault((tuple(sorted(pair)),''),[]).append(r)
+    if not edges:
+        if not rich and not facts and not graph.get('claims') and not graph.get('relations'):
+            subset=dict(graph,entities=[e for e in graph['entities'] if e['id'] in hits],
+                        aliases=[a for a in graph.get('aliases',[]) if a['entity_id'] in hits])
+            yield (len(direct),0),dict(item,graph=subset)
+            return
+        if not rich and not facts and not graph.get('claims') and graph.get('relations'):
+            # An unsupported legacy assertion must never be promoted.
+            return
+        yield (len(direct),0),item
+        return
+    for (pair,topic),rows in sorted(edges.items()):
+        ids=set(pair)
+        subset=dict(entities=[entities[k] for k in pair],aliases=[
+            a for a in graph.get('aliases',[]) if a['entity_id'] in ids and
+            a['source'] and (a['source'] in text or a['source'] in prior)],relations=[])
+        if rich:
+            import fact_projection,fact_memory
+            selected=[dict(kind='claims',value=c) for c in rows]
+            selected.extend(dict(kind='aliases',value=a) for a in subset['aliases'])
+            proof,persons=fact_projection.project(facts,selected,graph['entities'])
+            proof['projection']['coverage']='只含此組主張及必要依據，其他事件未知。'
+            subset.update(entities=persons,claims=proof['claims'],relations=graph.get('relations',[]))
+            fact_memory.restrict(subset,proof)
+            packet=dict(item,graph=subset,facts=proof)
+        else:
+            if not all((r.get('evidence') or {}).get('quote') and r['evidence'].get('unit_id') for r in rows):
+                continue
+            subset['relations']=sorted(rows,key=dumps)
+            packet=dict(item,graph=subset)
+        # Prefer two explicit endpoints, then exact event cues over generic links.
+        cues=sum(bool(r.get(k)) and r[k] in text for r in rows for k in ('predicate','relation','statement'))
+        if topic and topic in text:
+            cues+=1
+        # A differently worded event may still have an exact place or object
+        # in its source quote. A shared name alone cannot distinguish events.
+        mentions=[entities[k]['canonical_source'] for k in pair]
+        hints=[quotes[ref] for row in rows for ref in row['evidence_refs']] if rich else [
+            r['evidence']['quote'] for r in rows]
+        for quote in hints:
+            for name in mentions:
+                if name:
+                    quote=quote.replace(name,' ')
+            if any(run[i:i+2] in text for run in re.findall(r'[一-龯ァ-ヺーA-Za-z0-9]{2,}',quote)
+                   for i in range(len(run)-1)):
+                cues+=1
+                break
+        yield (len(ids&direct),cues),packet
+
+
+def proof_id(item):
+    return '@proof:'+digest(item)
+
+
+def select(memories,source,max_bytes=12000,*,prior='',index=None):
+    candidates=[]
+    oversized=0
+    for item in memories:
+        if size([item])>max_bytes:
+            oversized+=1
+        for score,packet in _groups(item,source,prior):
+            candidates.append((-score[0],-score[1],item['chapter'],proof_id(packet),packet))
+    chosen=[]
+    omitted=[]
+    used=2
+    seen=set()
+    both=any(c[0]<=-2 for c in candidates)
+    for endpoints,cues,_,key,packet in sorted(candidates,key=lambda v:v[:4]):
+        if key in seen:
+            continue
+        seen.add(key)
+        cost=size(packet)+int(bool(chosen))
+        if used+cost<=max_bytes and not (both and endpoints==-1 and not cues and 'facts' not in packet):
+            chosen.append(packet)
+            used+=cost
+        else:
+            if index is not None and len(omitted)<8:
+                index[key]=packet
+            omitted.append(dict(query=key,chapter=packet['chapter'],bytes=cost,
+                                people=[e['canonical_source'] for e in packet['graph']['entities']][:2]))
+    count=len({m['chapter'] for m in chosen})
+    return chosen,{'version':'memory_selection.v2','total_chapters':len(memories),'included_chapters':count,
+        'omitted_chapters':len(memories)-count,'oversized_chapters':oversized,'budget_bytes':max_bytes,
+        'included_bytes':size(chosen),'omitted_groups':len(omitted),'proof_queries':omitted[:8],
+        'coverage':'只選入相關背景。未選入不代表不存在。必要依據缺漏請依 proof_queries 補讀，仍不全時保留待確認。'}
 
 def attach(store,bid,snapshot):
     from book_pipeline import memory
@@ -54,9 +160,26 @@ def attach(store,bid,snapshot):
     import memory_pages
     snapshot['_book']=bid
     snapshot['_memory_catalog']=memory_pages.pin(store,bid,memories,access=access)
-    views=[relevant_view(store,item,source) for item in memories]
+    # Include explicitly permitted read-only predecessors in the host search
+    # pool. The model still receives only a same-scene view from project().
+    prior='\n'.join(u.get('source_text','') for c in snapshot.get('readonly_context',[]) for u in c['units'])
+    scan=source+'\n'+prior
+    views=[relevant_view(store,item,scan) for item in memories]
+    snapshot['_knowledge_pool']={'machine':[v for v in views if people_in(v['graph'],scan)],
+                                'human':snapshot.get('human_checked_context',{})}
     chosen,coverage=select(views,source)
     coverage['projected_chapters']=sum(view is not original for view,original in zip(views,memories))
     coverage['lookup_instruction']='需要其他背景時，MCP 用 epub_review_memory(request_id,query,offset=0)；相容 API 回覆 {"need_memory":{"query":"原表記","offset":0}}。依 next_offset 讀完同一查詢所有頁面；無結果不能當作原文沒有該事實。'
     snapshot['machine_reviewed_context']=chosen
     snapshot['machine_context_coverage']=coverage
+
+
+def reload_pool(store,packet):
+    """Retry a failed leaf against its frozen catalog, not its truncated list."""
+    if not packet.get('_memory_catalog'):
+        return
+    import memory_pages
+    _,entries=memory_pages.catalog(store,packet)
+    text='\\n'.join(r['text'] for r in packet['_sources'].values())
+    packet['_knowledge_pool']=dict(machine=[relevant_view(store,row,text) for row in entries],
+                                  human=packet.get('human_checked_context',{}))

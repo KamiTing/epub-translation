@@ -118,7 +118,9 @@ def attach(store,bid,snapshot,stage):
     if terms is None:terms=store.terms(bid)
     if store is not None and hasattr(store,'unit'):
         import name_rules
-        snapshot['_machine_name_rules']=name_rules.effective(store,bid,units)
+        scope=snapshot.get('_paragraph_scope')
+        inputs=[dict(u,_selected_blocks=scope['blocks']) for u in units] if scope else units
+        snapshot['_machine_name_rules']=name_rules.effective(store,bid,inputs)
     snapshot['person_context']=project(terms,units,stage,observations,snapshot.get('_machine_name_rules',[]))
     if store is not None and hasattr(store,'unit'):
         import person_search,understanding
@@ -127,6 +129,9 @@ def attach(store,bid,snapshot,stage):
             original=store.unit(unit['unit_id'])
             view=understanding.plain(original)
             decisions.extend(value for _,value in person_search.choices(store,bid,unit['unit_id'],digest(view)).values() if value)
+        if snapshot.get('_paragraph_scope'):
+            from knowledge_route import paragraph_choices
+            decisions=paragraph_choices(original,snapshot['_paragraph_scope']['blocks'],decisions)
         snapshot['_occurrence_choices']=decisions
     ids={unit['unit_id'] for unit in units}
     decisions=[v for v in snapshot.get('_occurrence_choices',[]) if v['unit_id'] in ids]

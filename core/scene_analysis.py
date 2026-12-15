@@ -199,31 +199,47 @@ def project(snapshot):
             context['confirmed_facts']=[r['public'] for r in recall_rows]
     snapshot['scene_context']=context
     text='\n'.join(u.get('source_text','') for u in _rows(snapshot))
-    relevant(snapshot,text)
+    # A following line may reveal a name. Never retrieve backwards from it.
+    prior=[]
+    for chapter in snapshot.get('readonly_context',[]):
+        for row in chapter['units']:
+            key=row['unit_id']
+            if key not in keep or idx[key].get('inside'):
+                continue
+            if any(group(idx[key])==group(idx[uid]) and idx[key]['position']<idx[uid]['position'] for uid in ids):
+                prior.append(row.get('source_text',''))
+    relevant(snapshot,text,prior='\n'.join(prior))
     import reference_examples
     reference_examples.project(snapshot)
 
 
-def relevant(snapshot,text):
-    import memory_context, term_forms
+def relevant(snapshot,text,*,prior=''):
+    import memory_context, term_forms, knowledge_route
+    pool=snapshot.get('_knowledge_pool',{})
     snapshot['terms']=[t for t in snapshot.get('terms',[]) if any(
         s and s in text for s in term_forms.sources(t))]
     if 'machine_reviewed_context' in snapshot:
         before=snapshot.get('machine_context_coverage',{})
-        items,stats=memory_context.select(snapshot['machine_reviewed_context'],text)
+        views=pool.get('machine',snapshot['machine_reviewed_context'])
+        snapshot['_proof_index']={}
+        items,stats=memory_context.select(views,text,prior=prior,index=snapshot['_proof_index'])
+        if not snapshot['_proof_index']:
+            snapshot.pop('_proof_index')
         snapshot['machine_reviewed_context']=items
         total=before.get('total_chapters',stats['total_chapters'])
-        snapshot['machine_context_coverage']=dict(before,**stats,total_in_scope=total)
-        snapshot['machine_context_coverage'].update(total_chapters=total,omitted_chapters=total-len(items))
-    human=snapshot.get('human_checked_context')
+        stats.update(total_chapters=total,omitted_chapters=total-stats['included_chapters'],total_in_scope=total)
+        stats['selection_reasons']={'required':len(items),'lookup':stats['omitted_groups'],
+                                    'skip_unrelated':max(0,total-len(views))}
+        if prior:
+            people={(m['chapter'],pid) for m in views for pid in memory_context.people_in(m['graph'],prior)}
+            stats['prior_candidates']=len(people)
+            stats['prior_instruction']='前句人物只是可能線索，不得據此確定代名詞身分或改寫前句。'
+        else:
+            before={k:v for k,v in before.items() if not k.startswith('prior_')}
+        snapshot['machine_context_coverage']=dict(before,**stats)
+    human=pool.get('human',snapshot.get('human_checked_context'))
     if isinstance(human,dict):
-        def matches(item):
-            v=item.get('value') or {}
-            words=[v.get('source'),v.get('canonical_source'),item.get('evidence',{}).get('quote')]
-            words.extend(e['canonical_source'] for e in item.get('context_entities',[]) if e.get('canonical_source'))
-            return any(w and w in text for w in words)
-        snapshot['human_checked_context']=dict(human,items=[i for i in human.get('items',[]) if matches(i)])
-
+        snapshot['human_checked_context']=knowledge_route.human_view(human,text+'\n'+prior,snapshot.get('check_stage','understand'))
 
 def recall(store,snapshot):
     """Only active claims grounded entirely in unchanged, retained draft units."""

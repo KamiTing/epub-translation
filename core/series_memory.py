@@ -187,6 +187,10 @@ def _identity_active(store,series,ident,kind):
 
 def _flags(item,others,data):
     warnings=[]
+    if data['direction']=='zh-zh' and item['original'] and item['kind'] in ('name','address','term'):
+        from series_source import _simplify
+        if _simplify.convert(item['surface'])!=_simplify.convert(item['original']):
+            warnings.append('兩側用詞不同，請核對前後文中實際指的是誰或什麼。引句存在仍可能配錯。')
     if others:
         warnings.append('同名或多種譯法，須逐筆核對身分')
     if item['kind']=='address' or item['kind']=='name' and item['form']!='full':

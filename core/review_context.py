@@ -7,7 +7,7 @@ CONTROL={'_analysis_fragment','_fragment_choices_basis','_occurrence_choices','_
 FIELDS.update({'content_refs','scene_context','prior_examples','proofs'})
 CONTROL.update({'_check_review','_checked_candidates','_check_zones','_check_anchors','_check_dependencies',
                 '_volume_grant','_limited_scope','_machine_evidence'})
-CONTROL.update({'_reference_pins','_reference_pool'})
+CONTROL.update({'_reference_pins','_reference_pool','_knowledge_pool','_proof_index'})
 CONTROL.update({'_text_projection','_lead_receipt','_analysis_intermediate','_scene_index','_scene_read','_scene_recall','_derived_from','_unit_origins','_graph_origin','_read_memory_chapters'})
 CONTROL.update({'_volume_signal','_pipeline_check','_resolution','_fact_source_basis','_candidate_edits'})
 

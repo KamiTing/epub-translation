@@ -75,7 +75,7 @@ def project(u,block_ids):
         raise Conflict('段落順序或原書位置已變更')
     # Keep original inline tokens. Only add separators BETWEEN the chosen parts.
     boundaries=u['boundaries'][:len(parts)-1]
-    view=dict(u,parts=parts,part_count=len(parts),boundaries=boundaries,
+    view=dict(u,_selected_blocks=block_ids,parts=parts,part_count=len(parts),boundaries=boundaries,
               mapping={k:v for p in parts for k,v in p['mapping'].items()})
     view['mapping'].update({k:'<br/>' for k in boundaries})
     view['source_text']=segmentation.join_parts(view,[p['source_text'] for p in parts])
@@ -100,13 +100,15 @@ def snapshot(store,u,block_ids,config,terms):
     basis=dict(source=u['source_sha256'],version=u['version'],selected=u['selected'],blocks=block_ids)
     snap=dict(source_language=config['language'],target_language='zh-TW',task='translate',unit_id=u['id'],
               source_revision=u['book'],source_sha256=view['source_sha256'],source_text=view['source_text'],
-              terms=filtered,book_guidance=[],current_translation=None,previous_source='',
+              terms=filtered,book_guidance=[t for t in terms if t['kind']=='記憶'],current_translation=None,previous_source='',
               _paragraph_scope=basis,format_contract=format_guard.contract(view))
     if view.get('parts'):
         snap['segmentation']=dict(kind='translation_context',source_blocks=len(block_ids),
              boundary_tokens=view['boundaries'],instruction='只翻譯指定段落，依序保留段落之間的換行標記。')
     if config.get('backend')!='convert':
-        import hierarchy_context
+        import hierarchy_context,person_context,reference_delivery
+        person_context.attach(store,u['book'],snap,'translate')
+        reference_delivery.attach(store,view,config,terms,snap)
         hierarchy_context.attach(store,u['book'],snap,'translate',config,[u['chapter']])
         snap.update(draft_signals_requested=True,output_contract=draft_signals.CONTRACT)
     return snap

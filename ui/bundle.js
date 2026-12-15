@@ -29,9 +29,9 @@
     mod
   ));
 
-  // ../../../../../../../../EPUB-Translation-Research/demo/node_modules/react/cjs/react.development.js
+  // node_modules/react/cjs/react.development.js
   var require_react_development = __commonJS({
-    "../../../../../../../../EPUB-Translation-Research/demo/node_modules/react/cjs/react.development.js"(exports, module) {
+    "node_modules/react/cjs/react.development.js"(exports, module) {
       "use strict";
       (function() {
         function defineDeprecationWarning(methodName, info) {
@@ -1026,9 +1026,9 @@
     }
   });
 
-  // ../../../../../../../../EPUB-Translation-Research/demo/node_modules/react/index.js
+  // node_modules/react/index.js
   var require_react = __commonJS({
-    "../../../../../../../../EPUB-Translation-Research/demo/node_modules/react/index.js"(exports, module) {
+    "node_modules/react/index.js"(exports, module) {
       "use strict";
       if (false) {
         module.exports = null;
@@ -1038,9 +1038,9 @@
     }
   });
 
-  // ../../../../../../../../EPUB-Translation-Research/demo/node_modules/react-dom/cjs/react-dom.development.js
+  // node_modules/react-dom/cjs/react-dom.development.js
   var require_react_dom_development = __commonJS({
-    "../../../../../../../../EPUB-Translation-Research/demo/node_modules/react-dom/cjs/react-dom.development.js"(exports) {
+    "node_modules/react-dom/cjs/react-dom.development.js"(exports) {
       "use strict";
       (function() {
         function noop2() {
@@ -1293,9 +1293,9 @@
     }
   });
 
-  // ../../../../../../../../EPUB-Translation-Research/demo/node_modules/react-dom/index.js
+  // node_modules/react-dom/index.js
   var require_react_dom = __commonJS({
-    "../../../../../../../../EPUB-Translation-Research/demo/node_modules/react-dom/index.js"(exports, module) {
+    "node_modules/react-dom/index.js"(exports, module) {
       "use strict";
       if (false) {
         checkDCE();
@@ -1306,9 +1306,9 @@
     }
   });
 
-  // ../../../../../../../../EPUB-Translation-Research/demo/node_modules/scheduler/cjs/scheduler.development.js
+  // node_modules/scheduler/cjs/scheduler.development.js
   var require_scheduler_development = __commonJS({
-    "../../../../../../../../EPUB-Translation-Research/demo/node_modules/scheduler/cjs/scheduler.development.js"(exports) {
+    "node_modules/scheduler/cjs/scheduler.development.js"(exports) {
       "use strict";
       (function() {
         function performWorkUntilDeadline() {
@@ -1565,9 +1565,9 @@
     }
   });
 
-  // ../../../../../../../../EPUB-Translation-Research/demo/node_modules/scheduler/index.js
+  // node_modules/scheduler/index.js
   var require_scheduler = __commonJS({
-    "../../../../../../../../EPUB-Translation-Research/demo/node_modules/scheduler/index.js"(exports, module) {
+    "node_modules/scheduler/index.js"(exports, module) {
       "use strict";
       if (false) {
         module.exports = null;
@@ -1577,9 +1577,9 @@
     }
   });
 
-  // ../../../../../../../../EPUB-Translation-Research/demo/node_modules/react-dom/cjs/react-dom-client.development.js
+  // node_modules/react-dom/cjs/react-dom-client.development.js
   var require_react_dom_client_development = __commonJS({
-    "../../../../../../../../EPUB-Translation-Research/demo/node_modules/react-dom/cjs/react-dom-client.development.js"(exports) {
+    "node_modules/react-dom/cjs/react-dom-client.development.js"(exports) {
       "use strict";
       (function() {
         function findHook(fiber, id) {
@@ -23538,9 +23538,9 @@
     }
   });
 
-  // ../../../../../../../../EPUB-Translation-Research/demo/node_modules/react-dom/client.js
+  // node_modules/react-dom/client.js
   var require_client = __commonJS({
-    "../../../../../../../../EPUB-Translation-Research/demo/node_modules/react-dom/client.js"(exports, module) {
+    "node_modules/react-dom/client.js"(exports, module) {
       "use strict";
       if (false) {
         checkDCE();
@@ -28253,7 +28253,7 @@
     const m = job.metrics;
     return /* @__PURE__ */ import_react50.default.createElement("div", { className: "src-note", role: "status" }, /* @__PURE__ */ import_react50.default.createElement("div", { className: "src-bar" }, /* @__PURE__ */ import_react50.default.createElement("strong", null, describe(job), " \xB7 ", job.message), active(job.state) && /* @__PURE__ */ import_react50.default.createElement("button", { onClick: cancel }, "\u53D6\u6D88\u63D0\u53D6"), job.state === "completed" && /* @__PURE__ */ import_react50.default.createElement("button", { className: "primary", onClick: () => open(job.id) }, "\u6838\u5C0D\u672C\u6B21\u5019\u9078")), /* @__PURE__ */ import_react50.default.createElement("small", null, "\u547C\u53EB ", m.calls ?? 0, " \u6B21 \xB7 ", m.service_reused ? "\u91CD\u7528\u672C\u6A5F\u670D\u52D9" : "\u6E96\u5099\u6A21\u578B", " ", seconds2(m.load_ms), " \xB7 \u63A8\u8AD6 ", seconds2(m.inference_ms), " \xB7 \u7E3D\u8A08 ", seconds2(m.wall_ms), m.usage?.known ? " \xB7 \u8F38\u5165 " + m.usage.input_tokens + " \uFF0F \u8F38\u51FA " + m.usage.output_tokens + " Token" : " \xB7 Token \u672A\u56DE\u5831"));
   }
-  function Scene({ api: api5, base: base2, spec, profile, job, setJob, fail, open, refresh, restore: restore2 }) {
+  function Scene({ api: api5, base: base2, spec, profile, job, setJob, fail, open, refresh, restore: restore2, sections }) {
     const [offset, page] = (0, import_react50.useState)(restore2?.offset || 0), [picks, select] = (0, import_react50.useState)(restore2?.located || []);
     const selected = picks.map((o) => o.id);
     const [plan, show] = (0, import_react50.useState)(null), [busy, wait] = (0, import_react50.useState)(false);
@@ -28298,7 +28298,7 @@
       }
     }
     if (!rows) return /* @__PURE__ */ import_react50.default.createElement(Loading, { state: pageState });
-    return /* @__PURE__ */ import_react50.default.createElement(import_react50.default.Fragment, null, /* @__PURE__ */ import_react50.default.createElement("div", { className: "src-bar" }, /* @__PURE__ */ import_react50.default.createElement("span", { className: "src-badge" }, directionName[rows.direction], " \xB7 ", rows.languages.map((l) => langs[l]).join(" \u2194 ")), /* @__PURE__ */ import_react50.default.createElement("small", null, "\u5DF2\u9078 ", selected.length, " \u7D44 \xB7 \u6BCF\u6B21\u6700\u591A 8 \u7D44\uFF0C\u5408\u8A08 3,600 \u5B57")), rows.meta.some((m) => !m.trusted) && /* @__PURE__ */ import_react50.default.createElement("p", { className: "src-warning" }, "\u76EE\u524D\u53EF\u5EFA\u7ACB\u5019\u9078\u3002\u82E5\u8981\u6838\u51C6\uFF0C\u8ACB\u5148\u5728\u4F86\u6E90\u6A94\u6848\u78BA\u8A8D\u4FE1\u4EFB\uFF0C\u518D\u4EE5\u65B0\u4FEE\u8A02\u63D0\u53D6\u3002"), /* @__PURE__ */ import_react50.default.createElement("p", null, "\u8ACB\u52FE\u9078\u540C\u4E00\u5834\u666F\u7684\u9023\u7E8C\u6BB5\u843D\u3002\u53EA\u6703\u9001\u51FA\u52FE\u9078\u7684\u6587\u5B57\uFF0C\u7565\u904E\u7684\u6BB5\u843D\u4E0D\u6703\u7528\u4F86\u88DC\u8DB3\u4E0A\u4E0B\u6587\u3002"), /* @__PURE__ */ import_react50.default.createElement("div", { className: "reference-scroll" }, rows.items.map((row, i) => /* @__PURE__ */ import_react50.default.createElement("label", { key: row.id, className: "reference-row" }, /* @__PURE__ */ import_react50.default.createElement(
+    return /* @__PURE__ */ import_react50.default.createElement(import_react50.default.Fragment, null, /* @__PURE__ */ import_react50.default.createElement("div", { className: "src-bar" }, /* @__PURE__ */ import_react50.default.createElement("span", { className: "src-badge" }, directionName[rows.direction], " \xB7 ", rows.languages.map((l) => langs[l]).join(" \u2194 ")), /* @__PURE__ */ import_react50.default.createElement("small", null, "\u5DF2\u9078 ", selected.length, " \u7D44 \xB7 \u6BCF\u6B21\u6700\u591A 8 \u7D44\uFF0C\u5408\u8A08 3,600 \u5B57")), rows.meta.some((m) => !m.trusted) && /* @__PURE__ */ import_react50.default.createElement("p", { className: "src-warning" }, "\u76EE\u524D\u53EF\u5EFA\u7ACB\u5019\u9078\u3002\u82E5\u8981\u6838\u51C6\uFF0C\u8ACB\u5148\u5728\u4F86\u6E90\u6A94\u6848\u78BA\u8A8D\u4FE1\u4EFB\uFF0C\u518D\u4EE5\u65B0\u4FEE\u8A02\u63D0\u53D6\u3002"), /* @__PURE__ */ import_react50.default.createElement("p", null, "\u8ACB\u52FE\u9078\u540C\u4E00\u5834\u666F\u7684\u9023\u7E8C\u6BB5\u843D\u3002\u53EA\u6703\u9001\u51FA\u52FE\u9078\u7684\u6587\u5B57\uFF0C\u7565\u904E\u7684\u6BB5\u843D\u4E0D\u6703\u7528\u4F86\u88DC\u8DB3\u4E0A\u4E0B\u6587\u3002"), /* @__PURE__ */ import_react50.default.createElement(Batch, { key: JSON.stringify([spec, profile]), ...{ api: api5, route, spec, profile, disabled, fail, refresh, open, sections } }), /* @__PURE__ */ import_react50.default.createElement("div", { className: "reference-scroll" }, rows.items.map((row, i) => /* @__PURE__ */ import_react50.default.createElement("label", { key: row.id, className: "reference-row" }, /* @__PURE__ */ import_react50.default.createElement(
       "input",
       {
         type: "checkbox",
@@ -28316,6 +28316,93 @@
       select([]);
       show(null);
     } }, "\u6E05\u9664\u9078\u53D6"), /* @__PURE__ */ import_react50.default.createElement("button", { className: "primary", disabled: !selected.length || disabled, onClick: preview }, "\u9810\u89BD\u63D0\u53D6\u5167\u5BB9"))), prepared && /* @__PURE__ */ import_react50.default.createElement("div", { className: "src-note" }, /* @__PURE__ */ import_react50.default.createElement("h3", null, "\u9001\u51FA\u524D\u6838\u5C0D"), /* @__PURE__ */ import_react50.default.createElement("p", null, "\u672C\u6A5F Qwen4 \xB7 ", profile.base_url, " \xB7 ", selected.length, " \u7D44\uFF0C\u5171 ", prepared.chars, " \u5B57 \xB7 \u4E0D\u5916\u9001"), prepared.warnings?.map((warning, i) => /* @__PURE__ */ import_react50.default.createElement("p", { role: "alert", className: "src-warning", key: i }, warning)), JSON.parse(prepared.messages[1].content).map((x) => /* @__PURE__ */ import_react50.default.createElement("div", { key: x.row, className: "src-rule" }, /* @__PURE__ */ import_react50.default.createElement("p", null, x.target.join("\n")), !!x.other.length && /* @__PURE__ */ import_react50.default.createElement("p", null, x.other.join("\n")))), /* @__PURE__ */ import_react50.default.createElement("details", null, /* @__PURE__ */ import_react50.default.createElement("summary", null, "\u67E5\u770B\u6A21\u578B\u6307\u793A"), /* @__PURE__ */ import_react50.default.createElement("p", null, prepared.messages[0].content)), previous?.state === "completed" ? /* @__PURE__ */ import_react50.default.createElement("div", { className: "src-bar" }, /* @__PURE__ */ import_react50.default.createElement("span", null, "\u540C\u7248\u672C\u3001\u540C\u7BC4\u570D\u5DF2\u5B8C\u6210\uFF0C\u4E0D\u6703\u91CD\u65B0\u547C\u53EB\u3002"), /* @__PURE__ */ import_react50.default.createElement("button", { onClick: () => open(previous.id) }, "\u67E5\u770B\u5DF2\u63D0\u53D6\u5019\u9078")) : /* @__PURE__ */ import_react50.default.createElement("button", { className: "primary", disabled, onClick: start }, previous?.state === "unknown" ? "\u4E0A\u6B21\u7D50\u679C\u4E0D\u660E\uFF0C\u78BA\u8A8D\u91CD\u65B0\u9001\u51FA" : "\u4EA4\u7D66\u672C\u6A5F Qwen4 \u63D0\u53D6")));
+  }
+  function Batch({ api: api5, route, spec, profile, disabled, fail, refresh, open, sections }) {
+    const [plan, show] = (0, import_react50.useState)(null), [busy, setBusy] = (0, import_react50.useState)(false), [message3, say] = (0, import_react50.useState)("");
+    const [end, setEnd] = (0, import_react50.useState)(spec.section);
+    const choices2 = sections.slice(Math.max(0, sections.findIndex((s) => s.id === spec.section)));
+    const stop = import_react50.default.useRef(false), alive = import_react50.default.useRef(true);
+    import_react50.default.useEffect(() => {
+      alive.current = true;
+      return () => {
+        alive.current = false;
+        stop.current = true;
+      };
+    }, []);
+    const load = async () => {
+      const scopes = spec.alignment ? [spec] : choices2.slice(0, 1 + choices2.findIndex((s) => s.id === end)).map((s) => ({ ...spec, section: s.id }));
+      if (!scopes.length) throw Error("\u7BC4\u570D\u5DF2\u8B8A\u66F4\uFF0C\u8ACB\u91CD\u65B0\u9078\u64C7\u7AE0\u7BC0");
+      const data = { total: 0, groups: [], meta: [] };
+      for (const scope of scopes) {
+        if (!alive.current) return;
+        const section = await api5(route + "batches", { scope, profile });
+        data.total += section.total;
+        data.meta.push(...section.meta);
+        data.groups.push(...section.groups.map((g) => ({ ...g, scope, title: section.meta[0].chapter })));
+      }
+      if (alive.current) show(data);
+      return data;
+    };
+    async function run(start) {
+      if (busy || disabled) return;
+      stop.current = false;
+      setBusy(true);
+      say("");
+      try {
+        if (!start) {
+          await load();
+          return;
+        }
+        const list = plan.groups.filter((g) => g.state === "ready");
+        for (const [i, g] of list.entries()) {
+          if (stop.current) break;
+          say("\u7B2C " + (i + 1) + "\uFF0F" + list.length + " \u6279 \xB7 \u7B49\u5F85\u672C\u6A5F\u56DE\u57F7");
+          let job = await api5(route + "start", {
+            scope: g.scope,
+            profile,
+            selected: g.selected,
+            signature: g.signature,
+            confirmed: true,
+            request_key: crypto.randomUUID()
+          });
+          while (active(job.state) && alive.current) {
+            await new Promise((resolve) => setTimeout(resolve, 850));
+            if (!alive.current) return;
+            job = await api5(route + "runs", { id: job.id });
+          }
+          if (!alive.current) return;
+          if (job.state !== "completed") {
+            stop.current = true;
+            say(job.message);
+            break;
+          }
+          say(stop.current ? "\u5DF2\u66AB\u505C\uFF0C\u91CD\u65B0\u9810\u89BD\u5373\u53EF\u63A5\u7E8C" : "\u5DF2\u4FDD\u5B58 " + (i + 1) + "\uFF0F" + list.length + " \u6279");
+        }
+        if (alive.current) {
+          refresh();
+          await load();
+        }
+      } catch (e) {
+        if (alive.current) {
+          show(null);
+          fail(e);
+        }
+      } finally {
+        if (alive.current) setBusy(false);
+      }
+    }
+    const counts = plan?.groups.reduce((m, g) => {
+      m[g.state] = (m[g.state] || 0) + g.selected.length;
+      return m;
+    }, {});
+    return /* @__PURE__ */ import_react50.default.createElement("details", { className: "src-note" }, /* @__PURE__ */ import_react50.default.createElement("summary", null, "\u5206\u6279\u63D0\u53D6 \xB7 \u9810\u89BD\u8207\u63A5\u7E8C"), /* @__PURE__ */ import_react50.default.createElement("p", null, "\u5F9E\u76EE\u524D\u7AE0\u7BC0\u958B\u59CB\uFF0C\u5C0D\u7167\u672C\u53EA\u542B\u672C\u7AE0\u5DF2\u78BA\u8A8D\u914D\u5C0D\u3002\u9019\u88E1\u4E0D\u4F7F\u7528\u4E0B\u65B9\u624B\u52D5\u52FE\u9078\u3002\u53EA\u5EFA\u7ACB\u5019\u9078\uFF0C\u4E0D\u6838\u51C6\u6216\u6539\u7A3F\u3002\u96E2\u958B\u6B64\u9801\u6703\u5728\u672C\u6279\u5F8C\u505C\u6B62\u3002"), choices2.length > 1 && /* @__PURE__ */ import_react50.default.createElement(Choice, { label: "\u63D0\u53D6\u5230\u54EA\u4E00\u7AE0", disabled: busy, value: end, change: (v) => {
+      setEnd(v);
+      show(null);
+      say("");
+    }, items: choices2.map((s) => ({ key: s.id, title: s.title })) }), /* @__PURE__ */ import_react50.default.createElement("button", { disabled: disabled || busy, onClick: () => run(false) }, "\u6AA2\u67E5\u5206\u6279\u7BC4\u570D"), plan && /* @__PURE__ */ import_react50.default.createElement(import_react50.default.Fragment, null, /* @__PURE__ */ import_react50.default.createElement("details", null, /* @__PURE__ */ import_react50.default.createElement("summary", null, "\u4F86\u6E90\u8207\u6388\u6B0A \xB7 \u53EA\u5728\u672C\u6A5F\u63D0\u53D6"), plan.meta.map((m, i) => /* @__PURE__ */ import_react50.default.createElement("p", { key: i }, m.volume, " \u5377 \xB7 ", m.chapter, " \xB7 ", m.trusted ? "\u5DF2\u4FE1\u4EFB" : "\u5F85\u6838\u5C0D", " \xB7 ", m.cite ? "\u5141\u8A31\u5F15\u7528" : "\u672A\u6388\u6B0A\u5F15\u7528", " \xB7 ", m.send ? "\u5141\u8A31\u5916\u9001" : "\u4E0D\u53EF\u5916\u9001"))), /* @__PURE__ */ import_react50.default.createElement("p", null, "\u5171 ", plan.total, " \u7D44 \xB7 \u5DF2\u6AA2\u8996 ", counts.completed || 0, " \xB7 \u5F85\u63D0\u53D6 ", counts.ready || 0, " \xB7 \u5F85\u67E5\u6216\u8655\u7406\u4E2D ", plan.total - (counts.completed || 0) - (counts.ready || 0)), /* @__PURE__ */ import_react50.default.createElement("div", { className: "reference-scroll" }, plan.groups.map((g, i) => /* @__PURE__ */ import_react50.default.createElement("div", { className: "src-bar", key: i }, /* @__PURE__ */ import_react50.default.createElement("small", null, g.title), /* @__PURE__ */ import_react50.default.createElement("span", null, "\u7B2C ", g.first, "\uFF5E", g.first + g.selected.length - 1, " \u7D44 \xB7 ", g.reason || ({ ready: g.chars + " \u5B57\uFF0C\u5F85\u63D0\u53D6", completed: "\u5DF2\u4FDD\u5B58", limit: "\u5019\u9078\u9054\u4E0A\u9650\uFF0C\u9700\u6AA2\u67E5", unknown: "\u7D50\u679C\u672A\u77E5\uFF0C\u4E0D\u91CD\u9001", failed: "\u5931\u6557\uFF0C\u8ACB\u624B\u52D5\u6AA2\u67E5", cancelled: "\u5DF2\u53D6\u6D88\uFF0C\u8ACB\u624B\u52D5\u6AA2\u67E5" }[g.state] || "\u8655\u7406\u4E2D")), g.metrics?.candidates != null && /* @__PURE__ */ import_react50.default.createElement("span", null, g.metrics.candidates, " \u9805\u5019\u9078 \xB7 ", g.metrics.unsupported, " \u9805\u5F85\u88DC\u8B49"), ["limit", "completed"].includes(g.state) && /* @__PURE__ */ import_react50.default.createElement("button", { disabled: busy, onClick: () => open(g.id) }, "\u67E5\u770B\u5019\u9078")))), busy ? /* @__PURE__ */ import_react50.default.createElement("button", { onClick: () => {
+      stop.current = true;
+      say("\u672C\u6279\u4FDD\u5B58\u5F8C\u66AB\u505C");
+    } }, "\u672C\u6279\u5F8C\u66AB\u505C") : /* @__PURE__ */ import_react50.default.createElement("button", { disabled: disabled || !counts.ready, onClick: () => run(true) }, "\u7528\u672C\u6A5F Qwen4 \u63D0\u53D6\u5F85\u8655\u7406\u7684 ", counts.ready || 0, " \u7D44")), /* @__PURE__ */ import_react50.default.createElement("p", { role: "status" }, message3));
   }
   function ReferenceExtract({ api: api5, base: base2, data, open, initial, refresh, fail }) {
     const singles = scopeOptions(data).filter((x) => x.area.read && ["original", "reference"].includes(x.area.role));
@@ -28401,7 +28488,7 @@
     ), sections.length > 0 && /* @__PURE__ */ import_react50.default.createElement(Choice, { label: "\u63D0\u53D6\u7AE0\u7BC0", disabled: running, value: selected, change: (v) => {
       change(v);
       resume(null);
-    }, items: sections.map((s) => ({ key: s.id, title: s.title })) })), !singles.length && !plans.length && /* @__PURE__ */ import_react50.default.createElement("p", { className: "src-warning" }, "\u8ACB\u5148\u5230\u4F86\u6E90\u6A94\u6848\u5141\u8A31\u672C\u6A5F\u8B80\u53D6\uFF0C\u6216\u81F3\u914D\u5C0D\u7BC4\u570D\u6838\u5C0D\u6BB5\u843D\u3002"), /* @__PURE__ */ import_react50.default.createElement("details", null, /* @__PURE__ */ import_react50.default.createElement("summary", null, "\u672C\u6A5F Qwen4 \xB7 \u63D0\u53D6\u8A2D\u5B9A\u8207\u63A8\u7406\u6E2C\u8A66"), /* @__PURE__ */ import_react50.default.createElement("fieldset", { disabled: running, className: "src-shell" }, data.works.length > 0 && /* @__PURE__ */ import_react50.default.createElement(Choice, { label: "\u6CBF\u7528\u5DE5\u4F5C\u8A2D\u5B9A", empty: "\u9078\u64C7\u8981\u8B80\u53D6\u7684\u5DE5\u4F5C", value: "", change: inherit, items: workOptions(data) }), /* @__PURE__ */ import_react50.default.createElement(ProfileEditor, { profiles, setProfiles, referenceOnly: true }))), job && /* @__PURE__ */ import_react50.default.createElement(Record, { ...{ job, open }, cancel: () => api5(endpoint, { id: job.id, cancel: true }).then(setJob).catch(fail) }), spec && /* @__PURE__ */ import_react50.default.createElement(Scene, { key: JSON.stringify([spec, restore2?.key]), restore: restore2, ...{ api: api5, base: base2, spec, job, setJob, fail, open, refresh: () => reload((v) => v + 1) }, profile: profiles.reference })), !!logs.value?.items.length && /* @__PURE__ */ import_react50.default.createElement("section", { className: "src-panel" }, /* @__PURE__ */ import_react50.default.createElement("h3", null, "\u6700\u8FD1\u63D0\u53D6\u7D00\u9304"), logs.value.items.map((r) => /* @__PURE__ */ import_react50.default.createElement("div", { key: r.id, className: "src-work" }, /* @__PURE__ */ import_react50.default.createElement("div", null, /* @__PURE__ */ import_react50.default.createElement("strong", null, new Date(r.created * 1e3).toLocaleString("zh-TW"), " \xB7 ", r.scope.alignment ? "\u5C0D\u7167" : "\u55AE\u8A9E", " \xB7 ", r.selected.length, " \u7D44"), /* @__PURE__ */ import_react50.default.createElement("p", null, describe(r), " \xB7 ", r.message)), r.state === "completed" ? /* @__PURE__ */ import_react50.default.createElement("button", { onClick: () => open(r.id) }, "\u67E5\u770B\u5019\u9078") : !active(r.state) && /* @__PURE__ */ import_react50.default.createElement("button", { disabled: running, onClick: () => recover(r) }, "\u8F09\u5165\u539F\u7BC4\u570D\u8207\u8A2D\u5B9A")))));
+    }, items: sections.map((s) => ({ key: s.id, title: s.title })) })), !singles.length && !plans.length && /* @__PURE__ */ import_react50.default.createElement("p", { className: "src-warning" }, "\u8ACB\u5148\u5230\u4F86\u6E90\u6A94\u6848\u5141\u8A31\u672C\u6A5F\u8B80\u53D6\uFF0C\u6216\u81F3\u914D\u5C0D\u7BC4\u570D\u6838\u5C0D\u6BB5\u843D\u3002"), /* @__PURE__ */ import_react50.default.createElement("details", null, /* @__PURE__ */ import_react50.default.createElement("summary", null, "\u672C\u6A5F Qwen4 \xB7 \u63D0\u53D6\u8A2D\u5B9A\u8207\u63A8\u7406\u6E2C\u8A66"), /* @__PURE__ */ import_react50.default.createElement("fieldset", { disabled: running, className: "src-shell" }, data.works.length > 0 && /* @__PURE__ */ import_react50.default.createElement(Choice, { label: "\u6CBF\u7528\u5DE5\u4F5C\u8A2D\u5B9A", empty: "\u9078\u64C7\u8981\u8B80\u53D6\u7684\u5DE5\u4F5C", value: "", change: inherit, items: workOptions(data) }), /* @__PURE__ */ import_react50.default.createElement(ProfileEditor, { profiles, setProfiles, referenceOnly: true }))), job && /* @__PURE__ */ import_react50.default.createElement(Record, { ...{ job, open }, cancel: () => api5(endpoint, { id: job.id, cancel: true }).then(setJob).catch(fail) }), spec && /* @__PURE__ */ import_react50.default.createElement(Scene, { key: JSON.stringify([spec, restore2?.key]), restore: restore2, ...{ api: api5, base: base2, spec, sections, job, setJob, fail, open, refresh: () => reload((v) => v + 1) }, profile: profiles.reference })), !!logs.value?.items.length && /* @__PURE__ */ import_react50.default.createElement("section", { className: "src-panel" }, /* @__PURE__ */ import_react50.default.createElement("h3", null, "\u6700\u8FD1\u63D0\u53D6\u7D00\u9304"), logs.value.items.map((r) => /* @__PURE__ */ import_react50.default.createElement("div", { key: r.id, className: "src-work" }, /* @__PURE__ */ import_react50.default.createElement("div", null, /* @__PURE__ */ import_react50.default.createElement("strong", null, new Date(r.created * 1e3).toLocaleString("zh-TW"), " \xB7 ", r.scope.alignment ? "\u5C0D\u7167" : "\u55AE\u8A9E", " \xB7 ", r.selected.length, " \u7D44"), /* @__PURE__ */ import_react50.default.createElement("p", null, describe(r), " \xB7 ", r.message)), r.state === "completed" ? /* @__PURE__ */ import_react50.default.createElement("button", { onClick: () => open(r.id) }, "\u67E5\u770B\u5019\u9078") : !active(r.state) && /* @__PURE__ */ import_react50.default.createElement("button", { disabled: running, onClick: () => recover(r) }, "\u8F09\u5165\u539F\u7BC4\u570D\u8207\u8A2D\u5B9A")))));
   }
 
   // ui/SeriesMemory.jsx
@@ -28525,7 +28612,7 @@
         onClick: () => commit("bind", { claim: pin(claim), mode, target: at, until, confirmed: true, include_example: mode !== "term" && quote })
       },
       "\u5132\u5B58\u5F15\u7528\u7BC4\u570D"
-    )) : /* @__PURE__ */ import_react51.default.createElement(import_react51.default.Fragment, null, /* @__PURE__ */ import_react51.default.createElement("label", { className: "src-ack" }, /* @__PURE__ */ import_react51.default.createElement("input", { type: "checkbox", checked: remote, onChange: (e) => toggle(e.target.checked) }), "\u6A21\u64EC\u9060\u7AEF\u6D3E\u9001\uFF0C\u53EA\u6AA2\u67E5\u6388\u6B0A"), at && (test.value ? /* @__PURE__ */ import_react51.default.createElement("div", { className: "src-note", role: "status" }, /* @__PURE__ */ import_react51.default.createElement("b", null, "\u672C\u5340\u584A\u53EF\u5F15\u7528 ", test.value.items.length, " \u7B46"), test.value.items.map((x) => /* @__PURE__ */ import_react51.default.createElement("p", { key: x.claim }, x.term.source, " \u2192 ", x.term.target)), !!test.value.examples?.items.length && /* @__PURE__ */ import_react51.default.createElement(import_react51.default.Fragment, null, /* @__PURE__ */ import_react51.default.createElement("b", null, "\u9577\u7BC7\u7406\u89E3\u53EF\u53C3\u8003\u7684\u524D\u5377\u5F15\u53E5"), test.value.examples.items.map((r) => /* @__PURE__ */ import_react51.default.createElement("p", { key: r.binding }, "\u7B2C ", r.citations[0].volume, " \u5377 \xB7 \u7B2C ", r.citations[0].paragraph, " \u6BB5\u3000", r.example.target_quote))), !test.value.items.length && !test.value.examples?.items.length && /* @__PURE__ */ import_react51.default.createElement("p", null, "\u6C92\u6709\u547D\u4E2D\u3002\u8ACB\u6AA2\u67E5\u539F\u6587\u8868\u8A18\u3001\u8A9E\u8A00\u3001\u6388\u6B0A\u3001\u5DE5\u4F5C\u5C0D\u61C9\u8868\u53CA\u6574\u500B\u5340\u584A\u7684\u8D77\u8A16\u4F4D\u7F6E\u3002")) : /* @__PURE__ */ import_react51.default.createElement(Loading, { state: test }))));
+    )) : /* @__PURE__ */ import_react51.default.createElement(import_react51.default.Fragment, null, /* @__PURE__ */ import_react51.default.createElement("label", { className: "src-ack" }, /* @__PURE__ */ import_react51.default.createElement("input", { type: "checkbox", checked: remote, onChange: (e) => toggle(e.target.checked) }), "\u6A21\u64EC\u9060\u7AEF\u6D3E\u9001\uFF0C\u53EA\u6AA2\u67E5\u6388\u6B0A"), at && (test.value ? /* @__PURE__ */ import_react51.default.createElement("div", { className: "src-note", role: "status" }, /* @__PURE__ */ import_react51.default.createElement("b", null, "\u672C\u5340\u584A\u53EF\u5F15\u7528 ", test.value.items.length, " \u7B46\u7CBE\u7C21\u5C0D\u61C9"), /* @__PURE__ */ import_react51.default.createElement("p", null, "\u4EE5\u4E0B\u4F9D\u76EE\u524D\u4F4D\u7F6E\u548C\u6388\u6B0A\u8A66\u7B97\u3002Sakura \u53EA\u63A5\u6536\u7CBE\u7C21\u5C0D\u61C9\uFF0C\u7D14\u6587\u5B57\u521D\u8B6F\u4E0D\u9644\u524D\u5377\u5F15\u53E5\u3002"), test.value.items.map((x) => /* @__PURE__ */ import_react51.default.createElement("p", { key: x.claim }, x.term.source, " \u2192 ", x.term.target)), !!test.value.near?.length && /* @__PURE__ */ import_react51.default.createElement("details", null, /* @__PURE__ */ import_react51.default.createElement("summary", null, "\u76F8\u8FD1\u8868\u8A18 \xB7 \u50C5\u4F9B\u4EBA\u5DE5\u6BD4\u5C0D\uFF0C\u672A\u5957\u7528"), test.value.near.map((h, i) => /* @__PURE__ */ import_react51.default.createElement("p", { key: i }, "\u6B64\u8655\u300C", h.current, "\u300D\u8207\u7B2C ", h.volume, " \u5377\u300C", h.previous, " \u2192 ", h.target, "\u300D\u76F8\u5DEE\u4E00\u5B57\u3002\u8ACB\u6838\u5C0D\u662F\u5426\u70BA\u76F8\u540C\u5C0D\u8C61\u3002"))), /* @__PURE__ */ import_react51.default.createElement("details", null, /* @__PURE__ */ import_react51.default.createElement("summary", null, "\u652F\u63F4\u8B6F\u4F8B\u7684\u521D\u8B6F\u901A\u9053 \xB7 ", test.value.draft_examples?.items.length ?? 0, " \u5247"), test.value.draft_examples?.items.map((r) => /* @__PURE__ */ import_react51.default.createElement("p", { key: r.binding }, "\u7B2C ", r.citations[0].volume, " \u5377 \xB7 \u7B2C ", r.citations[0].paragraph, " \u6BB5\u3000", r.example.target_quote)), test.value.draft_examples?.omissions?.map((reason) => /* @__PURE__ */ import_react51.default.createElement("p", { key: reason }, reason))), /* @__PURE__ */ import_react51.default.createElement("p", null, "\u5BE9\u6838\u8207\u8907\u67E5\u4E0D\u76F4\u63A5\u63D2\u5165\u524D\u5377\u8B6F\u4F8B\u3002\u8ACB\u53E6\u6838\u5C0D\u53D7\u9A57\u7A3F\u548C\u9069\u7528\u898F\u5247\u3002"), !!test.value.examples?.items.length && /* @__PURE__ */ import_react51.default.createElement(import_react51.default.Fragment, null, /* @__PURE__ */ import_react51.default.createElement("b", null, "\u9577\u7BC7\u7406\u89E3\u53EF\u53C3\u8003\u7684\u524D\u5377\u5F15\u53E5"), test.value.examples.items.map((r) => /* @__PURE__ */ import_react51.default.createElement("p", { key: r.binding }, "\u7B2C ", r.citations[0].volume, " \u5377 \xB7 \u7B2C ", r.citations[0].paragraph, " \u6BB5\u3000", r.example.target_quote))), !test.value.items.length && !test.value.examples?.items.length && /* @__PURE__ */ import_react51.default.createElement("p", null, "\u6C92\u6709\u547D\u4E2D\u3002\u8ACB\u6AA2\u67E5\u539F\u6587\u8868\u8A18\u3001\u8A9E\u8A00\u3001\u6388\u6B0A\u3001\u5DE5\u4F5C\u5C0D\u61C9\u8868\u53CA\u6574\u500B\u5340\u584A\u7684\u8D77\u8A16\u4F4D\u7F6E\u3002")) : /* @__PURE__ */ import_react51.default.createElement(Loading, { state: test }))));
   }
   function SeriesMemory({ api: api5, base: base2, data, save, initial, refresh, fail, dirty, allow, clean: clean2, problem }) {
     const [view, switchTo] = (0, import_react51.useState)(initial ? "extract" : "items"), [state, filter] = (0, import_react51.useState)("candidate");

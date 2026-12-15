@@ -36,6 +36,9 @@ def preview(snapshot,config,*,resume=None):
         'windows':[{'retained':i in saved,'units':list(chapter_review.units(p)),
                     'scenes':scene_analysis.describe(p),
                     'examples':len(p.get('_reference_pins',[])),
+                    'memory':{k:p.get('machine_context_coverage',{}).get(k,0) for k in
+                              ('included_bytes','omitted_groups','prior_candidates','included_chapters')},
+                    'confirmed':len(p.get('human_checked_context',{}).get('items',[])),
                     'readonly':sum(len(c['units']) for c in p.get('readonly_context',[])),
                     'source_chars':sum(len(p['_sources'][key]['text']) for key in chapter_review.units(p)),
                     **({'ranges':p['_analysis_fragment']} if p.get('_analysis_fragment') else {})} for i,p in enumerate(packets)],
