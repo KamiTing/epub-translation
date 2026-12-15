@@ -115,6 +115,8 @@ def review_destination(store,book,config):
 def _matches(item,language,text):
     if language=='ja':
         source=item['original']
+        if item.get('kind') in ('name','address'):
+            return [source] if term_forms.name_count(text,source) else []
         return [source] if source and source in text else []
     # An existing Chinese spelling may identify its simplified glyph variant.
     # This is never used to invent a Japanese original or an alias.
@@ -156,6 +158,16 @@ def _near_forms(item,language,text):
     return [(v,spelling) for v in sorted(variants)[:3]]
 
 
+def _overlap(item,language,source,override):
+    if not (source in override or override in source):
+        return False
+    if language=='ja' and item['kind'] in ('name','address'):
+        # An override for a longer name does not govern a separate nickname.
+        short,long=sorted((source,override),key=len)
+        return bool(term_forms.name_count(long,short))
+    return True
+
+
 def _rules(store,unit,language,remote,terms,*,near=None):
     if language not in ('ja','zh-Hans'):
         return []
@@ -189,7 +201,7 @@ def _rules(store,unit,language,remote,terms,*,near=None):
         item=json.loads(r['item'])
         if item['kind'] not in ('name','address','term'):
             continue
-        matches=[s for s in _matches(item,language,text) if not any(s in m or m in s for m in overrides)]
+        matches=[s for s in _matches(item,language,text) if not any(_overlap(item,language,s,m) for m in overrides)]
         hints=[]
         if not matches and near is not None and not remote and len(near)<8:
             hints=[(v,s) for v,s in _near_forms(item,language,text)

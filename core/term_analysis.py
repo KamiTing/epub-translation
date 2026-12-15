@@ -1,6 +1,7 @@
 """Bounded local candidate indexing. Counts are literal spans, not entity claims."""
 import re
 from review_context import digest
+from term_forms import complete_name
 
 def candidates(snapshot,limit=30):
     names={};proposed=0
@@ -20,7 +21,7 @@ def candidates(snapshot,limit=30):
                 raw=snapshot['_sources'][u['unit_id']]['text']
                 for m in re.finditer(re.escape(source),raw):
                     # A short katakana/Latin name must not match a longer name.
-                    if re.fullmatch(r'[ァ-ヿーA-Za-z0-9]+',source) and ((m.start()>0 and re.match(r'[ァ-ヿーA-Za-z0-9]',raw[m.start()-1])) or (m.end()<len(raw) and re.match(r'[ァ-ヿーA-Za-z0-9]',raw[m.end()]))):continue
+                    if not complete_name(raw,source,m.start()):continue
                     count+=1;chapters.add(c['chapter'])
                     if len(hits)<2000:hits.append({'unit_id':u['unit_id'],'chapter':c['chapter'],'start_cp':m.start(),'end_cp':m.end()})
         if not count:continue

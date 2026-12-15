@@ -1,4 +1,29 @@
 """Identity hints are not translation replacement rules."""
+import re
+
+# Same script boundaries as the person index. Hiragana, punctuation and
+# honorifics such as 様 can follow a name, a continuation of the name cannot.
+_NAME_CHAR = re.compile(r'[ァ-ヿーA-Za-z0-9]')
+_NAME = re.compile(r'[ァ-ヿーA-Za-z0-9]+')
+
+
+def complete_name(text, word, start):
+    """Test an existing literal hit against its original neighbours."""
+    if not _NAME.fullmatch(word):
+        return True
+    end = start + len(word)
+    return not ((start > 0 and _NAME_CHAR.match(text[start-1])) or
+                (end < len(text) and _NAME_CHAR.match(text[end])))
+
+
+def name_count(text, word):
+    if not word or word not in text:
+        return 0
+    if not _NAME.fullmatch(word):
+        return text.count(word)
+    return sum(complete_name(text, word, m.start()) for m in re.finditer(re.escape(word), text))
+
+
 KINDS=('全名','簡稱','小名','稱號','敬稱','表記變體')
 RULES='''人物稱呼保真：同一人物的全名、簡稱、小名、稱號與敬稱應保留原文使用的形式、親疏語氣及敘事風格。原文只寫名字或小名時，不補成全名；原文使用稱號時不替換成本名；不自行刪除或添加敬稱，也不根據後文揭露身分提前改稱呼。terms.name_forms 是逐一核准的原表記→譯法；terms.aliases 只表示可能的身分關聯，不代表全部使用 terms.target。原文只有假名時，不可反推或捏造日本漢字本名（例如シゲ不可擅定為茂、重、志賀）；無可靠譯法時保留原表記及敬稱並提出待確認。沒有核准的對應時依該稱呼原文自然翻譯並提出待確認，不硬套正式姓名。判斷譯名分歧時先辨別稱呼形式；不同原表記採不同譯法不等於錯誤。詞條局部修正也只能修改對應表記，保留其他小名、簡稱、敬稱與稱號。'''
 

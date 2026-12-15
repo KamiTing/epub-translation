@@ -1,6 +1,7 @@
 """Stage-specific views of names; occurrences never prove shared identity."""
 import re
 from review_context import digest
+from term_forms import complete_name,name_count
 
 STAGES={'translate','understand','audit','recheck','repair','verify'}
 STAGE_INSTRUCTIONS={
@@ -64,7 +65,7 @@ def project(terms,units,stage,observations=(),machine_rules=()):
             for match in re.finditer(pattern,raw):
                 source=match.group()
                 # Do not infer a short name inside another katakana/Latin name.
-                if re.fullmatch(r'[ァ-ヿーA-Za-z0-9]+',source) and ((match.start() and re.match(r'[ァ-ヿーA-Za-z0-9]',raw[match.start()-1])) or (match.end()<len(raw) and re.match(r'[ァ-ヿーA-Za-z0-9]',raw[match.end()]))):continue
+                if not complete_name(raw,source,match.start()):continue
                 refs=[f for f in by_source[source] if forms[f].get('observation_unit') in (None,unit['unit_id']) and
                       ('eligible_mentions' not in forms[f] or any(r['unit_id']==unit['unit_id'] and match.start()>=r['minimum_cp'] for r in forms[f]['eligible_mentions']))]
                 if not refs:continue
@@ -176,4 +177,4 @@ def attach(store,bid,snapshot,stage):
 
 def translation_rules(assignment,text):
     return [{k:f[k] for k in ('source','target','form_type')} for f in assignment.get('person_context',{}).get('name_forms',[])
-            if f['approval'] in ('editorial_registered','machine_checked') and f['source'] in text]
+            if f['approval'] in ('editorial_registered','machine_checked') and name_count(text,f['source'])]
