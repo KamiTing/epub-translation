@@ -140,7 +140,8 @@ def public(snapshot):
     if snapshot.get('_transport_limits') and 'person_context' in result:
         from context_encoding import model_view
         result['person_context']=model_view(result['person_context'])
-    return result
+    import memory_wire
+    return memory_wire.present(result)
 
 def pages(snapshot):
     # JSON stream chunks preserve complete translations and embedded sample evidence.

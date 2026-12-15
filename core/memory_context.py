@@ -26,6 +26,7 @@ def relevant_view(store,item,source):
     return dict(item,graph=subset,facts=projected)
 
 from knowledge_route import size
+import memory_events, memory_wire
 from review_context import digest
 
 
@@ -115,37 +116,67 @@ def proof_id(item):
     return '@proof:'+digest(item)
 
 
-def select(memories,source,max_bytes=12000,*,prior='',index=None):
-    candidates=[]
-    oversized=0
+def grams(text):
+    return [run[i:i+2] for run in re.findall(r'[一-龯ァ-ヺーA-Za-z0-9]{2,}',text)
+            for i in range(len(run)-1)]
+
+
+def event_terms(packet):
+    """Only quotes in this projected proof. Do not score the person's own name."""
+    graph=packet['graph']
+    names={e['canonical_source'] for e in graph['entities'] if e.get('canonical_source')}
+    names.update(a['source'] for a in graph.get('aliases',[]) if a.get('source'))
+    facts=packet.get('facts',{})
+    evidence=facts.get('evidence') or [r.get('evidence',{}) for r in graph.get('relations',[])]
+    text=' '.join(e.get('quote','') for e in evidence)
+    for name in sorted(names,key=lambda n:(-len(n),n)):
+        text=text.replace(name,' ')
+    return grams(text)
+
+
+def shared_cues(query,documents):
+    return [len(query.intersection(doc)) for doc in documents]
+
+
+def ranked_groups(memories,source,prior='',ranker=shared_cues):
+    # Run only on the authorized, active projection. Never use corpus-wide counts.
+    unique={}
     for item in memories:
-        if size([item])>max_bytes:
-            oversized+=1
-        for score,packet in _groups(item,source,prior):
-            candidates.append((-score[0],-score[1],item['chapter'],proof_id(packet),packet))
+        for (people,cues),packet in _groups(item,source,prior):
+            key=proof_id(packet)
+            unique[key]=(-people,-cues,item['chapter'],key,packet)
+    pool=list(unique.values())
+    bonus=ranker(set(grams(source)),[event_terms(p[-1]) for p in pool])
+    return sorted(((a,b,-score,ch,key,packet) for (a,b,ch,key,packet),score in zip(pool,bonus,strict=True)),
+                  key=lambda row:row[:5])
+
+
+def select(memories,source,max_bytes=12000,*,prior='',index=None,ranker=shared_cues):
+    candidates=ranked_groups(memories,source,prior,ranker)
+    oversized=sum(size([item])>max_bytes for item in memories)
     chosen=[]
-    omitted=[]
+    offered=[]
+    omitted=0
     used=2
-    seen=set()
     both=any(c[0]<=-2 for c in candidates)
-    for endpoints,cues,_,key,packet in sorted(candidates,key=lambda v:v[:4]):
-        if key in seen:
-            continue
-        seen.add(key)
+    for endpoints,cues,_,_,key,packet in candidates:
         cost=size(packet)+int(bool(chosen))
         if used+cost<=max_bytes and not (both and endpoints==-1 and not cues and 'facts' not in packet):
             chosen.append(packet)
             used+=cost
         else:
-            if index is not None and len(omitted)<8:
-                index[key]=packet
-            omitted.append(dict(query=key,chapter=packet['chapter'],bytes=cost,
-                                people=[e['canonical_source'] for e in packet['graph']['entities']][:2]))
+            omitted+=1
+            if len(offered)<8:
+                if index is not None:
+                    index[key]=packet
+                offered.append(memory_events.summary(packet,key,omitted))
     count=len({m['chapter'] for m in chosen})
-    return chosen,{'version':'memory_selection.v2','total_chapters':len(memories),'included_chapters':count,
+    tied=len(candidates)>1 and candidates[0][:3]==candidates[1][:3]
+    delivered=memory_wire.compact(chosen)
+    return chosen,{'wire':memory_wire.FORMAT,'event_lookup':memory_events.VERSION,'ambiguous_top':tied,'version':'memory_selection.v2','total_chapters':len(memories),'included_chapters':count,
         'omitted_chapters':len(memories)-count,'oversized_chapters':oversized,'budget_bytes':max_bytes,
-        'included_bytes':size(chosen),'omitted_groups':len(omitted),'proof_queries':omitted[:8],
-        'coverage':'只選入相關背景。未選入不代表不存在。必要依據缺漏請依 proof_queries 補讀，仍不全時保留待確認。'}
+        'included_bytes':size(delivered),'unshared_bytes':size(chosen),'omitted_groups':omitted,'proof_queries':offered,
+        'coverage':('多組線索同分，排序不能認定人物或事件。' if tied else '')+'只選入相關背景。未選入不代表不存在。必要依據缺漏請依 proof_queries 補讀，仍不全時保留待確認。'}
 
 def attach(store,bid,snapshot):
     from book_pipeline import memory
@@ -167,9 +198,14 @@ def attach(store,bid,snapshot):
     views=[relevant_view(store,item,scan) for item in memories]
     snapshot['_knowledge_pool']={'machine':[v for v in views if people_in(v['graph'],scan)],
                                 'human':snapshot.get('human_checked_context',{})}
-    chosen,coverage=select(views,source)
+    index={}
+    chosen,coverage=select(views,source,index=index)
+    if index:
+        snapshot['_proof_index']=index
+    else:
+        snapshot.pop('_proof_index',None)
     coverage['projected_chapters']=sum(view is not original for view,original in zip(views,memories))
-    coverage['lookup_instruction']='需要其他背景時，MCP 用 epub_review_memory(request_id,query,offset=0)；相容 API 回覆 {"need_memory":{"query":"原表記","offset":0}}。依 next_offset 讀完同一查詢所有頁面；無結果不能當作原文沒有該事實。'
+    coverage['lookup_instruction']=memory_events.GUIDE
     snapshot['machine_reviewed_context']=chosen
     snapshot['machine_context_coverage']=coverage
 

@@ -3,7 +3,7 @@ import re,json
 from collections import Counter
 from review_context import digest
 
-REVIEW_INSTRUCTION='''若 resolution_context.name_alignment 存在，驗證輸出另加 name_alignments:{mentions:[{mention_id,kind:"translated|pronominal|omitted|wrong|uncertain",start_cp:譯文起點或null,end_cp:譯文終點或null,quote:"逐字譯文或空字串",reason:"逐次語意理由"}],extras:[{start_cp,end_cp,quote,verdict:"justified|unjustified|uncertain",reason}]}。mentions 完整涵蓋指定每次原文出現，各一次；translated 必須保留適用譯名；pronominal 是語意有依據的代名詞；omitted 須解釋省略為何不失去原意，位置用 null、quote 用空字串。wrong／uncertain 不得整體 approved。extras 涵蓋所有未被 mentions 的非空譯文範圍對應到的核准稱呼字面位置，每處須解釋，不得漏掉額外人名。所有位置是 proposed_translation 的 Unicode 字元位置，不是 bytes；不可把同一段譯文重複指派給兩次原名。只要有 unjustified／uncertain，不得整體 approved。'''
+REVIEW_INSTRUCTION='''若 resolution_context.name_alignment 存在，驗證輸出另加 name_alignments:{mentions:[{mention_id,kind:"translated|pronominal|omitted|wrong|uncertain",start_cp:譯文起點或null,end_cp:譯文終點或null,quote:"逐字譯文或空字串",reason:"逐次語意理由"}],extras:[{start_cp,end_cp,quote,verdict:"justified|unjustified|uncertain",reason}]}。mentions 完整涵蓋指定每次原文出現，各一次；translated 必須保留適用譯名；pronominal 是語意有依據的代名詞；omitted 須解釋省略為何不失去原意，位置用 null、quote 用空字串。wrong／uncertain 不得整體 approved。extras 涵蓋所有未被 mentions 的非空譯文範圍對應到的核准稱呼字面位置，每處須解釋，不得漏掉額外人名。所有位置是 proposed_translation 的 Unicode 字元位置，不是 bytes；不可把同一段譯文重複指派給兩次原名。人工指定（mention_id 以 confirmed: 開頭）須對回指定譯名才能核准。只要有 unjustified／uncertain，不得整體 approved。'''
 
 def requirement(conflicts,source,text):
     relevant=[c for c in conflicts if c.get('kind')=='name_alignment']
@@ -32,6 +32,8 @@ def validate_review(required,text,value,verdict):
         mid=row['mention_id'];kind=row['kind']
         if not isinstance(mid,str) or mid not in expected or mid in seen or kind not in ('translated','pronominal','omitted','wrong','uncertain'):raise ValueError('逐次稱呼項目缺漏、重複或越界')
         seen.add(mid);rationale(row);position=span(row,kind in ('omitted','uncertain'))
+        if verdict=='approved' and mid.startswith('confirmed:') and kind!='translated':
+            raise ValueError('人工逐處指定的稱呼須對回指定譯名，不能自動略過')
         if kind=='omitted' and position is not None:raise ValueError('省略的稱呼不應指定譯文位置')
         if kind=='translated' and row['quote'] not in expected[mid]['targets']:raise ValueError('逐次稱呼沒有使用適用譯名')
         if position:
@@ -122,18 +124,38 @@ def inspect(projection,unit_id,text,source_text=None):
     if any(unassigned.values()) and not (ambiguous or missing or extra):
         observed=iter(h['text'] for h in hits)
         if all(m['targets'][0] in observed for m in mentions):state='partial_surface_coverage'
-    return {'version':'name_alignment.v1','unit_id':unit_id,'target_hash':digest(text),'state':state,
+    # A matching bag or sequence of names cannot certify two different people
+    # in one sentence. Keep the lexical result, require a scoped alignment.
+    needs_position=[]
+    if source_text is not None:
+        for c in choices:
+            word=c['source']
+            a,b=c['start_cp']-offset,c['end_cp']-offset
+            if not 0<=a<b<=len(source_text) or source_text[a:b]!=word:
+                needs_position.append(word)
+                continue
+            left=re.split(r'[。！？!?\r\n]',source_text[:a])[-1]
+            right=re.split(r'[。！？!?\r\n]',source_text[b:],1)[0]
+            if word in left or word in right:
+                same=[m for m in mentions if m['source']==word and a-len(left)<=m['start_cp']<b+len(right)]
+                if len(same)<(left+word+right).count(word) or any(m['targets']!=[c['target']] for m in same):
+                    needs_position.append(word)
+    position={'position_review':sorted(set(needs_position))} if needs_position else {}
+    return {**position,'version':'name_alignment.v1','unit_id':unit_id,'target_hash':digest(text),'state':state,
             'mentions':mentions,'target_mentions':hits,'missing':missing,'extra':extra,
             'order_candidates':[{'mention_id':m['id'],'target_start_cp':h['start_cp'],'target_end_cp':h['end_cp']} for m,h in zip(mentions,hits)] if ordered else [],
             'instruction':'僅為字面覆蓋與順序線索，不證明人物、說話人或語意正確。次數／順序不同可能是省略或重組，須對照原文逐次確認；不可盲目替換。'}
 
 def findings(alignment):
-    if alignment['state']!='needs_alignment':return []
+    verify=set(alignment.get('position_review',[]))
+    if alignment['state']!='needs_alignment' and not verify:return []
     result=[]
     for source in dict.fromkeys(m['source'] for m in alignment['mentions']):
         mentions=[m for m in alignment['mentions'] if m['source']==source]
         targets=sorted({t for m in mentions for t in m['targets']})
         reasons=[]
+        if source in verify:reasons.append('同句有同形稱呼，須核對人工指定的位置與稱呼對象')
+        elif alignment['state']!='needs_alignment':continue
         if any(t in alignment['missing'] for t in targets):reasons.append('核准稱呼的譯文出現次數不足')
         if any(t in alignment['extra'] for t in targets):reasons.append('核准稱呼的譯文出現次數較多')
         if not reasons and not alignment['missing'] and not alignment['extra']:reasons.append('人物稱呼出現順序不同')

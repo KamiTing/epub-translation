@@ -180,7 +180,11 @@ def evidence(store,book,scope,units,targets,terms,rules,stage):
             x,y = [bisect_left(block.source_offsets,name_rules.raw_boundary(unit,choice[k]))
                    for k in ('start_cp','end_cp')]
             if span.start<=x<y<=span.end and block.text[x:y]==choice['source']:
-                add('人工逐處指定',choice['source'],choice['target'],'第 %d 段'%(span.index+1))
+                from knowledge_route import occurrence_details
+                placed=occurrence_details(text,choice['source'],x-span.start,y-span.start)
+                location='第 %d 段第 %d～%d 字，片內第 %d 個「%s」'%(
+                    span.index+1,x+1,y,placed['ordinal'],choice['source'])
+                add('人工逐處指定',choice['source'],choice['target'],location)
     if stage=='translate' and scope['before']:
         from understanding import approved_context
         previous = approved_context(store,book,access=scope)

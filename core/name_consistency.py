@@ -127,7 +127,8 @@ def check(store,u,text,hints=(),*,access=None,progress=None,rules=None,choices=N
         resolved={c['source'] for c in choices if all(m.span() in explicit for m in re.finditer(re.escape(c['source']),unit['source_text']))}
         result=[r for r in result if r['source'] not in resolved]
     existing={r['source'] for r in result}
-    result.extend(r for r in name_alignment.findings(alignment) if r['source'] not in existing)
+    result.extend(r for r in name_alignment.findings(alignment)
+                  if r['source'] not in existing or r['source'] in alignment.get('position_review',[]))
     return name_alignment.filter_saved(store,u['id'],u['source_text'],text,result,approvals=approvals)
 
 def propose(store,u,request,signals,text,state='pending'):

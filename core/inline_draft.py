@@ -41,6 +41,7 @@ def _repair(lines,run):
     """
     values=[]
     requests=[]
+    locations=[]
     ids=[]
     for i,line in enumerate(lines):
         pieces=list(line.pieces())
@@ -48,12 +49,15 @@ def _repair(lines,run):
         if any(p not in edges for p,_ in line.slots):
             raise InputBlocked('第 %d 段的行內標記位於組合字中間，請手動核對。'%line.paragraph)
         values.append(pieces)
+        offset=0
         for j,part in enumerate(pieces):
             if re.search(r'[\w]',part):
                 ids.append((i,j))
                 requests.append(part.strip())
+                locations.append((line,offset+len(part)-len(part.lstrip())))
+            offset+=len(part)
     if requests:
-        replies=run(requests)
+        replies=run(requests,locations)
         for (i,j),reply in zip(ids,replies,strict=True):
             original=values[i][j]
             values[i][j]=original[:len(original)-len(original.lstrip())]+reply+original[len(original.rstrip()):]
@@ -91,27 +95,39 @@ def translate(config,assignment,system,wire,call,convert):
     usage=OllamaUsage()
     recorded_groups=[]
     signals=[]
-    def send(lines,index,phase,bases):
+    decisions=assignment.get('person_context',{}).get('confirmed_occurrences',[])
+    positions={}
+    if decisions and config.get('output_mode')=='sakura':
+        from understanding import plain
+        from knowledge_route import positioned_rules
+        positions={id(line):len(plain(dict(unit,source_text=unit['source_text'][:line.start])))
+                   for line in plan.lines}
+        positioned_rules(assignment,[line.text for line in plan.lines],
+                         [positions[id(line)] for line in plan.lines],require_all=True)
+
+    def send(lines,index,phase,bases,locations=None):
         view=_wire_view(assignment,lines,visible)
-        if config.get('output_mode')=='sakura' and phase=='read':
-            # Coordinates, not a substring search, distinguish repeated sentences.
-            rows=assignment.get('person_context',{}).get('confirmed_occurrences',[])
-            if rows and all('end_cp' in row and 'start_cp' in row for row in rows):
-                from understanding import plain
-                resolved=[]
-                for line in plan.groups[index]:
-                    start=len(plain(dict(unit,source_text=unit['source_text'][:line.start])))
-                    for row in rows:
-                        a,b=row['start_cp']-start,row['end_cp']-start
-                        if not 0<=a<b<=len(line.text):
-                            continue
-                        if line.text[a:b]!=row['source']:
-                            raise InputBlocked('逐處指定與這一行原文位置不符，未送出。')
-                        context=line.text[max(0,a-18):b+18]
-                        if '\n'.join(lines).count(context)!=1:
-                            raise InputBlocked('同句有多處相同稱呼，無法安全套用逐處指定。')
-                        resolved.append(dict(row,context=context))
-                view['person_context']=dict(view['person_context'],confirmed_occurrences=resolved)
+        if positions:
+            from knowledge_route import positioned_rules
+            locations=locations or [(line,0) for line in plan.groups[index]]
+            origins=[positions[id(line)]+offset for line,offset in locations]
+            # Restrict older context-only decisions before projecting the current group.
+            original=dict(assignment,person_context=dict(assignment['person_context'],
+                confirmed_occurrences=[r for r in decisions if 'end_cp' in r or
+                (r.get('context') and visible.count(r['context'])==1)]))
+            resolved=positioned_rules(original,lines,origins)
+            if phase=='slots':
+                # A markup boundary must not silently split an editorial choice.
+                source_lines={id(line):line for line,_ in locations}
+                expected=positioned_rules(original,[line.text for line in source_lines.values()],
+                                          [positions[key] for key in source_lines])
+                if len(expected)!=len(resolved):
+                    raise InputBlocked('指定稱呼跨越補譯位置，請核對該段。')
+            for row in resolved:
+                line=locations[row['line']-1][0]
+                row['block']=line.block
+            view['person_context']=dict(view['person_context'],confirmed_occurrences=resolved)
+            view.update(_line_origins=origins,source_sha256=unit['source_sha256'])
         view['_immutable_spans']=bases
         if phase=='read' and config.get('_format_near'):
             from draft_context import for_group
@@ -145,7 +161,7 @@ def translate(config,assignment,system,wire,call,convert):
                 unresolved=[group[j] for j in missing]
                 retries.extend(r.record() for r in unresolved)
                 try:
-                    repaired=_repair(unresolved,lambda texts:send(texts,i,'slots',bases))
+                    repaired=_repair(unresolved,lambda texts,loc:send(texts,i,'slots',bases,loc))
                 except InputBlocked as error:
                     numbers='、'.join(str(n) for n in sorted({row.paragraph for row in unresolved}))
                     raise InputBlocked('此區塊第 '+numbers+' 段補譯未完成。'+str(error),

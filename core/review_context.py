@@ -22,6 +22,8 @@ def build_context(snapshot):
     if independent:
         import check_windows
         snapshot=dict(snapshot,**check_windows.present(snapshot))
+    import memory_wire
+    snapshot=memory_wire.present(snapshot)
     blocks=[]
     def add(kind,path,payload,source=None):
         row={'id':'b'+str(len(blocks)),'kind':kind,'path':path,'payload':payload}

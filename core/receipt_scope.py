@@ -361,6 +361,8 @@ def verify_background(store, book, snapshot):
         people = packet.get('human_checked_context', {})
         _verify_people(store, book, people.get('items', []) if isinstance(people, dict) else people)
         chapters = {m['chapter'] for m in packet.get('machine_reviewed_context', [])}
+        from memory_events import directory_chapters
+        chapters.update(directory_chapters(packet.get('machine_context_coverage')))
         chapters.update(packet.get('_read_memory_chapters', []))
         if not chapters:
             continue
@@ -415,12 +417,15 @@ def pin_lookups(store, request, snapshot, *, plan=None):
         # A planned leaf can be split, cancelled or never sent. Only bind
         # authorized evidence from the request behind a completed receipt.
         delivered=set(snapshot.get('_read_memory_chapters',[]))
-        for row in store.db.execute("""SELECT DISTINCT json_extract(r.snapshot,'$.machine_reviewed_context')
+        from memory_events import directory_chapters
+        for row in store.db.execute("""SELECT DISTINCT json_extract(r.snapshot,'$.machine_reviewed_context'),
+                json_extract(r.snapshot,'$.machine_context_coverage')
                 FROM stage_tasks t JOIN requests r ON t.job=r.job
                 WHERE t.plan=? AND t.state='completed' AND r.receipt IS NOT NULL
                 AND json_extract(r.receipt,'$.review_id')=json_extract(t.result,'$.review_id')
                 AND json_extract(r.snapshot,'$._memory_catalog.id')=?""",(plan,ref['id'])):
             delivered.update(m['chapter'] for m in json.loads(row[0] or '[]'))
+            delivered.update(directory_chapters(json.loads(row[1] or '{}')))
         if delivered:
             snapshot['_read_memory_chapters']=sorted(delivered)
     if not keys:

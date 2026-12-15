@@ -37,7 +37,7 @@ def preview(snapshot,config,*,resume=None):
                     'scenes':scene_analysis.describe(p),
                     'examples':len(p.get('_reference_pins',[])),
                     'memory':{k:p.get('machine_context_coverage',{}).get(k,0) for k in
-                              ('included_bytes','omitted_groups','prior_candidates','included_chapters')},
+                              ('included_bytes','unshared_bytes','omitted_groups','prior_candidates','included_chapters')},
                     'confirmed':len(p.get('human_checked_context',{}).get('items',[])),
                     'readonly':sum(len(c['units']) for c in p.get('readonly_context',[])),
                     'source_chars':sum(len(p['_sources'][key]['text']) for key in chapter_review.units(p)),

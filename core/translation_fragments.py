@@ -31,8 +31,12 @@ class Runner:
         if callable(self.checkpoint):return self.checkpoint(key,value)
         if value is not None:self.local[key]=copy.deepcopy(value)
         return copy.deepcopy(self.local.get(key))
-    def run(self,lines,path,depth=0,*,offset=0):
-        body=self.make_body(lines,offset) if self.numbered else self.make_body(lines)
+    def run(self,lines,path,depth=0,*,offset=0,origins=None):
+        if origins is not None:
+            if len(origins)!=len(lines):raise InputBlocked('初譯片段與原文座標不一致')
+            body=self.make_body(lines,origins)
+        else:
+            body=self.make_body(lines,offset) if self.numbered else self.make_body(lines)
         key=digest([self.adapter,self.config.get('base_url'),path,body])
         saved=self.state(key)
         if saved and saved['state']=='blocked':raise InputBlocked(saved['message'],code='OUTPUT_REPLAN_BLOCKED')
@@ -43,7 +47,7 @@ class Runner:
             from http_dispatch import fragment
             token=fragment.set(key)
             try:
-                result=self.invoke(body,lines)
+                result=self.invoke(body,lines,origins) if origins is not None else self.invoke(body,lines)
             finally:
                 fragment.reset(token)
             prefix=result.rows if isinstance(result,Prefix) else []
@@ -77,9 +81,18 @@ class Runner:
         result=list(saved.get('prefix',[]))
         if result:
             self.validate(lines[:len(result)],result)
+        # Recompute positions even for saved splits. Identical text is not a position.
+        cp=0
         for i,child in enumerate(saved['children']):
             start=offset if saved['join'] else offset+len(result)
-            result.extend(self.run(child,path+[i],depth+1,offset=start))
+            positions=None
+            if origins is not None:
+                if saved['join']:
+                    positions=[origins[0]+cp]
+                    cp+=len(child[0])
+                else:
+                    positions=origins[len(result):len(result)+len(child)]
+            result.extend(self.run(child,path+[i],depth+1,offset=start,origins=positions))
         if saved['join']:result=[self.join(result)]
         self.validate(lines,result)
         self.state(key,{'state':'complete','translated':result})

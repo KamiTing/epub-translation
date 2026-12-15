@@ -58,6 +58,12 @@ def paragraph_choices(unit, blocks, decisions):
     from understanding import plain
     from paragraph_drafts import block_id
     start=out=0
+    # A grouped source stores LF + boundary token + LF. The normalized view
+    # renders the token as two further LFs. Old marker-free views had two.
+    gap=2
+    if unit.get('boundaries'):
+        separator='\n'+unit['boundaries'][0]+'\n'
+        gap=len(plain(dict(unit,source_text=separator)))
     result=[]
     for part in unit['parts']:
         text=plain(part)
@@ -68,19 +74,68 @@ def paragraph_choices(unit, blocks, decisions):
                 if start<=a<b<=end and text[a-start:b-start]==row['source']:
                     result.append(dict(row,start_cp=out+a-start,end_cp=out+b-start,
                         context=text[max(0,a-start-18):b-start+18]))
-            out+=len(text)+2
-        start=end+2
+            out+=len(text)+gap
+        start=end+gap
     return result
 
 
-def draft_rules(assignment, text):
+def occurrence_details(line,word,a,b):
+    """One origin in the visible preview span or the final wire row."""
+    if not word or not 0<=a<b<=len(line) or line[a:b]!=word:
+        from input_integrity import InputBlocked
+        raise InputBlocked('逐處指定與原文位置不符，未派送。')
+    return dict(ordinal=1+sum(line.startswith(word,i) for i in range(a)),
+                context=line[max(0,a-10):b+10],left=line[max(0,a-10):a],right=line[b:b+10])
+
+
+def positioned_rules(assignment, lines, origins, *, require_all=False):
+    """Rebase normalized source offsets onto exactly the rows of this request."""
+    from input_integrity import InputBlocked
+    from review_context import digest
+    rows=assignment.get('person_context',{}).get('confirmed_occurrences',[])
+    selected=[]
+    taken={}
+    legacy=[]
+    for row in rows:
+        if 'start_cp' not in row or 'end_cp' not in row:
+            legacy.append(row)
+            continue
+        found=False
+        for number,(line,origin) in enumerate(zip(lines,origins,strict=True),1):
+            a,b=row['start_cp']-origin,row['end_cp']-origin
+            if not 0<=a<b<=len(line):
+                continue
+            if assignment.get('unit_id') and row.get('unit_id',assignment['unit_id'])!=assignment['unit_id']:
+                raise InputBlocked('逐處指定不屬於目前區塊，未派送。')
+            location=occurrence_details(line,row['source'],a,b)
+            if (number,a,b) in taken and taken[number,a,b]!=row['target']:
+                raise InputBlocked('同一位置有不同人工指定，請先核對譯名。')
+            identity=[assignment.get('source_sha256'),row.get('unit_id'),row['start_cp'],row['end_cp']]
+            if (number,a,b) not in taken:
+                selected.append(dict(row,line=number,occurrence_id=digest(identity),**location))
+                taken[number,a,b]=row['target']
+            found=True
+            break
+        if require_all and not found:
+            raise InputBlocked('稱呼指定跨越分段或已無法對位，請核對該處原文。')
+    # Old snapshots had no coordinates. Never guess between duplicate contexts.
+    for row in legacy:
+        context=row.get('context','')
+        if context and sum(s.count(context) for s in lines)==1 and context.count(row['source'])==1:
+            line=next(i for i,s in enumerate(lines) if context in s)
+            start=lines[line].index(context)+context.index(row['source'])
+            selected.append(dict(row,line=line+1,ordinal=1+lines[line][:start].count(row['source'])))
+    return selected
+
+
+def draft_rules(assignment, text, *, scoped=None):
     """Build both the preview and wire from the same spelling decisions."""
     from term_forms import mappings
     overrides=[]
     dispositions=[]
-    for row in assignment.get('person_context',{}).get('confirmed_occurrences',[]):
+    for row in scoped if scoped is not None else assignment.get('person_context',{}).get('confirmed_occurrences',[]):
         context=row.get('context')
-        hit=bool(context and row['source'] in context and text.count(context)==1)
+        hit=scoped is not None or bool(context and row['source'] in context and text.count(context)==1)
         decision=route('translate','occurrence',hit=hit)
         dispositions.append(decision)
         if hit:
