@@ -111,6 +111,15 @@ def plain_translate(config,assignment,call):
     context={k:assignment[k] for k in ('person_context','terms','book_guidance','previous_source','chapter_context','previous_chapter_summary','human_checked_context','machine_reviewed_context','machine_context_coverage','name_consistency_context') if assignment.get(k)}
     if gal:
         wire_assignment=dict(assignment,_gal_linewise=bool(set(TOKEN.findall(source))-set(boundaries)))
+        if sakura and assignment.get('person_context',{}).get('confirmed_occurrences'):
+            # Legacy unformatted snapshots still measure paragraph breaks as two code points.
+            cp=0
+            origins=[]
+            for i,chunk in enumerate(chunks):
+                if not i%2 and chunk.strip():
+                    origins.append(cp+len(chunk)-len(chunk.lstrip()))
+                cp+=2 if chunk in boundaries else 0 if TOKEN.fullmatch(chunk) else len(chunk)
+            wire_assignment['_line_origins']=origins
         fragment_pairs={}
         def capture(plan,outputs):
             for owner,part,target in zip(plan['owners'],plan['lines'],outputs,strict=True):

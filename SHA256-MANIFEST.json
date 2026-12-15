@@ -6,8 +6,8 @@
   },
   {
     "path": "CHANGELOG.md",
-    "bytes": 35270,
-    "sha256": "7b9bff72f2df921614608c5591f87dfbdee687f280f07ecd958073ee1529c636"
+    "bytes": 36032,
+    "sha256": "e3edd9588c8ad00a9cf040a59c1ba0d0a25bd484492abb97c4ca9df8cfd63df8"
   },
   {
     "path": "HISTORY-0.8.md",
@@ -16,13 +16,13 @@
   },
   {
     "path": "README.md",
-    "bytes": 51615,
-    "sha256": "8be5b6c9a36ad6b0b5dc97cb55393a5d4b2b6d65d8ceabc72d32f0be770b4e0e"
+    "bytes": 52374,
+    "sha256": "5ac16a44d59ec6736d9b74d5cc488c34997c257503c1c37e5344eca5150c5752"
   },
   {
     "path": "RELEASE-CHECKLIST.md",
-    "bytes": 16326,
-    "sha256": "a4da44226499b559a90623de4328def3d610249428b635aaf684922283e130dd"
+    "bytes": 17088,
+    "sha256": "4fafb442adac39b759ba3c8af74cd1be83c20bc9a52df3525cf6d87bb06683f1"
   },
   {
     "path": "REUSE-IMPLEMENTATION.md",
@@ -36,8 +36,8 @@
   },
   {
     "path": "VALIDATION.json",
-    "bytes": 2382,
-    "sha256": "79df65153c84658f0363f22c86869c273aedcfe30d4f5dcbb7b5d0d3d7fef40b"
+    "bytes": 4260,
+    "sha256": "1ec2795bfb427ea11228851e30d7f574c1e910c54b51ea0d7d8db5b2df32fb90"
   },
   {
     "path": "WORKFLOW-VALIDATION.md",
@@ -56,8 +56,8 @@
   },
   {
     "path": "core/analysis_planning.py",
-    "bytes": 3591,
-    "sha256": "41f9d2b4deea141aff0784d7f15ebd9d2583fa9fa24b973ef04de063f993f10f"
+    "bytes": 3608,
+    "sha256": "64b3144600590056d2a6c0e983050045b10ee9bbc7e40f2bbaee8b61e39d73d2"
   },
   {
     "path": "core/analysis_resume.py",
@@ -106,8 +106,8 @@
   },
   {
     "path": "core/chapter_review.py",
-    "bytes": 37917,
-    "sha256": "12b4f4869766fe1484efaf322f683bf5e74a572cbc7bddd83967d870f9e04d8d"
+    "bytes": 37962,
+    "sha256": "36103ae0fee4b8fb7dd51c3c21ec47b12806a514fa99c3133da342725e7b2c89"
   },
   {
     "path": "core/chapter_routes.py",
@@ -166,8 +166,8 @@
   },
   {
     "path": "core/context_access.py",
-    "bytes": 5820,
-    "sha256": "24a7eabc139ac86218eb58b649f094420f5c3be33a40e01914c9a4699dbfa9a8"
+    "bytes": 6049,
+    "sha256": "75fbf8dd834ab0e0dcd2c79ae945c9629e531f1aa52d188bd4bdad7e27b3b843"
   },
   {
     "path": "core/context_boundaries.py",
@@ -181,8 +181,8 @@
   },
   {
     "path": "core/context_plan.py",
-    "bytes": 19354,
-    "sha256": "63bc279e3e4a3a632e34339057d7fae7800961c576b2e7142540a32a2a14677b"
+    "bytes": 19743,
+    "sha256": "fce208b5d9d2ca7c066b7cd06b3df856ae229026efd785f9d1315268b170874b"
   },
   {
     "path": "core/context_positions.py",
@@ -191,8 +191,8 @@
   },
   {
     "path": "core/context_preview.py",
-    "bytes": 29938,
-    "sha256": "e6dbb71ad97c4edcd0cd2c36b90e6136cff279c0a56706902faf44384a531a39"
+    "bytes": 30230,
+    "sha256": "610d02d6c3741a34041af6cb7b75b894e87a9310da1ea6ac376bdc444d17afd6"
   },
   {
     "path": "core/dispatch_recovery.py",
@@ -336,8 +336,8 @@
   },
   {
     "path": "core/inline_draft.py",
-    "bytes": 9790,
-    "sha256": "f6308bc3511f7fb13a91d1dfe5d186f7d433ce5302ba8ef465b5292249f5c1fa"
+    "bytes": 10641,
+    "sha256": "b5b5d67006960058460b54bbb25b42f4d873ab7619779ae56a9f984f1eb9bedc"
   },
   {
     "path": "core/inline_groups.py",
@@ -351,8 +351,8 @@
   },
   {
     "path": "core/knowledge_route.py",
-    "bytes": 4746,
-    "sha256": "2f32523849bf2337bb718d73fbfb2c38fee6faf0fe22ea0bb449826489b158ed"
+    "bytes": 7714,
+    "sha256": "08018f0cc00ce45f9c5d5a8c73812b1a3fc49688f1692bf6327bac10819922b5"
   },
   {
     "path": "core/knowledge_store.py",
@@ -411,8 +411,8 @@
   },
   {
     "path": "core/mcp_bridge.py",
-    "bytes": 9112,
-    "sha256": "0c7de3dc21d962a815e52593377dda7f10e1038835a98dfdfceb318ac86c8561"
+    "bytes": 9194,
+    "sha256": "5ac7adaf471709618d5633796658be08183bd65d0f6cd22f84c1b48c8d971ddd"
   },
   {
     "path": "core/mcp_errors.py",
@@ -426,13 +426,23 @@
   },
   {
     "path": "core/memory_context.py",
-    "bytes": 9994,
-    "sha256": "f27752ff8eceb7470feb8a9d0702cf38f12edcf9fee0e23cf4c78ba6d024d208"
+    "bytes": 11397,
+    "sha256": "6a8bcdac4d5360040310b5d578a8592a04532b000ae4567da452e6ae2d4e7768"
+  },
+  {
+    "path": "core/memory_events.py",
+    "bytes": 5198,
+    "sha256": "2401ecabc609ca78374a5821942d5f2300a3a23408a288be3e7384c6401fa0c1"
   },
   {
     "path": "core/memory_pages.py",
-    "bytes": 11528,
-    "sha256": "8254ce90bc4208582a1c493eb4bb122ed57db057bf6fb2a8d6d11b4db71aa3f1"
+    "bytes": 15825,
+    "sha256": "4145368c4b8e3713d9b173546e5cb80a583ac1b4ba4d71cd3c755990818113f4"
+  },
+  {
+    "path": "core/memory_wire.py",
+    "bytes": 2928,
+    "sha256": "1f978bc4d93f7ce3b7b1cc1cf9ffe8fcd5321eda5243ae26873ced9bd8ab57fa"
   },
   {
     "path": "core/migrations.py",
@@ -456,13 +466,13 @@
   },
   {
     "path": "core/name_alignment.py",
-    "bytes": 11060,
-    "sha256": "6954e5c9dacdcbbc4e583479b3d51ff29bf912d0d13aa720d2b302c09930f03e"
+    "bytes": 12586,
+    "sha256": "ec795b3bcddf14fae3f12a701c967ad234fd774f48d6878267f1559a68fecd74"
   },
   {
     "path": "core/name_consistency.py",
-    "bytes": 9496,
-    "sha256": "2bd9f1862a763a88d4a4ddfdc23ef3077ab4b8c0f7aff939fcc28546ebd709db"
+    "bytes": 9569,
+    "sha256": "d16a4682bdc6e4076790fc910153594819e4682686381666c087281133321dae"
   },
   {
     "path": "core/name_rules.py",
@@ -471,8 +481,8 @@
   },
   {
     "path": "core/output_adapter.py",
-    "bytes": 12646,
-    "sha256": "eb1ff204e88959542b8e965ffbd696708d82cd0e0b90a004d1dd470d187a4bfd"
+    "bytes": 13186,
+    "sha256": "74b769bb4c0fc38f4c3176422bd802e064ac2b0ee1fee96e1e814ef36dd999f2"
   },
   {
     "path": "core/page_capacity.py",
@@ -571,8 +581,8 @@
   },
   {
     "path": "core/receipt_scope.py",
-    "bytes": 25574,
-    "sha256": "34b4f6310de9fc1b35dd743e412e4ef69fdf3109fc4693ca984f142139e23e73"
+    "bytes": 25912,
+    "sha256": "02ab0cf6bcefbe0bbbc7a0d8957ad7d00363dc6a163fc21845b68031a8776485"
   },
   {
     "path": "core/recovery_work.py",
@@ -646,8 +656,8 @@
   },
   {
     "path": "core/review_context.py",
-    "bytes": 4921,
-    "sha256": "f312279d8bbba3f051d4c0d1beda44d56034c4bd33c819a4863c365e22c30cc6"
+    "bytes": 4989,
+    "sha256": "8e6779b24f2f16e4191b39eba9bcb54b3113b3bb66c2a9477d4f00e9c0856607"
   },
   {
     "path": "core/review_contracts.py",
@@ -686,8 +696,8 @@
   },
   {
     "path": "core/sakura_wire.py",
-    "bytes": 7022,
-    "sha256": "fcbd77327caf11f2e73fbb262c102536f2a7c95b51ea184bc8610cee949b56ce"
+    "bytes": 8565,
+    "sha256": "f26a699953c254e82f2c5f7f0c2f3b92cfd8b3cd2a3c8f2b6b98c3313e53a836"
   },
   {
     "path": "core/scene_analysis.py",
@@ -811,8 +821,8 @@
   },
   {
     "path": "core/translation_fragments.py",
-    "bytes": 4711,
-    "sha256": "6f3e5cf93e13c0b0d816a9dfd33d9e01b920f2bdfef4663503349d96f491a982"
+    "bytes": 5375,
+    "sha256": "60676f9af03880bc5806a48e7efc5ab5bdb94315c3070d538d09eb2c7f66f8a2"
   },
   {
     "path": "core/translation_plan.py",
@@ -937,12 +947,12 @@
   {
     "path": "package-lock.json",
     "bytes": 16094,
-    "sha256": "9bac499ba2feb1e1a966aef6a658ab578102e66785a00cfeef996c2d107ae4fb"
+    "sha256": "9d130bd23c9552c5fabd21df39f7fac9df8ac17bdff0868a436f63b5d0f4d6e0"
   },
   {
     "path": "package.json",
     "bytes": 430,
-    "sha256": "f376b2931b999be04b121d9b4c5686b40c1b0602f8eef3e0530beb40d9501cd0"
+    "sha256": "3815119f7c90f2780ab5c9110eecf527d6f00cfb8c08a3b3dfb33747a23699fd"
   },
   {
     "path": "requirements.lock.txt",
@@ -1280,6 +1290,11 @@
     "sha256": "2ddc437673de095cda8c86208799e2a7c0ecf9aaade34606f5896df7c2d184d2"
   },
   {
+    "path": "tests/test_event_delivery.py",
+    "bytes": 12748,
+    "sha256": "337378f31a4d5b236ad39bbd905ddedcb7f01a734bb9450aa6b5d74b917b5875"
+  },
+  {
     "path": "tests/test_evidence_paging.py",
     "bytes": 5447,
     "sha256": "603ed7ae04108ecc038cb60eba51165a4d4f16c63cc0bdfae88a9c75e554b242"
@@ -1353,6 +1368,11 @@
     "path": "tests/test_integration_0271.py",
     "bytes": 22945,
     "sha256": "68c684388d107f85aa4a988f92e31b15c5a34702a9cf8a511281bec90390f5b0"
+  },
+  {
+    "path": "tests/test_knowledge_events.py",
+    "bytes": 6987,
+    "sha256": "03d40c1a97471a06c76ca82a94a782378e5cfb9498849f1991eda41877ea7f59"
   },
   {
     "path": "tests/test_knowledge_route.py",
@@ -1443,6 +1463,11 @@
     "path": "tests/test_navigation.py",
     "bytes": 1739,
     "sha256": "f2a3067949214343db74f9f05417780700215528d1d26dc404bcdcb09cdeb633"
+  },
+  {
+    "path": "tests/test_occurrence_wire.py",
+    "bytes": 7011,
+    "sha256": "7720bf11f7db2060b6cdee359542ece1f1c41c9de5f5b4a1c6d78360cebd1526"
   },
   {
     "path": "tests/test_output_adapter.py",

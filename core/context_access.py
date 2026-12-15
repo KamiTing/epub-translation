@@ -86,11 +86,14 @@ def check_snapshot(store, book, snapshot, *, history=False):
     confirmed = human.get('items',[]) if isinstance(human,dict) else human
     # An isolated review has no cross-chapter dependencies. In particular
     # do not rebuild language and volume indexes for each legacy suggestion.
-    if history and not (confirmed or snapshot.get('machine_reviewed_context') or snapshot.get('_memory_catalog')):
+    from memory_events import directory_chapters
+    offered=directory_chapters(snapshot.get('machine_context_coverage'))
+    if history and not (confirmed or offered or snapshot.get('machine_reviewed_context') or snapshot.get('_memory_catalog')):
         return
     access = scope(store,book,chapters(snapshot))
     require(access,snapshot.get('machine_reviewed_context',[]))
     require(access,confirmed)
+    require(access,[{'chapter':n} for n in offered])
     if confirmed and not history:
         import review_state
         active = review_state.human_context(store,book,access['before']-1,access=access,uncapped=True)
@@ -105,16 +108,16 @@ def check_snapshot(store, book, snapshot, *, history=False):
     if ref and ref.get('scope')!=digest(access):
         raise Conflict('本次記憶目錄缺少相符的閱讀權限，請重新準備上下文')
     if history:
-        if snapshot.get('machine_reviewed_context') and not ref:
+        if (offered or snapshot.get('machine_reviewed_context')) and not ref:
             raise Conflict('記憶無可驗證的目錄，請重新準備上下文')
         return
-    if ref and (snapshot.get('machine_reviewed_context') or snapshot.get('_read_memory_chapters')):
+    if ref and (offered or snapshot.get('machine_reviewed_context') or snapshot.get('_read_memory_chapters')):
         import memory_pages
         _,entries = memory_pages.catalog(store,snapshot)
-        selected = {m['chapter'] for m in snapshot.get('machine_reviewed_context',[])}|set(snapshot.get('_read_memory_chapters',[]))
+        selected = offered|{m['chapter'] for m in snapshot.get('machine_reviewed_context',[])}|set(snapshot.get('_read_memory_chapters',[]))
         originals = [m for m in entries if m['chapter'] in selected]
         if {m['chapter'] for m in originals}!=selected:
             raise Conflict('記憶缺少來源版本')
         memory_pages.validate_current(store,snapshot,originals)
-    elif snapshot.get('machine_reviewed_context'):
+    elif offered or snapshot.get('machine_reviewed_context'):
         raise Conflict('記憶無可驗證的目錄，請重新準備上下文')

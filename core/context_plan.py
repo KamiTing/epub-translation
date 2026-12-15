@@ -15,7 +15,8 @@ def protected_forms(assignment):
     terms={s for term in assignment.get('terms',[]) for s,_ in mappings(term) if s}
     terms.update(r['source'] for r in translation_rules(assignment,source) if r.get('source'))
     terms.update(assignment.get('_immutable_spans',()))
-    terms.update(r['context'] for r in assignment.get('person_context',{}).get('confirmed_occurrences',[]) if r.get('context'))
+    terms.update(r['source'] if assignment.get('_line_origins') and 'end_cp' in r else r['context']
+                 for r in assignment.get('person_context',{}).get('confirmed_occurrences',[]) if r.get('context'))
     return terms
 
 def safe_boundaries(text,protected_terms=()):
@@ -102,7 +103,9 @@ def build(snapshot,config,stage=None,request_id=None,book_id=None):
     if check_targets.modern(snapshot):
         import chapter_review
         public=chapter_review.public(snapshot)
-    else:public={k:v for k,v in snapshot.items() if not k.startswith('_')}
+    else:
+        import memory_wire
+        public=memory_wire.present({k:v for k,v in snapshot.items() if not k.startswith('_')})
     optional={'previous_source','previous_chapter_summary','prior_examples'}
     targets=[]
     for chapter in snapshot.get('draft_chapters',[]):
@@ -233,9 +236,11 @@ class ConversationBudget:
         return {'round':self.rounds,'rendered_bytes':amount,'estimated_tokens':amount,
                 'cumulative_input_proxy':self.total,'estimate_method':self.budget['estimate_method'],'budget':self.budget}
 
-def sentence_windows(text,fits,protected_terms=()):
+def sentence_windows(text,fits,protected_terms=(),*,fits_at=None):
     if not isinstance(text,str):raise ValueError('分窗原文必須是文字')
-    if not fits(''):raise InputBlocked('必要規則與提示本身已超過輸入預算；不可省略人工要求')
+    def accepts(start,part):
+        return fits_at(start,part) if fits_at else fits(part)
+    if not accepts(0,''):raise InputBlocked('必要規則與提示本身已超過輸入預算；不可省略人工要求')
     if not text:return []
     result=[];start=0
     ends=[m.end() for m in SENTENCE_END.finditer(text)]+[len(text)]
@@ -245,7 +250,7 @@ def sentence_windows(text,fits,protected_terms=()):
         low,high,best=1,len(text)-start,0
         while low<=high:
             size=(low+high)//2
-            if fits(text[start:start+size]):best=size;low=size+1
+            if accepts(start,text[start:start+size]):best=size;low=size+1
             else:high=size-1
         valid=[end for end in ends if start<end<=start+best and end in safe_set];kind='sentence'
         if not valid:
@@ -254,17 +259,18 @@ def sentence_windows(text,fits,protected_terms=()):
             valid=[end for end in safe if start<end<=start+best];kind='fragment'
         if not valid:raise InputBlocked('不可分割的名稱、格式標記或字元組合超過輸入預算；未截斷原文')
         end=max(valid);part=text[start:end]
-        if not fits(part):raise InputBlocked('實際分窗模板超過預算，未派送')
+        if not accepts(start,part):raise InputBlocked('實際分窗模板超過預算，未派送')
         result.append({'start_cp':start,'end_cp':end,'text':part,'boundary_kind':kind,
                        'continues_before':start>0,'continues_after':end<len(text),
                        'source_sha256':hashlib.sha256(part.encode('utf8')).hexdigest()})
         start=end
     return result
 
-def expand_lines(lines,fits,protected_terms=()):
+def expand_lines(lines,fits,protected_terms=(),*,fits_at=None):
     expanded=[];owners=[];mapping=[]
     for index,line in enumerate(lines):
-        windows=sentence_windows(line,fits,protected_terms)
+        check=(lambda start,part:fits_at(index,start,part)) if fits_at else None
+        windows=sentence_windows(line,fits,protected_terms,fits_at=check)
         for window in windows:
             expanded.append(window['text']);owners.append(index)
             mapping.append(dict(window,line=index,window=len(mapping)))
