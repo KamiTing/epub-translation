@@ -468,6 +468,56 @@ class Extraction(Cases):
         self.assertRaises(Conflict,self.preview,self.packet(spec,1,2))
 
 
+class ShortNameDelivery(Cases):
+    def test_full_form_override_does_not_hide_independent_address(self):
+        import galtransl_wire, sakura_wire
+        zh=self.make('第一卷 序章\n「叫我小莉。」\n',send=False)
+        ja=self.make('第一巻 序章\n「リリと呼んで。」\n','ja','original',send=False)
+        spec=self.save_groups(self.pair(zh,ja),[1])
+        original=item('小莉','叫我小莉',original='リリ',original_quote='リリと呼んで',
+                      form='nickname',kind='address')
+        entry=self.extract(self.packet(spec,0),[original])[0]
+        approved=self.approve(entry,entity='new',confirmed=True)
+        self.work('第二巻 第一章\nリリアは歩いた。\n「リリさん！」\n第二巻 第二章\nリリアは微笑んだ。\n','ja')
+        self.bind(approved)
+        self.assertEqual(self.chapters[0][1][1]['id'],self.chapters[0][2][1]['id'])
+        def snapshot(chapter,*terms):
+            snap=dict(task='translate',terms=list(terms),source_language='ja')
+            gate.attach(self.s,self.chapters[chapter][1][1],dict(backend='convert'),list(terms),snap)
+            return snap
+        full=dict(source='リリア',target='莉莉亞',kind='人物')
+        self.assertEqual(snapshot(1)['terms'],[])
+        both=snapshot(0,full)
+        self.assertEqual([(x['source'],x['target']) for x in both['terms']],[('リリア','莉莉亞'),('リリ','小莉')])
+        for part,expect,skip in [('リリアは歩いた。','リリア','リリ'),('「リリさん！」','リリ','リリア')]:
+            prompt=sakura_wire.prompt(both,[part])
+            self.assertIn(expect+'->',prompt)
+            self.assertNotIn(skip+'->',prompt)
+            self.assertEqual([r['source'] for r in galtransl_wire.context_for(both,[part])['terms']],[expect])
+        override=dict(full,source='リリ',target='莉莉')
+        self.assertEqual(snapshot(0,override)['terms'],[override])
+        self.save('decide',dict(claim=pin(approved),decision='withdraw'))
+        self.assertEqual(snapshot(0,full)['terms'],[full])
+
+    def test_name_boundaries_match_projection_and_review(self):
+        import knowledge_route, name_consistency, person_context
+        for name,other in [('リリ','リリア'),('リリ','マリリ'),('リリ','リリー'),('Ann','Anna')]:
+            term=dict(source=name,target='小莉',kind='人物')
+            self.assertFalse(name_consistency.conflicts(other,'另有其人',[term]))
+            self.assertFalse(name_consistency.matched_sources(other,{name}))
+            self.assertFalse(person_context.translation_rules(dict(person_context=dict(
+                name_forms=[dict(term,approval='editorial_registered',form_type='小名')])),other))
+            text=other+'と'+name+'様。'
+            self.assertEqual(name_consistency.matched_sources(text,{name}),{name})
+            self.assertTrue(name_consistency.conflicts(text,'漏譯',[term]))
+            mapping=dict(terms=[term])
+            choice=dict(source=name,target='莉莉')
+            self.assertEqual(knowledge_route.draft_rules(mapping,text,scoped=[choice])[0],[])
+        # Plain vocabulary and Han spellings retain the established matching policy.
+        self.assertEqual(gate._matches(dict(kind='term',original='マナ'),'ja','マナストーン'),['マナ'])
+        self.assertEqual(gate._matches(dict(kind='address',original='星乃'),'ja','星乃様'),['星乃'])
+
+
 class FirstUse(Cases):
     def setUp(self):
         super().setUp()

@@ -1,109 +1,128 @@
 {
-  "version": "0.39.0",
+  "version": "0.39.1",
   "components": {
-    "core": "2fc25f631a4778cc3e8219bf7b3bc63984a55920458fe58f7ac7334dfaf65320",
+    "core": "907db282c496dd31448f58de9c98a3408c6b2d2cb29e75c486d29a5e9b00a6a9",
     "desktop": "996f06a8e77d275a7144e6d197917deb8968054390909f0b6db8d6d6db9689ad",
     "ui": "fbf16d7d4dc84efb18206f81d95d94d4c2bfa453513e0c0c9d6ed64b2bb04795"
   },
-  "build_id": "94af5ec0415e092407043c33fa3e6b942818e272f09d19a26d50dce4e27aa837",
+  "build_id": "0f581b76fbe7f76b2ef82089e090dcecc7d7d9807d45878c08903d9b32702400",
   "date": "2026-12-15",
-  "previous_version": "0.38.0",
-  "scope": "K10b-7～11 同句同名定位、事件排序、同窗證據去重、按事件補讀及交付範圍",
-  "python_tests": 108,
-  "python_suites": [
-    "test_occurrence_wire",
-    "test_knowledge_events",
-    "test_sakura_wire",
-    "test_inline_groups",
-    "test_name_alignment",
-    "test_knowledge_route",
-    "test_memory_context",
-    "test_event_delivery",
-    "test_memory_pages",
-    "test_knowledge_route.Routing.test_scoped_exact_page_receipt_revocation_and_limit",
-    "test_work_obligations.Obligations.test_synthesis_keeps_reads_from_completed_children_only",
-    "test_analysis_windows",
-    "test_scene_analysis",
-    "test_context_plan",
-    "test_book_pipeline.PipelineTests.test_analysis_windows_pause_resume_preserves_candidates_and_receipts",
-    "test_book_pipeline.PipelineTests.test_unknown_analysis_dispatch_resume_does_not_create_or_call_again",
-    "test_book_pipeline.PipelineTests.test_remaining_pause_resume_and_legacy_ollama_review_never_reopen_finalized_chapter",
-    "test_work_obligations.Obligations.test_context_edit_invalidates_only_the_delivered_scope_and_keeps_the_drafts"
-  ],
-  "batches": [
-    {
-      "items": "K10b-7～9",
-      "passed": 60,
-      "suites": [
-        "test_occurrence_wire",
-        "test_knowledge_events",
-        "test_sakura_wire",
-        "test_inline_groups",
-        "test_name_alignment",
-        "test_knowledge_route",
-        "test_memory_context"
-      ]
-    },
-    {
-      "items": "K10b-10～11",
-      "passed": 53,
-      "suites": [
-        "test_event_delivery",
-        "test_memory_pages",
-        "test_memory_context",
-        "test_knowledge_route.Routing.test_scoped_exact_page_receipt_revocation_and_limit",
-        "test_work_obligations.Obligations.test_synthesis_keeps_reads_from_completed_children_only",
-        "test_analysis_windows",
-        "test_scene_analysis",
-        "test_context_plan",
-        "test_book_pipeline.PipelineTests.test_analysis_windows_pause_resume_preserves_candidates_and_receipts",
-        "test_book_pipeline.PipelineTests.test_unknown_analysis_dispatch_resume_does_not_create_or_call_again",
-        "test_book_pipeline.PipelineTests.test_remaining_pause_resume_and_legacy_ollama_review_never_reopen_finalized_chapter",
-        "test_work_obligations.Obligations.test_context_edit_invalidates_only_the_delivered_scope_and_keeps_the_drafts"
-      ]
-    }
-  ],
-  "overlap_tests": 5,
-  "method": "兩批集中驗收，含各批修正後的定點複驗。共用測項扣除重複，合成資料、攔截請求與預製候選。",
-  "targeted_followups": [
-    "test_occurrence_wire",
-    "test_event_delivery.EventPages",
-    "test_work_obligations.Obligations.test_synthesis_keeps_reads_from_completed_children_only",
-    "test_knowledge_route.Routing.test_scoped_exact_page_receipt_revocation_and_limit",
-    "test_work_obligations.Obligations.test_context_edit_invalidates_only_the_delivered_scope_and_keeps_the_drafts",
-    "test_memory_pages"
-  ],
-  "results": {
-    "common_location": {
-      "total": 18,
-      "baseline": 3,
-      "distinct_bigrams": 18,
-      "idf": 18,
-      "bm25": 18,
-      "selected_budget_bytes": 12000
-    },
-    "holdout": {
-      "total": 12,
-      "baseline": 4,
-      "distinct_bigrams": 12,
-      "idf": 12,
-      "bm25": 12
-    },
-    "selected_v3_groups": {
-      "count": 4,
-      "unshared_bytes": 9869,
-      "shared_bytes": 6322,
-      "restored": true
-    },
-    "lookup": {
-      "name_pages": 24,
-      "name_complete": false,
-      "per_channel_event_pages": 3,
-      "per_channel_complete": true,
-      "shared_lookup_ledger": true,
-      "mode": "offline_mcp_receipts_and_stubbed_chat_completions"
+  "previous_version": "0.39.0",
+  "scope": "K10a 前文三種來源、K10b 人名邊界修正、K10c 跨章小名對照。只使用隔離副本。",
+  "checks": {
+    "passed": 25,
+    "focus": [
+      "test_parallel_memory.ShortNameDelivery",
+      "test_parallel_memory.FirstUse.test_first_use_japanese_and_remote_permission_require_both_sides",
+      "test_parallel_memory.FirstUse.test_missing_receipt_and_manual_override_fail_closed",
+      "test_knowledge_route.Routing.test_override_conflict_and_extraction",
+      "test_knowledge_route.Routing.test_sakura_real_adapter_keeps_guidance_without_graph_noise",
+      "test_term_analysis.TermIntegrationTests.test_candidate_scope_positions_are_exact_and_not_target_counts",
+      "test_term_analysis.TermIntegrationTests.test_name_forms_keep_individual_translations_and_aliases_do_not_expand",
+      "test_person_context",
+      "test_name_alignment"
+    ],
+    "full_regression": false
+  },
+  "desktop": "正式版 Electron 使用隔離空書庫啟動，核對首頁、關於頁、版本與完整建置識別。",
+  "live_models": true,
+  "subscription_calls": 0,
+  "reference": {
+    "model": "Basalt Qwen4 NVFP4",
+    "requested_thinking": "off",
+    "reported_thinking": null,
+    "access": "本機實驗直接採用正式請求組裝與引句驗證，明示關閉思考。服務未回報實際檔位。未驗 GUI 的思考設定。",
+    "resident_gib_test_only": 5,
+    "load_seconds": 18.28,
+    "items_limit": 8,
+    "groups": [
+      {
+        "mode": "ja-index",
+        "calls": 1,
+        "required": 3,
+        "covered": 3,
+        "returned": 4,
+        "validated": 4,
+        "input_tokens": 450,
+        "output_tokens": 255,
+        "wall_ms": 7578
+      },
+      {
+        "mode": "zh-only",
+        "calls": 1,
+        "required": 2,
+        "covered": 2,
+        "returned": 3,
+        "validated": 2,
+        "input_tokens": 438,
+        "output_tokens": 182,
+        "wall_ms": 3703
+      },
+      {
+        "mode": "ja-zh",
+        "calls": 1,
+        "required": 2,
+        "covered": 1,
+        "returned": 3,
+        "validated": 1,
+        "input_tokens": 480,
+        "output_tokens": 238,
+        "wall_ms": 3828
+      }
+    ]
+  },
+  "replay": {
+    "offline": true,
+    "automatic_target_available": false,
+    "quote_extended_in_isolated_control": true,
+    "checks": "限定本機與適用區間。保留原始失敗，不改原模型對應，只在診斷副本補足同一句引文。撤回後及禁止外送時均未提供。",
+    "single_line_projection": {
+      "false_prefix_hits_before": 3,
+      "false_prefix_hits_after": 0,
+      "valid_hits_after": 1,
+      "with_full_override_before": 0,
+      "with_full_override_after": 1,
+      "unrelated_prefix_before": 2,
+      "unrelated_prefix_after": 0
     }
   },
-  "desktop": "正式版 Electron 隔離書庫啟動，首頁「關於譯本工房」版本及完整建置識別一致。",
-  "live_models": false
+  "comparison": {
+    "model": "Sakura 14B NVFP4",
+    "conversion": "OpenCC s2tw",
+    "seed": 3217,
+    "scene_count": 1,
+    "characters": 427,
+    "basis": "獨立副本，B 組核對補證並限制範圍。只驗初譯，兩稿皆保留小名及本名。與譯名無關的一處細節在 B 稿弱化。未確認自動提取整體通過。",
+    "arms": [
+      {
+        "arm": "A",
+        "with_mapping": false,
+        "calls": 1,
+        "lines": 6,
+        "short_correct": 1,
+        "full_correct": 3,
+        "input_tokens": 375,
+        "output_tokens": 250,
+        "wall_ms": 7172,
+        "truncated": false
+      },
+      {
+        "arm": "B",
+        "with_mapping": true,
+        "calls": 1,
+        "lines": 6,
+        "short_correct": 1,
+        "full_correct": 3,
+        "input_tokens": 395,
+        "output_tokens": 243,
+        "wall_ms": 5390,
+        "truncated": false
+      }
+    ]
+  },
+  "limitations": [
+    "一個跨章場景，沒有跨卷或獨立複驗。",
+    "沒有執行長篇、審核或複查。",
+    "同句補證和核准只供診斷。舊版摘要錯述及各階段判準一致性仍需驗收。"
+  ]
 }

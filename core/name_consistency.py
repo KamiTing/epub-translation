@@ -4,7 +4,7 @@ Missing forms are review findings, not permission to blindly replace prose.
 Aliases identify a person but never imply a translation replacement.
 """
 import re,time,json
-from term_forms import mappings
+from term_forms import mappings,complete_name
 from store import uid,dumps
 
 def conflicts(source,text,terms):
@@ -14,9 +14,7 @@ def conflicts(source,text,terms):
         for original,target in mappings(term):
             if original:forms.setdefault(original,set()).add(target)
     if not forms:return []
-    # Consume longest forms first: a full name does not also require a nickname.
-    pattern='|'.join(re.escape(s) for s in sorted(forms,key=lambda s:(-len(s),s)))
-    found=dict.fromkeys(m.group() for m in re.finditer(pattern,source))
+    found=dict.fromkeys(_hits(source,forms))
     return [{'source':s,'targets':sorted(forms[s]),'reason':'登錄衝突' if len(forms[s])>1 else '譯稿缺少核准稱呼'}
             for s in found if len(forms[s])>1 or not any(t in text for t in forms[s])]
 
@@ -50,9 +48,16 @@ def context(store,u,*,access=None):
             # remains a local diagnostic and must not become model context.
             'observed_forms':[] if access is not None else ledger(store,u['book'],u['source_text'])[:40]}
 
+def _hits(source,forms):
+    if not forms:return
+    pattern='|'.join(re.escape(s) for s in sorted(forms,key=lambda s:(-len(s),s)))
+    for m in re.finditer(pattern,source):
+        if complete_name(source,m.group(),m.start()):
+            yield m.group()
+
+
 def matched_sources(source,forms):
-    if not forms:return set()
-    return {m.group() for m in re.finditer('|'.join(re.escape(s) for s in sorted(forms,key=lambda s:(-len(s),s))),source)}
+    return set(_hits(source,forms))
 
 class ProgressNames:
     """A read-only index owned by one progress snapshot. Keep all namesakes."""

@@ -6,8 +6,8 @@
   },
   {
     "path": "CHANGELOG.md",
-    "bytes": 36032,
-    "sha256": "e3edd9588c8ad00a9cf040a59c1ba0d0a25bd484492abb97c4ca9df8cfd63df8"
+    "bytes": 36608,
+    "sha256": "eebc82d54648fb739b8084c7dbf26259685bf0273a80ab3a03edf7ec85e27ffb"
   },
   {
     "path": "HISTORY-0.8.md",
@@ -16,13 +16,13 @@
   },
   {
     "path": "README.md",
-    "bytes": 52374,
-    "sha256": "5ac16a44d59ec6736d9b74d5cc488c34997c257503c1c37e5344eca5150c5752"
+    "bytes": 52675,
+    "sha256": "5f705c4fe3528b868aec57f10b80f33d79339acfb2cbb6b1dc5446f97b7b7d2e"
   },
   {
     "path": "RELEASE-CHECKLIST.md",
-    "bytes": 17088,
-    "sha256": "4fafb442adac39b759ba3c8af74cd1be83c20bc9a52df3525cf6d87bb06683f1"
+    "bytes": 17664,
+    "sha256": "372aea9f2844dd304e3fc358a6472076f968e797ddd816fa654fb50d1029a6b1"
   },
   {
     "path": "REUSE-IMPLEMENTATION.md",
@@ -36,8 +36,8 @@
   },
   {
     "path": "VALIDATION.json",
-    "bytes": 4260,
-    "sha256": "1ec2795bfb427ea11228851e30d7f574c1e910c54b51ea0d7d8db5b2df32fb90"
+    "bytes": 4351,
+    "sha256": "239bb952f5647500b82ef3ce1977b6566dc2dea025cd7a381ab947565360ab99"
   },
   {
     "path": "WORKFLOW-VALIDATION.md",
@@ -291,8 +291,8 @@
   },
   {
     "path": "core/galtransl_wire.py",
-    "bytes": 7168,
-    "sha256": "70b0888e87c2a10e7806cd4406aad0d7484350aa999dce329487af33bcd306b2"
+    "bytes": 7272,
+    "sha256": "ca194b40bfc95b89106ddd08546476a0d5971b8bf5be3291c75f36b93193c2e2"
   },
   {
     "path": "core/glossary_dependencies.py",
@@ -351,8 +351,8 @@
   },
   {
     "path": "core/knowledge_route.py",
-    "bytes": 7714,
-    "sha256": "08018f0cc00ce45f9c5d5a8c73812b1a3fc49688f1692bf6327bac10819922b5"
+    "bytes": 8127,
+    "sha256": "d0570f48833c31c27302f944ed7c3b4148e380ebed85774b5ab2659b5866c678"
   },
   {
     "path": "core/knowledge_store.py",
@@ -471,8 +471,8 @@
   },
   {
     "path": "core/name_consistency.py",
-    "bytes": 9569,
-    "sha256": "d16a4682bdc6e4076790fc910153594819e4682686381666c087281133321dae"
+    "bytes": 9538,
+    "sha256": "cc315663f9280d4f83648010e5d7f861c9211cba896eca48d7634e750c3ffbd4"
   },
   {
     "path": "core/name_rules.py",
@@ -506,8 +506,8 @@
   },
   {
     "path": "core/person_context.py",
-    "bytes": 13729,
-    "sha256": "cd16f4c361d9bd5db2d804a8a399d76311c85065faaad634d4a43f987422deca"
+    "bytes": 13620,
+    "sha256": "177625698f9a2a1f81aec8a350e9cd6c528aa2e1b894882d6ac30e458b108cc2"
   },
   {
     "path": "core/person_search.py",
@@ -596,8 +596,8 @@
   },
   {
     "path": "core/reference_delivery.py",
-    "bytes": 18762,
-    "sha256": "faf3cff5faa813275a9f970748ec81e23ae47d0594c26f66c7cd554d49329833"
+    "bytes": 19284,
+    "sha256": "55208d7a5808cf304f5f0f72d07f705c789f616ea5185c57256c2f83f1e91aee"
   },
   {
     "path": "core/reference_examples.py",
@@ -801,13 +801,13 @@
   },
   {
     "path": "core/term_analysis.py",
-    "bytes": 3966,
-    "sha256": "b3e0ee53f5ebd3d95be85617fd1d10e98f0018a714f22194a3d3b859d396bca9"
+    "bytes": 3847,
+    "sha256": "ed40e1753617daaadcb574e96078517619f58ef3cf4fc913ee11f77fc8629f70"
   },
   {
     "path": "core/term_forms.py",
-    "bytes": 2091,
-    "sha256": "6c28588957fed0b2c742ce0af1cea5a6c5c32857991b817bc66835751b17df62"
+    "bytes": 2951,
+    "sha256": "d17e541e0cdcf4e52fed60c651919a30ae3c28d55afae81ecc03a365329c83a4"
   },
   {
     "path": "core/term_impacts.py",
@@ -947,12 +947,12 @@
   {
     "path": "package-lock.json",
     "bytes": 16094,
-    "sha256": "9d130bd23c9552c5fabd21df39f7fac9df8ac17bdff0868a436f63b5d0f4d6e0"
+    "sha256": "63dd1179ff2d4a510e27b5e75484e3358661395c4db043ac0642fd235bdeb1b2"
   },
   {
     "path": "package.json",
     "bytes": 430,
-    "sha256": "3815119f7c90f2780ab5c9110eecf527d6f00cfb8c08a3b3dfb33747a23699fd"
+    "sha256": "57ae222f57b73dfcc05b79f12af4ccc2fe331b506980a23416bbbe9b26a73ae2"
   },
   {
     "path": "requirements.lock.txt",
@@ -1476,8 +1476,8 @@
   },
   {
     "path": "tests/test_parallel_memory.py",
-    "bytes": 34613,
-    "sha256": "c1c236e299c23f048f134a7e9fc87c5da4842109e01ce91462519636cd453259"
+    "bytes": 38055,
+    "sha256": "4a3ac813b4fae8c7bb8abfa4f1ae826062856888d7545842bd48e449c2cc91c4"
   },
   {
     "path": "tests/test_persistence.py",

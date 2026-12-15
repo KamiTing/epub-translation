@@ -9,13 +9,14 @@ def prompt(system,context,lines):
     return '<|im_start|>system\n'+system+'\n'+FRAGMENT_RULE+'<|im_end|>\n<|im_start|>user\n'+user+'<|im_end|>\n<|im_start|>assistant\n'
 
 def context_for(assignment,part):
-    from term_forms import mappings
+    from term_forms import mappings,name_count
     text='\n'.join(part);ctx={}
     # Explicit human guidance is mandatory. Only relevant approved mappings
     # are needed for this batch; original complete terms still validate output.
     if assignment.get('book_guidance'):ctx['book_guidance']=assignment['book_guidance']
     if assignment.get('human_checked_context'):ctx['human_checked_context']=assignment['human_checked_context']
-    terms=[{'source':s,'target':t} for term in assignment.get('terms',[]) for s,t in mappings(term) if s and s in text]
+    terms=[{'source':s,'target':t} for term in assignment.get('terms',[]) for s,t in mappings(term)
+           if s and s in text and (term.get('kind') not in ('人物','人名') or name_count(text,s))]
     if terms:ctx['terms']=terms
     from person_context import translation_rules
     person_forms=translation_rules(assignment,text)
@@ -23,7 +24,7 @@ def context_for(assignment,part):
                and ('_immutable_spans' not in assignment or r['context'] in text)]
     if scoped:ctx['仅限指定原句的称呼']=[{k:r[k] for k in ('source','target','context','start_cp')} for r in scoped]
     if person_forms:ctx['person_forms']=person_forms
-    observed=[r for r in assignment.get('name_consistency_context',{}).get('observed_forms',[]) if r['source'] in text]
+    observed=[r for r in assignment.get('name_consistency_context',{}).get('observed_forms',[]) if name_count(text,r['source'])]
     if observed:ctx['unapproved_name_candidates']=observed
     return ctx
 

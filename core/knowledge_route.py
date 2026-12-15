@@ -130,7 +130,7 @@ def positioned_rules(assignment, lines, origins, *, require_all=False):
 
 def draft_rules(assignment, text, *, scoped=None):
     """Build both the preview and wire from the same spelling decisions."""
-    from term_forms import mappings
+    from term_forms import mappings,name_count
     overrides=[]
     dispositions=[]
     for row in scoped if scoped is not None else assignment.get('person_context',{}).get('confirmed_occurrences',[]):
@@ -141,11 +141,18 @@ def draft_rules(assignment, text, *, scoped=None):
         if hit:
             overrides.append(row)
     targets={}
+    name_hits={}
     for term in assignment.get('terms',[]):
         for source,target in mappings(term):
             if not source or not target:
                 continue
-            decision=route('translate','mapping',hit=source in text)
+            # A unit can contain a nickname and a full name. A fragment of
+            # that unit may only contain the full name. Check the wire too.
+            hit=source in text
+            if hit and term.get('kind') in ('人名','人物'):
+                name_hits[source]=name_count(text,source)
+                hit=bool(name_hits[source])
+            decision=route('translate','mapping',hit=hit)
             if decision[0]=='required':
                 targets.setdefault(source,set()).add(target)
             else:
@@ -153,7 +160,7 @@ def draft_rules(assignment, text, *, scoped=None):
     selected=[]
     for source,values in targets.items():
         count=sum(r['source']==source for r in overrides)
-        if count and text.count(source)==count:
+        if count and (name_hits[source] if source in name_hits else text.count(source))==count:
             dispositions.append(('skip','occurrence_priority'))
         elif len(values)!=1:
             dispositions.append(('forbidden','conflicting_identity'))
