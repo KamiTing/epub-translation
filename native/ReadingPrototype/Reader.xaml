@@ -1,0 +1,146 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  Title="譯本工房　｜　渡月之舟　·　原生閱讀樣例" Width="1190" Height="800" MinWidth="920" MinHeight="620" WindowStartupLocation="CenterScreen"
+  Background="#141C23" Foreground="#EAEAE3" FontFamily="Microsoft JhengHei UI" FontSize="15" UseLayoutRounding="True" Language="zh-TW">
+ <Window.Resources>
+  <SolidColorBrush x:Key="ink" Color="#EAEAE3"/>
+  <SolidColorBrush x:Key="sub" Color="#ADBDC6"/>
+  <SolidColorBrush x:Key="gold" Color="#F2C58B"/>
+  <SolidColorBrush x:Key="mint" Color="#9CD9CB"/>
+  <Style TargetType="Button">
+   <Setter Property="Background" Value="#2A3A45"/><Setter Property="Foreground" Value="{StaticResource ink}"/>
+   <Setter Property="Padding" Value="12,8"/><Setter Property="Margin" Value="0,0,6,0"/>
+   <Setter Property="FontSize" Value="14"/><Setter Property="Cursor" Value="Hand"/>
+   <Setter Property="Template"><Setter.Value>
+    <ControlTemplate TargetType="Button">
+     <Border x:Name="plate" BorderThickness="1" BorderBrush="Transparent" CornerRadius="5" Padding="{TemplateBinding Padding}" Background="{TemplateBinding Background}">
+      <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+     </Border>
+     <ControlTemplate.Triggers>
+      <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="plate" Property="BorderBrush" Value="#A3CECB"/></Trigger>
+      <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="plate" Property="BorderBrush" Value="#FFDD9B"/></Trigger>
+      <Trigger Property="IsEnabled" Value="False"><Setter TargetName="plate" Property="Opacity" Value="0.43"/></Trigger>
+      <Trigger Property="IsPressed" Value="True"><Setter TargetName="plate" Property="Opacity" Value="0.78"/></Trigger>
+     </ControlTemplate.Triggers>
+    </ControlTemplate>
+   </Setter.Value></Setter>
+  </Style>
+  <Style x:Key="primary" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+   <Setter Property="Background" Value="{StaticResource mint}"/><Setter Property="Foreground" Value="#102923"/><Setter Property="FontWeight" Value="Bold"/>
+  </Style>
+  <Style x:Key="label" TargetType="TextBlock">
+   <Setter Property="Foreground" Value="{StaticResource sub}"/><Setter Property="FontSize" Value="14"/>
+  </Style>
+  <Style x:Key="jp" TargetType="TextBlock">
+   <Setter Property="FontFamily" Value="Yu Gothic, Microsoft JhengHei, MingLiU-ExtB"/>
+   <Setter Property="FontSize" Value="17"/><Setter Property="LineHeight" Value="28"/><Setter Property="TextWrapping" Value="Wrap"/>
+  </Style>
+ </Window.Resources>
+ <Grid>
+  <Grid.RowDefinitions><RowDefinition Height="64"/><RowDefinition/><RowDefinition Height="39"/></Grid.RowDefinitions>
+  <Border Background="#10181F" BorderBrush="#2B3942" BorderThickness="0,0,0,1" Padding="22,0,16,0">
+   <DockPanel LastChildFill="False">
+    <Path Stroke="{StaticResource mint}" StrokeThickness="1.7" Data="M0,0 Q7,-1 13,3 Q19,-1 26,0 L26,19 Q19,18 13,22 Q7,18 0,19Z M13,3 L13,22" VerticalAlignment="Center"/>
+    <TextBlock VerticalAlignment="Center" Margin="12,0,0,0" FontWeight="Bold" FontSize="18">譯本工房</TextBlock>
+    <TextBlock VerticalAlignment="Center" Margin="18,0" Style="{StaticResource label}">工作稿　·　本視窗暫存</TextBlock>
+    <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
+     <Button Name="top" Content="章首" ToolTip="Ctrl+Home"/>
+     <Button Name="end" Content="章末" ToolTip="Ctrl+End"/>
+     <Button Name="direction" Content="直排試讀" Margin="8,0,6,0"/>
+     <Button Name="missing" Foreground="{StaticResource gold}" ToolTip="前往第一個缺段　F8"/>
+     <Button Name="rail" Content="收起對照"/><Button Name="undo" Content="復原" ToolTip="復原上次儲存　Ctrl+Z"/>
+    </StackPanel>
+   </DockPanel>
+  </Border>
+  <Grid Grid.Row="1">
+   <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Name="railSize" Width="0.49*" MinWidth="345" MaxWidth="432"/></Grid.ColumnDefinitions>
+   <Grid>
+    <Grid.RowDefinitions><RowDefinition Height="110"/><RowDefinition/></Grid.RowDefinitions>
+    <Border ClipToBounds="True">
+     <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,0.5"><GradientStop Color="#18262F" Offset="0"/><GradientStop Color="#294350" Offset="1"/></LinearGradientBrush></Border.Background>
+     <Grid>
+      <Viewbox HorizontalAlignment="Right" VerticalAlignment="Bottom" Stretch="Uniform">
+       <Canvas Width="380" Height="110" ClipToBounds="True" AutomationProperties.Name="插圖　滿月下的鳥居與渡船">
+        <Ellipse Width="75" Height="75" Fill="#34505A" Canvas.Left="177" Canvas.Top="5"/>
+        <Ellipse Width="60" Height="60" Fill="#F5D4A8" Canvas.Left="184" Canvas.Top="13"/>
+        <Path Fill="#42616A" Data="M0,87 L62,64 88,68 137,48 185,68 228,50 254,55 306,30 380,42 380,97Z"/>
+        <Path Fill="#1F3843" Data="M0,93 L58,83 100,60 151,77 200,73 281,51 310,56 380,23 380,98Z"/>
+        <Path Fill="#385460" Data="M0,83 H380 V110 H0Z"/>
+        <Path Stroke="#EAC59A" StrokeThickness="1.3" Data="M193,85 H236 M209,88 H243 M188,92 H228 M215,96 H245 M196,101 H233 M213,106 H221"/>
+        <Path Fill="#101E27" Data="M90,90 Q133,97 176,89 L164,98 H103Z M120,93 V82 H148 V93Z M111,83 L125,77 H143 L155,83Z M158,94 L147,69 149,69 160,94Z"/>
+        <Path Stroke="#FFCC80" StrokeThickness="5" Data="M129,85 V90 M138,85 V90"/>
+        <Path Fill="#11232C" Data="M265,24 Q310,34 355,24 L350,32 Q307,40 270,32Z M284,34 L291,34 288,88 280,88Z M330,34 L337,34 341,88 333,88Z M273,43 H348 V48 H273Z M308,32 H313 V44 H308Z M235,106 L278,85 329,83 380,68 380,110 235,110Z"/>
+        <Path Stroke="#9EBCBA" StrokeThickness="1" Data="M95,28 Q100,26 104,31 Q107,26 113,25 M129,20 Q134,20 136,23 Q138,20 142,19 M65,44 Q69,42 71,45 Q74,42 77,42"/>
+        <Rectangle Width="90" Height="110"><Rectangle.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="1,0"><GradientStop Color="#213540" Offset="0"/><GradientStop Color="#00213540" Offset="1"/></LinearGradientBrush></Rectangle.Fill></Rectangle>
+       </Canvas>
+      </Viewbox>
+      <StackPanel Margin="34,0,0,0" VerticalAlignment="Center" HorizontalAlignment="Left">
+       <TextBlock Foreground="{StaticResource gold}" FontSize="14">第一章　霧裡的來客</TextBlock>
+       <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+        <TextBlock FontFamily="PMingLiU" FontSize="29" VerticalAlignment="Bottom">渡月之舟</TextBlock>
+        <TextBlock Margin="20,0,13,0" Foreground="#70868C" VerticalAlignment="Bottom" FontSize="22">│</TextBlock>
+        <StackPanel ToolTip="日文書名與讀音">
+         <TextBlock FontFamily="Yu Gothic" FontSize="11" Foreground="{StaticResource mint}" HorizontalAlignment="Center">つきわたり</TextBlock>
+         <TextBlock FontFamily="Yu Gothic" FontSize="19" HorizontalAlignment="Center">月渡</TextBlock>
+        </StackPanel>
+        <TextBlock FontFamily="Yu Gothic" FontSize="19" VerticalAlignment="Bottom">の舟</TextBlock>
+       </StackPanel>
+      </StackPanel>
+     </Grid>
+    </Border>
+    <RichTextBox Name="book" Grid.Row="1" Margin="26,16,14,10" BorderThickness="0" Background="#141C23" Foreground="#F0EDE3" Padding="0" IsReadOnly="True" IsReadOnlyCaretVisible="True" IsInactiveSelectionHighlightEnabled="True" SelectionBrush="#539D99" SelectionOpacity="0.8" CaretBrush="#A3E5D8" VerticalScrollBarVisibility="Auto" IsDocumentEnabled="False" AutomationProperties.Name="工作稿正文"/>
+    <ScrollViewer Name="preview" Grid.Row="1" Visibility="Collapsed" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+     <StackPanel Name="columns" Orientation="Horizontal" Margin="18,16" HorizontalAlignment="Right"/>
+    </ScrollViewer>
+   </Grid>
+   <Border Name="panel" Grid.Column="1" Background="#1B2730" BorderBrush="#31414D" BorderThickness="1,0,0,0" Padding="21,20,15,18">
+    <DockPanel>
+     <StackPanel DockPanel.Dock="Top">
+      <TextBlock Name="location" FontWeight="Bold" FontSize="17" Foreground="{StaticResource mint}"/>
+      <TextBlock Name="version" Style="{StaticResource label}" Margin="0,6,0,14"/>
+     </StackPanel>
+     <StackPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
+      <TextBlock Name="tip" TextWrapping="Wrap" Foreground="{StaticResource gold}" FontSize="14" Margin="0,0,6,10"/>
+      <StackPanel Name="actions" Orientation="Horizontal">
+       <Button Name="source" Content="查原文  Ctrl+K"/><Button Name="edit" Content="手改  F2" Style="{StaticResource primary}"/>
+      </StackPanel>
+      <StackPanel Name="editing" Visibility="Collapsed" Orientation="Horizontal">
+       <Button Name="cancel" Content="取消  Esc"/><Button Name="save" Content="儲存  Ctrl+Enter" Style="{StaticResource primary}"/>
+      </StackPanel>
+     </StackPanel>
+     <ScrollViewer Name="compare" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,7,0">
+      <StackPanel>
+       <TextBlock Text="本段日文" Style="{StaticResource label}"/>
+       <TextBlock Name="original" Style="{StaticResource jp}" Margin="0,6,0,12" Focusable="True"/>
+       <Border BorderBrush="#364953" BorderThickness="0,1,0,0" Padding="0,14,0,0">
+        <StackPanel>
+         <TextBlock Name="scope" Style="{StaticResource label}"/>
+         <TextBlock Name="excerpt" TextWrapping="Wrap" FontSize="17" LineHeight="28" Margin="0,6,0,12" Foreground="{StaticResource gold}"/>
+         <StackPanel Name="entry" Visibility="Collapsed">
+          <DockPanel Margin="0,0,0,6">
+           <Button Name="chooseTw" DockPanel.Dock="Right" Visibility="Collapsed" Padding="8,3" Margin="0" Content="本欄用繁中" ToolTip="只在本次輸入欄取得焦點時使用已安裝的繁中輸入法"/>
+           <TextBlock Text="新譯文" VerticalAlignment="Center" Style="{StaticResource label}"/>
+          </DockPanel>
+          <TextBox Name="draft" VerticalScrollBarVisibility="Auto" MinHeight="90" MaxHeight="152" FontSize="18" TextWrapping="Wrap" AcceptsReturn="False" Background="#121D25" Foreground="{StaticResource ink}" CaretBrush="White" SelectionBrush="#438282" BorderBrush="{StaticResource mint}" Padding="9" AutomationProperties.Name="新譯文"/>
+         </StackPanel>
+        </StackPanel>
+       </Border>
+       <StackPanel Name="nearby" Visibility="Collapsed" Margin="0,9,0,0">
+        <TextBlock Style="{StaticResource label}" Text="上一段"/>
+        <TextBlock Name="before" Style="{StaticResource jp}" Margin="0,4,0,12"/>
+        <TextBlock Style="{StaticResource label}" Text="下一段"/>
+        <TextBlock Name="after" Style="{StaticResource jp}" Margin="0,4,0,12"/>
+       </StackPanel>
+      </StackPanel>
+     </ScrollViewer>
+    </DockPanel>
+   </Border>
+  </Grid>
+  <Border Grid.Row="2" Background="#10181F" Padding="22,0">
+   <DockPanel VerticalAlignment="Center">
+    <TextBlock Name="progress" DockPanel.Dock="Right" Style="{StaticResource label}"/>
+    <TextBlock Name="language" DockPanel.Dock="Right" Visibility="Collapsed" Foreground="{StaticResource mint}" FontSize="14" Margin="10,0,0,0"/>
+    <TextBlock Name="status" Style="{StaticResource label}" TextTrimming="CharacterEllipsis"/>
+   </DockPanel>
+  </Border>
+ </Grid>
+</Window>
