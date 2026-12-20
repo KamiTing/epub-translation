@@ -64,7 +64,9 @@ def validate_profiles(profiles,language):
         model_routes.validate(source,c,job=True)
         if role!='translation' and c.get('backend')!='codex' and c.get('output_mode') in ('plain','galtransl','sakura'):raise ValueError('長篇理解模型不能使用純文字初譯模式')
         allowed=('codex','chat','responses','external','antigravity','convert') if role=='translation' else ('codex','chat','responses','external','antigravity')
-        if c.get('backend') not in allowed or (c['backend']!='convert' and not c.get('model')):raise ValueError('請先設定初譯、長篇理解／複查與審核模型')
+        if c.get('backend') not in allowed or (c['backend']!='convert' and not c.get('model')):
+            label={'translation':'初譯','understanding':'長篇理解／複查','audit':'審核'}[source]
+            raise ValueError(f'請在「模型設定」選擇「{label}」的模型，再重新預覽。')
         if c.get('local_only') and c['backend'] in ('codex','external','antigravity'):raise ValueError('僅本機模式禁止 Codex 與外部 MCP')
         if c['backend']=='convert' and (chapter_routes.routed(profiles) or language!='zh-Hans'):raise ValueError('日文不能使用簡繁轉換初譯')
 
@@ -613,11 +615,21 @@ def loop(store,id,execute,runtime):
                         import scope_checkpoint
                         result=scope_checkpoint.combine(store,run,row,plan,result)
                     import chapter_routes
-                    if limited and stage=='translate' and set(limited['units'])==set(limited['pieces']):
-                        chapter_routes.finish(store,run,row,None)
-                        continue
-                    if chapter_routes.local(runtime['profiles'],row['chapter']):
-                        chapter_routes.finish(store,run,row,runtime['profiles']['chapter_languages'][str(row['chapter'])])
+                    local=chapter_routes.local(runtime['profiles'],row['chapter'])
+                    partial=limited and stage=='translate' and set(limited['units'])==set(limited['pieces'])
+                    if local or partial:
+                        language=runtime['profiles']['chapter_languages'][str(row['chapter'])] if local else None
+                        chapter_routes.finish(store,run,row,language)
+                        # A local or paragraph-only chapter ends here. Apply the requested
+                        # stop before another chapter without inventing a review stage.
+                        policy=workflow_policy.normalize(json.loads(run['config']).get('workflow'))
+                        if (stage=='translate' and 'draft' in policy.get('pause_at', ()) and ids-set(settled)
+                                and store.db.execute("SELECT 1 FROM pipeline_chapters WHERE run=? AND stage!='done' LIMIT 1",
+                                                     (id,)).fetchone()):
+                            note=f"指定停點｜已處理第 {row['chapter']+1} 章所選段落，確認後再接續下一章。"
+                            store.db.execute("UPDATE book_pipelines SET state='paused',error=? WHERE id=?",(note,id))
+                            store.event('pipeline.manual_stop',dict(run=id,chapter=row['chapter'],stage=stage))
+                            return
                         continue
                     sequence=workflow_policy.stages(json.loads(run['config']).get('workflow'));nxt=sequence[sequence.index(stage)+1];updates={'understand':'review','audit':'audit','recheck':'recheck'}
                     if stage in updates:store.db.execute(f'UPDATE pipeline_chapters SET {updates[stage]}=? WHERE run=? AND chapter=?',(result if stage=='understand' else dumps(result),id,row['chapter']))

@@ -977,18 +977,28 @@ def convert(text,policy,terms):
     return result
 def worker(jid,ids,config,terms_snapshot):
     control=controls[jid];cancel=control['cancel'];pause=control['pause'];epoch=0
-    status(jid,'running')
+    # Native standalone jobs pause at a durable unit boundary. A fragment or
+    # TW batch in flight must finish saving before a native client can exit.
+    inner_pause=threading.Event() if control.get('desktop') else pause
+    with store.lock:
+        if not pause.is_set():status(jid,'running')
     try:
         config=llama_draft.migrate_profile(config)
         model_routes.validate_job(config)
-        tw=tw_conversion.Chapter(store,ROOT,config,cancel,pause,lambda msg:status(jid,message=msg),submit) if tw_conversion.enabled(config) else None
+        tw=tw_conversion.Chapter(store,ROOT,config,cancel,inner_pause,lambda msg:status(jid,message=msg),submit) if tw_conversion.enabled(config) else None
         for id in ids:
             if tw:
                 with store.lock:
                     chapter=store.unit(id)['chapter']
                 tw.boundary(chapter)
             if cancel.is_set():break
-            while pause.is_set() and not cancel.wait(.2):pass
+            if pause.is_set():
+                if tw and control.get('desktop'):tw.flush()
+                control['at_boundary']=True
+                try:
+                    while pause.is_set() and not cancel.wait(.2):pass
+                finally:
+                    control['at_boundary']=False
             if cancel.is_set():break
             with store.lock:
                 u=store.unit(id)
@@ -1066,7 +1076,7 @@ def worker(jid,ids,config,terms_snapshot):
                     import http_work
                     with model_reports.observe(config,store=store,rid=rid) as metrics, local_services.pool.hold(
                             ROOT,config,cancel,metrics,tw.notify):
-                        return http_work.execute(store,rid,u,snap,config,fragment_scope,translate_api,submit,cancel=cancel,pause=pause)
+                        return http_work.execute(store,rid,u,snap,config,fragment_scope,translate_api,submit,cancel=cancel,pause=inner_pause)
                 tw.stage(rid,u,snap,produce)
                 continue
             if local_services.target(config):status(jid,message='等待本機模型資源')
@@ -1122,9 +1132,10 @@ def worker(jid,ids,config,terms_snapshot):
                     finally:scopes.pop(scope_token,None)
                 else:
                     import http_work
-                    http_work.execute(store,rid,u,snap,config,fragment_scope,translate_api,submit,cancel=cancel,pause=pause)
+                    http_work.execute(store,rid,u,snap,config,fragment_scope,translate_api,submit,cancel=cancel,pause=inner_pause)
         if tw and not cancel.is_set():
             tw.flush()
+        if control.get('suspended'):return  # Keep the checkpoint for Store's restart recovery.
         if cancel.is_set():status(jid,'cancelled','已取消；已保存譯稿保留')
         else:status(jid,'completed','長篇理解完成，請核對大綱與重要詞語' if config.get('task')=='understand_chapters' else '辨識完成，請開啟辨識結果核對並加入對應表' if config.get('task')=='extract_catalog' else '候選已保存；既有人工選稿不會被覆蓋')
     except Exception as e:
@@ -1245,8 +1256,15 @@ def start_job(body:dict):
                 chapter_routes.require_model(store,bid,chapters)
         chapter_routes.remember(store,bid,routes)
         jid=uid();persist={k:v for k,v in config.items() if k not in ('api_key','chapter_contexts')}
+        if body.get('scope')=='hierarchy':
+            # Only keep the validated input and the exact routes. A new process must
+            # preview again and may never resurrect a user's forced retranslation.
+            persist['_desktop_selection']=body['selection']
+            persist['_desktop_languages']=routes
+            persist['_desktop_profile']=book_pipeline.safe_config(body['config'])
         store.db.execute('INSERT INTO jobs(id,book,config,state,total,created) VALUES(?,?,?,?,?,?)',(jid,bid,dumps(persist),'queued',len(ids),time.time()))
-        controls[jid]={'cancel':threading.Event(),'pause':threading.Event(),'finished':False}
+        controls[jid]={'cancel':threading.Event(),'pause':threading.Event(),'finished':False,
+                       'desktop':body.get('scope')=='hierarchy'}
     threading.Thread(target=worker,args=(jid,ids,config,store.terms(bid)),daemon=True).start();return {'id':jid}
 
 def start_understanding_job(body):
@@ -1300,6 +1318,8 @@ def action(id:str,body:dict):
     c=controls.get(id)
     if not c or c['finished']:raise ValueError('工作已結束；可用僅未完成建立續翻工作')
     with store.lock,store.db:
+        if not store.db.execute("SELECT 1 FROM jobs WHERE id=? AND state IN ('queued','running','paused')",(id,)).fetchone():
+            raise Conflict('工作已結束，請更新進度')
         if body['action']=='cancel':c['cancel'].set();store.db.execute("UPDATE jobs SET epoch=epoch+1,state='cancelled' WHERE id=?",(id,))
         elif body['action']=='pause':c['pause'].set();store.db.execute("UPDATE jobs SET state='paused' WHERE id=?",(id,))
         elif body['action']=='resume':c['pause'].clear();store.db.execute("UPDATE jobs SET state='running' WHERE id=?",(id,))
@@ -1531,6 +1551,11 @@ def pipeline_execute(run,row,profiles):
 @app.get('/books/{bid}/pipeline')
 def pipeline_get(bid:str):return book_pipeline.snapshot(store,bid)
 
+@app.get('/books/{bid}/desktop-work')
+def desktop_work_status(bid:str):
+    import desktop_work
+    return desktop_work.current(store,bid,controls)
+
 @app.get('/books/{bid}/pipeline/{id}/chapters/{chapter}')
 def pipeline_detail(bid:str,id:str,chapter:int):
     with store.lock:
@@ -1665,7 +1690,10 @@ def retry_saved_chat_archives():
 def shutdown():
     for r in list(book_pipeline.RUNTIME.values()):r['stop'].set()
     for r in list(manual_analysis.RUNTIME.values()):r['stop'].set()
-    for c in list(controls.values()):c['cancel'].set()
+    for c in list(controls.values()):
+        if c.get('desktop') and c.get('at_boundary') and c['pause'].is_set():
+            c['suspended']=True
+        c['cancel'].set()
     for c in list(active_clients):c.close()
     if catalog_client:catalog_client.close()
     local_services.pool.close()

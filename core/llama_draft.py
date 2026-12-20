@@ -20,11 +20,21 @@ def migrate_profile(config):
 
 def launch(root, mode, env):
     from providers import ProviderError
+    from pathlib import Path
+    base = root.parent
+    # A standalone desktop bundle can be launched outside the model directory.
+    # This path is a deployment setting, never a value from a book or API request.
+    marker = root / 'inference.path'
+    if marker.is_file():
+        location = Path(marker.read_text(encoding='utf-8-sig').strip())
+        if not location.is_absolute() or str(location).startswith(('\\\\', '//')):
+            raise ProviderError('本機推論目錄無效，請檢查部署設定。')
+        base = location
     port, model, filename, context = PROFILES[mode]
-    model_path = root.parent/'local-inference/models'/filename
+    model_path = base/'local-inference/models'/filename
     if mode=='breeze' and not model_path.is_file():
-        model_path=root.parent/'sakura-nvfp4-work/s2tw_bench/models'/filename
-    engine = root.parent/'sakura-nvfp4-work/llama-cpp/llama-server.exe'
+        model_path=base/'sakura-nvfp4-work/s2tw_bench/models'/filename
+    engine = base/'sakura-nvfp4-work/llama-cpp/llama-server.exe'
     if not model_path.is_file() or not engine.is_file():
         raise ProviderError(f'找不到 {model} 的現有權重或 llama-server，未下載模型。')
     log = root/'.runtime'/f'llama-{mode}.log'

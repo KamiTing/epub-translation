@@ -23,6 +23,17 @@ if ($LASTEXITCODE) { throw 'Desktop build failed.' }
 $engine = Join-Path $Output 'engine'
 & $Python -B $builder --export-core $engine
 if ($LASTEXITCODE) { throw 'Core export failed.' }
+$inference = Split-Path $Core -Parent
+if (Test-Path -LiteralPath (Join-Path $inference 'local-inference\models') -PathType Container) {
+    [IO.File]::WriteAllText((Join-Path $engine 'inference.path'), $inference, [Text.UTF8Encoding]::new($false))
+}
+$agy = Join-Path $Core '.runtime\agy\agy.exe'
+if (Test-Path -LiteralPath $agy -PathType Leaf) {
+    $cli = New-Item -ItemType Directory -Path (Join-Path $engine '.runtime\agy') -Force
+    Copy-Item -LiteralPath $agy -Destination $cli.FullName
+}
+& $Python -B (Join-Path $PSScriptRoot 'tools\prepare_sample.py') --core $engine --destination (Join-Path $Output 'library') --empty
+if ($LASTEXITCODE) { throw 'Empty preview library could not be created.' }
 & $Python -B (Join-Path $PSScriptRoot 'tools\prepare_sample.py') --core $engine --destination (Join-Path $Output 'sample')
 if ($LASTEXITCODE) { throw 'Isolated sample could not be created.' }
 [IO.File]::WriteAllText((Join-Path $Output 'python.path'), $Python, [Text.UTF8Encoding]::new($false))

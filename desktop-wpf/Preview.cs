@@ -5,7 +5,7 @@ using System.Text;
 
 namespace Workshop.Desktop;
 
-// The core performs recovery at startup. Even a read-only view must use a disposable copy.
+// The core performs recovery at startup. The preview uses its own isolated library.
 // The marker is an accident guard, not an invitation to mark a real library as a copy.
 internal sealed record Preview(string Python, string Engine, string Library, bool Sample)
 {
@@ -23,7 +23,8 @@ internal sealed record Preview(string Python, string Engine, string Library, boo
 
         string path = args switch
         {
-            [] => Path.Combine(root, "sample"),
+            [] => Path.Combine(root, "library"),
+            ["--sample"] => Path.Combine(root, "sample"),
             ["--library", var copy] when Path.IsPathFullyQualified(copy) => copy,
             _ => throw new InvalidDataException()
         };
@@ -40,7 +41,7 @@ internal sealed record Preview(string Python, string Engine, string Library, boo
             new FileInfo(marker).Length > 64 ||
             File.ReadAllText(marker).Trim() != "wpf-preview-v1")
             throw new InvalidDataException();
-        return new Preview(python, engine, library.FullName, args.Length == 0);
+        return new Preview(python, engine, library.FullName, args is ["--sample"]);
     }
 
     private static void CheckPath(DirectoryInfo dir)

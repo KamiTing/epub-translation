@@ -6,8 +6,8 @@
   },
   {
     "path": "CHANGELOG.md",
-    "bytes": 39017,
-    "sha256": "a2bb7bfc037ff0c693c895874abddb37062a170b6b9855db2b86c5ae0d0b99c1"
+    "bytes": 39478,
+    "sha256": "9e5dea94b36b681eadfaded7666200e593c331683a42604fb3aaa7fdac90ca34"
   },
   {
     "path": "HISTORY-0.8.md",
@@ -16,13 +16,13 @@
   },
   {
     "path": "README.md",
-    "bytes": 54584,
-    "sha256": "25f3ee900147743fae72b35ffd9e8f98dc3c61c7029fcab8441f57b842c8f7f6"
+    "bytes": 54753,
+    "sha256": "13a158085da4ddeed164bddc56b27c449c96b44024f1f2055f1768dde257dc10"
   },
   {
     "path": "RELEASE-CHECKLIST.md",
-    "bytes": 20118,
-    "sha256": "8ded05bcba9f7822ef1787275c75b1cca0547f35dc9217e3ef0dcf2adc6f1dc2"
+    "bytes": 20596,
+    "sha256": "da85c7a8d1313525b3f91f3c628f52dd5ef1976951e39eccaf0a40b8114c1a91"
   },
   {
     "path": "REUSE-IMPLEMENTATION.md",
@@ -36,8 +36,8 @@
   },
   {
     "path": "VALIDATION.json",
-    "bytes": 3204,
-    "sha256": "963e62081be5aa6d2748c45b810049b52cedc8cfa2a1d63d1c859c1f2f87f1fa"
+    "bytes": 1733,
+    "sha256": "6e84beb9ec16b881dbd296bff03d1c35c121469be9da1796179607c9b79da60d"
   },
   {
     "path": "WORKFLOW-VALIDATION.md",
@@ -81,8 +81,8 @@
   },
   {
     "path": "core/basalt_draft.py",
-    "bytes": 2301,
-    "sha256": "493fb4f27fa44901af90716890d38b53208b3715eefd158dcab413b302b9a8d6"
+    "bytes": 2530,
+    "sha256": "efe1481492bfd63646cba4ba18e5c2c56ed873c50c085a38826d7fa9ef9caf27"
   },
   {
     "path": "core/batch_rename.py",
@@ -91,13 +91,13 @@
   },
   {
     "path": "core/book_pipeline.py",
-    "bytes": 57860,
-    "sha256": "35a6abd4b18d8e17cace8e688672d3595278af9b3438f8d40954ab0dd10ea3ad"
+    "bytes": 59004,
+    "sha256": "7616b9490203efe3609b15ed95daff764c34667ab056d81b196f23bff7a7cc50"
   },
   {
     "path": "core/build_identity.py",
     "bytes": 3810,
-    "sha256": "7e3172ee65edfd5a150b1ab5fcb9062f62eacff6b23f5d0d44068eaf41e4470c"
+    "sha256": "688a8d70b317af9d45d65fb2c60b7f361c779cb3999ea2873da231b67a2b7ba1"
   },
   {
     "path": "core/catalog_discovery.py",
@@ -211,8 +211,8 @@
   },
   {
     "path": "core/desktop_contract.py",
-    "bytes": 14823,
-    "sha256": "403cb8cf11f153512c41a2ea50121f55f1ba5f66afe79292386e116801920d8f"
+    "bytes": 14968,
+    "sha256": "58a7cfe6a2adfb59d7b77b653edeb11d86301cc4fefce25b22c6f22f23a04419"
   },
   {
     "path": "core/desktop_correction.py",
@@ -221,8 +221,13 @@
   },
   {
     "path": "core/desktop_snapshot.py",
-    "bytes": 17161,
-    "sha256": "39146a501234423350e4043876b5b985c62abe84e98f970205684c8049eea00b"
+    "bytes": 17326,
+    "sha256": "a8fc5ce3d14f5cd29f91d26ce35534b66bade1b75803d7c7937b8acb2dd01ffb"
+  },
+  {
+    "path": "core/desktop_work.py",
+    "bytes": 7149,
+    "sha256": "00242a644927f6fbea3679a413c890cf8e196b2308125e35faa019dabb9ce1d0"
   },
   {
     "path": "core/desktop_workflow.py",
@@ -416,8 +421,8 @@
   },
   {
     "path": "core/llama_draft.py",
-    "bytes": 2062,
-    "sha256": "b8b771ed49c6d41e84049123ee19b7ba4a688d8507425bf25a63a60f56360a52"
+    "bytes": 2583,
+    "sha256": "27e491f24647d0a1f597dc4cb500443b7f51505e48f08b8c255353afc3485de4"
   },
   {
     "path": "core/local_repair.py",
@@ -791,8 +796,8 @@
   },
   {
     "path": "core/server.py",
-    "bytes": 113753,
-    "sha256": "d9705910d192f88b9f2f6e9a35d1368b1852de5753c5c5a714e368a12a1176b9"
+    "bytes": 115302,
+    "sha256": "84c776007b14fe8a4cdfd3e4209f2c2faf5b5652c32d384d67dfb3bf7f6a4269"
   },
   {
     "path": "core/session_schema.py",
@@ -1012,12 +1017,12 @@
   {
     "path": "package-lock.json",
     "bytes": 16094,
-    "sha256": "a09fff701f271e11610ff7ed921182c28f83926bcbf06a8afa48c74154b509a9"
+    "sha256": "79ca4656c487d674d4e986185cc9c2d4133d35f6cb0837620eccc0dd508c0390"
   },
   {
     "path": "package.json",
     "bytes": 410,
-    "sha256": "1c5da6001abfd53fb9c3babf29065c118be9e173ca8d93eb2eac33ff9466f89a"
+    "sha256": "45c020627616fbe1e36e3be8642dc49d914bdbe2e304465418474156bbcaee44"
   },
   {
     "path": "requirements.lock.txt",
@@ -1558,6 +1563,11 @@
     "path": "tests/test_name_rules.py",
     "bytes": 6342,
     "sha256": "9d3eb451f33412b3ae9ef43ec3a735cbf5dd87dd0df3bc744e3dcba1196e21f7"
+  },
+  {
+    "path": "tests/test_native_work.py",
+    "bytes": 3437,
+    "sha256": "589891a70de2c4db21a690905c08288da54efa6c46fdfba09590a05689fe2f13"
   },
   {
     "path": "tests/test_navigation.py",

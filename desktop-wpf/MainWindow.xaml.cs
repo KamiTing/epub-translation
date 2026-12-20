@@ -45,7 +45,7 @@ public partial class MainWindow : Window
         {
             var preview = await Task.Run(() => Preview.Resolve(Environment.GetCommandLineArgs()[1..]));
             if (exiting) return;
-            ContextLabel.Text = preview.Sample ? "範例書庫  ·  唯讀預覽" : "書庫副本  ·  唯讀預覽";
+            ContextLabel.Text = preview.Sample ? "範例書庫" : "原生預覽  ·  獨立書庫";
             host = new CoreHost(preview.Python, preview.Engine, preview.Library, Preview.Version);
             host.Disconnected += LostConnection;
             await host.StartAsync(lifetime.Token);
@@ -53,6 +53,9 @@ public partial class MainWindow : Window
             var catalog = await LibraryCatalog.LoadAsync(host, lifetime.Token);
             if (exiting || !connected) return;
             model.Load(catalog);
+            settings = new ModelSettings(host, preview.Library);
+            ConfigureModels.ToolTip = settings.Summary;
+            ConfigureModels.Visibility = Visibility.Visible;
             ContextLabel.ToolTip = $"桌面 {Preview.Version}　核心 {host.CoreVersion}　API {CoreHost.ApiVersion}　書庫 {CoreHost.LibraryVersion}";
             Message.Visibility = Visibility.Collapsed;
             Workspace.Visibility = Navigation.Visibility = Visibility.Visible;
@@ -79,12 +82,23 @@ public partial class MainWindow : Window
     {
         if (exiting) return;
         connected = false;
+        if (editor is { Dirty: true })
+        {
+            ShowError("書庫連線已中斷", "無法確認修改是否已儲存。請先複製下方文字，重開後核對譯稿。");
+            RecoveryText.Text = editor.UnsavedText;
+            RecoveryText.Visibility = Visibility.Visible;
+            CloseNotice.Content = "關閉並捨棄視窗內的文字";
+            RecoveryText.Focus();
+            RecoveryText.SelectAll();
+            return;
+        }
         ShowError("書庫連線已中斷", "請關閉視窗後重新啟動譯本工房。");
     });
 
     private void ShowError(string title, string description)
     {
-        Workspace.Visibility = Navigation.Visibility = Visibility.Collapsed;
+        Workspace.Visibility = Navigation.Visibility = Studio.Visibility = StudioBack.Visibility =
+            ConfigureModels.Visibility = Visibility.Collapsed;
         Headline.Text = title;
         Explanation.Text = description;
         Message.Visibility = CloseNotice.Visibility = Visibility.Visible;
@@ -97,10 +111,13 @@ public partial class MainWindow : Window
     {
         if (stopped) return;
         e.Cancel = true;
-        if (exiting) return;
+        if (exiting || navigating) return;
+        if (connected && editor != null && !await MayLeaveAsync(true)) return;
         exiting = true;
+        ReleaseStudio();
         lifetime.Cancel();
-        Workspace.Visibility = Navigation.Visibility = CloseNotice.Visibility = Visibility.Collapsed;
+        Studio.Visibility = StudioBack.Visibility = ConfigureModels.Visibility =
+            Workspace.Visibility = Navigation.Visibility = CloseNotice.Visibility = Visibility.Collapsed;
         Headline.Text = "正在關閉書庫…";
         Explanation.Text = "";
         Message.Visibility = Visibility.Visible;
@@ -187,6 +204,12 @@ public partial class MainWindow : Window
 
     private void Shortcuts(object sender, KeyEventArgs e)
     {
+        if (Studio.IsVisible && e.SystemKey == Key.Left && Keyboard.Modifiers == ModifierKeys.Alt)
+        {
+            e.Handled = true;
+            BackFromStudio(sender, e);
+            return;
+        }
         if (!Workspace.IsVisible) return;
         if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control)
         {
