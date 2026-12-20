@@ -152,6 +152,8 @@ def attach(store,bid,snapshot,stage):
             if alignment['state']!='no_applicable_forms':alignments.append(alignment)
         snapshot['person_context']['alignments']=alignments
         snapshot['person_context']['semantic_hash']=digest({k:v for k,v in snapshot['person_context'].items() if k!='semantic_hash'})
+    import name_policy
+    name_policy.attach(snapshot,units,terms,stage)
     # Re-scoping without a Store must not retain a manifest for the old scope.
     snapshot.pop('_person_manifest',None)
     if store is not None:

@@ -34,6 +34,12 @@ def packet_group(stage, packet):
         reads.update(e['unit_id'] for e in packet.get('fact_context', {}).get('evidence', ()))
         reads.update(packet.get('window_scope', {}).get('required_source_ids', ()))
     group = dict(stage=stage, targets=targets, reads=sorted(reads | set(targets)))
+    import name_policy
+    if name_policy.policy(packet):
+        group['name_checks'] = {k:name_policy.receipt(packet,k) for k in name_policy.policy(packet)}
+    facts = _fact_reads(packet)
+    if facts:
+        group['fact_reads'] = facts
     # Source-only lookups are distinct from the drafts actually delivered.
     group['draft_context'] = sorted({u['unit_id'] for c in packet.get('readonly_context', ())
                                      for u in c['units']} - set(targets))
@@ -46,6 +52,36 @@ def packet_group(stage, packet):
     if packet.get('_reference_pins'):
         group['examples'] = [fingerprint(pin) for pin in packet['_reference_pins']]
     return group
+
+
+def _fact_reads(packet):
+    """Pin only delivered facts, not every approval in the originating chapter."""
+    reads = {}
+    for item in packet.get('machine_reviewed_context', []):
+        if item.get('review_id') and item.get('facts'):
+            reads[item['review_id']] = {k:[r['id'] for r in item['facts'].get(k, [])]
+                                       for k in ('claims','summary_sentences')}
+    for entry in packet.get('_scene_recall', []):
+        if entry['public'] in packet.get('scene_context', {}).get('confirmed_facts', []):
+            reads.setdefault(entry['review'], {}).setdefault('claims', []).append(entry['claim'])
+    return reads
+
+
+def _retired_reads(store, snap, receipt):
+    import fact_memory
+    failed = set()
+    active = {}
+    groups = receipt.get('groups', [])
+    if not any('fact_reads' in g for g in groups):
+        groups = [dict(targets=list(chapter_review.units(snap)), fact_reads=_fact_reads(snap))]
+    for group in groups:
+        for review, reads in group.get('fact_reads', {}).items():
+            if review not in active:
+                current = fact_memory.active(store, review) or {}
+                active[review] = {k:{r['id'] for r in current.get(k, [])} for k in ('claims','summary_sentences')}
+            if any(set(ids)-active[review][kind] for kind,ids in reads.items()):
+                failed.update(group['targets'])
+    return failed
 
 
 def capture(store, row, snap):
@@ -303,6 +339,7 @@ def invalid_units(store, book, review, snap, result=None):
     if not reference_examples.current_review(store, book, review, snapshot=snap):
         denied = _obsoleted_examples(store,book,review,snap,receipt)
     missing, rules = linked_dependencies(store, book, snap, receipt)
+    rules.update(_retired_reads(store,snap,receipt))
     return denied | affected(snap, receipt, changed_sources(store, snap), rules=rules, missing=missing,
                              drafts=changed_drafts(store, snap, result, review))
 
@@ -334,11 +371,15 @@ def _verify_people(store, book, people):
     decisions = {r['issue']: r for r in finalization.ordered_decisions(store,book)}
     inputs = progress_cache._Inputs(store, book, store.terms(book), decisions)
     bases = {}
+    import claim_guard
+    checked = {}
     for person in people:
         decision = decisions.get(person.get('issue_id'))
         if not decision or decision['id'] != person.get('decision_id') or decision['action'] != 'confirm':
             raise Conflict('先前採用的人工人物判定已變更')
         item = json.loads(decision['item'])
+        if claim_guard.held_decision(store,book,item,checked):
+            raise Conflict('先前人物資料的證據有疑義，已停止引用該主張')
         chapters = item.get('chapters', [item['chapter']])
         for n in chapters:
             if n not in bases:

@@ -193,6 +193,10 @@ def stamp(snapshot, decision, units, items):
     item = items[decision['id']]
     target = units[item['unit_id']]['proposed_translation'] if item['kind'] == 'unit' else item['value']
     decision['target_hash'] = fingerprint(target)
+    if item['kind']=='unit':
+        import name_policy
+        record=name_policy.receipt(snapshot,item['unit_id'])
+        if record:decision['name_policy']=record
 
 
 def signature(snapshot):

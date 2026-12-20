@@ -287,7 +287,13 @@ def build(store,bid,stamp=None):
                         if repair_reason.startswith('自動處理未完成，保留現稿') or repair_reason in ('自動修正已達上限，保留現稿','無有效自動處理結果，保留現稿','仍有疑點'):
                             repair_reason=''
                         reason=raw if position else repair_reason or '；'.join(dict.fromkeys(reasons)) or fallback
-                        add(['pipeline',p['run'],cid,'unit',id],cid,'translation','譯文需要人工驗證',reason,
+                        title='譯文需要人工驗證'
+                        if outcome.get('name_review') or outcome.get('reason')=='name_policy_missing':
+                            title='暫留稱呼待確認' if outcome.get('name_pending') else '稱呼與受驗稿待核對'
+                            spots=outcome.get('name_review',{}).get('positions',[])
+                            locations='、'.join(f"{x['source']}（原文第 {x['start_cp']+1} 字）" for x in spots if x['state'] in ('pending','conflict'))
+                            reason='\n'.join(dict.fromkeys(v for v in [outcome.get('detail'),locations,*reasons] if v))
+                        add(['pipeline',p['run'],cid,'unit',id],cid,'translation',title,reason,
                             id,e,candidates.get(id),stale=not valid,key_reason=raw)
                         if result.get('workflow',{}).get('adoption')=='manual' and result.get('workflow',{}).get('manual_scope')=='all_units':
                             issues[-1]['requires_unit_approval']=True
@@ -652,12 +658,15 @@ def human_context(store,bid,through_chapter,*,access=None,uncapped=False):
             expected=digest([(c,chapter_bases[c]) for c in chapters]) if grouped and all(c in chapter_bases for c in chapters) else chapter_bases.get(item.get('chapter'))
             if expected!=d['basis']:continue
             visible.append(dict(item,state='resolved',source_stale=False,decision_version=d['id'],previous_decision={'action':'confirm','still_valid':True,'created':d['created']}))
+        import claim_guard
+        checked={}
         for item in visible:
             decision=item['previous_decision']
             if item['kind'] not in ('entities','aliases','relations','relationship') or max(item.get('chapters',[item['chapter']]))>through_chapter:continue
             if access and not all(context_access.allowed(access,n) for n in item.get('chapters',[item['chapter']])):continue
             if item.get('memory_eligible') is False:continue
             if item['state']!='resolved' or item['source_stale'] or not decision or decision['action']!='confirm' or not decision['still_valid']:continue
+            if claim_guard.held_decision(store,bid,item,checked):continue
             value={'issue_id':item['id'],'decision_id':item['decision_version'],'chapter':item['chapter'],'kind':item['kind'],'value':item['payload'],'context_entities':item.get('context_entities',[]),'evidence':{'unit_id':item['unit_id'],'quote':item['evidence']},'basis':item['basis']}
             signature=digest([value['kind'],value['value'],value['evidence']])
             if signature in seen:continue

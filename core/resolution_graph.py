@@ -134,6 +134,10 @@ def catalog(store, row, original, data, unresolved):
                     _transport_limits={'version': 'bounded_legacy.1', 'max_tool_result_bytes': 6144})
     if original.get('_limited_scope'):
         snapshot['_limited_scope'] = original['_limited_scope']
+    import claim_guard
+    for key, reason in claim_guard.graph_holds(data).items():
+        if key in items:
+            blocked[key] = reason
     return dict(graph_version=VERSION, review=row['review'], basis=basis(data), snapshot=snapshot,
                 context=dict(items=items, proofs=proofs, citations=citations, entities=people),
                 blocked=blocked)

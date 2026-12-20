@@ -120,3 +120,8 @@ def combine(parent, ids, decisions, target_hash):
     parts = [decisions.pop(key) for key in ids]
     worst = max(parts, key=lambda part: priority[part['verdict']])
     decisions[parent] = dict(worst, id=parent, target_hash=target_hash, fragment_decisions=parts)
+    import name_policy
+    policies = [p['name_policy'] for p in parts if p.get('name_policy')]
+    if policies and all(p['version']==name_policy.VERSION for p in policies):
+        decisions[parent]['name_policy']=dict(version=name_policy.VERSION, target_hash=target_hash,
+                                               rules=[k for p in policies for k in p['rules']])

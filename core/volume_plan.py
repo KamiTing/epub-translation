@@ -100,7 +100,9 @@ def signals(store,bid):
         if not reference_examples.current_review(store,bid,review):
             continue
         signal=json.loads(raw)
-        refs={s['id']:s['text'] for s in json.loads(active) if s['chapter']==chapter}
+        import fact_memory
+        verified=fact_memory.active(store,review)
+        refs={s['id']:s['text'] for s in verified['summary_sentences'] if s['chapter']==chapter}
         for key in ('opening','ending'):
             text=refs.get(signal.get(key+'_ref'))
             if text:
