@@ -1,0 +1,185 @@
+{
+  "stage": "WPF-0",
+  "date": "2026-12-20",
+  "status": "read_only_preview",
+  "default_entry": "electron_0.42.0",
+  "desktop": "0.43.0-preview.1",
+  "core": "0.42.0",
+  "core_build": "408229d6e823",
+  "legacy_build": "08e8882f1b2b",
+  "api": 1,
+  "schema": 9,
+  "sdk": "10.0.405",
+  "runtime": "WindowsDesktop 10.0.10 x64",
+  "packaging": "framework_dependent_offline_no_nuget_packages",
+  "engine": "Python 3.11",
+  "operator": "Windows UI Automation",
+  "human_usability": null,
+  "translation_model_calls": 0,
+  "semantic_review": false,
+  "production_data_opened": false,
+  "controls": [
+    "Window",
+    "TextBox",
+    "Button",
+    "CheckBox",
+    "ListBox",
+    "ScrollViewer",
+    "DrawingImage"
+  ],
+  "web_ui_dependencies_found": false,
+  "checks_passed": [
+    "catalog_page_51_width_and_subvolume",
+    "missing_page_rejected",
+    "series_title",
+    "member_title",
+    "standalone_title",
+    "pending_only_series_and_standalone",
+    "filtered_empty_excludes_results",
+    "clear_filter",
+    "return_to_original_item_focus",
+    "edition_source_and_back",
+    "progress_and_edition_after_restart",
+    "second_preview_refused",
+    "legacy_busy_message_while_native_open",
+    "native_busy_message_while_legacy_open",
+    "native_after_legacy",
+    "restored_private_copy_progress",
+    "normal_shutdown_acks",
+    "no_new_dispatch_or_review"
+  ],
+  "legacy_notice": "Real Windows dialog had title Error. Occupied-library message was confirmed separately. Initial automatic dismissal timed out. Process exit was verified separately.",
+  "backup": {
+    "isolated_project": {
+      "counts": {
+        "books": 1,
+        "units": 11669,
+        "revisions": 95,
+        "jobs": 151,
+        "requests": 194,
+        "request_dispatches": 211,
+        "model_usage": 212,
+        "human_decisions": 0,
+        "human_unit_checks": 0,
+        "editions": 0,
+        "edition_units": 0,
+        "workspace_drafts": 0,
+        "paragraph_drafts": 0,
+        "series": 0,
+        "series_books": 0,
+        "selected": 46,
+        "locked": 0,
+        "receipts": 194,
+        "ready": 0,
+        "schema": 9
+      },
+      "media": 2,
+      "integrity": true,
+      "foreign_keys": true,
+      "exclusive": true,
+      "backup_verified": true,
+      "restored_verified": true
+    },
+    "sample": {
+      "counts": {
+        "books": 4,
+        "units": 15,
+        "revisions": 10,
+        "jobs": 0,
+        "requests": 0,
+        "request_dispatches": 0,
+        "model_usage": 0,
+        "human_decisions": 6,
+        "human_unit_checks": 4,
+        "editions": 1,
+        "edition_units": 4,
+        "workspace_drafts": 0,
+        "paragraph_drafts": 0,
+        "series": 1,
+        "series_books": 2,
+        "selected": 10,
+        "locked": 10,
+        "receipts": 0,
+        "ready": 1,
+        "schema": 9
+      },
+      "media": 9,
+      "integrity": true,
+      "foreign_keys": true,
+      "exclusive": true,
+      "backup_verified": true,
+      "restored_verified": true
+    },
+    "post_gui_counts_match": true
+  },
+  "resources": {
+    "method": "One observation per desktop on same restored four-project library. Time to home per UI Automation, then memory after about 600 ms. Legacy renderer accessibility enabled. Group working sets can double-count shared pages. Core group includes Python launcher and console host. Missing GPU sample is unknown.",
+    "native": {
+      "desk": "WPF",
+      "startup_ms": 1386,
+      "ui": {
+        "processes": [
+          "譯本工房"
+        ],
+        "working_mib": 148.9,
+        "private_mib": 106.9,
+        "dedicated_gpu_mib": 28.7,
+        "shared_gpu_mib": 3.0
+      },
+      "core": {
+        "processes": [
+          "conhost",
+          "python",
+          "python"
+        ],
+        "working_mib": 91.5,
+        "private_mib": 69.8,
+        "dedicated_gpu_mib": null,
+        "shared_gpu_mib": null
+      },
+      "presentation": [
+        "coreclr.dll",
+        "PresentationFramework.dll",
+        "WindowsBase.dll",
+        "PresentationCore.dll",
+        "wpfgfx_cor3.dll"
+      ]
+    },
+    "legacy": {
+      "desk": "Legacy",
+      "startup_ms": 1095,
+      "ui": {
+        "processes": [
+          "electron",
+          "electron",
+          "electron",
+          "electron"
+        ],
+        "working_mib": 333.8,
+        "private_mib": 177.0,
+        "dedicated_gpu_mib": 51.6,
+        "shared_gpu_mib": 2.2
+      },
+      "core": {
+        "processes": [
+          "conhost",
+          "python",
+          "python"
+        ],
+        "working_mib": 90.5,
+        "private_mib": 69.2,
+        "dedicated_gpu_mib": null,
+        "shared_gpu_mib": null
+      },
+      "presentation": []
+    },
+    "native_restored_11669_units_ms": 4534
+  },
+  "deferred": [
+    "native_import_and_translation",
+    "per_occurrence_editing",
+    "native_reading",
+    "production_switch",
+    "first_time_human_observation"
+  ]
+}
