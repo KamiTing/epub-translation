@@ -5,6 +5,7 @@ import json
 import chapter_review
 import check_targets
 import fact_memory
+import claim_guard
 import graph_conflicts
 import product_links
 import workflow_policy
@@ -136,10 +137,12 @@ def describe(store, row, result, data, approved, *, resolving=False, saved=None)
     ready = [u for u in targets if u not in pending_units and u not in waiting and u not in basis.get('pieces', {})]
     refs = result.get('pending_relationships', [])
     summaries = data.get('fact_graph', {}).get('summary_sentences', [])
-    active = [s['id'] for s in summaries if set(s['claim_refs']) <= approved]
+    facts = data.get('fact_graph')
+    issues = claim_guard.inspect(facts, data['entity_graph']) if facts else []
+    active = [s['id'] for s in claim_guard.summaries(facts, approved, issues)] if facts else []
     published = sum(map(len, result.get('machine_reviewed_graph', {}).values()))
-    memory_state = ('resolving' if resolving else 'partial' if refs and published else
-                    'pending' if refs else 'published' if published else 'empty')
+    memory_state = ('resolving' if resolving else 'partial' if (refs or issues) and published else
+                    'pending' if refs or issues else 'published' if published else 'empty')
     # A volume boundary is only a suggestion. Its two ends may depend on different sentences.
     signal = data.get('fact_graph', {}).get('volume_signal', {})
     signals = {side: dict(summary=signal[side+'_ref'], state='available' if signal[side+'_ref'] in active else 'held')
@@ -149,7 +152,7 @@ def describe(store, row, result, data, approved, *, resolving=False, saved=None)
                   ready_units=ready, total=len(targets), dependencies=links, waiting=waiting, forwarded=forwarded),
         memory=dict(state=memory_state, published=published, approved_ids=sorted(approved),
                     pending_ids=[i['id'] for i in refs], summary_ids=active, summary_total=len(summaries),
-                    volume_signals=signals),
+                    volume_signals=signals, publication_holds=issues),
         publication=dict(state='not_checked'))
     result['products'] = product
     if resolving:
@@ -175,8 +178,8 @@ def approved_now(store, result):
     valid = set(product.get('memory', {}).get('approved_ids', []))
     if not valid:
         return set()
-    row = store.db.execute('SELECT approved FROM fact_memories WHERE review=?', (product['review'],)).fetchone()
-    return valid.intersection(json.loads(row[0])) if row else set()
+    facts = fact_memory.active(store, product['review'])
+    return valid.intersection(c['id'] for c in facts['claims']) if facts else set()
 
 
 def holds(store, run, chapter, inputs, keys):
@@ -391,8 +394,15 @@ def display(store, result, final_states, valid):
     public = status(result)
     public.update(text='ready' if len(ready)==len(targets) else 'partial' if ready else 'waiting',
                   ready=len(ready),dependent=len(set(blocked)-manual),advisories=len(set(blocked)&manual))
-    if not valid or active != set(product['memory']['approved_ids']):
+    if not valid:
         public.update(memory='stale', published=0, summaries=0)
+    elif active != set(product['memory']['approved_ids']):
+        facts = fact_memory.active(store, product['review'])
+        original = result.get('machine_reviewed_graph')
+        graph = fact_memory.project_graph(store,product['review'],original) if original else {}
+        count = sum(len(graph.get(k,())) for k in ('entities','aliases','relations','claims'))
+        public.update(memory='partial' if count else 'stale', published=count,
+                      summaries=len(facts['summary_sentences']) if facts else 0)
     return public,blocked
 
 

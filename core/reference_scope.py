@@ -196,6 +196,23 @@ def locate(data,row,side,quote,word):
                 group=row['id'],quote=quote,text=word)
 
 
+def speaker_hint(row,item,witness):
+    """Suggest a local range only. The submitted quote still fails validation."""
+    block=next((b for b in row['target'] if b.block==witness['block']),None)
+    if not block or item['kind'] not in ('name','address'):
+        return ''
+    text=block.text
+    a,b=witness['cp']
+    for m in re.finditer(r'「[^「」\n\r]{1,720}」|『[^『』\n\r]{1,720}』',text):
+        if not m.start()<=a<b<=m.end():
+            continue
+        speech=m.group()[1:-1]
+        if (all(s in speech for s in (item['speaker'],item['listener'])) and
+                speech.count(item['surface'])==1 and text.count(speech)==1):
+            return f'。同段有可核對的發話（第 {block.ordinal+1} 段，第 {m.start()+2}～{m.end()-1} 字），請核實身分後修改引句，尚未核准'
+    return ''
+
+
 def validate_item(data,item):
     check_fields(item,FIELDS)
     if set(item)!=set(FIELDS) or item['kind'] not in KINDS or item['form'] not in FORMS:
@@ -227,7 +244,7 @@ def validate_item(data,item):
         raise Conflict('主體與客體同名，請先釐清方向')
     for k in ('speaker','listener'):
         if item[k] and item[k] not in item['quote']:
-            raise Conflict('說話者或對象缺少直接證據，未知時請留空')
+            raise Conflict('說話者或對象缺少直接證據，未知時請留空'+speaker_hint(row,item,witnesses[0]))
     return witnesses
 
 

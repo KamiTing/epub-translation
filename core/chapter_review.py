@@ -338,6 +338,10 @@ def save_result(store,request,job,snapshot,text,body_hash):
         if 'scene_evidence' not in result:
             scene_evidence.finalize(snapshot,result)
         scene_evidence.pending(result)
+        import claim_guard, name_policy
+        if result.get('fact_graph'):
+            result['fact_graph']['pending_forms']=name_policy.pending_forms(snapshot)
+            result['publication_holds']=claim_guard.inspect(result['fact_graph'],result['entity_graph'])
     review_id=uid();analysis_id=None if snapshot.get('_reused_units') or '_limited_scope' in snapshot else uid();chapter_ids=[c['chapter'] for c in snapshot['draft_chapters']]
     hashes={id:s['source_sha256'] for id,s in snapshot['_sources'].items()}
     config=json.loads(job['config'])

@@ -296,7 +296,8 @@ def unit_outcome(store,run,row,snap,data,id,*,waivers=None):
     position=next((i for i in data.get('issues',[]) if i.get('needs_position') and i['unit_id']==id),None)
     if position and not protected:
         outcome=dict(can_apply=False,reason='position_required',detail=position['instruction'],evidence=position['evidence'])
-    return outcome,target
+    import name_policy
+    return name_policy.protect(snap,id,target,outcome,checks),target
 
 
 def apply_result(store,run,row,*,before_graph=False):
@@ -326,7 +327,7 @@ def apply_result(store,run,row,*,before_graph=False):
         for id,draft in chapter_review.units(snap).items():
             if id in retained:continue
             u=store.unit(id);outcome,target=unit_outcome(store,run,row,snap,data,id,waivers=waivers)
-            resolution=resolved.get(id) if outcome['reason']!='position_required' else None
+            resolution=resolved.get(id) if outcome['reason'] not in ('position_required','name_policy_missing') else None
             if outcome['reason']=='write_protected':
                 locked.append(id);outcomes[id]=outcome;continue
             if resolution:
@@ -337,6 +338,8 @@ def apply_result(store,run,row,*,before_graph=False):
                     import name_consistency
                     if name_consistency.check(store,u,target):raise Conflict('自動處理後稱呼規則已改變，未套用')
                     outcome={'can_apply':True,'reason':'machine_resolved','decision_source':'machine','detail':resolution['reason']}
+                    import name_policy
+                    outcome=name_policy.protect(snap,id,target,outcome,resolution.get('checks'))
                 else:
                     warnings.append({'unit_id':id,'reason':resolution.get('reason','仍有疑點')})
             if id in links:
@@ -344,6 +347,10 @@ def apply_result(store,run,row,*,before_graph=False):
                     dependencies=links[id],detail='譯法依賴尚未核准的身分或關係，已保留現稿。')
             outcome['changed']=target!=draft['editable_translation']
             outcomes[id]=outcome
+            if outcome.get('name_pending') and outcome['can_apply']:
+                # Keep the checked improvements while the spelling remains open.
+                pending.append(id)
+                warnings.append({'unit_id':id,'reason':outcome['detail']})
             if not outcome['can_apply']:
                 pending.append(id)
                 if policy['review_mode']=='machine' and id not in links and not any(w['unit_id']==id for w in warnings):warnings.append({'unit_id':id,'reason':outcome.get('detail','無有效自動處理結果，保留現稿')})
@@ -367,6 +374,9 @@ def apply_result(store,run,row,*,before_graph=False):
         if resolved.get('@graph'):
             result['relationship_warnings']={k:v['reason'] for k,v in judged.items()
                                              if v.get('verdict')!='approved' and v.get('reason')}
+        import claim_guard
+        holds=claim_guard.graph_holds(data)
+        if holds:result.setdefault('relationship_warnings',{}).update(holds)
         reused=snap.get('_reused_units',{})
         warnings.extend({'unit_id':id,'reason':v['warning']} for id,v in reused.items() if v.get('warning'))
         pending.extend(w['unit_id'] for w in warnings if w['unit_id'] not in pending)

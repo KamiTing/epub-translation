@@ -5,6 +5,7 @@ import entity_contract_v2
 
 INSTRUCTION='''
 使用 entity-relations-v3。保留上述 entities/aliases/relations/patches/outline/chapters/uncertainties 的欄位，另增加：
+合併時逐項回查原句的主體、職稱、時期、否定、關係方向及數量。前任與現任不可互換。描述及摘要不可擴張主張，無據或有反證則保留未決，不以另一窗的摘要為證。
 evidence:[{id:"ev1",unit_id:"原文區塊",start_cp:0,end_cp:10,quote:"此範圍逐字原文"}]；位移為 Unicode 字元，不是 bytes。
 claims:[{id:"c1",kind:"identity|same_person|relation|event|attribute|location|other",subject:"entity id 或事件主體",object:"對象或原表記",statement:"單一可核對事實",certainty:"explicit|contextual|hypothesis",evidence_refs:["ev1"]}]。
 summary_sentences:[{id:"s1",chapter:0,text:"一句章節摘要",claim_refs:["c1"]}]。

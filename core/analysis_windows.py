@@ -305,6 +305,10 @@ def synthesis_packet(parent,pid,reports,node=None):
     if packet.get('_scene_index'):
         scene_analysis.relevant(packet,'\n'.join(e['quote'] for r in reports for e in r['evidence']))
     packet['analysis_reports']=reports
+    # Names in summaries are proposals too. Do not expose other windows' prose.
+    import name_policy
+    policy=name_policy.synthesis(parent,reports)
+    if policy:packet['person_context']=policy
     packet['analysis_window']={'version':'analysis_synthesis.v1','target_unit_ids':[],
         'recoverable_source_ids':list(chapter_review.units(parent)),'ownership':'graph_only_no_patches',
         'coverage':'窗口報告及其證據；不是整章原文已讀取的宣告'}

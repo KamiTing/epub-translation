@@ -211,6 +211,9 @@ def save(store,request,job,snap,value,body_hash):
     if not row or row['job']!=job['id']:raise Conflict('自動處理請求已失效')
     if snap.get('resolution_phase')=='verify':
         target=snap['resolution_context']
+        import name_policy
+        record=name_policy.receipt(snap,target['unit_id'])
+        if record:value=dict(value,name_policy=record)
         if value.get('verdict')!='approved':name_alignment.invalidate(store,target['unit_id'])
         if 'target_version' in target:
             value=dict(value,target_version=target['target_version'],target_hash=fingerprint(target['proposed_translation']))
@@ -261,7 +264,9 @@ def process(store,run,row,profiles,execute,stopped):
         targets=[]
         for id in (() if previous else chapter_review.units(snap)):
             outcome,target=flow.unit_outcome(store,run,row,snap,data,id,waivers=waivers)
-            if not outcome['can_apply'] and outcome['reason'] not in ('write_protected','position_required'):targets.append((id,outcome,target))
+            if not outcome['can_apply'] and not outcome.get('name_pending') and outcome['reason'] not in (
+                    'write_protected','position_required','name_policy_missing','name_unverified'):
+                targets.append((id,outcome,target))
         checks={s:json.loads(row[s] or '{"decisions":[]}') for s in ('audit','recheck')}
         graph=flow.items(data['entity_graph']);policy=workflow_policy.normalize(profiles.get('workflow'))
         import check_targets
