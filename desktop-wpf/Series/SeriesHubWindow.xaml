@@ -1,0 +1,75 @@
+<Window x:Class="Workshop.Desktop.SeriesHubWindow" x:ClassModifier="internal"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="系列工房　·　譯本工房" AutomationProperties.AutomationId="SeriesHubWindow"
+        Width="980" Height="660" MinWidth="750" MinHeight="480" WindowStartupLocation="CenterOwner"
+        Background="{StaticResource Canvas}" Foreground="{StaticResource Ink}" Icon="{StaticResource Mark}"
+        FontFamily="Segoe UI, Microsoft JhengHei UI" Language="zh-TW" FontSize="15" UseLayoutRounding="True"
+        Loaded="LoadHub" Closed="LeaveHub" ShowInTaskbar="False">
+  <Window.Resources>
+    <Style TargetType="ListBox">
+      <Setter Property="Background" Value="{StaticResource Panel}"/>
+      <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
+      <Setter Property="ItemContainerStyle">
+        <Setter.Value>
+          <Style TargetType="ListBoxItem">
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+            <Setter Property="Template">
+              <Setter.Value>
+                <ControlTemplate TargetType="ListBoxItem">
+                  <Border x:Name="Row" Margin="4,2" Padding="14,12" CornerRadius="7" Background="Transparent">
+                    <StackPanel>
+                      <TextBlock Text="{Binding Title}" TextWrapping="Wrap" FontWeight="SemiBold"/>
+                      <TextBlock Text="{Binding Note}" Style="{StaticResource Meta}" Margin="0,5,0,0" TextWrapping="Wrap"/>
+                    </StackPanel>
+                  </Border>
+                  <ControlTemplate.Triggers>
+                    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Row" Property="Background" Value="{StaticResource Line}"/></Trigger>
+                    <Trigger Property="IsSelected" Value="True"><Setter TargetName="Row" Property="Background" Value="#23423F"/><Setter Property="Foreground" Value="{StaticResource Mint}"/></Trigger>
+                  </ControlTemplate.Triggers>
+                </ControlTemplate>
+              </Setter.Value>
+            </Setter>
+          </Style>
+        </Setter.Value>
+      </Setter>
+    </Style>
+  </Window.Resources>
+  <Grid Margin="26">
+    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+    <DockPanel Margin="0,0,0,22">
+      <Button x:Name="NewBatch" DockPanel.Dock="Right" Content="＋ 新建系列" Click="Batch" Style="{StaticResource Primary}" IsEnabled="False"/>
+      <TextBlock Text="系列工房" Style="{StaticResource Heading}" VerticalAlignment="Center"/>
+    </DockPanel>
+    <Grid Grid.Row="1" x:Name="HubBody" IsEnabled="False">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="30*"/><ColumnDefinition Width="18"/><ColumnDefinition Width="55*"/></Grid.ColumnDefinitions>
+      <DockPanel>
+        <TextBlock DockPanel.Dock="Top" Text="搜尋系列或卷名" Style="{StaticResource Meta}" Margin="0,0,0,7"/>
+        <TextBox DockPanel.Dock="Top" x:Name="SeriesFilter" AutomationProperties.Name="搜尋系列或卷名"
+                 MaxLength="300" TextChanged="Filter" Padding="12,9" Margin="0,0,0,12"
+                 Background="{StaticResource Panel}" Foreground="{StaticResource Ink}" CaretBrush="{StaticResource Mint}" BorderBrush="{StaticResource Line}"/>
+        <ListBox x:Name="SeriesList" SelectionChanged="Pick" AutomationProperties.Name="系列清單"/>
+      </DockPanel>
+      <DockPanel Grid.Column="2">
+        <TextBlock x:Name="SeriesName" DockPanel.Dock="Top" FontWeight="SemiBold" TextWrapping="Wrap" FontSize="20"/>
+        <WrapPanel DockPanel.Dock="Top" Margin="0,12,0,24">
+          <Button x:Name="OrganizeSeries" Content="批次整理" Click="Batch" Margin="0,0,8,0"/>
+          <Button x:Name="SeriesEvidence" Content="配對與稱呼" Click="Evidence"/>
+        </WrapPanel>
+        <TextBlock DockPanel.Dock="Top" Style="{StaticResource Meta}" Text="各卷工作稿" Margin="0,0,0,7"/>
+        <WrapPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+          <Button x:Name="SeriesStudio" Style="{StaticResource Primary}" Content="開啟工作區" Click="Open" Margin="0,0,8,0"/>
+          <Button x:Name="SeriesLookup" Content="卷內搜尋與引用" Click="Lookup"/>
+        </WrapPanel>
+        <ListBox x:Name="SeriesBooks" SelectionChanged="PickVolume" AutomationProperties.Name="各卷工作稿"/>
+      </DockPanel>
+    </Grid>
+    <DockPanel Grid.Row="2" Margin="0,19,0,0">
+      <Button Content="關閉" x:Name="CloseSeries" IsCancel="True" DockPanel.Dock="Right" Margin="16,0,0,0"/>
+      <TextBlock x:Name="SeriesNote" Text="正在載入系列…" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{StaticResource Muted}"/>
+    </DockPanel>
+  </Grid>
+</Window>

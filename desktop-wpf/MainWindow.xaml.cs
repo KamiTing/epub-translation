@@ -45,7 +45,8 @@ public partial class MainWindow : Window
         {
             var preview = await Task.Run(() => Preview.Resolve(Environment.GetCommandLineArgs()[1..]));
             if (exiting) return;
-            ContextLabel.Text = preview.Sample ? "範例書庫" : "原生預覽  ·  獨立書庫";
+            Title = preview.Installed ? "譯本工房" : "譯本工房　·　獨立書庫";
+            ContextLabel.Text = preview.Installed ? "正式書庫" : preview.Sample ? "範例書庫" : "獨立書庫";
             host = new CoreHost(preview.Python, preview.Engine, preview.Library, Preview.Version);
             host.Disconnected += LostConnection;
             await host.StartAsync(lifetime.Token);
@@ -70,9 +71,9 @@ public partial class MainWindow : Window
         }
         catch (Exception)
         {
-            if (!exiting) ShowError("無法開啟預覽", connected
-                ? "書目資料不完整，請關閉視窗並檢查書庫副本。"
-                : "請使用完整的預覽資料夾和標記過的隔離書庫。無法直接開啟正式書庫。");
+            if (!exiting) ShowError("無法開啟譯本工房", connected
+                ? "書目資料不完整，請關閉視窗並檢查書庫。"
+                : "請檢查程式與書庫位置。正式版請從原啟動檔開啟，獨立版僅接受已驗證的副本。");
         }
         if (host != null && !Workspace.IsVisible && !exiting)
             await host.DisposeAsync();
@@ -206,6 +207,12 @@ public partial class MainWindow : Window
 
     private void Shortcuts(object sender, KeyEventArgs e)
     {
+        if (Studio.IsVisible && e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control)
+        {
+            e.Handled = true;
+            SearchVolumeClick(sender, e);
+            return;
+        }
         if (Studio.IsVisible && e.Key == Key.R && Keyboard.Modifiers == ModifierKeys.Control)
         {
             e.Handled = true;

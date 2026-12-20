@@ -18,7 +18,7 @@ internal sealed partial class WorkflowPanel
     private static string StateLabel(string state) => state switch
     {
         "queued" => "等待中", "running" => "執行中", "paused" => "已暫停", "pausing" => "正在暫停",
-        "completed" => "已完成", "completed_with_issues" => "已結束，仍有待辦",
+        "completed" => "本次工作已完成", "completed_with_issues" => "結束時有待辦，請看目前章節狀態",
         "completed_with_warnings" => "已結束，請查看提醒", "cancelled" => "已結束",
         "failed" => "未完成", "interrupted" => "已中斷", _ => "待確認"
     };
@@ -196,18 +196,24 @@ internal sealed partial class WorkflowPanel
         }
         PlanDetails.Text = cancel ? "保留已存譯稿與回執。結束後無法續跑原工作，可另選範圍與模型。"
             : !enabled && preview == null ? "" : Describe(profiles, policy, languages, pipeline && !draftOnly);
-        if (draftOnly && enabled)
+        if (draftOnly && enabled && dispatch)
             PlanDetails.Text += "\n未選完整區塊的部分只保存局部稿。本次無需派送長篇理解、審核或複查。";
+        if (draftOnly && enabled && !dispatch)
+            PlanDetails.Text = "本次沒有待派送的段落。保留已定案內容，其餘依上方範圍處理。";
         var draftUnits = Number(preview?["draft_counts"], "translate");
         var calls = Number(preview, "long_calls_minimum");
-        var dedicated = Text(profiles?["translation"], "output_mode") is "sakura" or "galtransl";
-        bool localModelsOnly = local || (dedicated && (!pipeline || draftOnly));
-        Consent.Content = localModelsOnly ? "同意使用本機模型" : "同意派送及可能產生的費用";
+        static bool OnMachine(JsonNode? role) =>
+            Text(role, "backend") == "convert" ||
+            (Text(role, "backend") is "chat" or "responses" && Flag(role, "local_only") &&
+             Uri.TryCreate(Text(role, "base_url"), UriKind.Absolute, out var url) && url.IsLoopback);
+        bool localModelsOnly = local || (OnMachine(profiles?["translation"]) &&
+            (!pipeline || draftOnly || (OnMachine(profiles?["understanding"]) && OnMachine(profiles?["audit"]))));
+        Consent.Content = localModelsOnly ? "同意派送到本機端點" : "同意派送及可能產生的費用";
         PlanCost.Text = !enabled ? Text(target, "reason") : cancel ? "這項操作無法復原。"
             : change ? Text(preview, "message")
             : !dispatch ? "預計模型派送 0 次。存稿不代表已通過審核或人工定案。"
             : (action == "start" ? $"初譯 {draftUnits} 區塊" + (pipeline && calls > 0 ? $"，長篇預估至少 {calls} 次" : "") + "。\n" : "") +
-              (localModelsOnly ? "本次只使用本機模型，可能需要等待載入。"
+              (localModelsOnly ? "本次只連線到本機端點。若為轉送服務，請確認資料去向。"
                                : "將依上述設定派送原文與所需上下文，可能使用額度。實際次數依分批、沿用與修正而定。");
         Commit.Content = action switch
         {

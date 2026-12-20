@@ -1,0 +1,155 @@
+<Window x:Class="Workshop.Desktop.SeriesLookupWindow" x:ClassModifier="internal"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="卷內搜尋與引用" WindowStartupLocation="CenterOwner" Width="1050" Height="745"
+    MinWidth="830" MinHeight="600" Foreground="{StaticResource Ink}" Background="{StaticResource Canvas}"
+    FontFamily="Microsoft JhengHei UI" FontSize="15" PreviewKeyDown="WindowKeys" Loaded="Start">
+  <Window.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="/Series/SeriesFields.xaml"/>
+      </ResourceDictionary.MergedDictionaries>
+    <Style TargetType="TextBox">
+      <Setter Property="Background" Value="{StaticResource Panel}"/>
+      <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+      <Setter Property="BorderBrush" Value="#425563"/>
+      <Setter Property="SelectionBrush" Value="#427B70"/>
+      <Setter Property="CaretBrush" Value="{StaticResource Mint}"/>
+      <Setter Property="Padding" Value="10,8"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="TextBox">
+            <Border x:Name="Frame" Background="{TemplateBinding Background}" CornerRadius="6"
+                    BorderThickness="1" BorderBrush="{TemplateBinding BorderBrush}">
+              <ScrollViewer x:Name="PART_ContentHost" Focusable="False"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="Frame" Property="BorderBrush" Value="{StaticResource Mint}"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="Readout" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+      <Setter Property="IsReadOnly" Value="True"/>
+      <Setter Property="TextWrapping" Value="Wrap"/>
+      <Setter Property="VerticalScrollBarVisibility" Value="Auto"/>
+      <Setter Property="TextBlock.LineHeight" Value="24"/>
+      <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
+    </Style>
+    <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+      <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
+      <Setter Property="Padding" Value="10,7"/>
+      <Style.Triggers>
+        <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".42"/></Trigger>
+      </Style.Triggers>
+    </Style>
+    <Style TargetType="ListBoxItem">
+      <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ListBoxItem">
+            <Border x:Name="Frame" Background="Transparent" Padding="12,10"
+                BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1">
+              <ContentPresenter/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Frame" Property="Background" Value="#243440"/>
+              </Trigger>
+              <Trigger Property="IsSelected" Value="True">
+                <Setter TargetName="Frame" Property="Background" Value="#284846"/>
+                <Setter TargetName="Frame" Property="BorderBrush" Value="{StaticResource Mint}"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    </ResourceDictionary>
+  </Window.Resources>
+  <Grid Margin="24,18">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="*"/>
+      <RowDefinition Height="Auto"/>
+    </Grid.RowDefinitions>
+    <DockPanel>
+      <Button x:Name="LookupClose" Content="關閉" DockPanel.Dock="Right" Click="Dismiss"/>
+      <TextBlock Text="卷內搜尋與引用" FontSize="23" FontWeight="Bold" VerticalAlignment="Center"/>
+      <TextBlock x:Name="Work" Style="{StaticResource Meta}" VerticalAlignment="Center" Margin="18,0"/>
+    </DockPanel>
+    <Grid Grid.Row="1" Margin="0,16,0,16">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="32*"/>
+        <ColumnDefinition Width="Auto"/>
+        <ColumnDefinition Width="58*"/>
+        <ColumnDefinition Width="Auto"/>
+      </Grid.ColumnDefinitions>
+      <ComboBox x:Name="LookupVolume" AutomationProperties.Name="搜尋卷次" SelectionChanged="ChooseVolume"
+          DisplayMemberPath="Title" SelectedValuePath="Id" VerticalContentAlignment="Center" Padding="8,5"/>
+      <TextBlock Grid.Column="1" Text="原文或現稿" Margin="15,0,10,0" VerticalAlignment="Center"/>
+      <TextBox Grid.Column="2" x:Name="LookupQuery" AutomationProperties.Name="搜尋原文或現稿"
+          ToolTip="清空後搜尋可列出本卷所有段落" MaxLength="256" KeyDown="QueryKeys"/>
+      <Button Grid.Column="3" x:Name="LookupSearch" Margin="10,0,0,0" Content="搜尋" Click="SearchClick"
+          Style="{StaticResource Primary}"/>
+    </Grid>
+    <Grid Grid.Row="2">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="36*"/>
+        <ColumnDefinition Width="18"/>
+        <ColumnDefinition Width="64*"/>
+      </Grid.ColumnDefinitions>
+      <DockPanel>
+        <TextBlock DockPanel.Dock="Top" x:Name="LookupCount" Style="{StaticResource Meta}" Margin="0,0,0,9"/>
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,9,0,0" LastChildFill="False">
+          <Button x:Name="LookupPrevious" Content="上一頁" IsEnabled="False" Click="PageChange"/>
+          <Button x:Name="LookupNext" DockPanel.Dock="Right" Content="下一頁" IsEnabled="False" Click="PageChange"/>
+        </DockPanel>
+        <ListBox x:Name="LookupHits" AutomationProperties.Name="本卷段落" SelectionChanged="ChooseHit"
+            Background="{StaticResource Panel}" Foreground="{StaticResource Ink}"
+            BorderBrush="{StaticResource Line}" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+          <ListBox.ItemTemplate>
+            <DataTemplate>
+              <StackPanel>
+                <TextBlock Text="{Binding Location}" Foreground="{StaticResource Mint}" TextTrimming="CharacterEllipsis" FontSize="14"/>
+                <TextBlock Text="{Binding Snippet}" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
+                           MaxHeight="46" Margin="0,5,0,0" LineHeight="22"/>
+              </StackPanel>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </DockPanel>
+      <Grid Grid.Column="2">
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto"/>
+          <RowDefinition Height="4*"/>
+          <RowDefinition Height="Auto"/>
+          <RowDefinition Height="Auto"/>
+          <RowDefinition Height="6*"/>
+        </Grid.RowDefinitions>
+        <TextBlock x:Name="Position" Style="{StaticResource Meta}" Margin="0,0,0,9"/>
+        <TextBox Grid.Row="1" x:Name="LookupDetails" AutomationProperties.Name="原文與現稿" Style="{StaticResource Readout}"/>
+        <TextBlock Grid.Row="2" x:Name="LookupLanguage" TextWrapping="Wrap" Foreground="{StaticResource Gold}"
+                   FontWeight="SemiBold" Margin="0,13,0,7"/>
+        <WrapPanel Grid.Row="3" x:Name="Controls" Margin="0,0,0,9" IsEnabled="False">
+          <Button x:Name="LookupJapanese" Content="日文" Click="ChangeLanguage"/>
+          <Button x:Name="LookupSimplified" Content="簡中" Margin="5,0" Click="ChangeLanguage"/>
+          <Button x:Name="LookupRestore" Content="還原來源" Click="ChangeLanguage"/>
+          <CheckBox x:Name="LookupRemote" Content="試算外送" Checked="RemoteClick" Unchecked="RemoteClick" Margin="4,0"/>
+          <Button x:Name="LookupRefresh" Content="重查引用" Click="RefreshClick"/>
+        </WrapPanel>
+        <TextBox Grid.Row="4" x:Name="LookupReport" AutomationProperties.Name="實際引用預覽" Style="{StaticResource Readout}"/>
+      </Grid>
+    </Grid>
+    <DockPanel Grid.Row="3" Margin="0,14,0,0">
+      <Button x:Name="LookupJump" DockPanel.Dock="Right" Content="到這段編輯" Click="Jump"
+              IsEnabled="False" Foreground="{StaticResource Mint}"/>
+      <TextBlock x:Name="LookupStatus" AutomationProperties.LiveSetting="Polite" VerticalAlignment="Center"
+          Margin="0,0,10,0" TextWrapping="Wrap" Foreground="{StaticResource Muted}"/>
+    </DockPanel>
+  </Grid>
+</Window>

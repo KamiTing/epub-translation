@@ -6,8 +6,8 @@
   },
   {
     "path": "CHANGELOG.md",
-    "bytes": 40735,
-    "sha256": "8ed3e64cec3f304915ac9cd5626546106c5de7f0f65709013131a03f81b8a827"
+    "bytes": 41307,
+    "sha256": "6cb2fa10109539c7e25b98991c80fc606d0f1931bf4b6e333ad1abeda9a351f3"
   },
   {
     "path": "HISTORY-0.8.md",
@@ -16,13 +16,13 @@
   },
   {
     "path": "README.md",
-    "bytes": 54782,
-    "sha256": "b2865e16be4ee19374ae0ab56096f8b964d623c9648ed3f6dc4a95382b187b15"
+    "bytes": 55496,
+    "sha256": "3356eceffe58dfa2d446fe4694b0d9e78a82dd85cdbf57a1c0ff9cc5e16fd9ec"
   },
   {
     "path": "RELEASE-CHECKLIST.md",
-    "bytes": 21626,
-    "sha256": "41b46804238a79dee1dd1d2cf6a6770fa3937d7e82cea74930e03fb2eacd9fc7"
+    "bytes": 22234,
+    "sha256": "bb19b83bdee52a6c76f4a7d4bc3ec74864c432ce9020b11244358d0881b9ddb2"
   },
   {
     "path": "REUSE-IMPLEMENTATION.md",
@@ -36,8 +36,8 @@
   },
   {
     "path": "VALIDATION.json",
-    "bytes": 1652,
-    "sha256": "b1e0db7e42b2f1144dd074088d88c7c372759290bc2a128046a8632bd8ce8865"
+    "bytes": 1804,
+    "sha256": "b11b81e8a374e5ea936528ee466c829e55fabb3e103d06238443b1340170d2c7"
   },
   {
     "path": "WORKFLOW-VALIDATION.md",
@@ -97,7 +97,7 @@
   {
     "path": "core/build_identity.py",
     "bytes": 3810,
-    "sha256": "4b7507f61c402d8ee1b0e4a1fcdb1d290fd02778ea12634f6e7b7161b2843ee3"
+    "sha256": "2190b42b8de4900f1ae2aa5afed2f34688dc41b8c80a22d177efdc789cd0f752"
   },
   {
     "path": "core/catalog_discovery.py",
@@ -540,6 +540,11 @@
     "sha256": "6f0cb7bb74da59abcccdedfc6af6392eae921d8e3f154cfd9dd9f07f4f670494"
   },
   {
+    "path": "core/native_lookup.py",
+    "bytes": 12411,
+    "sha256": "4e288ed921155ad833c7115c53b6c1f281c05d7e2184ffc873a6c32b8b2bcab0"
+  },
+  {
     "path": "core/native_publication.py",
     "bytes": 5943,
     "sha256": "d85caef2ec5713318403a86a08eff8368dbab62ca9ad0fad226d10719e533fdf"
@@ -553,6 +558,11 @@
     "path": "core/native_review.py",
     "bytes": 15484,
     "sha256": "c6b85c7c1a5908ca006976c6808a8cc285a4c9e1e657b092852fa3b8dff6c812"
+  },
+  {
+    "path": "core/native_usage.py",
+    "bytes": 3292,
+    "sha256": "e16146f9e074ea412fe5712d2b9f74541b60174ea5b39c2072e3b944641bffe4"
   },
   {
     "path": "core/output_adapter.py",
@@ -821,8 +831,8 @@
   },
   {
     "path": "core/server.py",
-    "bytes": 116288,
-    "sha256": "d68811e38528c7d5762041a1e714b6389d482d6c92a3ea173a098fa83fc27aad"
+    "bytes": 116559,
+    "sha256": "0e3c37b6493dba1bd3c8c8d1f24a5e9abe0762a8e229624ed19ddf2a8eee6c63"
   },
   {
     "path": "core/session_schema.py",
@@ -1042,12 +1052,12 @@
   {
     "path": "package-lock.json",
     "bytes": 16094,
-    "sha256": "6e947db2559f5f362d90fa5f28eb306326b1e8142844edff60fd7f14df763854"
+    "sha256": "3a42d4b9d7c7edd87898fa8fcbc7c0d1cda0b74ef3186f9890ddafb57284adf5"
   },
   {
     "path": "package.json",
     "bytes": 410,
-    "sha256": "5291a5066f98713a0fe3cda4410ddbffa3322af0483d40778ba73d2ec85c4a83"
+    "sha256": "20448e231c5150576c2d73d78df03e0c5a3bdef6a7ef957b35f9f496906477c3"
   },
   {
     "path": "requirements.lock.txt",
@@ -1595,6 +1605,11 @@
     "sha256": "54bcc0d5e1519b3a86b84c04e65b142608308fd6ea7b042e6d86607a9ec26e5e"
   },
   {
+    "path": "tests/test_native_lookup.py",
+    "bytes": 5335,
+    "sha256": "834325bda3e3527396cb0eb5eaa8b87d680f3aafc578470216960010b68b1a6c"
+  },
+  {
     "path": "tests/test_native_publication.py",
     "bytes": 4795,
     "sha256": "19cf1b782a8505c27c8637602cad515809e3b0f16c914754307d8b9ba993f6bc"
@@ -1613,6 +1628,11 @@
     "path": "tests/test_native_suggestion.py",
     "bytes": 4998,
     "sha256": "e61279eb1d32acbddf2a70f39e89b045d727784018dd9880352bf6cf72a182c4"
+  },
+  {
+    "path": "tests/test_native_usage.py",
+    "bytes": 1386,
+    "sha256": "fac230982c24ff7f555eac48d8a9b40d0c983845d21c5665e0795d742120e541"
   },
   {
     "path": "tests/test_native_work.py",
@@ -2646,7 +2666,7 @@
   },
   {
     "path": "啟動譯本工房.cmd",
-    "bytes": 70,
-    "sha256": "cdb52987e216666feee13674af5c8bffad2c07791400ecf889ce8a96eedf8e41"
+    "bytes": 200,
+    "sha256": "8c9817fdccf7e4ea03d0fa143628913e172f2c97a58365449dcb69053c516360"
   }
 ]

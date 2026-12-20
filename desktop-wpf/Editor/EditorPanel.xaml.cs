@@ -305,6 +305,7 @@ internal sealed partial class EditorPanel : UserControl, IDisposable
 
     private string CheckLabel()
     {
+        if (unit.Actions.Edit.Reason == "finalized") return "已人工定案 · 保護現稿";
         if (unit.Checked) return "同版模型檢查通過";
         if (page.SourceLanguage is "zh-Hans" or "zh-Hant") return "本機處理 · 模型未檢查";
         if (current.Target == null) return "尚無選稿 · 未檢查";
