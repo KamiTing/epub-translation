@@ -8,14 +8,17 @@ using System.Threading.Tasks;
 
 namespace Workshop.Desktop;
 
+// A local validation refusal is distinct from a timeout after a write.
+internal sealed class CoreRefusal(string message) : InvalidOperationException(message);
+
 internal sealed partial class CoreHost
 {
     internal string LibraryRoot => libraryRoot;
     private const string Key = "[a-f0-9]{32}";
     private static readonly Regex ReadRoutes = new(
-        $@"\A/(?:codex/status|models/test/{Key}|books/{Key}/(?:hierarchy|desktop-work)|imports/(?:{Key}|batches/{Key}(?:/entries/{Key}(?:/paragraphs\?section={Key})?)?))\z");
+        $@"\A/(?:codex/status|models/test/{Key}|books/{Key}/(?:hierarchy|desktop-work)|editions/{Key}/file|imports/(?:{Key}|batches/{Key}(?:/entries/{Key}(?:/paragraphs\?section={Key})?)?))\z");
     private static readonly Regex WriteRoutes = new(
-        $@"\A/(?:models(?:/test(?:/{Key}/cancel)?)?|codex/login|imports(?:/{Key}/cancel|/batches(?:/{Key}/(?:publish|cancel))?)?|desktop/v1/books/{Key}/(?:snapshot|workflow|confirm|receipt|correction|suggestion|events)|books/{Key}/(?:native-review|native-knowledge)|books/{Key}/pipeline/{Key}/action|jobs/{Key}/action)\z");
+        $@"\A/(?:models(?:/test(?:/{Key}/cancel)?)?|codex/login|imports(?:/{Key}/cancel|/batches(?:/{Key}/(?:publish|cancel))?)?|desktop/v1/books/{Key}/(?:snapshot|workflow|confirm|receipt|correction|suggestion|events)|books/{Key}/(?:native-review|native-knowledge|native-publication|editions)|(?:books|editions)/{Key}/native-reader|books/{Key}/pipeline/{Key}/action|jobs/{Key}/action)\z");
 
     // POST requests are deliberately never retried. For ambiguous confirmations
     // the caller queries the durable command receipt using the original id.
@@ -45,6 +48,8 @@ internal sealed partial class CoreHost
                 if (string.IsNullOrWhiteSpace(reason) || reason.Length > 500 ||
                     Regex.IsMatch(reason, @"(?i)bearer\s|authorization|api[_ -]?key\s*[:=]|token\s*[:=]|https?://\S+\?"))
                     reason = "核心拒絕了這項操作，請重新檢查設定和工作狀態。";
+                if ((int)response.StatusCode is 400 or 403 or 404 or 409 or 422)
+                    throw new CoreRefusal(reason);
                 throw new InvalidOperationException(reason);
             }
             return root.Clone();

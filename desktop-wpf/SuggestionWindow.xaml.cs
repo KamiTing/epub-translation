@@ -29,7 +29,7 @@ internal sealed partial class SuggestionWindow : Window
         Closing += (_, e) => e.Cancel = sending;
     }
 
-    private static async Task<JsonObject> CallAsync(CoreHost client, string id, string operation, object body,
+    internal static async Task<JsonObject> CallAsync(CoreHost client, string id, string operation, object body,
         CancellationToken token = default)
     {
         var response = await client.CallAsync("POST", $"/desktop/v1/books/{id}/{operation}",body,token);

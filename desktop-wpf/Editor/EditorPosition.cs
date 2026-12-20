@@ -24,7 +24,7 @@ internal sealed partial class EditorPanel
         unit == null ? (null, 0, 0) : (unit.Selected, unit.Version, unit.DraftVersion);
 
     internal async Task<bool> GoToAsync(int chapter, string? paragraphId, string? unitId,
-        int? start = null, int? length = null)
+        int? start = null, int? length = null,string? expectedSelected = null,int? expectedVersion = null)
     {
         if (Busy || lifetime.IsCancellationRequested) return false;
         var next = catalog.Volumes.SelectMany(v => v.Chapters)
@@ -42,6 +42,12 @@ internal sealed partial class EditorPanel
             var previous = page;
             await LoadAsync(next, destination: new Destination(paragraphId, unitId));
             if (ReferenceEquals(previous, page) || lifetime.IsCancellationRequested) return false;
+            if (expectedVersion != null && (unit.Version != expectedVersion || unit.Selected != expectedSelected))
+            {
+                TargetText.Select(0, 0);
+                Notice.Text = "稿件已變更，請重新核對原段。";
+                return false;
+            }
             if (start.HasValue && !SelectRange(start.Value, length ?? 0))
             {
                 TargetText.Select(0, 0);

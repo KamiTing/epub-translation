@@ -190,6 +190,7 @@ public partial class MainWindow : Window
     private void Open(object sender, RoutedEventArgs e)
     {
         if (sender is not Button { DataContext: BookRow row }) return;
+        LibraryNotice.Visibility = Visibility.Collapsed;
         model.Open(row);
         DetailView.ScrollToHome();
         BackButton.Focus();
@@ -198,12 +199,19 @@ public partial class MainWindow : Window
     private void GoBack(object sender, RoutedEventArgs e)
     {
         if (!model.Detail) return;
+        LibraryNotice.Visibility = Visibility.Collapsed;
         var row = model.Back();
         FocusRow(model.Detail ? Related : Results, row);
     }
 
     private void Shortcuts(object sender, KeyEventArgs e)
     {
+        if (Studio.IsVisible && e.Key == Key.R && Keyboard.Modifiers == ModifierKeys.Control)
+        {
+            e.Handled = true;
+            StartReading(sender,e);
+            return;
+        }
         if (Studio.IsVisible && e.SystemKey == Key.Left && Keyboard.Modifiers == ModifierKeys.Alt)
         {
             e.Handled = true;

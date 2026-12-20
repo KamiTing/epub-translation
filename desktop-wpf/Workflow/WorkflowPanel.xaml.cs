@@ -31,6 +31,7 @@ internal sealed partial class WorkflowPanel : UserControl, IDisposable
     private Preview? proposed;
 
     internal event Action? StateChanged;
+    internal event Action<bool>? BusyChanged;
     private bool ReceiptPending => awaiting != null && !missingReceipt && awaiting != Text(work, "unknown_command_id");
     internal bool Busy => !disposed && book.Length > 0 && (sending || closing || failedRead || ReceiptPending ||
         !Flag(work, "safe_to_close") || State is "running" or "queued" or "pausing");
@@ -113,6 +114,7 @@ internal sealed partial class WorkflowPanel : UserControl, IDisposable
 
     private void Render()
     {
+        BusyChanged?.Invoke(Busy);
         if (disposed || book.Length == 0) return;
         bool known = work != null && !failedRead;
         bool ready = known && !Busy && string.IsNullOrEmpty(Unknown) && Number(work, "unresolved") == 0;
@@ -284,5 +286,6 @@ internal sealed partial class WorkflowPanel : UserControl, IDisposable
         lifetime.Cancel();
         lifetime.Dispose();
         StateChanged = null;
+        BusyChanged = null;
     }
 }
