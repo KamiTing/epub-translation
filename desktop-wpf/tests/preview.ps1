@@ -1,10 +1,11 @@
 # PowerShell 7 on Windows. Drive the compiled WPF preview through UI Automation.
-param([Parameter(Mandatory)][string] $Exe)
+param([Parameter(Mandatory)][string] $Exe, [string] $WorkflowRoot)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 $Exe = (Resolve-Path -LiteralPath $Exe).Path
 $marker = Join-Path (Split-Path $Exe) 'sample\.wpf-preview'
 if ([IO.File]::ReadAllText($marker).Trim() -ne 'wpf-preview-v1') { throw 'Not an isolated preview.' }
+$launch = '--sample'
 
 function Get-Controls($id) {
     $condition = [System.Windows.Automation.PropertyCondition]::new(
@@ -24,7 +25,7 @@ function Wait-Display([scriptblock] $test, [string] $message, [int] $timeout = 6
 }
 function Start-Preview($expect) {
     $clock = [Diagnostics.Stopwatch]::StartNew()
-    $script:process = Start-Process -FilePath $Exe -PassThru -WindowStyle Hidden
+    $script:process = Start-Process -FilePath $Exe -ArgumentList $launch -PassThru -WindowStyle Hidden
     Wait-Display {
         if ($process.HasExited) { throw 'Application exited before opening the window.' }
         $process.Refresh()
@@ -63,6 +64,10 @@ function Check-Results([string] $titles) {
 }
 function Toggle-Pending {
     (Get-Controls OnlyPending).GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Toggle()
+}
+if ($WorkflowRoot) {
+    . (Join-Path $PSScriptRoot 'workflow.ps1')
+    return
 }
 try {
     Start-Preview Home

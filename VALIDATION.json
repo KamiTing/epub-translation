@@ -1,96 +1,47 @@
 {
-  "version": "0.42.0",
+  "version": "0.42.1",
   "components": {
-    "core": "408229d6e823df8f51751c6844cd6ed75189eadb07a0b4537a7cdbd379d55660",
+    "core": "f14c8788c2e1e04bc1010da47ad0e8a9e978c6ca7e2efd5dbdb67314281e5cda",
     "desktop": "6734ae149df88142843dd389cb3ce8bdb6bd661e94d0d161a3b2a28bf84e146b",
     "ui": "0e1819e5ab1042fbba56117939bb37bde046f9b0cef44150eb661f21c60ae7f8"
   },
-  "build_id": "08e8882f1b2bd79a6bc8ac49acd9ba7a9847d022be37b3aef91dca593160028a",
-  "desktop_version": "0.42.0",
-  "core_version": "0.42.0",
-  "core_build_id": "408229d6e823df8f51751c6844cd6ed75189eadb07a0b4537a7cdbd379d55660",
+  "build_id": "b174a5c3bfbece88e2704a93b1d848b27a938fe46bdb406a0066a469c2a95fac",
+  "desktop_version": "0.42.1",
+  "core_version": "0.42.1",
+  "core_build_id": "f14c8788c2e1e04bc1010da47ad0e8a9e978c6ca7e2efd5dbdb67314281e5cda",
   "date": "2026-12-20",
-  "previous_version": "0.41.0",
-  "scope": "PRE-04　獨立建置、啟動握手、書庫互斥及接手",
+  "previous_version": "0.42.0",
+  "scope": "WPF-1　原生書庫匯入、模型、工作範圍、局部進度與接續",
   "api_version": 1,
   "library_version": 9,
   "standalone": {
-    "version": "0.42.0",
+    "version": "0.42.1",
     "components": {
-      "core": "408229d6e823df8f51751c6844cd6ed75189eadb07a0b4537a7cdbd379d55660"
+      "core": "f14c8788c2e1e04bc1010da47ad0e8a9e978c6ca7e2efd5dbdb67314281e5cda"
     },
-    "build_id": "524f87bf27bc27396cb7143fec184c84cdbabcf8832cf0d4751466f9446687d9",
+    "build_id": "0bbb9e539d31051a724cf6c22dbb13331765822461ab9a5c1265a3407f52c6b7",
     "desktop_version": null,
-    "core_version": "0.42.0",
-    "core_build_id": "408229d6e823df8f51751c6844cd6ed75189eadb07a0b4537a7cdbd379d55660"
+    "core_version": "0.42.1",
+    "core_build_id": "f14c8788c2e1e04bc1010da47ad0e8a9e978c6ca7e2efd5dbdb67314281e5cda"
   },
   "checks": {
-    "passed": 25,
-    "python": 18,
-    "node": 7,
-    "skipped": 1,
+    "passed": 21,
+    "python": 21,
+    "skipped": 0,
     "remaining_failures": 0,
     "full_regression": false,
-    "python_files": {
-      "test_library_lock": 6,
-      "test_build_identity": 6,
-      "test_core_startup": 3
-    },
     "python_selected": [
-      "test_series_workshop.ServerStartupPathTests (2)",
-      "test_desktop_contract.Contract.test_opt_in_timing_and_contract_errors"
-    ],
-    "node_files": {
-      "test_core_host.cjs": 7
-    },
-    "skip_reason": "Windows 未執行僅適用 POSIX 的 fork 測試。"
+      "test_native_work",
+      "test_pre_snapshot",
+      "test_pre_workflow"
+    ]
   },
-  "desktop": "C# 主控台啟動獨立核心。使用舊桌面啟動器驗被占用時拒絕。釋放後實際啟動 Electron，核對首頁、原有專案及版本。C# 嘗試接手時被擋下，原視窗仍能查詢。正常關窗後由 C# 重開。",
-  "desktop_checks": [
-    "native_pre",
-    "electron_refused",
-    "electron_home",
-    "native_refused",
-    "active_owner_healthy",
-    "electron_graceful_close",
-    "native_post"
-  ],
-  "live_models": false,
-  "subscription_calls": 0,
-  "library": "隔離合成書庫副本",
-  "reopening": {
-    "saved_paragraphs": [
-      2
-    ],
-    "missing_paragraphs": [
-      1,
-      3
-    ],
-    "selected_units": 0,
-    "job_delta": 0,
-    "request_delta": 0,
-    "unchanged_counts": {
-      "jobs": 1,
-      "requests": 1,
-      "model_usage": 0,
-      "human_decisions": 0,
-      "desktop_commands_v1": 0
-    }
-  },
-  "recovery": {
-    "blocked_version": 8,
-    "blocked_state": "running",
-    "blocked_backups": 0,
-    "interrupted_import_retained": true,
-    "owner_version": 9,
-    "owner_state": "paused",
-    "backups_after_second_open": 1,
-    "newer_schema_refused": true,
-    "stdin_eof_released": true
-  },
+  "wpf_preview": "0.43.0-preview.2",
+  "windows_automation": true,
+  "paid_translation_calls": 0,
+  "local_draft_calls": 2,
   "limitations": [
-    "本次獨立匯出為 Python 來源與相依套件清單，使用既有 Python 環境，沒有打包直譯器。",
-    "互斥限共用本機書庫鎖的入口，無法限制更舊版或直接存取 SQLite 的其他工具。",
-    "未切換正式入口。未驗收正式 WPF 介面、獨立安裝、整庫還原、真人操作工時或外部模型登入。"
+    "正式桌面沿用既有入口。WPF 使用獨立書庫，本次未開啟正式書庫。",
+    "使用合成資料。實際登入狀態來自既有工作階段。未重做瀏覽器授權，未進行遠端譯審、人工品質或工時驗收。"
   ]
 }

@@ -1,0 +1,194 @@
+using System;
+using System.Threading.Tasks;
+using System.Windows;
+
+namespace Workshop.Desktop;
+
+public partial class MainWindow
+{
+    private ModelSettings? settings;
+    private WorkflowPanel? workflow;
+    private EditorPanel? editor;
+    private bool navigating, compact, exitAfterPause, pauseConfirmed;
+
+    private void Configure(object sender, RoutedEventArgs e)
+    {
+        if (navigating || settings == null || !connected) return;
+        if (!settings.Edit(this)) return;
+        ConfigureModels.ToolTip = settings.Summary;
+        workflow?.ModelsChanged();
+    }
+
+    private async void Import(object sender, RoutedEventArgs e)
+    {
+        if (navigating || !connected || host == null) return;
+        var dialog = new ImportWindow(host) { Owner = this };
+        if (dialog.ShowDialog() != true) return;
+        navigating = true;
+        Workspace.IsEnabled = Navigation.IsEnabled = ConfigureModels.IsEnabled = false;
+        try
+        {
+            model.Load(await LibraryCatalog.LoadAsync(host, lifetime.Token));
+            model.Navigate(true);
+            model.Open(model.Project(dialog.BookId));
+            DetailView.ScrollToHome();
+        }
+        catch (Exception)
+        {
+            ShowError("無法更新書目", "請重新開啟書庫確認剛匯入的工作稿，避免重複匯入。");
+            return;
+        }
+        finally
+        {
+            Workspace.IsEnabled = Navigation.IsEnabled = ConfigureModels.IsEnabled = true;
+            navigating = false;
+        }
+        await EnterStudioAsync();
+    }
+
+    private async void OpenProject(object sender, RoutedEventArgs e) => await EnterStudioAsync();
+
+    private async Task EnterStudioAsync()
+    {
+        if (navigating || host == null || settings == null || !connected ||
+            model.Selected is not { Project: true } row || editor != null) return;
+        navigating = true;
+        try
+        {
+            var view = editor = new EditorPanel();
+            var panel = workflow = new WorkflowPanel();
+            WorkSlot.Child = panel;
+            EditorSlot.Content = view;
+            StudioTitle.Text = row.Title;
+            StudioTitle.ToolTip = row.Title;
+            Workspace.Visibility = Navigation.Visibility = Visibility.Collapsed;
+            Studio.Visibility = StudioBack.Visibility = Visibility.Visible;
+            SetPanel(ActualWidth >= 1080);
+            view.SelectionChanged += panel.SetSelection;
+            view.Saved += AfterSave;
+            panel.StateChanged += WorkChanged;
+            panel.Bind(host, row.Book.Id, settings, () => !navigating && !view.Dirty && !view.Busy);
+            await view.BindAsync(host, row.Book.Id);
+            await panel.RefreshAsync();
+        }
+        catch (Exception)
+        {
+            ReleaseStudio();
+            ShowError("無法開啟工作區", "請重新啟動後核對工作稿及書庫版本。");
+        }
+        finally { navigating = false; }
+    }
+
+    private void WorkChanged()
+    {
+        if (editor != null && !navigating) _ = editor.RefreshAsync();
+    }
+
+    private void AfterSave()
+    {
+        workflow?.ModelsChanged(); // The previous confirmation is bound to the old draft.
+        if (workflow != null && !navigating) _ = workflow.RefreshAsync();
+    }
+
+    private void FitStudio(object sender, SizeChangedEventArgs e)
+    {
+        var small = ActualWidth < 1080;
+        if (compact != small)
+        {
+            compact = small;
+            SetPanel(!small || (workflow?.Busy ?? false));
+        }
+        WorkSlot.Width = PanelWidth;
+    }
+
+    private double PanelWidth => compact ? Math.Max(350, Studio.ActualWidth - 14) :
+        Math.Clamp(Studio.ActualWidth * .305, 350, 430);
+
+    private void SetPanel(bool show)
+    {
+        ToggleWork.Content = compact ? (show ? "返回章段編輯" : "開啟翻譯面板") :
+            (show ? "收起翻譯面板" : "顯示翻譯面板");
+        WorkSlot.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        // Narrow screens switch between the two panels. Never cover editable text.
+        EditorSlot.Visibility = show && compact ? Visibility.Collapsed : Visibility.Visible;
+        WorkSlot.Width = PanelWidth;
+    }
+
+    private void TogglePanel(object sender, RoutedEventArgs e) => SetPanel(!WorkSlot.IsVisible);
+
+    private async Task<bool> MayLeaveAsync(bool exit)
+    {
+        if (navigating || workflow == null || editor == null) return false;
+        if (workflow.Busy && !pauseConfirmed)
+        {
+            exitAfterPause = exit;
+            LeaveHint.Text = "工作尚未停妥。離開前會先要求暫停，確認進度已保存。";
+            SafeLeave.Content = exit ? "暫停並關閉" : "暫停並返回";
+            LeaveChoice.Visibility = Visibility.Visible;
+            SetPanel(true);
+            Stay.Focus();
+            return false;
+        }
+        navigating = true;
+        pauseConfirmed = false;
+        LeaveChoice.Visibility = Visibility.Collapsed;
+        try
+        {
+            if (compact && editor.Dirty) SetPanel(false);
+            if (!await editor.PrepareCloseAsync()) return false;
+            Studio.IsEnabled = ConfigureModels.IsEnabled = false;
+            var ready = await workflow.PrepareCloseAsync();
+            if (!ready) SetPanel(true);
+            return ready;
+        }
+        finally
+        {
+            navigating = false;
+            Studio.IsEnabled = ConfigureModels.IsEnabled = true;
+        }
+    }
+
+    private void KeepWorking(object sender, RoutedEventArgs e) => LeaveChoice.Visibility = Visibility.Collapsed;
+
+    private void PauseThenLeave(object sender, RoutedEventArgs e)
+    {
+        pauseConfirmed = true;
+        if (exitAfterPause) Close();
+        else BackFromStudio(sender, e);
+    }
+
+    private void ReleaseStudio()
+    {
+        if (editor != null && workflow != null)
+        {
+            editor.SelectionChanged -= workflow.SetSelection;
+            editor.Saved -= AfterSave;
+            workflow.StateChanged -= WorkChanged;
+        }
+        workflow?.Dispose();
+        editor?.Dispose();
+        workflow = null;
+        editor = null;
+        WorkSlot.Child = null;
+        EditorSlot.Content = null;
+        Studio.Visibility = StudioBack.Visibility = LeaveChoice.Visibility = Visibility.Collapsed;
+    }
+
+    private async void BackFromStudio(object sender, RoutedEventArgs e)
+    {
+        if (!connected || host == null || !await MayLeaveAsync(false)) return;
+        navigating = true;
+        ReleaseStudio();
+        try
+        {
+            model.Load(await LibraryCatalog.LoadAsync(host, lifetime.Token));
+            Workspace.Visibility = Navigation.Visibility = Visibility.Visible;
+            OpenStudio.Focus();
+        }
+        catch (Exception)
+        {
+            ShowError("無法更新書目", "請關閉後再開啟，進度會從書庫重新讀取。");
+        }
+        finally { navigating = false; }
+    }
+}

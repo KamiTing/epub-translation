@@ -3,7 +3,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     Title="譯本工房　·　原生預覽" Icon="{StaticResource Mark}" Language="zh-TW"
     FontFamily="Segoe UI, Microsoft JhengHei UI" FontSize="14"
-    Width="1120" Height="800" MinWidth="770" MinHeight="540"
+    Width="1410" Height="895" MinWidth="770" MinHeight="540"
     Background="{StaticResource Canvas}" Foreground="{StaticResource Ink}"
     WindowStartupLocation="CenterScreen" TextOptions.TextFormattingMode="Display"
     UseLayoutRounding="True" Loaded="Start" Closing="ClosingWindow" PreviewKeyDown="Shortcuts">
@@ -107,7 +107,7 @@
   <Grid>
     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
     <Border Background="#141F28" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1">
-      <DockPanel MaxWidth="1300" Margin="32,0" Height="72" LastChildFill="False">
+      <DockPanel Margin="24,0" Height="64" LastChildFill="False">
         <Image Source="{StaticResource Mark}" Width="32" Margin="2,0,11,0"/>
         <TextBlock Text="譯本工房" VerticalAlignment="Center" FontSize="19" FontWeight="Bold"/>
         <Rectangle Width="1" Height="22" Margin="26,0" Fill="{StaticResource Line}"/>
@@ -121,10 +121,17 @@
             <StackPanel Orientation="Horizontal"><Path Style="{StaticResource Icon}" Data="M2 2V17M6 2V17M10 3L15 17M11 7L15 6"/><TextBlock Text="書庫"/></StackPanel>
           </Button>
         </StackPanel>
-        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-          <Path Stroke="{StaticResource Muted}" StrokeThickness="1.4" Data="M1 7H13V15H1Z M4 7V4A3 3 0 0 1 10 4V7M7 10V12" VerticalAlignment="Center"/>
-          <TextBlock x:Name="ContextLabel" Text="唯讀預覽" Foreground="{StaticResource Muted}" Margin="9,0,0,0"/>
-        </StackPanel>
+        <Button x:Name="StudioBack" Visibility="Collapsed" Click="BackFromStudio" VerticalAlignment="Center"
+                AutomationProperties.Name="返回書目" ToolTip="返回書目（Alt＋←）">
+          <StackPanel Orientation="Horizontal">
+            <Path Style="{StaticResource Icon}" Data="M7 1L1 7 7 13 M1 7H11Q17 7 17 13V17"/>
+            <TextBlock Text="返回書目"/>
+          </StackPanel>
+        </Button>
+        <Button DockPanel.Dock="Right" x:Name="ConfigureModels" Content="模型設定" Click="Configure"
+                VerticalAlignment="Center" Visibility="Collapsed" BorderBrush="{StaticResource Line}"/>
+        <TextBlock DockPanel.Dock="Right" x:Name="ContextLabel" Text="預覽書庫" Foreground="{StaticResource Muted}"
+                   VerticalAlignment="Center" Margin="8,0,18,0"/>
       </DockPanel>
     </Border>
     <Grid Grid.Row="1" x:Name="Workspace" MaxWidth="1236" Margin="40,26,40,20" Visibility="Collapsed">
@@ -154,7 +161,11 @@
         </Border>
         <Grid Visibility="{Binding Library, Converter={StaticResource Visible}}">
           <Grid.ColumnDefinitions><ColumnDefinition Width="2*"/><ColumnDefinition Width="3*"/></Grid.ColumnDefinitions>
-          <TextBlock Style="{StaticResource Heading}" Text="書庫" VerticalAlignment="Center"/>
+          <StackPanel Orientation="Horizontal">
+            <TextBlock Style="{StaticResource Heading}" Text="書庫" VerticalAlignment="Center"/>
+            <Button x:Name="ImportBook" Style="{StaticResource Primary}" Content="匯入 EPUB 或 TXT"
+                    Margin="18,0,0,0" VerticalAlignment="Center" Click="Import"/>
+          </StackPanel>
           <ContentControl x:Name="LibrarySearch" Grid.Column="1" Content="{Binding}" ContentTemplate="{StaticResource SearchBar}" Focusable="False"/>
         </Grid>
 
@@ -185,6 +196,9 @@
           <TextBlock x:Name="NoResults" FontSize="20" FontWeight="SemiBold" Text="{Binding EmptyTitle}"
                      HorizontalAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
           <TextBlock Text="{Binding EmptyHelp}" Style="{StaticResource Meta}" Margin="0,10,0,0"/>
+          <Button Content="前往書庫匯入" AutomationProperties.AutomationId="FirstImport" HorizontalAlignment="Center"
+                  Visibility="{Binding Home,Converter={StaticResource Visible}}" Margin="0,20,0,0"
+                  Style="{StaticResource Primary}" Click="GoLibrary"/>
         </StackPanel>
       </Grid>
 
@@ -223,6 +237,8 @@
                   <StackPanel Visibility="{Binding Project, Converter={StaticResource Visible}}">
                     <TextBlock Text="{Binding Verification}" Margin="0,8,0,0"/>
                     <TextBlock Text="選稿數只計入已有選稿的區塊，審核與定案另計。" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                    <Button x:Name="OpenStudio" Content="開啟翻譯工作區" Style="{StaticResource Primary}"
+                            Margin="0,16,0,0" HorizontalAlignment="Left" Click="OpenProject"/>
                   </StackPanel>
                   <TextBlock Text="{Binding Added,StringFormat=加入日期　{0}}" Foreground="{StaticResource Muted}" Margin="0,16,0,0"/>
                 </StackPanel>
@@ -237,11 +253,36 @@
       </Grid>
     </Grid>
 
+    <Grid x:Name="Studio" Grid.Row="1" Margin="20,0,20,18" Visibility="Collapsed" SizeChanged="FitStudio">
+      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+      <DockPanel Margin="0,12">
+        <Button x:Name="ToggleWork" DockPanel.Dock="Right" Content="收起翻譯面板" Click="TogglePanel"
+                BorderBrush="{StaticResource Line}" Foreground="{StaticResource Mint}"/>
+        <TextBlock x:Name="StudioTitle" FontSize="19" FontWeight="SemiBold" VerticalAlignment="Center"
+                   TextTrimming="CharacterEllipsis" Margin="2,0,20,0"/>
+      </DockPanel>
+      <DockPanel x:Name="LeaveChoice" Grid.Row="1" Visibility="Collapsed" Margin="4,0,0,10">
+        <Button x:Name="Stay" Content="留在工作區" DockPanel.Dock="Right" Click="KeepWorking"/>
+        <Button x:Name="SafeLeave" DockPanel.Dock="Right" Click="PauseThenLeave" Style="{StaticResource Primary}"/>
+        <TextBlock x:Name="LeaveHint" Foreground="{StaticResource Gold}" TextWrapping="Wrap"
+                   AutomationProperties.LiveSetting="Polite" VerticalAlignment="Center"/>
+      </DockPanel>
+      <Grid Grid.Row="2">
+        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition x:Name="WorkColumn" Width="Auto"/></Grid.ColumnDefinitions>
+        <ContentControl x:Name="EditorSlot" Focusable="False" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
+        <Border Grid.Column="1" x:Name="WorkSlot" CornerRadius="10" Background="{StaticResource Panel}"
+                Margin="14,0,0,0" Width="386" Padding="2,7,2,8"/>
+      </Grid>
+    </Grid>
     <StackPanel x:Name="Message" Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="530">
       <Image Source="{StaticResource Mark}" Width="45" Margin="0,0,0,20"/>
       <TextBlock x:Name="Headline" Text="正在開啟書庫…" TextAlignment="Center" FontWeight="Bold" FontSize="22"/>
       <TextBlock x:Name="Explanation" TextWrapping="Wrap" Foreground="{StaticResource Muted}" FontSize="15"
                  Margin="0,12,0,24" TextAlignment="Center"/>
+      <TextBox x:Name="RecoveryText" IsReadOnly="True" Visibility="Collapsed" TextWrapping="Wrap"
+               Width="480" MaxHeight="240" VerticalScrollBarVisibility="Auto" Padding="12" Margin="0,0,0,16"
+               Background="{StaticResource Panel}" Foreground="{StaticResource Ink}"
+               AutomationProperties.Name="尚未確認儲存的文字"/>
       <Button x:Name="CloseNotice" Content="關閉" HorizontalAlignment="Center" Click="Dismiss"
               Visibility="Collapsed" Style="{StaticResource Primary}" MinWidth="100"/>
     </StackPanel>

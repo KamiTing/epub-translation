@@ -37,7 +37,7 @@ BOOKS = {
 }
 
 
-def make_epub(title, lines):
+def make_epub(title, lines, *, language="ja"):
     """A single spine document per story, with a separate EPUB 3 navigation file."""
     output = BytesIO()
     with ZipFile(output, "w") as archive:
@@ -49,7 +49,7 @@ def make_epub(title, lines):
         archive.writestr("book.opf", f"""<package version="3.0" unique-identifier="id"
             xmlns="http://www.idpf.org/2007/opf" xmlns:dc="http://purl.org/dc/elements/1.1/">
             <metadata><dc:identifier id="id">sample-{title}</dc:identifier>
-            <dc:title>{title}</dc:title><dc:language>ja</dc:language>
+            <dc:title>{title}</dc:title><dc:language>{language}</dc:language>
             <meta property="dcterms:modified">2026-01-01T00:00:00Z</meta></metadata>
             <manifest><item id="body" href="story.xhtml" media-type="application/xhtml+xml"/>
             <item id="toc" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>
@@ -102,6 +102,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--core", type=Path, required=True, help="Directory containing core/server.py")
     parser.add_argument("--destination", type=Path, required=True, help="New or empty EPUB_DATA_DIR")
+    parser.add_argument("--empty", action="store_true", help="Create an isolated library without fixtures")
     args = parser.parse_args()
     core = args.core.resolve() / "core"
     if not (core / "server.py").is_file():
@@ -119,7 +120,8 @@ def main():
             parser.error("Destination changed while acquiring the library lock")
         store = Store(destination)
         try:
-            populate(store)
+            if not args.empty:
+                populate(store)
         finally:
             store.db.close()
         (destination / ".wpf-preview").write_text("wpf-preview-v1", encoding="ascii")

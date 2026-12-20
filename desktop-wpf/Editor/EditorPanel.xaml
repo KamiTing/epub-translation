@@ -1,0 +1,192 @@
+<UserControl x:Class="Workshop.Desktop.EditorPanel" x:ClassModifier="internal"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Foreground="{StaticResource Ink}" FontSize="14" PreviewKeyDown="EditorKeys"
+    AutomationProperties.Name="章段與譯稿">
+  <UserControl.Resources>
+    <Style TargetType="TextBox">
+      <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+      <Setter Property="Background" Value="{StaticResource Canvas}"/>
+      <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
+      <Setter Property="SelectionBrush" Value="#467F78"/>
+      <Setter Property="CaretBrush" Value="{StaticResource Mint}"/>
+      <Setter Property="Padding" Value="13,10"/>
+      <Setter Property="FontSize" Value="17"/>
+      <Setter Property="TextWrapping" Value="Wrap"/>
+      <Setter Property="VerticalScrollBarVisibility" Value="Auto"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="TextBox">
+            <Border Background="{TemplateBinding Background}" CornerRadius="8"
+                    BorderThickness="1" BorderBrush="{TemplateBinding BorderBrush}">
+              <ScrollViewer x:Name="PART_ContentHost" Focusable="False"/>
+            </Border>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+      <Style.Triggers>
+        <Trigger Property="IsKeyboardFocused" Value="True">
+          <Setter Property="BorderBrush" Value="{StaticResource Mint}"/>
+        </Trigger>
+      </Style.Triggers>
+    </Style>
+    <Style TargetType="RadioButton">
+      <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="RadioButton">
+            <Border x:Name="Chip" CornerRadius="6" BorderBrush="Transparent" BorderThickness="1"
+                    Background="Transparent" Padding="10,6">
+              <ContentPresenter HorizontalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Chip" Property="Background" Value="#243440"/>
+              </Trigger>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="Chip" Property="Background" Value="#233F3F"/>
+                <Setter Property="Foreground" Value="{StaticResource Mint}"/>
+                <Setter Property="FontWeight" Value="SemiBold"/>
+              </Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="Chip" Property="BorderBrush" Value="{StaticResource Mint}"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style TargetType="TreeViewItem">
+      <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="TreeViewItem">
+            <Grid>
+              <Grid.ColumnDefinitions><ColumnDefinition Width="15"/><ColumnDefinition/></Grid.ColumnDefinitions>
+              <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+              <ToggleButton x:Name="Arrow" Focusable="False" ClickMode="Press"
+                            IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}}">
+                <ToggleButton.Template>
+                  <ControlTemplate TargetType="ToggleButton">
+                    <Border Background="Transparent">
+                      <Path x:Name="Chevron" Stroke="{StaticResource Muted}" StrokeThickness="1.5"
+                            VerticalAlignment="Center" HorizontalAlignment="Center" Data="M0,0 L4,4 0,8"
+                            RenderTransformOrigin=".5,.5"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                      <Trigger Property="IsChecked" Value="True">
+                        <Setter TargetName="Chevron" Property="RenderTransform">
+                          <Setter.Value><RotateTransform Angle="90"/></Setter.Value>
+                        </Setter>
+                      </Trigger>
+                    </ControlTemplate.Triggers>
+                  </ControlTemplate>
+                </ToggleButton.Template>
+              </ToggleButton>
+              <Border x:Name="Highlight" Grid.Column="1" BorderBrush="Transparent" BorderThickness="1"
+                      Background="Transparent" Padding="6,6" CornerRadius="6">
+                <ContentPresenter x:Name="PART_Header" ContentSource="Header"/>
+              </Border>
+              <ItemsPresenter x:Name="Children" Grid.Column="1" Grid.Row="1" Visibility="Collapsed"/>
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="HasItems" Value="False">
+                <Setter TargetName="Arrow" Property="Visibility" Value="Hidden"/>
+              </Trigger>
+              <Trigger Property="IsExpanded" Value="True">
+                <Setter TargetName="Children" Property="Visibility" Value="Visible"/>
+              </Trigger>
+              <Trigger SourceName="Highlight" Property="IsMouseOver" Value="True">
+                <Setter TargetName="Highlight" Property="Background" Value="#243440"/>
+              </Trigger>
+              <Trigger Property="IsSelected" Value="True">
+                <Setter TargetName="Highlight" Property="Background" Value="#234342"/>
+                <Setter Property="Foreground" Value="{StaticResource Mint}"/>
+              </Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="Highlight" Property="BorderBrush" Value="{StaticResource Mint}"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+  </UserControl.Resources>
+  <Grid>
+    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
+    <Border x:Name="NavigationPane" Width="193" Background="{StaticResource Panel}" Padding="10,12,8,10"
+            Margin="0,0,12,0" CornerRadius="12">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Top" Margin="5,0,3,9">
+          <TextBlock Text="章段目錄" FontSize="17" FontWeight="SemiBold"/>
+          <TextBlock x:Name="BookProgress" AutomationProperties.AutomationId="BookProgress" TextWrapping="Wrap"
+                     Foreground="{StaticResource Muted}" Margin="0,5,0,0" Text="正在讀取全書進度…"/>
+        </StackPanel>
+        <Border DockPanel.Dock="Top" Height="1" Background="{StaticResource Line}" Margin="4,0,4,8"/>
+        <TreeView x:Name="ChapterTree" AutomationProperties.Name="選擇章、區塊或段落"
+                  AutomationProperties.AutomationId="ChapterTree" BorderThickness="0" Background="Transparent"
+                  ScrollViewer.HorizontalScrollBarVisibility="Disabled" SelectedItemChanged="ChooseNode"/>
+      </DockPanel>
+    </Border>
+    <Border Grid.Column="1" CornerRadius="12" Background="{StaticResource Panel}" Padding="15,12">
+      <Grid>
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+          <RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/>
+          <RowDefinition Height="1.25*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <DockPanel>
+          <Button x:Name="ToggleTree" Click="ToggleNavigation" Content="收合目錄" Padding="6,6" Margin="-6,0,10,0"
+                  AutomationProperties.AutomationId="ToggleTree"/>
+          <Button x:Name="NextMissing" DockPanel.Dock="Right" Content="下一缺段  F8" Padding="6,6" Margin="3,0,-6,0"
+                  AutomationProperties.AutomationId="NextMissing" Click="JumpToMissing" IsEnabled="False"/>
+          <TextBlock x:Name="Location" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"
+                     AutomationProperties.AutomationId="EditorLocation" TextTrimming="CharacterEllipsis"
+                     Text="正在載入章段…"/>
+        </DockPanel>
+        <StackPanel x:Name="ScopeRow" Grid.Row="1" Orientation="Horizontal" Margin="0,9,0,9" IsEnabled="False">
+          <TextBlock Foreground="{StaticResource Muted}" Text="翻譯範圍" VerticalAlignment="Center" Margin="0,0,10,0"/>
+          <RadioButton x:Name="ScopeParagraph" Content="這一段" AutomationProperties.AutomationId="ScopeParagraph" Checked="ChangeScope"/>
+          <RadioButton x:Name="ScopeUnit" Content="此區塊" AutomationProperties.AutomationId="ScopeUnit" Checked="ChangeScope"/>
+          <RadioButton x:Name="ScopeChapter" Content="整章" AutomationProperties.AutomationId="ScopeChapter" Checked="ChangeScope"/>
+          <RadioButton x:Name="ScopeBook" Content="全書" AutomationProperties.AutomationId="ScopeBook" Checked="ChangeScope"/>
+        </StackPanel>
+        <StackPanel Grid.Row="2">
+          <TextBlock x:Name="SelectionProgress" AutomationProperties.AutomationId="SelectionProgress" TextWrapping="Wrap"
+                     Foreground="{StaticResource Mint}" FontWeight="SemiBold"/>
+          <TextBlock x:Name="ChapterProgress" AutomationProperties.AutomationId="ChapterProgress" Margin="0,4,0,0"
+                     Foreground="{StaticResource Muted}" TextWrapping="Wrap"/>
+        </StackPanel>
+        <DockPanel Grid.Row="3" Margin="0,13,0,7">
+          <TextBlock x:Name="SourceHeading" Text="原文" FontWeight="SemiBold"/>
+          <TextBlock x:Name="CheckStatus" AutomationProperties.AutomationId="CheckStatus"
+                     Style="{StaticResource Meta}" TextAlignment="Right"/>
+        </DockPanel>
+        <TextBox x:Name="SourceText" Grid.Row="4" AutomationProperties.Name="原文" AutomationProperties.AutomationId="SourceText"
+                 IsReadOnly="True" IsUndoEnabled="False" Foreground="#D3DFE6"/>
+        <DockPanel Grid.Row="5" Margin="0,11,0,7">
+          <TextBlock x:Name="TargetHeading" Text="譯文" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+          <TextBlock x:Name="EditState" TextAlignment="Right" Foreground="{StaticResource Gold}"
+                     AutomationProperties.AutomationId="EditState" AutomationProperties.LiveSetting="Polite"/>
+        </DockPanel>
+        <Grid Grid.Row="6">
+          <TextBox x:Name="TargetText" AutomationProperties.Name="譯文" AutomationProperties.AutomationId="TargetText"
+                   IsReadOnly="True" TextChanged="Edited" InputMethod.IsInputMethodEnabled="True"/>
+          <TextBlock x:Name="Placeholder" Margin="15,12" Foreground="{StaticResource Muted}"
+                     IsHitTestVisible="False" TextWrapping="Wrap"/>
+        </Grid>
+        <TextBlock x:Name="Notice" Grid.Row="7" Margin="0,8,0,0" TextWrapping="Wrap"
+                   AutomationProperties.AutomationId="EditorNotice" AutomationProperties.LiveSetting="Polite"
+                   Foreground="{StaticResource Muted}"/>
+        <DockPanel Grid.Row="8" Margin="0,10,0,0" LastChildFill="False">
+          <Button x:Name="SaveEdit" DockPanel.Dock="Right" Content="儲存修改" Style="{StaticResource Primary}" Padding="16,8"
+                  AutomationProperties.AutomationId="SaveEdit" ToolTip="儲存此段修改（Ctrl + S）" IsEnabled="False" Click="SaveClicked"/>
+          <Button x:Name="CancelEdit" DockPanel.Dock="Right" Content="取消修改" Margin="0,0,8,0"
+                  AutomationProperties.AutomationId="CancelEdit" IsEnabled="False" Click="CancelClicked"/>
+          <Button Content="重新整理" Padding="6,8" Margin="-6,0,0,0" AutomationProperties.AutomationId="RefreshEditor" Click="RefreshClicked"/>
+        </DockPanel>
+      </Grid>
+    </Border>
+  </Grid>
+</UserControl>

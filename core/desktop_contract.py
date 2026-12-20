@@ -55,7 +55,9 @@ def key(value):
 
 
 def query_args(query):
-    fields(query, ('chapter',), ('selection', 'run_id'))
+    fields(query, ('chapter',), ('selection', 'run_id', 'include_text'))
+    if 'include_text' in query and type(query['include_text']) is not bool:
+        raise ValueError('章節文字選項無效')
     if type(query['chapter']) is not int or query['chapter'] < 0:
         raise ValueError('章節位置無效')
     if 'selection' in query and not isinstance(query['selection'], dict):

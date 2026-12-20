@@ -30,11 +30,12 @@ internal sealed class CoreHostException(string code) : Exception(code switch
     internal string Code { get; } = code;
 }
 
-internal sealed class CoreHost(string python, string coreRoot, string libraryRoot, string desktopVersion)
+internal sealed partial class CoreHost(string python, string coreRoot, string libraryRoot, string desktopVersion)
     : IAsyncDisposable
 {
     internal const int ApiVersion = 1;
     internal const int LibraryVersion = 9;
+    internal string CoreRoot => coreRoot;
     private static readonly JsonSerializerOptions Json = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
@@ -212,7 +213,7 @@ internal sealed class CoreHost(string python, string coreRoot, string libraryRoo
         })
         {
             BaseAddress = new Uri($"http://127.0.0.1:{h.Port}/"),
-            Timeout = TimeSpan.FromSeconds(15)
+            Timeout = TimeSpan.FromSeconds(120)
         };
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", h.Token);
         var info = await ReadAsync<Hello>(client, "/desktop/v1", token);

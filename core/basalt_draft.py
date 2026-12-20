@@ -23,7 +23,11 @@ def apply_policy(config, payload):
 
 def installation():
     from providers import ProviderError
+    # Keep the original install when present. The second supported layout uses
+    # the data drive. Validate the same loopback config and model on both.
     install = Path('C:/Qwen/work/basalt')
+    if not install.is_dir():
+        install = Path('D:/Qwen/work/basalt')
     release = install / 'v0.7.1/basalt-v0.7.1-windows-x64'
     python = install / '.venv312/Scripts/python.exe'
     engine = release / 'bin/basalt.exe'

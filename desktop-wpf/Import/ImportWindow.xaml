@@ -1,0 +1,136 @@
+<Window x:Class="Workshop.Desktop.ImportWindow" x:ClassModifier="internal"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Background="{StaticResource Canvas}" Foreground="{StaticResource Ink}" Language="zh-TW"
+    Icon="{StaticResource Mark}" FontFamily="Segoe UI, Microsoft JhengHei UI" FontSize="14"
+    Title="匯入書籍　·　譯本工房" Width="720" Height="612" MinWidth="540" MinHeight="440"
+    WindowStartupLocation="CenterOwner" ShowInTaskbar="False" UseLayoutRounding="True"
+    Closing="GuardClose" PreviewKeyDown="OnShortcut">
+  <Window.Resources>
+    <Style TargetType="TextBlock" x:Key="Hint">
+      <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+      <Setter Property="TextWrapping" Value="Wrap"/>
+      <Setter Property="LineHeight" Value="22"/>
+    </Style>
+    <Style TargetType="TextBlock" x:Key="Label">
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Margin" Value="0,13,0,7"/>
+    </Style>
+    <Style TargetType="TextBox">
+      <Setter Property="Background" Value="#101B24"/>
+      <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+      <Setter Property="CaretBrush" Value="{StaticResource Mint}"/>
+      <Setter Property="Padding" Value="9,8"/>
+      <Setter Property="BorderBrush" Value="#415764"/>
+      <Style.Triggers>
+        <Trigger Property="IsKeyboardFocused" Value="True"><Setter Property="BorderBrush" Value="{StaticResource Mint}"/></Trigger>
+      </Style.Triggers>
+    </Style>
+    <Style TargetType="RadioButton">
+      <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+      <Setter Property="Margin" Value="0,0,7,5"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="RadioButton">
+            <Border x:Name="Choice" Padding="10,7" CornerRadius="6" BorderBrush="#415764" BorderThickness="1" Background="#101B24">
+              <StackPanel Orientation="Horizontal">
+                <Ellipse x:Name="Dot" Width="10" Height="10" Margin="0,0,8,0" Stroke="{StaticResource Muted}"/>
+                <ContentPresenter VerticalAlignment="Center"/>
+              </StackPanel>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="Choice" Property="Background" Value="#233B3B"/>
+                <Setter TargetName="Dot" Property="Fill" Value="{StaticResource Mint}"/>
+                <Setter TargetName="Dot" Property="Stroke" Value="{StaticResource Mint}"/>
+                <Setter Property="Foreground" Value="{StaticResource Mint}"/>
+              </Trigger>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Choice" Property="BorderBrush" Value="{StaticResource Muted}"/></Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Choice" Property="BorderBrush" Value="{StaticResource Mint}"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".7"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+  </Window.Resources>
+  <Grid Margin="24,20">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/>
+      <RowDefinition Height="Auto"/>
+    </Grid.RowDefinitions>
+    <StackPanel Margin="0,0,0,14">
+      <TextBlock Text="匯入書籍" Style="{StaticResource Heading}"/>
+      <TextBlock Text="一次選一本 EPUB 或 TXT。只在本機建立工作稿，保留原檔，不派送模型。"
+                 Margin="0,5,0,0" Style="{StaticResource Hint}"/>
+    </StackPanel>
+    <Border Grid.Row="1" Background="{StaticResource Panel}" CornerRadius="10" Padding="18,6,5,12">
+      <ScrollViewer x:Name="ImportPane" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="0,0,12,0">
+          <StackPanel x:Name="Setup">
+            <TextBlock Text="本機檔案" Style="{StaticResource Label}"/>
+            <DockPanel>
+              <Button x:Name="ImportBrowse" Content="選擇檔案…" Click="Browse" DockPanel.Dock="Right"
+                      BorderBrush="#415764" Margin="8,0,0,0"/>
+              <TextBox x:Name="ImportPath" AutomationProperties.Name="本機檔案完整路徑" MaxLength="32767"
+                       VerticalContentAlignment="Center" TextChanged="PathChanged"/>
+            </DockPanel>
+            <TextBlock Text="可直接貼上完整路徑。EPUB 上限 128 MiB，TXT 上限 16 MiB。"
+                       Style="{StaticResource Hint}" Margin="0,5,0,0"/>
+            <TextBlock Text="來源語言" Style="{StaticResource Label}"/>
+            <WrapPanel>
+              <RadioButton x:Name="ImportJapanese" Content="日文" GroupName="Language" IsChecked="True"/>
+              <RadioButton x:Name="ImportChinese" Content="簡體中文" GroupName="Language"/>
+            </WrapPanel>
+            <StackPanel x:Name="EpubFields">
+              <TextBlock Text="翻譯分段" Style="{StaticResource Label}"/>
+              <WrapPanel>
+                <RadioButton x:Name="ImportContext" Content="依連續上下文分組" GroupName="Grouping" IsChecked="True"/>
+                <RadioButton x:Name="ImportSource" Content="保留原書區塊" GroupName="Grouping"/>
+              </WrapPanel>
+              <TextBlock Text="分組會影響翻譯區塊的大小。匯入後仍可逐段選取。" Margin="0,4" Style="{StaticResource Hint}"/>
+            </StackPanel>
+            <StackPanel x:Name="TextFields" Visibility="Collapsed">
+              <TextBlock Text="TXT 編碼" Style="{StaticResource Label}"/>
+              <WrapPanel x:Name="Encodings">
+                <RadioButton x:Name="ImportAuto" Content="自動（UTF-8 或 BOM）" GroupName="Encoding" Tag="auto" IsChecked="True"/>
+                <RadioButton x:Name="ImportUtf8" Content="UTF-8" GroupName="Encoding" Tag="utf-8"/>
+                <RadioButton x:Name="ImportUtf16" Content="UTF-16（需 BOM）" GroupName="Encoding" Tag="utf-16"/>
+                <RadioButton x:Name="ImportBig5" Content="Big5" GroupName="Encoding" Tag="big5"/>
+                <RadioButton x:Name="ImportGB" Content="GB18030" GroupName="Encoding" Tag="gb18030"/>
+                <RadioButton x:Name="ImportCP932" Content="CP932（日文）" GroupName="Encoding" Tag="cp932"/>
+              </WrapPanel>
+              <TextBlock Text="先預覽文字與章數，確認後才建立新系列第一卷。重複的 TXT 會略過。" Style="{StaticResource Hint}"/>
+            </StackPanel>
+          </StackPanel>
+          <StackPanel x:Name="Preview" Visibility="Collapsed">
+            <TextBlock Text="TXT 匯入預覽" Style="{StaticResource Label}" FontSize="18"/>
+            <TextBlock x:Name="ImportSummary" Style="{StaticResource Hint}"/>
+            <Border Margin="0,10,0,0" CornerRadius="7" Background="#101B24" Padding="12,10">
+              <TextBlock x:Name="ImportExcerpt" TextWrapping="Wrap" LineHeight="23" MaxHeight="115" TextTrimming="CharacterEllipsis"/>
+            </Border>
+            <StackPanel x:Name="SeriesFields">
+              <TextBlock Text="新系列名稱" Style="{StaticResource Label}"/>
+              <TextBox x:Name="ImportSeries" AutomationProperties.Name="新系列名稱" MaxLength="300"/>
+              <TextBlock Text="這本書將列為正篇第 1 卷。若書庫已有相同來源，會略過並開啟既有卷冊。"
+                         Margin="0,6,0,0" Style="{StaticResource Hint}"/>
+            </StackPanel>
+            <TextBlock x:Name="Duplicate" TextWrapping="Wrap" Foreground="{StaticResource Gold}" Margin="0,12,0,0"/>
+          </StackPanel>
+        </StackPanel>
+      </ScrollViewer>
+    </Border>
+    <ScrollViewer Grid.Row="2" MaxHeight="85" VerticalScrollBarVisibility="Auto" Margin="0,10">
+      <TextBlock x:Name="ImportStatus" AutomationProperties.LiveSetting="Polite" TextWrapping="Wrap" LineHeight="22"
+                 Text="請選擇來源檔案，並確認原文語言。"/>
+    </ScrollViewer>
+    <WrapPanel Grid.Row="3" HorizontalAlignment="Right">
+      <Button x:Name="ImportCancel" Content="取消" Click="Cancel" Margin="0,0,8,0"/>
+      <Button x:Name="ImportBack" Content="回上一步" Click="Back" Margin="0,0,8,0" Visibility="Collapsed"/>
+      <Button x:Name="ImportCheck" Content="重新查詢狀態" Style="{StaticResource Primary}" Click="Check" Visibility="Collapsed"/>
+      <Button x:Name="ImportStart" Content="匯入 EPUB" Style="{StaticResource Primary}" Click="Start"/>
+      <Button x:Name="ImportPublish" Content="建立系列並匯入" Style="{StaticResource Primary}" Click="Publish" Visibility="Collapsed"/>
+    </WrapPanel>
+  </Grid>
+</Window>

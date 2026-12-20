@@ -81,7 +81,7 @@ internal sealed class LibraryViewModel : INotifyPropertyChanged
         ? "書庫裡還沒有工作稿" : Editions && !Filtered ? "還沒有成品" : "找不到符合條件的書";
     public string EmptyHelp => Filtered && Library
         ? (pending && Projects ? "取消待人工驗證篩選，或改用其他書名搜尋。" : "換個關鍵字，或清除搜尋查看全部。")
-        : Editions ? "匯出後的成品會列在這裡。" : "這份書庫副本目前沒有可顯示的工作稿。";
+        : Editions ? "匯出後的成品會列在這裡。" : "從書庫匯入 EPUB 或 TXT，選好段落再開始翻譯。";
     public string Summary { get; private set; } = "";
     public string PendingSummary { get; private set; } = "";
     public bool HasPending { get; private set; }
@@ -91,6 +91,9 @@ internal sealed class LibraryViewModel : INotifyPropertyChanged
 
     public void Load(LibraryCatalog value)
     {
+        var location = path.Reverse().Select(row => (row.Edition, row.Book.Id)).ToArray();
+        path.Clear();
+        rows.Clear();
         catalog = value;
         foreach (var item in value.Projects.Concat(value.Editions))
             rows.Add((item.IsEdition, item.Id), new BookRow(item));
@@ -99,8 +102,13 @@ internal sealed class LibraryViewModel : INotifyPropertyChanged
         HasPending = needsReview > 0;
         Summary = $"{value.Projects.Count:N0} 本工作稿　·　{value.Editions.Count:N0} 份成品";
         PendingSummary = $"待人工驗證  {needsReview:N0} 本";
+        foreach (var key in location)
+            if (rows.TryGetValue(key, out var row)) path.Push(row);
+        ShowDetail();
         Refresh();
     }
+
+    public BookRow Project(string id) => rows[(false, id)];
 
     private BookRow Row(LibraryItem item) => rows[(item.IsEdition, item.Id)];
 

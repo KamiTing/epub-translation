@@ -1,0 +1,381 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Controls;
+using System.Windows.Input;
+
+namespace Workshop.Desktop;
+
+internal partial class ModelWindow : Window
+{
+    private sealed class ServiceState
+    {
+        internal CatalogModel[] Catalog = [];
+        internal string[] Verified = [];
+        internal string Result = "";
+        internal string Test = "尚未測試推論。";
+    }
+
+    private readonly ModelConnection connection;
+    private readonly ModelRole[] roles;
+    private readonly ModelRole[] defaults = ModelRole.Defaults();
+    private readonly ServiceState[] states;
+    private readonly TextBlock[] summaries;
+    private readonly Action save;
+    private int index;
+    private ModelRole Role => roles[index];
+    private ServiceState State => states[index];
+    private bool painting = true;
+    private CancellationTokenSource? pending;
+    private TaskCompletionSource<string>? authorization;
+
+    internal ModelWindow(CoreHost host, ModelRole[] values, string warning, Action commit)
+    {
+        connection = new(host);
+        roles = values;
+        save = commit;
+        states = roles.Select(_ => new ServiceState()).ToArray();
+        summaries = roles.Select(r => new TextBlock
+        {
+            Text = r.ShortSelection, FontSize = 13, Margin = new Thickness(0, 5, 0, 0),
+            TextTrimming = TextTrimming.CharacterEllipsis
+        }).ToArray();
+        InitializeComponent();
+        Width = Math.Min(Width, SystemParameters.WorkArea.Width);
+        Height = Math.Min(Height, SystemParameters.WorkArea.Height);
+        Notice.Text = warning;
+        for (int n = 0; n < roles.Length; n++)
+        {
+            var row = new StackPanel();
+            row.Children.Add(new TextBlock { Text = roles[n].Title, FontSize = 16, FontWeight = FontWeights.SemiBold });
+            row.Children.Add(summaries[n]);
+            var item = new ListBoxItem { Content = row };
+            AutomationProperties.SetName(item, roles[n].Title);
+            Roles.Items.Add(item);
+        }
+        Conversion.ItemsSource = new ModelOption[]
+        {
+            new("taiwan_phrases", "OpenCC · 簡中書轉字形與用詞"), new("glyphs", "OpenCC · 只轉字形"),
+            new("breeze", "Breeze2 Q4 · 日文專用初譯、簡中書"), new("breeze_mixed", "Breeze2 Q4 · 也整理繁中來源的混合稿")
+        };
+        Roles.SelectedIndex = 0;
+        Render();
+        Loaded += (_, _) => ((ListBoxItem)Roles.SelectedItem).Focus();
+    }
+
+    private static Visibility Show(bool visible) => visible ? Visibility.Visible : Visibility.Collapsed;
+
+    private void Render()
+    {
+        painting = true;
+        var r = Role;
+        RoleTitle.Text = r.Title;
+        Candidate.Text = r.Candidate;
+        Services.ItemsSource = r.Options;
+        Services.SelectedValue = r.Key;
+        Services.IsEnabled = r.Options.Length > 1;
+        ApiFields.Visibility = OutputFields.Visibility = Show(r.Api);
+        Endpoint.Text = r.Api ? r.Endpoint : "";
+        Local.IsChecked = r.LocalOnly;
+        Secret.Password = r.Secret;
+        var formats = new List<ModelOption> { new("structured", "結構化 JSON"), new("legacy", "一般 JSON") };
+        if (r.Id == "translation") formats.Add(new("plain", "純文字逐行驗證"));
+        OutputMode.ItemsSource = formats;
+        OutputMode.SelectedValue = r.Output;
+        ConvertFields.Visibility = Show(r.Id == "translation");
+        Conversion.SelectedValue = r.Conversion;
+        CheckFields.Visibility = Show(r.Id == "understanding");
+        Thinking.Visibility = Show(r.Subscription || r.Id == "reference");
+        ModelPicker.Visibility = Show(r.Api || r.Subscription);
+        Connect.Visibility = Show(r.Dedicated || r.Api || r.Subscription);
+        Connect.Content = r.Dedicated ? "查詢運行狀態" : "取得模型清單";
+        Login.Visibility = Show(r.Subscription);
+        Login.Content = r.Key == "codex" ? "登入 Codex" : "登入 Antigravity";
+        Probe.Visibility = TestResult.Visibility = Show(r.Dedicated);
+        Result.Visibility = Connect.Visibility;
+        RefreshSelection();
+    }
+
+    private void RefreshSelection()
+    {
+        painting = true;
+        var r = Role;
+        summaries[index].Text = r.ShortSelection;
+        Where.Text = r.Destination;
+        Selection.Visibility = Show(r.Dedicated || r.Api || r.Subscription);
+        Selection.Text = "實際選擇　" + (r.Model == "" ? "未選模型" : r.Model);
+        PolicyHint.Text = r.Conversion.StartsWith("breeze", StringComparison.Ordinal)
+            ? "Breeze2 會啟用本機模型，可能改變語意，請核對譯名。"
+            : "Sakura、GalTransl 初稿只轉字形。";
+        var original = defaults[index];
+        Details.Text = $"正式預設　{original.Label}　{(original.Model == "" ? "未選模型" : original.Model)}";
+        try
+        {
+            var p = r.Profile();
+            Details.Text += $"\n目前協定　{p["protocol"]}　·　模板 {p["prompt_template"]}　·　輸出 {p["output_contract"]}";
+        }
+        catch (InvalidOperationException ex) { Details.Text += "\n" + ex.Message; }
+        Result.Text = State.Result.Length > 0 ? State.Result : r.Dedicated ? "尚未查詢本機服務。" : "尚未取得清單。查詢不會送出書稿。";
+        TestResult.Text = State.Test;
+        var models = State.Catalog.Select(m => m.Option).ToList();
+        if (models.Count == 0) models.Add(new("", "請先取得模型清單"));
+        Available.ItemsSource = models;
+        Available.SelectedValue = State.Catalog.Length > 0 ? r.Model : "";
+        Available.IsEnabled = State.Catalog.Length > 0;
+        var current = State.Catalog.FirstOrDefault(m => m.Option.Id == r.Model);
+        string[] levels = r.Id == "reference" ? State.Verified : current?.Levels ?? [];
+        SetLevels(Effort, levels, r.Effort, current?.Default ?? "", false);
+        SetLevels(Recheck, levels, r.Recheck, current?.Default ?? "", true);
+        painting = false;
+    }
+
+    private static void SetLevels(ComboBox box, string[] levels, string value, string auto, bool recheck)
+    {
+        var options = new List<ModelOption>();
+        if (recheck) options.Add(new("", "同長篇理解"));
+        options.Add(new("auto", levels.Contains(auto) ? $"自動（預設 {auto}）" : "自動"));
+        foreach (string level in levels)
+        {
+            string label = level switch
+            {
+                "none" => "不啟用", "minimal" => "最低", "low" => "低", "medium" => "中", "high" => "高",
+                "xhigh" => "很高", "max" => "最高", "ultra" => "極高", "persistent" => "持續",
+                "off" => "關閉", "on" => "開啟", _ => ""
+            };
+            options.Add(new(level, label == "" ? level : label + " · " + level));
+        }
+        bool unverified = !options.Any(o => o.Id == value);
+        if (unverified) options.Add(new(value, value + "（未確認）"));
+        box.ItemsSource = options;
+        box.SelectedValue = value;
+        box.IsEnabled = levels.Length > 0 || unverified || recheck && value.Length > 0;
+    }
+
+    private void SwitchRole(object sender, SelectionChangedEventArgs e)
+    {
+        if (painting || Roles.SelectedIndex < 0) return;
+        index = Roles.SelectedIndex;
+        Render();
+        Pane.ScrollToTop();
+    }
+
+    private void SwitchService(object sender, SelectionChangedEventArgs e)
+    {
+        if (painting || Services.SelectedValue is not string key) return;
+        Role.Use(key);
+        states[index] = new();
+        Render();
+    }
+
+    private void ChangeAddress(object sender, RoutedEventArgs e)
+    {
+        if (painting) return;
+        Role.ConnectTo(Endpoint.Text.Trim(), Local.IsChecked == true);
+        painting = true;
+        Secret.Clear();
+        states[index] = new();
+        RefreshSelection();
+    }
+
+    private void ChangeSecret(object sender, RoutedEventArgs e)
+    {
+        if (painting) return;
+        Role.Secret = Secret.Password;
+        states[index] = new();
+        RefreshSelection();
+    }
+
+    private async void SwitchModel(object sender, SelectionChangedEventArgs e)
+    {
+        if (painting || Available.SelectedValue is not string id || Role.Model == id) return;
+        Role.SelectModel(id);
+        State.Result = "已選取模型，尚未測試推論。";
+        RefreshSelection();
+        // ACP reports reasoning levels only for the newly selected model.
+        if (Role.Key == "antigravity") await RunAsync(false, false);
+    }
+
+    private void SwitchEffort(object sender, SelectionChangedEventArgs e)
+    {
+        if (painting || sender is not ComboBox box || box.SelectedValue is not string level) return;
+        if (box == Effort) Role.Effort = level;
+        else Role.Recheck = level;
+    }
+
+    private void SwitchConversion(object sender, SelectionChangedEventArgs e)
+    {
+        if (painting || Conversion.SelectedValue is not string policy) return;
+        Role.Conversion = policy;
+        RefreshSelection();
+    }
+
+    private void SwitchOutput(object sender, SelectionChangedEventArgs e)
+    {
+        if (painting || OutputMode.SelectedValue is not string format) return;
+        Role.Output = format;
+        RefreshSelection();
+    }
+
+    private void RestoreClick(object sender, RoutedEventArgs e)
+    {
+        roles[index] = defaults[index].Copy();
+        states[index] = new();
+        Render();
+    }
+
+    private async void FetchClick(object sender, RoutedEventArgs e) => await RunAsync(false, false);
+    private async void LoginClick(object sender, RoutedEventArgs e) => await RunAsync(true, false);
+    private async void TestClick(object sender, RoutedEventArgs e)
+    {
+        string details = Role.Id == "reference" ? "用固定算式測試兩次，核對 JSON 與思考開關。" : "以固定日文例句測試一次初譯。";
+        if (MessageBox.Show(this, details + "\n只使用本機既有權重，會占用記憶體與運算資源。無遠端額度消耗，不讀取書稿。是否繼續？",
+                "確認啟動並測試", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes)
+            await RunAsync(false, true);
+    }
+
+    private async Task RunAsync(bool login, bool test)
+    {
+        if (pending != null) return;
+        using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(10));
+        using var operation = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token);
+        pending = operation;
+        var token = operation.Token;
+        Roles.IsEnabled = ServiceFields.IsEnabled = Options.IsEnabled = Save.IsEnabled = false;
+        Stop.Content = login ? "取消登入" : test ? "取消測試" : "取消等待";
+        Stop.Visibility = Visibility.Visible;
+        Stop.Focus();
+        void Report(string text)
+        {
+            if (test) TestResult.Text = State.Test = text;
+            else Result.Text = State.Result = text;
+        }
+        try
+        {
+            Role.Validate();
+            if (test)
+            {
+                State.Verified = [];
+                Report("等待本機資源…");
+                State.Verified = await connection.Test(Role, Report, token);
+            }
+            else
+            {
+                State.Catalog = [];
+                RefreshSelection();
+                if (login)
+                {
+                    Report("正在開啟官方登入…");
+                    if (Role.Key == "codex") await connection.Codex(Report, token);
+                    else await connection.Antigravity(RequestCode, token);
+                    token.ThrowIfCancellationRequested();
+                    CodePanel.Visibility = Visibility.Collapsed;
+                }
+                Report("正在查詢服務…");
+                var reply = await connection.Catalog(Role, token);
+                token.ThrowIfCancellationRequested();
+                State.Catalog = reply.Models;
+                Report(reply.Status);
+            }
+        }
+        catch (Exception) when (token.IsCancellationRequested)
+        {
+            Report(timeout.IsCancellationRequested ? "等待逾時，請重新操作。" :
+                test ? "已停止等待。進行中的本機推論可能稍後才結束。" : "已停止等待。");
+        }
+        catch (CoreHostException ex)
+        {
+            Report(ex.Message);
+        }
+        catch (InvalidOperationException ex) when (ex.GetType() == typeof(InvalidOperationException))
+        {
+            Report(Role.Secret.Length > 0 || login
+                ? "無法確認登入或連線。請檢查官方 CLI、帳號及服務設定。"
+                : ex.Message);
+        }
+        catch (Exception)
+        {
+            Report(test ? "無法完成測試，請確認服務與本機資源。" :
+                "無法確認連線，請檢查服務位置、登入狀態或 CLI 是否可用。");
+        }
+        finally
+        {
+            pending = null;
+            authorization = null;
+            Code.Clear();
+            Stop.Visibility = CodePanel.Visibility = Visibility.Collapsed;
+            Roles.IsEnabled = ServiceFields.IsEnabled = Options.IsEnabled = Save.IsEnabled = true;
+            RefreshSelection();
+            if (IsVisible) (test ? Probe : login ? Login : Connect).Focus();
+        }
+    }
+
+    private Task<string> RequestCode()
+    {
+        authorization = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        Result.Text = "請在瀏覽器完成 Antigravity 登入，再貼上授權碼。";
+        CodePanel.Visibility = Visibility.Visible;
+        Code.Focus();
+        return authorization.Task;
+    }
+
+    private void CodeKey(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter) return;
+        e.Handled = true;
+        SubmitCode(sender, e);
+    }
+
+    private void SubmitCode(object sender, RoutedEventArgs e)
+    {
+        var input = Code.Password;
+        Code.Clear();
+        if (string.IsNullOrWhiteSpace(input) || input.Length > 8192 || input.IndexOfAny(['\r', '\n', '\0']) >= 0)
+        {
+            Result.Text = "請貼上不超過 8192 字的單行授權碼。";
+            Code.Focus();
+            return;
+        }
+        CodePanel.Visibility = Visibility.Collapsed;
+        Result.Text = "正在驗證授權碼…";
+        authorization?.TrySetResult(input.Trim());
+        authorization = null;
+    }
+
+    private void StopClick(object sender, RoutedEventArgs e) => pending?.Cancel();
+
+    private void OnClosed(object? sender, EventArgs e)
+    {
+        pending?.Cancel();
+        painting = true;
+        Code.Clear();
+        Secret.Clear();
+    }
+
+    private void SaveClick(object sender, RoutedEventArgs e)
+    {
+        if (pending != null) return;
+        for (int n = 0; n < roles.Length; n++)
+        {
+            try { roles[n].Validate(); }
+            catch (InvalidOperationException ex)
+            {
+                Roles.SelectedIndex = n;
+                Notice.Text = ex.Message;
+                if (Role.Api) Endpoint.Focus();
+                return;
+            }
+        }
+        try { save(); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Notice.Text = "設定未儲存。請確認預覽書庫可寫入且磁碟空間足夠。";
+            return;
+        }
+        DialogResult = true;
+    }
+}

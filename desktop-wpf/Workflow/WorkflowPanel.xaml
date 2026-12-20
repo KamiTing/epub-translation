@@ -1,0 +1,109 @@
+<UserControl x:Class="Workshop.Desktop.WorkflowPanel" x:ClassModifier="internal"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Background="{StaticResource Panel}" Foreground="{StaticResource Ink}" FontSize="14">
+  <UserControl.Resources>
+    <Style TargetType="TextBlock">
+      <Setter Property="TextWrapping" Value="Wrap"/>
+      <Setter Property="LineHeight" Value="21"/>
+    </Style>
+    <Style TargetType="RadioButton">
+      <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+      <Setter Property="Margin" Value="1,2"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="RadioButton">
+            <Border x:Name="Plate" CornerRadius="6" BorderThickness="1"
+                    BorderBrush="{StaticResource Line}" Background="{StaticResource Canvas}" Padding="4,6">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+              </Trigger>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter Property="Foreground" Value="{StaticResource Mint}"/>
+                <Setter Property="FontWeight" Value="SemiBold"/>
+                <Setter TargetName="Plate" Property="Background" Value="#233E3F"/>
+                <Setter TargetName="Plate" Property="BorderBrush" Value="#538F84"/>
+              </Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="Plate" Property="BorderBrush" Value="{StaticResource Ink}"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+  </UserControl.Resources>
+  <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                Focusable="False">
+    <StackPanel Margin="15,10,15,16">
+      <DockPanel>
+        <Button x:Name="Reload" DockPanel.Dock="Right" Click="ReloadClick" Padding="7,5" Content="更新進度"/>
+        <TextBlock Text="翻譯工作" FontSize="18" FontWeight="Bold" LineHeight="28" VerticalAlignment="Center"/>
+      </DockPanel>
+      <TextBlock x:Name="Notice" Foreground="{StaticResource Gold}" Margin="0,4" Visibility="Collapsed"
+                 AutomationProperties.LiveSetting="Polite"/>
+      <StackPanel x:Name="Current">
+        <TextBlock x:Name="Status" Text="正在查詢工作…" Foreground="{StaticResource Mint}" Margin="0,4,0,0"
+                   AutomationProperties.LiveSetting="Polite"/>
+        <TextBlock x:Name="Progress" Foreground="{StaticResource Ink}"/>
+        <TextBlock x:Name="Details" Foreground="{StaticResource Muted}"/>
+        <TextBlock x:Name="Problem" Foreground="{StaticResource Gold}"/>
+        <Button x:Name="Pause" Click="PauseClick" Content="暫停工作" Margin="0,8" Visibility="Collapsed"
+                BorderBrush="{StaticResource Line}" Foreground="{StaticResource Ink}"/>
+        <Button x:Name="Resume" Click="ResumeClick" Content="預覽續跑" Visibility="Collapsed"
+                Margin="0,8,0,2" Style="{StaticResource Primary}"/>
+        <Button x:Name="ChangePolicy" Click="ChangeClick" Visibility="Collapsed" Content="變更審查方式"/>
+        <Button x:Name="Finish" Click="FinishClick" Visibility="Collapsed" Content="結束原工作，另開新工作"/>
+      </StackPanel>
+      <StackPanel x:Name="Options" Visibility="Collapsed">
+        <Border Height="1" Background="{StaticResource Line}" Margin="0,10"/>
+        <TextBlock Text="新工作" FontWeight="SemiBold"/>
+        <TextBlock x:Name="Scope" Foreground="{StaticResource Muted}" Margin="0,2,0,4"/>
+        <UniformGrid Rows="1">
+          <RadioButton x:Name="Translate" GroupName="Mode" Content="只翻譯"/>
+          <RadioButton x:Name="Pipeline" GroupName="Mode" Content="完整流程" IsChecked="True"/>
+        </UniformGrid>
+        <TextBlock x:Name="RouteLabel" Foreground="{StaticResource Muted}" Margin="0,8,0,2"/>
+        <UniformGrid Rows="1">
+          <RadioButton x:Name="Automatic" GroupName="Route" Content="自動" IsChecked="True"/>
+          <RadioButton x:Name="Japanese" GroupName="Route" Content="日文"/>
+          <RadioButton x:Name="Simplified" GroupName="Route" Content="簡中"/>
+          <RadioButton x:Name="Traditional" GroupName="Route" Content="繁中"/>
+        </UniformGrid>
+        <StackPanel x:Name="Review">
+          <UniformGrid Rows="1" Margin="0,9,0,0">
+            <RadioButton x:Name="Human" GroupName="Decision" Content="由我確認" IsChecked="True"/>
+            <RadioButton x:Name="Machine" GroupName="Decision" Content="交由機器處理"/>
+          </UniformGrid>
+          <UniformGrid x:Name="HumanScope" Rows="1" TextElement.FontSize="13">
+            <RadioButton x:Name="Issues" GroupName="Coverage" Content="只確認疑點" IsChecked="True"/>
+            <RadioButton x:Name="Changes" GroupName="Coverage" Content="所有修改"/>
+            <RadioButton x:Name="Every" GroupName="Coverage" Content="每一段都確認"/>
+          </UniformGrid>
+          <CheckBox x:Name="StopAtDraft" Content="每章初譯後暫停"/>
+          <TextBlock x:Name="PolicyHint" Foreground="{StaticResource Muted}"/>
+        </StackPanel>
+        <TextBlock x:Name="ModelHint" Foreground="{StaticResource Muted}" Margin="0,5,0,10"/>
+        <Button x:Name="PreviewWork" Style="{StaticResource Primary}" Click="PreviewClick" Content="預覽工作"/>
+      </StackPanel>
+      <Border x:Name="PlanBox" Visibility="Collapsed" Background="{StaticResource Canvas}"
+              BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="8" Margin="0,8,0,0" Padding="12">
+        <StackPanel>
+          <TextBlock x:Name="PlanTitle" Foreground="{StaticResource Mint}" FontWeight="Bold" Focusable="True"/>
+          <TextBlock x:Name="PlanScope" Margin="0,6"/>
+          <TextBlock x:Name="PlanDetails" Foreground="{StaticResource Muted}"/>
+          <TextBlock x:Name="PlanCost" Margin="0,7" Foreground="{StaticResource Gold}"/>
+          <CheckBox x:Name="Consent" Content="同意派送及可能產生的費用" Visibility="Collapsed"
+                    Checked="ConsentClick" Unchecked="ConsentClick" Margin="0,0,0,5"/>
+          <Button x:Name="Commit" Click="CommitClick" Style="{StaticResource Primary}"/>
+          <Button x:Name="Back" Click="BackClick" Margin="0,4,0,0" Content="取消預覽"/>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

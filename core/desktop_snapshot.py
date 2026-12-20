@@ -220,7 +220,7 @@ def _unit(store, u, view, parts, ledger, history, busy, pending, language, polic
 
 
 def snapshot(store, bid, body):
-    if not isinstance(body,dict) or type(body.get('chapter')) is not int or set(body)-{'chapter','selection','run_id'}:
+    if not isinstance(body,dict) or type(body.get('chapter')) is not int or set(body)-{'chapter','selection','run_id','include_text'}:
         raise ValueError('請指定一章與有效範圍')
     with progress_cache.snapshot(store):
         chapter = body['chapter']
@@ -235,6 +235,8 @@ def snapshot(store, bid, body):
             row = dict(id=pid,unit=b.unit,block=b.block,order=order,in_scope=pid in wanted,
                        saved=bool(piece or b.target), partial_request=piece[1] if piece else None,
                        selected=b.revision, alignment='partial' if piece else b.alignment)
+            if body.get('include_text') is True:
+                row.update(source=b.text, target=b.target, partial_text=piece[0] if piece else None)
             by_unit[b.unit].append(row)
             paragraphs.append(row)
 
