@@ -1,106 +1,96 @@
 {
-  "version": "0.41.0",
+  "version": "0.42.0",
   "components": {
-    "core": "7f9e743c44eda56ee1cde665668bb4de3b16b1a95fff0579400f41bfddf9ad6b",
-    "desktop": "996f06a8e77d275a7144e6d197917deb8968054390909f0b6db8d6d6db9689ad",
+    "core": "408229d6e823df8f51751c6844cd6ed75189eadb07a0b4537a7cdbd379d55660",
+    "desktop": "6734ae149df88142843dd389cb3ce8bdb6bd661e94d0d161a3b2a28bf84e146b",
     "ui": "0e1819e5ab1042fbba56117939bb37bde046f9b0cef44150eb661f21c60ae7f8"
   },
-  "build_id": "2ac5ae1a086663cc4f4a4c3b447f4f6bc19b743414d9717f774e7d4ed96f3e32",
+  "build_id": "08e8882f1b2bd79a6bc8ac49acd9ba7a9847d022be37b3aef91dca593160028a",
+  "desktop_version": "0.42.0",
+  "core_version": "0.42.0",
+  "core_build_id": "408229d6e823df8f51751c6844cd6ed75189eadb07a0b4537a7cdbd379d55660",
   "date": "2026-12-20",
-  "previous_version": "0.40.0",
-  "scope": "PRE-02、PRE-03　核心決策、進度快照與原生通訊",
+  "previous_version": "0.41.0",
+  "scope": "PRE-04　獨立建置、啟動握手、書庫互斥及接手",
+  "api_version": 1,
+  "library_version": 9,
+  "standalone": {
+    "version": "0.42.0",
+    "components": {
+      "core": "408229d6e823df8f51751c6844cd6ed75189eadb07a0b4537a7cdbd379d55660"
+    },
+    "build_id": "524f87bf27bc27396cb7143fec184c84cdbabcf8832cf0d4751466f9446687d9",
+    "desktop_version": null,
+    "core_version": "0.42.0",
+    "core_build_id": "408229d6e823df8f51751c6844cd6ed75189eadb07a0b4537a7cdbd379d55660"
+  },
   "checks": {
-    "passed": 63,
+    "passed": 25,
+    "python": 18,
+    "node": 7,
+    "skipped": 1,
     "remaining_failures": 0,
     "full_regression": false,
-    "focus": {
-      "test_pre_batch": 10,
-      "test_batch_rename": 7,
-      "test_pre_workflow": 10,
-      "test_workflow_policy": 5,
-      "test_pre_snapshot": 9,
-      "test_desktop_contract": 10
+    "python_files": {
+      "test_library_lock": 6,
+      "test_build_identity": 6,
+      "test_core_startup": 3
     },
-    "selected": [
-      "test_core.Tests.test_rename_undo_success",
-      "test_core.Tests.test_rename_undo_preserves_later_edits",
-      "test_independent_checks.Delivery.test_withdrawn_candidate_cannot_be_adopted_after_both_votes_or_by_future_reuse",
-      "test_parallel_memory.FirstUse.test_late_candidate_and_mcp_supplement_cannot_bypass_withdrawal",
-      "test_services.Tests.test_late_candidate_preserves_manual",
-      "test_independent_checks.Projection.test_candidate_swap_after_dispatch_or_during_pause_cannot_reuse",
-      "test_book_pipeline.PipelineTests.test_remaining_pause_resume_and_legacy_ollama_review_never_reopen_finalized_chapter",
-      "test_book_pipeline.PipelineTests.test_unknown_analysis_dispatch_resume_does_not_create_or_call_again",
-      "test_book_pipeline.PipelineTests.test_optional_stages_resume_after_saved_receipt_without_repeating_model",
-      "test_book_pipeline.PipelineTests.test_resume_rejects_changed_workflow",
-      "test_book_pipeline.PipelineTests.test_unknown_audit_dispatch_resume_does_not_repeat",
-      "test_volume_handoff.Handoff.test_unknown_turn_cannot_be_skipped_or_resent_and_duplicate_preserves_selection"
+    "python_selected": [
+      "test_series_workshop.ServerStartupPathTests (2)",
+      "test_desktop_contract.Contract.test_opt_in_timing_and_contract_errors"
     ],
-    "notes": [
-      "不同測項只計一次。含合成書庫、固定回應及隔離的本機簡轉繁。",
-      "交叉檢查時，回傳日文原文的舊測試樣本觸發漏譯警示。只更新該例的模擬譯文，保留原有驗收條件。",
-      "未知的長篇理解或審核派送改在續跑前拒絕。驗未另開執行緒、未重新呼叫，以及已撤回授權的候選不能採用。"
-    ]
+    "node_files": {
+      "test_core_host.cjs": 7
+    },
+    "skip_reason": "Windows 未執行僅適用 POSIX 的 fork 測試。"
   },
-  "desktop": "正式 Python 核心使用隔離書庫啟動兩次，驗本機授權、連按、回執、接續補齊及先預覽後定案。C# 讀取合成範例、實際 API 回覆及實書副本的章段快照。",
-  "contract": {
-    "api_version": 1,
-    "library_version": 9,
-    "selection_unit": "utf16",
-    "partial": {
-      "paragraphs": 3,
-      "saved_paragraphs": 1,
-      "units": 1,
-      "selected_units": 0,
-      "finalized_units": 0,
-      "checked_units": 0
-    },
-    "filled": {
-      "paragraphs": 3,
-      "saved_paragraphs": 3,
-      "units": 1,
-      "selected_units": 1,
-      "finalized_units": 0,
-      "checked_units": 0
-    },
-    "confirmed": {
-      "paragraphs": 3,
-      "saved_paragraphs": 3,
-      "units": 1,
-      "selected_units": 1,
-      "finalized_units": 1,
-      "checked_units": 0
-    },
-    "local_conversion_jobs": 2,
-    "local_conversion_requests": 2,
-    "duplicate_jobs": 0,
-    "desktop_receipts": 3,
-    "explicit_unit_confirmations": 1,
-    "native_checks": [
-      "scope",
-      "versions",
-      "late_reply",
-      "heartbeat",
-      "reconnect",
-      "candidate_not_complete"
-    ]
-  },
+  "desktop": "C# 主控台啟動獨立核心。使用舊桌面啟動器驗被占用時拒絕。釋放後實際啟動 Electron，核對首頁、原有專案及版本。C# 嘗試接手時被擋下，原視窗仍能查詢。正常關窗後由 C# 重開。",
+  "desktop_checks": [
+    "native_pre",
+    "electron_refused",
+    "electron_home",
+    "native_refused",
+    "active_owner_healthy",
+    "electron_graceful_close",
+    "native_post"
+  ],
   "live_models": false,
   "subscription_calls": 0,
-  "replay": {
-    "chapters": 1,
-    "paragraphs": 196,
-    "saved_paragraphs": 196,
-    "units": 14,
-    "selected_units": 12,
-    "unselected_with_receipt": 2,
-    "finalized_units": 0,
-    "checked_units": 0,
-    "translation_paragraphs_queued": 0,
-    "new_dispatches": 0
+  "library": "隔離合成書庫副本",
+  "reopening": {
+    "saved_paragraphs": [
+      2
+    ],
+    "missing_paragraphs": [
+      1,
+      3
+    ],
+    "selected_units": 0,
+    "job_delta": 0,
+    "request_delta": 0,
+    "unchanged_counts": {
+      "jobs": 1,
+      "requests": 1,
+      "model_usage": 0,
+      "human_decisions": 0,
+      "desktop_commands_v1": 0
+    }
+  },
+  "recovery": {
+    "blocked_version": 8,
+    "blocked_state": "running",
+    "blocked_backups": 0,
+    "interrupted_import_retained": true,
+    "owner_version": 9,
+    "owner_state": "paused",
+    "backups_after_second_open": 1,
+    "newer_schema_refused": true,
+    "stdin_eof_released": true
   },
   "limitations": [
-    "舊稿重播只核對資料與規劃，未量測新譯文品質或模型速度。",
-    "通訊採查詢式快照。原生控制項及人時待 WPF 正式頁面驗收。現有桌面入口與模型預設未切換。",
-    "核心啟動與舊前端資源仍相依。獨立啟動及書庫互斥屬 PRE-04。"
+    "本次獨立匯出為 Python 來源與相依套件清單，使用既有 Python 環境，沒有打包直譯器。",
+    "互斥限共用本機書庫鎖的入口，無法限制更舊版或直接存取 SQLite 的其他工具。",
+    "未切換正式入口。未驗收正式 WPF 介面、獨立安裝、整庫還原、真人操作工時或外部模型登入。"
   ]
 }
