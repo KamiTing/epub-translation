@@ -970,7 +970,7 @@ def worker(jid,ids,config,terms_snapshot):
             if cancel.is_set():break
             with store.lock:
                 u=store.unit(id)
-                if config.get('_pipeline_stage')=='translate' and id in config.get('_blocks',{}):
+                if config.get('task','translate')=='translate' and id in config.get('_blocks',{}):
                     import paragraph_drafts
                     snap=paragraph_drafts.snapshot(store,u,config['_blocks'][id],config,terms_snapshot)
                 else:
@@ -1144,6 +1144,14 @@ def analysis_preview(bid:str,body:dict):
 
 @app.post('/jobs')
 def start_job(body:dict):
+    if (body.get('config',{}).get('task','translate')=='translate'
+            and body.get('scope','chapter') not in ('chapter','book','selected','hierarchy')):
+        raise ValueError('翻譯範圍無效，請重新選取')
+    if (body.get('config',{}).get('task','translate')=='translate' and body.get('scope')!='hierarchy'
+            and ('preview_revision' in body or 'selection' in body)):
+        raise ValueError('選取與翻譯範圍不符，請重新預覽')
+    if body.get('scope')=='hierarchy' and body.get('config',{}).get('task','translate')!='translate':
+        raise ValueError('章段選取只支援翻譯工作，請重新預覽對應的工作類型')
     if any(k in body.get('config',{}) for k in ('_pipeline_id','_pipeline_stage','_blocks','_only_units','_selected_only')):
         raise ValueError('分層選取範圍須由工作預覽建立')
     if body.get('config',{}).get('task') in ('repair_review','repair_terms'):raise ValueError('修正工作須從已確認問題或預覽建立')
@@ -1156,52 +1164,57 @@ def start_job(body:dict):
         b=store.db.execute('SELECT * FROM books WHERE id=?',(bid,)).fetchone()
         if not b:raise ValueError('書籍不存在')
         language=b['language']
-        routes={}
-        if chapter_routes.automatic(config,body) and config.get('task','translate')=='translate':
-            scope=body.get('scope','chapter')
-            if scope=='selected':
-                target=store.unit(body.get('unit'))
-                if target['book']!=bid:raise ValueError('段落不屬於這本書')
-                chosen=[target['chapter']]
-            elif scope=='chapter':chosen=[body.get('chapter',0)]
-            elif scope=='book':chosen=[r[0] for r in store.db.execute('SELECT DISTINCT chapter FROM units WHERE book=?',(bid,))]
-            else:raise ValueError('翻譯範圍無效')
-            routes=chapter_routes.resolve(store,bid,chosen,body.get('language_overrides',{}))
-            if len(set(routes.values()))!=1:
-                raise ValueError('選取範圍有多種語言。請分章初譯，或使用自動流程逐章處理。')
-            language=next(iter(routes.values()))
-            config=chapter_routes.translation(config,language)
+        if body.get('scope')=='hierarchy':
+            from desktop_workflow import translation_plan_for_start
+            config,ids,routes=translation_plan_for_start(store,bid,body)
             backend=config['backend']
-        if backend=='convert' and language not in chapter_routes.LOCAL:raise ValueError('日文需要翻譯模型，不能使用簡繁轉換')
-        if backend!='convert' and not config.get('model'):raise ValueError('請先選擇模型')
-        book_pipeline.block_manual(store,bid)
-        if store.db.execute("SELECT 1 FROM jobs WHERE book=? AND state IN ('running','queued','paused')",(bid,)).fetchone():raise Conflict('這本書已有進行中的工作')
-        config=dict(config,language=language);scope=body.get('scope','chapter');args=[bid];clause='book=? AND id NOT IN (SELECT member FROM unit_groups)'
-        if config.get('task')=='extract_catalog':
-            if backend=='convert':raise ValueError('自動辨識需要模型，請先選擇 Codex 或相容 API')
-            if scope not in ('selected','chapter','book'):raise ValueError('辨識範圍無效')
-        if config.get('task')=='rewrite_selection':
-            if backend=='convert' or config.get('output_mode') in ('plain','galtransl','sakura'):
-                raise ValueError('選段重寫需要支援 JSON 的修正模型')
-            if scope!='selected' or body.get('only_missing',True):raise ValueError('選段重寫限目前已選稿段落')
-            u=store.unit(body.get('unit'))
-            import finalization
-            finalization.guard_model_edit(store,u)
-            if u['book']!=bid:raise ValueError('段落不屬於這本書')
-            current=store.db.execute('SELECT text FROM revisions WHERE id=?',(u['selected'],)).fetchone()
-            config['selection']=selection_edit.prepare(u,current,body.get('selection',{}))
-        if scope=='selected':clause+=' AND id=?';args.append(body.get('unit'))
-        elif scope=='chapter':clause+=' AND chapter=?';args.append(body.get('chapter',0))
-        if config.get('task','translate')=='translate':
-            config['draft_policy']=config.get('draft_policy','reuse' if body.get('only_missing',True) else 'retranslate')
-            translation_plan.policy(config)
-        elif config.get('task')!='extract_catalog' and body.get('only_missing',True):clause+=' AND selected IS NULL'
-        ids=[r['id'] for r in store.rows('SELECT id FROM units WHERE '+clause+' ORDER BY ordinal',args)]
-        if config.get('task','translate')=='translate':ids=translation_plan.plan(store,ids,config)['translate']
-        if not ids:raise ValueError('此範圍沒有待翻譯段落；可選「全部重新翻譯」。人工鎖定稿與未保存編輯會保留')
-        if config.get('task')=='extract_catalog' and (len(ids)>20 or sum(len(store.unit(i)['source_text']) for i in ids)>24000):raise ValueError('辨識每次上限 20 段／24,000 字，請縮小範圍')
-        config.update(_scope=scope,_chapter=body.get('chapter',0),_unit=body.get('unit'))
-        config['chapter_contexts']=None
+        else:
+            routes={}
+            if chapter_routes.automatic(config,body) and config.get('task','translate')=='translate':
+                scope=body.get('scope','chapter')
+                if scope=='selected':
+                    target=store.unit(body.get('unit'))
+                    if target['book']!=bid:raise ValueError('段落不屬於這本書')
+                    chosen=[target['chapter']]
+                elif scope=='chapter':chosen=[body.get('chapter',0)]
+                elif scope=='book':chosen=[r[0] for r in store.db.execute('SELECT DISTINCT chapter FROM units WHERE book=?',(bid,))]
+                else:raise ValueError('翻譯範圍無效')
+                routes=chapter_routes.resolve(store,bid,chosen,body.get('language_overrides',{}))
+                if len(set(routes.values()))!=1:
+                    raise ValueError('選取範圍有多種語言。請分章初譯，或使用自動流程逐章處理。')
+                language=next(iter(routes.values()))
+                config=chapter_routes.translation(config,language)
+                backend=config['backend']
+            if backend=='convert' and language not in chapter_routes.LOCAL:raise ValueError('日文需要翻譯模型，不能使用簡繁轉換')
+            if backend!='convert' and not config.get('model'):raise ValueError('請先選擇模型')
+            book_pipeline.block_manual(store,bid)
+            if store.db.execute("SELECT 1 FROM jobs WHERE book=? AND state IN ('running','queued','paused')",(bid,)).fetchone():raise Conflict('這本書已有進行中的工作')
+            config=dict(config,language=language);scope=body.get('scope','chapter');args=[bid];clause='book=? AND id NOT IN (SELECT member FROM unit_groups)'
+            if config.get('task')=='extract_catalog':
+                if backend=='convert':raise ValueError('自動辨識需要模型，請先選擇 Codex 或相容 API')
+                if scope not in ('selected','chapter','book'):raise ValueError('辨識範圍無效')
+            if config.get('task')=='rewrite_selection':
+                if backend=='convert' or config.get('output_mode') in ('plain','galtransl','sakura'):
+                    raise ValueError('選段重寫需要支援 JSON 的修正模型')
+                if scope!='selected' or body.get('only_missing',True):raise ValueError('選段重寫限目前已選稿段落')
+                u=store.unit(body.get('unit'))
+                import finalization
+                finalization.guard_model_edit(store,u)
+                if u['book']!=bid:raise ValueError('段落不屬於這本書')
+                current=store.db.execute('SELECT text FROM revisions WHERE id=?',(u['selected'],)).fetchone()
+                config['selection']=selection_edit.prepare(u,current,body.get('selection',{}))
+            if scope=='selected':clause+=' AND id=?';args.append(body.get('unit'))
+            elif scope=='chapter':clause+=' AND chapter=?';args.append(body.get('chapter',0))
+            if config.get('task','translate')=='translate':
+                config['draft_policy']=config.get('draft_policy','reuse' if body.get('only_missing',True) else 'retranslate')
+                translation_plan.policy(config)
+            elif config.get('task')!='extract_catalog' and body.get('only_missing',True):clause+=' AND selected IS NULL'
+            ids=[r['id'] for r in store.rows('SELECT id FROM units WHERE '+clause+' ORDER BY ordinal',args)]
+            if config.get('task','translate')=='translate':ids=translation_plan.plan(store,ids,config)['translate']
+            if not ids:raise ValueError('此範圍沒有待翻譯段落；可選「全部重新翻譯」。人工鎖定稿與未保存編輯會保留')
+            if config.get('task')=='extract_catalog' and (len(ids)>20 or sum(len(store.unit(i)['source_text']) for i in ids)>24000):raise ValueError('辨識每次上限 20 段／24,000 字，請縮小範圍')
+            config.update(_scope=scope,_chapter=body.get('chapter',0),_unit=body.get('unit'))
+            config['chapter_contexts']=None
         if backend!='convert':
             if routes:
                 chapter_routes.record_choice(store,bid,routes,body.get('language_overrides',{}))
@@ -1601,6 +1614,26 @@ def pipeline_policy(bid:str,id:str,body:dict):
         run=store.db.execute('SELECT book FROM book_pipelines WHERE id=?',(id,)).fetchone()
         if not run or run['book']!=bid:raise ValueError('流程不屬於這本書')
         return book_pipeline.change_policy(store,id,body,body.get('apply') is True)
+
+# Native clients use the same authenticated transport, book store and job launchers.
+# Only the command gateway can start work. A preview, snapshot or reconnect never does.
+import desktop_contract
+
+@app.get('/desktop/v1')
+def desktop_info():
+    return desktop_contract.describe(BUILD)
+
+@app.post('/desktop/v1/books/{bid}/{operation}')
+def desktop_command(bid:str,operation:str,body:dict):
+    try:
+        return desktop_contract.handle(store, bid, operation, body,
+            launchers=dict(pipeline=pipeline_start, translate=start_job, resume=pipeline_action,
+                           change_policy=pipeline_policy))
+    except (ValueError, KeyError, TypeError) as exc:
+        return JSONResponse(desktop_contract.error(operation, exc),
+                            409 if isinstance(exc, Conflict) else 400)
+    except (ConnectionError, TimeoutError) as exc:
+        return JSONResponse(desktop_contract.error(operation, exc), 503)
 
 @app.get('/events')
 def events(after:int=0):

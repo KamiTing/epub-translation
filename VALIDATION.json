@@ -1,54 +1,106 @@
 {
-  "version": "0.40.0",
+  "version": "0.41.0",
   "components": {
-    "core": "e8b46bc071a9ff1a27ce3906017f7c0d807d7d1f7c1a1d84a9a8a7f6e4301e62",
+    "core": "7f9e743c44eda56ee1cde665668bb4de3b16b1a95fff0579400f41bfddf9ad6b",
     "desktop": "996f06a8e77d275a7144e6d197917deb8968054390909f0b6db8d6d6db9689ad",
     "ui": "0e1819e5ab1042fbba56117939bb37bde046f9b0cef44150eb661f21c60ae7f8"
   },
-  "build_id": "962269aefa5addacccb85f63a5b94f25e6f72bfe3d683d08799025c8727a8082",
+  "build_id": "2ac5ae1a086663cc4f4a4c3b447f4f6bc19b743414d9717f774e7d4ed96f3e32",
   "date": "2026-12-20",
-  "previous_version": "0.39.2",
-  "scope": "TC01～TC07 翻譯完整性保障",
+  "previous_version": "0.40.0",
+  "scope": "PRE-02、PRE-03　核心決策、進度快照與原生通訊",
   "checks": {
-    "passed": 41,
+    "passed": 63,
+    "remaining_failures": 0,
     "full_regression": false,
-    "focus": [
-      "test_translation_coverage",
-      "test_claim_name_policy",
-      "test_completeness_delivery",
-      "test_repair_routing",
-      "test_independent_checks (selected)",
-      "test_check_coverage (selected)",
-      "test_volume_publication",
-      "test_editions (selected)",
-      "test_source_coverage (selected)"
+    "focus": {
+      "test_pre_batch": 10,
+      "test_batch_rename": 7,
+      "test_pre_workflow": 10,
+      "test_workflow_policy": 5,
+      "test_pre_snapshot": 9,
+      "test_desktop_contract": 10
+    },
+    "selected": [
+      "test_core.Tests.test_rename_undo_success",
+      "test_core.Tests.test_rename_undo_preserves_later_edits",
+      "test_independent_checks.Delivery.test_withdrawn_candidate_cannot_be_adopted_after_both_votes_or_by_future_reuse",
+      "test_parallel_memory.FirstUse.test_late_candidate_and_mcp_supplement_cannot_bypass_withdrawal",
+      "test_services.Tests.test_late_candidate_preserves_manual",
+      "test_independent_checks.Projection.test_candidate_swap_after_dispatch_or_during_pause_cannot_reuse",
+      "test_book_pipeline.PipelineTests.test_remaining_pause_resume_and_legacy_ollama_review_never_reopen_finalized_chapter",
+      "test_book_pipeline.PipelineTests.test_unknown_analysis_dispatch_resume_does_not_create_or_call_again",
+      "test_book_pipeline.PipelineTests.test_optional_stages_resume_after_saved_receipt_without_repeating_model",
+      "test_book_pipeline.PipelineTests.test_resume_rejects_changed_workflow",
+      "test_book_pipeline.PipelineTests.test_unknown_audit_dispatch_resume_does_not_repeat",
+      "test_volume_handoff.Handoff.test_unknown_turn_cannot_be_skipped_or_resent_and_duplicate_preserves_selection"
     ],
-    "batch_one": 13,
-    "batch_two": 29,
-    "overlap": 1,
-    "first_round_failures_in_batch_two": 3,
-    "remaining_failures": 0
+    "notes": [
+      "不同測項只計一次。含合成書庫、固定回應及隔離的本機簡轉繁。",
+      "交叉檢查時，回傳日文原文的舊測試樣本觸發漏譯警示。只更新該例的模擬譯文，保留原有驗收條件。",
+      "未知的長篇理解或審核派送改在續跑前拒絕。驗未另開執行緒、未重新呼叫，以及已撤回授權的候選不能採用。"
+    ]
   },
-  "desktop": "以隔離資料啟動正式 Electron，核對建置識別、查看缺譯、逐處保留、關閉並再開後讀回判定。",
+  "desktop": "正式 Python 核心使用隔離書庫啟動兩次，驗本機授權、連按、回執、接續補齊及先預覽後定案。C# 讀取合成範例、實際 API 回覆及實書副本的章段快照。",
+  "contract": {
+    "api_version": 1,
+    "library_version": 9,
+    "selection_unit": "utf16",
+    "partial": {
+      "paragraphs": 3,
+      "saved_paragraphs": 1,
+      "units": 1,
+      "selected_units": 0,
+      "finalized_units": 0,
+      "checked_units": 0
+    },
+    "filled": {
+      "paragraphs": 3,
+      "saved_paragraphs": 3,
+      "units": 1,
+      "selected_units": 1,
+      "finalized_units": 0,
+      "checked_units": 0
+    },
+    "confirmed": {
+      "paragraphs": 3,
+      "saved_paragraphs": 3,
+      "units": 1,
+      "selected_units": 1,
+      "finalized_units": 1,
+      "checked_units": 0
+    },
+    "local_conversion_jobs": 2,
+    "local_conversion_requests": 2,
+    "duplicate_jobs": 0,
+    "desktop_receipts": 3,
+    "explicit_unit_confirmations": 1,
+    "native_checks": [
+      "scope",
+      "versions",
+      "late_reply",
+      "heartbeat",
+      "reconnect",
+      "candidate_not_complete"
+    ]
+  },
   "live_models": false,
   "subscription_calls": 0,
   "replay": {
-    "manuscripts": 4,
-    "lines_per_manuscript": 159,
-    "known_positions_per_manuscript": 9,
-    "detected": [
-      9,
-      9,
-      9,
-      9
-    ],
-    "unaccounted_kana_runs": 0,
-    "independent_source_positions": 9
+    "chapters": 1,
+    "paragraphs": 196,
+    "saved_paragraphs": 196,
+    "units": 14,
+    "selected_units": 12,
+    "unselected_with_receipt": 2,
+    "finalized_units": 0,
+    "checked_units": 0,
+    "translation_paragraphs_queued": 0,
+    "new_dispatches": 0
   },
   "limitations": [
-    "既有稿件只供重現問題。相同位置的四份重現不計為獨立錯誤。",
-    "本機掃描及固定回覆能驗證攔截、補句與續跑。實際語意漏判率、誤報率與模型成本仍待 P5c 評估。",
-    "中文暫譯依有限片假名讀音表及敬稱提示。不是正式姓名，複雜或有歧義的讀音需核對。",
-    "舊稿缺少同版收件或語意證據時保留未知，插圖內文字不含 OCR。"
+    "舊稿重播只核對資料與規劃，未量測新譯文品質或模型速度。",
+    "通訊採查詢式快照。原生控制項及人時待 WPF 正式頁面驗收。現有桌面入口與模型預設未切換。",
+    "核心啟動與舊前端資源仍相依。獨立啟動及書庫互斥屬 PRE-04。"
   ]
 }

@@ -449,15 +449,18 @@ def snapshot(store,bid):
             r['usage']=store.rows("SELECT j.id,j.created,j.state,case when u.stage='tw' then 'tw' else json_extract(j.config,'$._pipeline_stage') end AS stage,case when u.stage!='tw' then t.seconds end as seconds,u.data FROM jobs j LEFT JOIN model_usage u ON u.job=j.id LEFT JOIN pipeline_stage_times t ON t.job=j.id WHERE json_extract(j.config,'$._pipeline_id')=? ORDER BY j.created,u.created",(r['id'],))
         return runs
 
-def launch(store,id,profiles,execute,*,volume_confirmation=None):
-    with store.lock,store.db:
+def validate_resume(store,id,profiles):
+    """Read-only. Both the decision and launch check this under the store lock."""
+    with store.lock:
         run=store.db.execute('SELECT * FROM book_pipelines WHERE id=?',(id,)).fetchone()
         if not run or run['state'] not in ('paused','failed'):raise Conflict('流程無法續跑')
+        volume_handoff.require_resolved(store,id)
         book=store.db.execute('SELECT language FROM books WHERE id=?',(run['book'],)).fetchone();validate_profiles(profiles,book[0])
         saved=json.loads(run['config'])
         if profiles.get('unit_scope',{})!=saved.get('unit_scope',{}):raise Conflict('續跑範圍已變更，請依原段落繼續')
         if profiles.get('chapter_languages')!=saved.get('chapter_languages') or any(safe_config(profiles.get(k,{}))!=saved[k] for k in saved if k not in ('workflow','chapter_languages','unit_scope')) or workflow_policy.normalize(profiles.get('workflow'))!=workflow_policy.normalize(saved.get('workflow')):raise Conflict('續跑請使用原設定；若要換模型，請取消後建立新流程')
         if store.db.execute("SELECT 1 FROM jobs WHERE book=? AND state IN ('running','queued','paused')",(run['book'],)).fetchone():raise Conflict('這本書已有工作')
+        if store.db.execute("SELECT 1 FROM book_pipelines WHERE book=? AND id!=? AND state IN ('running','pausing','paused')",(run['book'],id)).fetchone():raise Conflict('這本書已有其他流程')
         if id in RUNTIME and RUNTIME[id]['thread'].is_alive():raise Conflict('流程仍在處理')
         import chapter_routes
         pending=[r[0] for r in store.db.execute("SELECT chapter FROM pipeline_chapters WHERE run=? AND stage!='done'",(id,))
@@ -472,12 +475,23 @@ def launch(store,id,profiles,execute,*,volume_confirmation=None):
                 ids=set(hierarchy.chapter_units(store,run['book'],number,saved.get('unit_scope')))
                 if not ids or not ids<=finalization.evidence(store,run['book'],number).keys():
                     chapter_routes.require_model(store,run['book'],[number])
+        return run,saved
+
+def launch(store,id,profiles,execute,*,volume_confirmation=None):
+    with store.lock,store.db:
+        run,saved=validate_resume(store,id,profiles)
         visits=volume_handoff.prepare(store,run,volume_confirmation)
         if 'volume' in saved.get('workflow',{}).get('pause_at',[]) and len(visits)>1:
             next_chapter=volume_handoff.next_boundary(visits,volume_handoff.pending(store,id))
             if next_chapter is not None:
                 store.db.execute('UPDATE pipeline_volumes SET pause_before=? WHERE run=?',(next_chapter,id))
-        stop=threading.Event();runtime={'stop':stop,'visits':visits,'profiles':{k:copy.deepcopy(profiles.get(k,saved[k])) for k in saved}}
+        # Only the key is transient. Never execute arbitrary fields supplied by
+        # a different setup screen after checking just the persisted subset.
+        runtime_profiles=copy.deepcopy(saved)
+        for role in ('translation','understanding','audit'):
+            if role in saved and profiles.get(role,{}).get('api_key'):
+                runtime_profiles[role]['api_key']=profiles[role]['api_key']
+        stop=threading.Event();runtime={'stop':stop,'visits':visits,'profiles':runtime_profiles}
         thread=threading.Thread(target=loop,args=(store,id,execute,runtime),daemon=True);runtime['thread']=thread;RUNTIME[id]=runtime
         store.db.execute("UPDATE book_pipelines SET state='running',error=NULL WHERE id=?",(id,))
     thread.start()
@@ -643,10 +657,20 @@ def change_policy(store,id,body,apply=False):
         if store.db.execute("SELECT 1 FROM jobs WHERE book=? AND state IN ('running','queued','paused')",(saved['book'],)).fetchone():raise Conflict('仍有模型工作進行中')
         if repair_policy.blocked(store,id):
             raise Conflict('這項工作仍有派送結果未知或待驗證，請先檢查派送紀錄再變更審查方式')
-        old=json.loads(saved['config']);new=copy.deepcopy(old);new['workflow']=workflow_policy.normalize(body.get('workflow'))
+        old=json.loads(saved['config']);new=copy.deepcopy(old)
         previous=workflow_policy.normalize(old.get('workflow'))
+        requested=body.get('workflow')
+        if not isinstance(requested,dict):raise ValueError('請指定審查方式')
+        # A mode-only change must not reset disabled checks, sampling or stops.
+        if set(requested)=={'review_mode'}:
+            requested=workflow_policy.switch(previous,requested['review_mode'])
+        new['workflow']=workflow_policy.normalize(requested)
+        if new['workflow']['review_mode']=='machine':
+            remembered=workflow_policy.switch(previous,'machine').get('human_confirmation')
+            if remembered:new['workflow']['human_confirmation']=remembered
         if any(new['workflow'].get(k)!=previous.get(k) for k in ('audit','recheck','sampling')):raise ValueError('此處只變更審查方式；檢查階段請在新工作設定')
-        new['translation']['draft_policy']='reuse'
+        if new['translation'].get('draft_policy','reuse')!='reuse':
+            new['translation']['draft_policy']='reuse'
         language=store.db.execute('SELECT language FROM books WHERE id=?',(saved['book'],)).fetchone()[0]
         validate_profiles(new,language)
         inputs=BookInputs(store,saved['book'])

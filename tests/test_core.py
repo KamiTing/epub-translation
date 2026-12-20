@@ -58,7 +58,7 @@ class Tests(unittest.TestCase):
         self.s.save_term(self.bid,dict(term,target='春斗'))
         with self.assertRaises(Conflict):self.s.save_term(self.bid,dict(term,target='春太'))
     def test_rename_undo_preserves_later_edits(self):
-        u=self.us[1];self.s.edit(u['id'],'小春打開電腦。',0)
+        u=self.us[1];self.s.revision(u,'小春打開電腦。','機器',select=True,expected=0)
         p=self.s.preview_change(self.bid,'小春','春人');self.assertFalse(p['items'][0]['checked'])
         r=self.s.apply_change(p['id'],[u['id']]);self.assertEqual(r[0]['status'],'applied')
         now=self.s.unit(u['id']);self.s.edit(u['id'],'我後來手改的文字。',now['version'])
@@ -69,6 +69,6 @@ class Tests(unittest.TestCase):
         with self.assertRaises(ValueError):self.s.save_term(other,dict(term,target='錯誤覆蓋'))
         self.assertEqual(self.s.terms(self.bid)[0]['target'],'春人');self.assertEqual(self.s.terms(other),[])
     def test_rename_undo_success(self):
-        u=self.us[1];self.s.edit(u['id'],'小春打開電腦。',0)
+        u=self.us[1];self.s.revision(u,'小春打開電腦。','機器',select=True,expected=0)
         p=self.s.preview_change(self.bid,'小春','春人');self.s.apply_change(p['id'],[u['id']]);r=self.s.undo_change(p['id']);self.assertEqual(r[0]['status'],'reverted')
 if __name__=='__main__':unittest.main(verbosity=2)

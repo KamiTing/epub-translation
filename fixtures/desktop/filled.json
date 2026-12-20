@@ -1,0 +1,164 @@
+{
+  "book": "example",
+  "chapter": 0,
+  "chapter_id": "ch_60a97d7be31340c79fb9e1ee879cb7d2",
+  "run_id": null,
+  "run_stage": null,
+  "source_language": "zh-Hans",
+  "scope": {
+    "paragraph_ids": [
+      "p_418d762b901d0682464e2ad5466e7c88",
+      "p_1f89a42504a91d0b2deaf2fa91af8ad6"
+    ],
+    "editable_paragraph_ids": [
+      "p_418d762b901d0682464e2ad5466e7c88",
+      "p_1f89a42504a91d0b2deaf2fa91af8ad6"
+    ],
+    "translate_paragraph_ids": [],
+    "paragraphs": 2,
+    "saved_paragraphs": 2,
+    "complete": true
+  },
+  "counts": {
+    "paragraphs": 3,
+    "saved_paragraphs": 3,
+    "units": 1,
+    "selected_units": 1,
+    "finalized_units": 0,
+    "checked_units": 0
+  },
+  "paragraphs": [
+    {
+      "id": "p_418d762b901d0682464e2ad5466e7c88",
+      "unit": "00000000000000000000000000000001",
+      "block": "00000000000000000000000000000001",
+      "order": 1,
+      "in_scope": true,
+      "saved": true,
+      "partial_request": null,
+      "selected": "revision-1",
+      "alignment": "block",
+      "draft_action": "reuse"
+    },
+    {
+      "id": "p_b8c410b7ff3891e067d51ddad41f417e",
+      "unit": "00000000000000000000000000000001",
+      "block": "00000000000000000000000000000002",
+      "order": 2,
+      "in_scope": false,
+      "saved": true,
+      "partial_request": null,
+      "selected": "revision-1",
+      "alignment": "block",
+      "draft_action": null
+    },
+    {
+      "id": "p_1f89a42504a91d0b2deaf2fa91af8ad6",
+      "unit": "00000000000000000000000000000001",
+      "block": "00000000000000000000000000000003",
+      "order": 3,
+      "in_scope": true,
+      "saved": true,
+      "partial_request": null,
+      "selected": "revision-1",
+      "alignment": "block",
+      "draft_action": "reuse"
+    }
+  ],
+  "missing": [],
+  "units": [
+    {
+      "id": "00000000000000000000000000000001",
+      "version": 1,
+      "source_sha256": "838910c586471f426063561d1eebe4e53f008b492043239e803e5bc59ea74975",
+      "selected": "revision-1",
+      "selected_hash": "5575122374349d5e1ee002d2b0a8dfa24763cf24299f269a7001097d30e3d322",
+      "candidate": null,
+      "locked": false,
+      "manual": false,
+      "draft_version": 0,
+      "draft": null,
+      "finalization": "none",
+      "verification_basis": "bf48511aa82357634e16c07eb89fc50cbde9f4c83975e8ebf421c060a094759a",
+      "checks": {
+        "audit": {
+          "required": false,
+          "state": "not_required",
+          "evidence": null
+        },
+        "recheck": {
+          "required": false,
+          "state": "not_required",
+          "evidence": null
+        }
+      },
+      "checked": false,
+      "plan": {
+        "unit": "00000000000000000000000000000001",
+        "basis": {
+          "source_sha256": "838910c586471f426063561d1eebe4e53f008b492043239e803e5bc59ea74975",
+          "selected": "revision-1",
+          "version": 1,
+          "locked": 0
+        },
+        "next_action": "reuse",
+        "reason": "reuse",
+        "required": [],
+        "not_required": [],
+        "blocks": [],
+        "checked": {},
+        "protected": false,
+        "receipt": null,
+        "depends_on": []
+      },
+      "actions": {
+        "edit": {
+          "enabled": true,
+          "reason": null
+        },
+        "confirm": {
+          "enabled": false,
+          "reason": "partial_scope"
+        },
+        "preview_missing": {
+          "enabled": false,
+          "reason": "no_missing"
+        }
+      },
+      "candidate_basis": null
+    }
+  ],
+  "receipts": [
+    {
+      "request": "request-2",
+      "job": "job-2",
+      "run_id": null,
+      "unit": "00000000000000000000000000000001",
+      "stage": "translate",
+      "state": "received",
+      "source_language": "zh-Hans",
+      "blocks": [
+        "00000000000000000000000000000002"
+      ],
+      "partial": true,
+      "revision": null
+    },
+    {
+      "request": "request-13",
+      "job": "job-3",
+      "run_id": null,
+      "unit": "00000000000000000000000000000001",
+      "stage": "translate",
+      "state": "received",
+      "source_language": "zh-Hans",
+      "blocks": [
+        "00000000000000000000000000000001",
+        "00000000000000000000000000000003"
+      ],
+      "partial": false,
+      "revision": "revision-1"
+    }
+  ],
+  "invalidations": [],
+  "plan_blocked": null
+}

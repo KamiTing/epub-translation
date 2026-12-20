@@ -155,10 +155,58 @@ def partition(store, book, chapter, ids, *, inputs=None):
     return waiting, settled
 
 
+def pending_candidate(store, unit):
+    """A readable unselected draft can stop a retry, never grant adoption."""
+    import epub, paragraph_drafts, reference_delivery, segmentation
+    if unit['selected']:
+        return None
+    row = store.db.execute("""SELECT v.id,v.text,v.request,r.snapshot,r.receipt,j.book
+        FROM revisions v LEFT JOIN requests r ON r.id=v.request AND r.unit=v.unit
+        LEFT JOIN jobs j ON j.id=r.job WHERE v.unit=? ORDER BY v.created DESC,v.rowid DESC
+        LIMIT 1""", (unit['id'],)).fetchone()
+    if not row or store.db.execute("""SELECT 1 FROM review_findings
+            WHERE unit=? AND candidate=? AND state='rejected'""", (unit['id'],row['id'])).fetchone():
+        return None
+    try:
+        epub.validate_text(unit,row['text'])
+        if (not all(segmentation.plain(t).strip() for t in segmentation.split_parts(unit,row['text']))
+                or epub.digest(unit['source_text'].encode()) != unit['source_sha256']):
+            return None
+        waiting = dict(reason='unselected_candidate',candidate=row['id'],basis='missing_receipt')
+        if not row['request']:
+            return waiting
+        if row['book'] != unit['book'] or not row['receipt']:
+            return None
+        snap, receipt = json.loads(row['snapshot']), json.loads(row['receipt'])
+        if (not isinstance(snap,dict) or not isinstance(receipt,dict)
+                or snap.get('task') != 'translate' or snap.get('unit_id') != unit['id']
+                or snap.get('source_revision') != unit['book'] or receipt.get('saved') is not True
+                or receipt.get('candidate_id') != row['id']):
+            return None
+        if snap.get('_paragraph_scope'):
+            paragraph_drafts.verified(unit,snap)
+        elif (snap.get('source_sha256') != unit['source_sha256']
+              or snap.get('source_text') != unit['source_text']):
+            return None
+        reference_delivery.guard_candidate(store,row['request'],unit['id'])
+        return dict(waiting,basis='receipt')
+    except ValueError:
+        return None
+
+
 def scope(store, run, chapter, *, whole=False, inputs=None):
     config = json.loads(run['config'])
     ids = hierarchy.chapter_units(store, run['book'], chapter, config.get('unit_scope'), whole_only=whole)
+    if inputs is None:
+        from planning_inputs import BookInputs
+        inputs = BookInputs(store,run['book']).chapter(chapter)
     waiting, settled = partition(store, run['book'], chapter, ids, inputs=inputs)
+    if config.get('translation', {}).get('draft_policy', 'reuse') != 'retranslate':
+        for key in ids:
+            if key not in waiting and not inputs.units[key]['selected']:
+                candidate = pending_candidate(store,inputs.units[key])
+                if candidate:
+                    waiting[key] = candidate
     if config.get('translation', {}).get('draft_policy', 'reuse') == 'reuse':
         import chapter_products
         waiting.update(chapter_products.holds(store,dict(run),chapter,inputs,set(ids)-waiting.keys()-settled.keys()))
@@ -297,7 +345,8 @@ def attach(store, run, row, result):
 
 
 def waiting_text(reason):
-    return {'manual_hold':'已標示保留待判，請人工定案或解除保留。',
+    return {'unselected_candidate':'已有候選尚未選入，請先核對原文與回執，再決定選稿或重翻。',
+            'manual_hold':'已標示保留待判，請人工定案或解除保留。',
             'manual_reject':'已人工駁回建議，請人工定案或解除保留。',
             'claim_dependency': '這段的譯法依賴待確認身分或關係，確認後可沿用已保存的檢查。',
             'working_copy': '這段有未儲存的修改，請先儲存或捨棄草稿。',

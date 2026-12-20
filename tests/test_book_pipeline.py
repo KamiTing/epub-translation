@@ -35,7 +35,11 @@ class PipelineTests(unittest.TestCase):
    self.assertEqual(snap['unit_id'],second)
    self.assertNotIn('已定案的花',dumps(snap))
    flow.action(self.store,cfg['_pipeline_id'],'pause')
-   return self.initial(cfg,snap)
+   # A raw echo would itself trigger possible_omission and require human review.
+   self.assertEqual(snap['source_text'],JA)
+   result=json.loads(self.initial(cfg,snap))
+   result['text']='初稿：「明天要出發嗎？」少女問道。庭院裡的白花輕輕搖曳。'
+   return dumps(result)
   def audit(base,route,payload,*args,**kw):
    self.assertEqual((base,route),('http://127.0.0.1:11434/v1','chat/completions'))
    self.assertNotIn('已定案的花',dumps(payload))
@@ -152,7 +156,11 @@ class PipelineTests(unittest.TestCase):
    self.assertEqual(first['chapters'][0]['dispatch_state'],'delivery_unknown')
    jobs=self.store.db.execute('SELECT COUNT(*) FROM jobs').fetchone()[0]
    requests=self.store.db.execute('SELECT COUNT(*) FROM requests').fetchone()[0]
-   flow.launch(self.store,run,self.profiles,server.pipeline_execute);second=self.wait(run)
+   thread=flow.RUNTIME[run]['thread']
+   with self.assertRaisesRegex(Conflict,'派送仍未確認'):
+    flow.launch(self.store,run,self.profiles,server.pipeline_execute)
+   self.assertIs(flow.RUNTIME[run]['thread'],thread)
+   second=flow.snapshot(self.store,self.bid)[0]
   self.assertEqual(len(calls),1)
   self.assertEqual(self.store.db.execute('SELECT COUNT(*) FROM jobs').fetchone()[0],jobs)
   self.assertEqual(self.store.db.execute('SELECT COUNT(*) FROM requests').fetchone()[0],requests)
@@ -171,7 +179,11 @@ class PipelineTests(unittest.TestCase):
    run=self.launch([self.chapters[0]]);first=self.wait(run)
    self.assertEqual(first['chapters'][0]['dispatch_state'],'delivery_unknown')
    jobs=self.store.db.execute('SELECT COUNT(*) FROM jobs').fetchone()[0]
-   flow.launch(self.store,run,self.profiles,server.pipeline_execute);resumed=self.wait(run)
+   thread=flow.RUNTIME[run]['thread']
+   with self.assertRaisesRegex(Conflict,'派送仍未確認'):
+    flow.launch(self.store,run,self.profiles,server.pipeline_execute)
+   self.assertIs(flow.RUNTIME[run]['thread'],thread)
+   resumed=flow.snapshot(self.store,self.bid)[0]
   self.assertEqual(len(calls),1)
   self.assertEqual(resumed['state'],'paused')
   self.assertEqual(resumed['chapters'][0]['stage'],'audit')

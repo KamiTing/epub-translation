@@ -8,9 +8,17 @@ DEFAULT = {'audit': True, 'recheck': True, 'adoption': 'automatic',
 def normalize(value=None):
     if value is None:
         return dict(DEFAULT)
-    if not isinstance(value, dict) or set(value) - set(DEFAULT) - {'sampling','pause_at'}:
+    if not isinstance(value, dict) or set(value) - set(DEFAULT) - {'sampling','pause_at','human_confirmation'}:
         raise ValueError('流程設定包含不支援的欄位')
     policy = dict(DEFAULT, **value)
+    # Keep the dormant choice on the workflow, never in a model profile.
+    remembered = policy.pop('human_confirmation', None)
+    if remembered is not None:
+        if not isinstance(remembered, dict) or set(remembered) - {'adoption','manual_scope','pause_at'}:
+            raise ValueError('先前的人工確認設定無效')
+        remembered = normalize(remembered)
+        if policy['review_mode'] == 'human':
+            policy.update({k: remembered[k] for k in ('adoption','manual_scope','pause_at') if k in remembered})
     if any(type(policy[key]) is not bool for key in ('audit', 'recheck')):
         raise ValueError('審核與複查設定必須為布林值')
     spec=policy.pop('sampling',None)
@@ -42,8 +50,16 @@ def normalize(value=None):
         raise ValueError('人工停點設定無效')
     if stops and policy['review_mode']=='human':policy['pause_at']=sorted(set(stops))
     if policy['review_mode'] == 'machine':
+        human = remembered or dict(policy, pause_at=sorted(set(stops)))
+        if human['adoption'] == 'manual' or human.get('pause_at'):
+            policy['human_confirmation'] = {k: human[k] for k in ('adoption','manual_scope','pause_at') if human.get(k)}
         policy.update(adoption='automatic', manual_scope='changes_and_issues')
     return policy
+
+
+def switch(value, mode):
+    policy = normalize(value)
+    return normalize(dict(policy, review_mode=mode))
 
 
 def stages(value=None):

@@ -21,7 +21,7 @@ class BatchRename(unittest.TestCase):
         self.b.db.execute('PRAGMA busy_timeout=10')
         self.keys=[u['id'] for u in self.a.units(self.bid)['items'][1:3]]
         self.first,self.second=self.keys
-        self.base=[self.a.edit(k,'小春看著星星。',0) for k in self.keys]
+        self.base=[self.a.revision(self.a.unit(k),'小春看著星星。','機器',select=True,expected=0) for k in self.keys]
         self.cid=self.a.preview_change(self.bid,'小春','春人')['id']
 
     def record(self):
