@@ -1,0 +1,189 @@
+<Window x:Class="Workshop.Desktop.ReaderWindow" x:ClassModifier="internal"
+  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  xmlns:local="clr-namespace:Workshop.Desktop"
+  AutomationProperties.AutomationId="ReaderWindow" Title="閱讀" Icon="{StaticResource Mark}"
+  Width="1160" Height="860" MinWidth="720" MinHeight="510" WindowStartupLocation="CenterOwner"
+  Language="zh-TW" FontFamily="Segoe UI, Microsoft JhengHei UI" FontSize="14" UseLayoutRounding="True"
+  Background="{StaticResource Canvas}" Foreground="{StaticResource Ink}" Loaded="Start"
+  PreviewKeyDown="Keys" Closing="Leave">
+  <Window.Resources>
+    <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+      <Setter Property="Padding" Value="10,7"/>
+      <Style.Triggers><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".4"/></Trigger></Style.Triggers>
+    </Style>
+    <Style TargetType="TreeViewItem">
+      <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+      <Setter Property="Padding" Value="8,5"/>
+      <Setter Property="Margin" Value="0,2"/>
+      <Setter Property="IsExpanded" Value="False"/>
+    </Style>
+    <Style TargetType="TextBox">
+      <Setter Property="Background" Value="{StaticResource Canvas}"/>
+      <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+      <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
+      <Setter Property="CaretBrush" Value="{StaticResource Mint}"/>
+      <Setter Property="TextWrapping" Value="Wrap"/>
+      <Setter Property="VerticalScrollBarVisibility" Value="Auto"/>
+      <Setter Property="Padding" Value="8"/>
+      <Setter Property="FontSize" Value="16"/>
+    </Style>
+  </Window.Resources>
+  <Grid>
+    <Grid x:Name="ViewArea">
+      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+      <Border x:Name="Header" Padding="17,12" BorderThickness="0,0,0,1" BorderBrush="{StaticResource Line}">
+        <DockPanel>
+          <Button x:Name="Return" DockPanel.Dock="Left" Click="Exit" VerticalAlignment="Center" ToolTip="返回（Esc）" AutomationProperties.Name="返回">
+            <Path Style="{StaticResource Icon}" Margin="0" Data="M8 2L2 9 8 16 M2 9H17"/>
+          </Button>
+          <Button x:Name="ReaderContents" Content="目錄" DockPanel.Dock="Left" Click="ShowContents" VerticalAlignment="Center"/>
+          <Button x:Name="BookmarkButton" Content="加書籤" Click="Bookmark" ToolTip="加入書籤（Ctrl＋D）" DockPanel.Dock="Right" VerticalAlignment="Center"/>
+          <Button x:Name="ReadingOptions" Content="版面" Click="Options" DockPanel.Dock="Right" VerticalAlignment="Center"/>
+          <StackPanel DockPanel.Dock="Right" x:Name="ModeGroup" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,6,0">
+            <Button x:Name="ReadTranslation" Content="譯文" Click="ChangeMode" Style="{StaticResource Navigation}"/>
+            <Button x:Name="ReadSource" Content="原文" Click="ChangeMode" Style="{StaticResource Navigation}"/>
+            <Button x:Name="ReadParallel" Content="對照" Click="ChangeMode" Style="{StaticResource Navigation}"/>
+          </StackPanel>
+          <StackPanel Margin="14,0" VerticalAlignment="Center">
+            <TextBlock x:Name="ReaderTitle" FontSize="12" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis"/>
+            <TextBlock x:Name="ChapterName" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+          </StackPanel>
+        </DockPanel>
+      </Border>
+      <Grid Grid.Row="1">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
+        <Border x:Name="Contents" Width="290" Visibility="Collapsed" Background="{StaticResource Panel}" Padding="14">
+          <DockPanel>
+            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+              <Button DockPanel.Dock="Right" Content="收起" Click="ShowContents"/>
+              <Button x:Name="ChapterTab" Content="章節" Click="SwitchList" DockPanel.Dock="Left" Style="{StaticResource Navigation}"/>
+              <Button x:Name="BookmarkTab" Content="書籤" Click="SwitchList" HorizontalAlignment="Left" Style="{StaticResource Navigation}"/>
+            </DockPanel>
+            <Grid>
+              <TreeView x:Name="ReaderTree" Background="Transparent" Foreground="{StaticResource Ink}"
+                        BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="卷與章節">
+                <TreeView.Resources>
+                  <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="#204540"/>
+                  <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}" Color="#204540"/>
+                  <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightTextBrushKey}" Color="#C5F7EB"/>
+                </TreeView.Resources>
+              </TreeView>
+              <ScrollViewer x:Name="MarksPanel" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
+                <StackPanel x:Name="Marks"/>
+              </ScrollViewer>
+            </Grid>
+          </DockPanel>
+        </Border>
+        <Grid Grid.Column="1" Margin="12,6">
+          <local:ReaderSurface x:Name="Surface" AutomationProperties.Name="書籍本文"/>
+          <TextBlock x:Name="Loading" Text="正在開啟…" Foreground="{StaticResource Muted}" FontSize="16"
+                     HorizontalAlignment="Center" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
+        </Grid>
+      </Grid>
+      <StackPanel Grid.Row="2">
+        <DockPanel x:Name="Message" Visibility="Collapsed" Margin="20,2,20,2">
+          <Button DockPanel.Dock="Right" Content="知道了" Click="ClearMessage"/>
+          <TextBlock x:Name="ReaderNotice" VerticalAlignment="Center" TextWrapping="Wrap"
+                     Foreground="{StaticResource Gold}" AutomationProperties.LiveSetting="Polite"/>
+        </DockPanel>
+        <Border x:Name="SelectionBar" Visibility="Collapsed" Background="{StaticResource Panel}" Padding="14,6">
+          <WrapPanel HorizontalAlignment="Center">
+            <TextBlock x:Name="SelectionLabel" VerticalAlignment="Center" Foreground="{StaticResource Muted}" Margin="4,0,10,0"/>
+            <Button x:Name="InspectText" Content="查原文" Click="Inspect" ToolTip="Ctrl＋K"/>
+            <Button x:Name="CorrectText" Content="手改" Click="Correct" Foreground="{StaticResource Mint}" ToolTip="F2"/>
+            <Button x:Name="RewriteText" Content="局部重譯" Click="Rewrite"/>
+            <Button x:Name="RenameText" Content="改稱呼" Click="Rename"/>
+            <Button x:Name="ReaderCopy" Content="複製" Click="CopySelected"/>
+          </WrapPanel>
+        </Border>
+        <Border x:Name="Footer" BorderThickness="0,1,0,0" BorderBrush="{StaticResource Line}" Padding="12,6">
+          <DockPanel>
+            <Button x:Name="ReaderPrevious" Content="上一章" Click="Turn" DockPanel.Dock="Left"/>
+            <Button x:Name="ReaderNext" Content="下一章" Click="Turn" DockPanel.Dock="Right"/>
+            <WrapPanel HorizontalAlignment="Center">
+              <Button x:Name="ReaderStudio" Content="前往工作稿" Click="GoStudio"/>
+              <Button x:Name="ReaderMissing" Content="找缺段" Click="Missing" ToolTip="找本章的下一個缺段（F8）"/>
+              <Button x:Name="ReaderUndo" Content="復原此次訂正" Click="Undo" Visibility="Collapsed" Foreground="{StaticResource Mint}"/>
+              <Button x:Name="ReaderSuggestion" Click="ShowSuggestion" Visibility="Collapsed" Foreground="{StaticResource Mint}"/>
+              <Button x:Name="Immersive" Content="沉浸閱讀" Click="ToggleImmersion" ToolTip="隱藏工具列，按 Esc 返回（F11）"/>
+            </WrapPanel>
+          </DockPanel>
+        </Border>
+      </StackPanel>
+    </Grid>
+
+    <Button x:Name="RestoreChrome" Content="⌄" ToolTip="顯示工具列（Esc）" AutomationProperties.Name="顯示工具列"
+            Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Top" Height="20" Width="42"
+            Margin="0" Padding="0" Background="{StaticResource Panel}" Click="ToggleImmersion">
+      <Button.Style><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="Opacity" Value=".12"/><Style.Triggers>
+        <Trigger Property="IsMouseOver" Value="True"><Setter Property="Opacity" Value="1"/></Trigger>
+      </Style.Triggers></Style></Button.Style>
+    </Button>
+    <Border x:Name="OptionsCard" Visibility="Collapsed" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="10,58,22,0"
+            Width="293" Background="{StaticResource Panel}" Padding="17" CornerRadius="10" BorderBrush="{StaticResource Line}" BorderThickness="1">
+      <StackPanel>
+        <DockPanel Margin="5,0,0,8"><Button DockPanel.Dock="Right" Content="完成" Click="Options"/>
+          <TextBlock Text="閱讀版面" VerticalAlignment="Center" FontWeight="SemiBold" FontSize="17"/></DockPanel>
+        <UniformGrid Columns="2">
+          <Button x:Name="Horizontal" Content="橫排" Style="{StaticResource Navigation}" Click="Direction"/>
+          <Button x:Name="Vertical" Content="直排" Style="{StaticResource Navigation}" Click="Direction"/>
+        </UniformGrid>
+        <UniformGrid Columns="3" Margin="0,10">
+          <Button x:Name="Smaller" Content="字小" Click="FontChange" BorderBrush="{StaticResource Line}"/>
+          <TextBlock x:Name="SizeLabel" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+          <Button x:Name="Bigger" Content="字大" Click="FontChange" BorderBrush="{StaticResource Line}"/>
+        </UniformGrid>
+        <CheckBox x:Name="MarkPeople" Content="高亮人名" Checked="Highlight" Unchecked="Highlight"/>
+        <CheckBox x:Name="MarkTerms" Content="高亮術語" Checked="Highlight" Unchecked="Highlight"/>
+        <TextBlock x:Name="MarkInfo" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="8,5"/>
+      </StackPanel>
+    </Border>
+
+    <Grid x:Name="Shade" Visibility="Collapsed" Background="#66050D16">
+      <Border HorizontalAlignment="Right" Width="448" Padding="22,18" Background="{StaticResource Panel}"
+              BorderBrush="{StaticResource Line}" BorderThickness="1,0,0,0" x:Name="Side">
+        <DockPanel>
+          <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+            <Button x:Name="ReaderCloseSide" Content="回原句" DockPanel.Dock="Right" Click="CloseSide"/>
+            <TextBlock x:Name="SideTitle" FontWeight="SemiBold" FontSize="20" VerticalAlignment="Center"/>
+          </DockPanel>
+          <StackPanel DockPanel.Dock="Bottom">
+            <TextBlock x:Name="EditFeedback" TextWrapping="Wrap" Margin="0,10" Foreground="{StaticResource Gold}" AutomationProperties.LiveSetting="Polite"/>
+            <WrapPanel>
+              <Button x:Name="BeginEdit" Click="Correct" Content="手改選文" BorderBrush="{StaticResource Line}"/>
+              <Button x:Name="ReaderSave" Content="儲存並回原句" Click="Save" Style="{StaticResource Primary}" Margin="0,0,8,0"/>
+              <Button x:Name="ReaderCancel" Content="取消" Click="CloseSide"/>
+              <Button x:Name="ReaderGoWork" Content="開啟工作稿這一段" Click="ConfirmSource" Style="{StaticResource Primary}"/>
+            </WrapPanel>
+            <Border x:Name="DiscardChoice" Background="{StaticResource Canvas}" Visibility="Collapsed" Padding="12" CornerRadius="8" Margin="0,10,0,0">
+              <StackPanel>
+                <TextBlock x:Name="DiscardText" Text="還有未儲存的修改。" TextWrapping="Wrap"/>
+                <WrapPanel Margin="0,8,0,0">
+                  <Button x:Name="ReaderStay" Content="繼續編輯" Click="Stay"/>
+                  <Button x:Name="ReaderDiscard" Content="放棄修改" Click="Discard"/>
+                </WrapPanel>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+          <ScrollViewer VerticalScrollBarVisibility="Auto" x:Name="ComparisonScroll">
+            <StackPanel>
+              <TextBlock x:Name="SideHeading" Foreground="{StaticResource Mint}" TextWrapping="Wrap"/>
+              <TextBlock x:Name="LeftLabel" Style="{StaticResource Meta}" Margin="0,15,0,7"/>
+              <TextBlock x:Name="ReferenceText" FontSize="16" TextWrapping="Wrap" LineHeight="27"/>
+              <TextBlock x:Name="RightLabel" Style="{StaticResource Meta}" Margin="0,16,0,7"/>
+              <TextBlock x:Name="CurrentText" FontSize="16" TextWrapping="Wrap" LineHeight="27"/>
+              <StackPanel x:Name="InputArea" Visibility="Collapsed">
+                <TextBlock Text="只改此處" Margin="0,19,0,6" Foreground="{StaticResource Mint}"/>
+                <TextBox x:Name="ReaderInput" MinHeight="66" MaxHeight="150" MaxLength="4000"
+                         TextChanged="InputChanged" InputMethod.IsInputMethodEnabled="True" AutomationProperties.Name="替換選取的文字"/>
+                <TextBlock x:Name="EditDiff" TextWrapping="Wrap" Margin="0,9,0,0" Foreground="{StaticResource Muted}"/>
+              </StackPanel>
+              <TextBlock x:Name="NeighbourText" Margin="0,16,0,0" TextWrapping="Wrap" LineHeight="23" Foreground="{StaticResource Muted}"/>
+            </StackPanel>
+          </ScrollViewer>
+        </DockPanel>
+      </Border>
+    </Grid>
+  </Grid>
+</Window>

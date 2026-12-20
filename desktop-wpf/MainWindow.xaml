@@ -125,9 +125,16 @@
                 AutomationProperties.Name="返回書目" ToolTip="返回書目（Alt＋←）">
           <StackPanel Orientation="Horizontal">
             <Path Style="{StaticResource Icon}" Data="M7 1L1 7 7 13 M1 7H11Q17 7 17 13V17"/>
-            <TextBlock Text="返回書目"/>
+            <TextBlock x:Name="StudioBackLabel" Text="返回書目"/>
           </StackPanel>
         </Button>
+        <StackPanel Visibility="{Binding Visibility, ElementName=StudioBack}" Orientation="Horizontal"
+                    VerticalAlignment="Center" Margin="6,0,0,0">
+          <Button x:Name="ReadStudio" Click="StartReading" Foreground="{StaticResource Mint}" Content="試讀" ToolTipService.ShowOnDisabled="True"
+                  ToolTip="從目前段落試讀工作稿（Ctrl＋R）" Padding="12,7" BorderBrush="{StaticResource Line}"/>
+          <Button x:Name="PublishBook" Click="Publish" Content="匯出…" Padding="12,7" Margin="6,0,0,0" ToolTipService.ShowOnDisabled="True"
+                  ToolTip="依卷檢查缺稿與出版條件，建立唯讀成品" BorderBrush="{StaticResource Line}"/>
+        </StackPanel>
         <Button DockPanel.Dock="Right" x:Name="ConfigureModels" Content="模型設定" Click="Configure"
                 VerticalAlignment="Center" Visibility="Collapsed" BorderBrush="{StaticResource Line}"/>
         <TextBlock DockPanel.Dock="Right" x:Name="ContextLabel" Text="預覽書庫" Foreground="{StaticResource Muted}"
@@ -233,17 +240,27 @@
                   <TextBlock Text="{Binding Progress}" FontSize="17" FontWeight="SemiBold"/>
                   <StackPanel Visibility="{Binding Edition,Converter={StaticResource Visible}}">
                     <TextBlock Text="{Binding Origin,StringFormat=原工作稿　{0}}" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                    <WrapPanel Visibility="{Binding ReadableEdition,Converter={StaticResource Visible}}" Margin="0,16,0,0">
+                      <Button x:Name="ReadEdition" Content="閱讀成品" Style="{StaticResource Primary}" Click="StartReading"/>
+                      <Button x:Name="SaveEdition" Content="另存 EPUB…" Click="SaveEditionCopy" Margin="10,0,0,0"
+                              BorderBrush="{StaticResource Line}"/>
+                    </WrapPanel>
                   </StackPanel>
                   <StackPanel Visibility="{Binding Project, Converter={StaticResource Visible}}">
                     <TextBlock Text="{Binding Verification}" Margin="0,8,0,0"/>
                     <TextBlock Text="選稿數只計入已有選稿的區塊，審核與定案另計。" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,6,0,0"/>
-                    <Button x:Name="OpenStudio" Content="開啟翻譯工作區" Style="{StaticResource Primary}"
-                            Margin="0,16,0,0" HorizontalAlignment="Left" Click="OpenProject"/>
+                    <WrapPanel Margin="0,16,0,0">
+                      <Button x:Name="OpenStudio" Content="開啟翻譯工作區" Style="{StaticResource Primary}" Click="OpenProject"/>
+                      <Button x:Name="ReadWork" Content="試讀工作稿" BorderBrush="{StaticResource Line}"
+                              Click="StartReading" Margin="10,0,0,0"/>
+                    </WrapPanel>
                   </StackPanel>
                   <TextBlock Text="{Binding Added,StringFormat=加入日期　{0}}" Foreground="{StaticResource Muted}" Margin="0,16,0,0"/>
                 </StackPanel>
               </Grid>
             </Border>
+            <TextBlock TextWrapping="Wrap" Margin="0,12,0,0" Visibility="Collapsed" x:Name="LibraryNotice"
+                       Foreground="{StaticResource Gold}" AutomationProperties.LiveSetting="Polite"/>
             <TextBlock Text="{Binding RelatedTitle}" Visibility="{Binding HasRelated, Converter={StaticResource Visible}}"
                        FontSize="18" FontWeight="SemiBold" Margin="0,24,0,12"/>
             <ListBox x:Name="Related" ItemsSource="{Binding Related}" AutomationProperties.Name="{Binding RelatedTitle}"

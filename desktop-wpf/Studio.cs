@@ -68,6 +68,7 @@ public partial class MainWindow
             AttachTools(view, panel);
             view.Saved += AfterSave;
             panel.StateChanged += WorkChanged;
+            panel.BusyChanged += SetReadingAvailability;
             panel.Bind(host, row.Book.Id, settings, () => !navigating && !view.Dirty && !view.Busy && !suggesting);
             await view.BindAsync(host, row.Book.Id);
             await panel.RefreshAsync();
@@ -173,6 +174,7 @@ public partial class MainWindow
             editor.SelectionChanged -= workflow.SetSelection;
             editor.Saved -= AfterSave;
             workflow.StateChanged -= WorkChanged;
+            workflow.BusyChanged -= SetReadingAvailability;
         }
         workflow?.Dispose();
         editor?.Dispose();
@@ -187,11 +189,20 @@ public partial class MainWindow
     {
         if (!connected || host == null || !await MayLeaveAsync(false)) return;
         navigating = true;
+        var source = returnReader;
+        ReaderBack(null);
         ReleaseStudio();
         try
         {
             model.Load(await LibraryCatalog.LoadAsync(host, lifetime.Token));
             Workspace.Visibility = Navigation.Visibility = Visibility.Visible;
+            if (source is {} prior && model.FindBook(prior.Edition,prior.Id) is {} row)
+            {
+                model.Open(row);
+                navigating = false;
+                await OpenReaderAsync(row,null);
+                return;
+            }
             OpenStudio.Focus();
         }
         catch (Exception)

@@ -1,49 +1,46 @@
 {
-  "version": "0.42.2",
+  "version": "0.42.3",
   "components": {
-    "core": "df69d7a61087f89cc92e9efd0b4747f065ee6eb93925362e21642b8740f583b5",
+    "core": "3692d185e1fea0bf8843cf8e967912326355a9df72a4c1f8fea39a2537ab34b4",
     "desktop": "6734ae149df88142843dd389cb3ce8bdb6bd661e94d0d161a3b2a28bf84e146b",
     "ui": "0e1819e5ab1042fbba56117939bb37bde046f9b0cef44150eb661f21c60ae7f8"
   },
-  "build_id": "91314725d82f03d76fad1d1f1250cac70be356a78f322dcc36e6f361fa10fa56",
-  "desktop_version": "0.42.2",
-  "core_version": "0.42.2",
-  "core_build_id": "df69d7a61087f89cc92e9efd0b4747f065ee6eb93925362e21642b8740f583b5",
+  "build_id": "cfdbbc70600c1910055b2e1c240f1b3a82330755bf5cfbf2c4d5172003499954",
+  "desktop_version": "0.42.3",
+  "core_version": "0.42.3",
+  "core_build_id": "3692d185e1fea0bf8843cf8e967912326355a9df72a4c1f8fea39a2537ab34b4",
   "date": "2026-12-20",
-  "previous_version": "0.42.1",
-  "scope": "WPF-2　原生工作稿訂正、核對、人工定案與系列知識",
+  "previous_version": "0.42.2",
+  "scope": "WPF-3　逐卷預檢、原生閱讀、原位訂正及唯讀成品回查",
   "api_version": 1,
   "library_version": 9,
   "standalone": {
-    "version": "0.42.2",
+    "version": "0.42.3",
     "components": {
-      "core": "df69d7a61087f89cc92e9efd0b4747f065ee6eb93925362e21642b8740f583b5"
+      "core": "3692d185e1fea0bf8843cf8e967912326355a9df72a4c1f8fea39a2537ab34b4"
     },
-    "build_id": "2c3b581cba4b01a42e0e1c45393ac6f6a7e5860f5afd965a49553e81d1f74cf6",
+    "build_id": "6f4d4b61bcfab1226cf98dba45d6b4727d11318a8d40dbd189bb8d9c832160b6",
     "desktop_version": null,
-    "core_version": "0.42.2",
-    "core_build_id": "df69d7a61087f89cc92e9efd0b4747f065ee6eb93925362e21642b8740f583b5"
+    "core_version": "0.42.3",
+    "core_build_id": "3692d185e1fea0bf8843cf8e967912326355a9df72a4c1f8fea39a2537ab34b4"
   },
   "checks": {
-    "passed": 28,
-    "python": 28,
+    "passed": 12,
+    "python": 12,
     "skipped": 0,
     "remaining_failures": 0,
     "full_regression": false,
     "python_selected": [
-      "test_native_review",
-      "test_native_suggestion",
-      "test_native_knowledge",
-      "test_desktop_contract",
-      "test_pre_snapshot"
+      "test_native_reader",
+      "test_native_publication"
     ]
   },
-  "wpf_preview": "0.43.0-preview.3",
+  "wpf_preview": "0.43.0-preview.4",
   "windows_automation": true,
   "paid_translation_calls": 0,
   "local_draft_calls": 0,
   "limitations": [
-    "正式桌面沿用既有入口。WPF 使用獨立書庫，未開啟正式書庫。",
-    "合成資料與本機固定回覆只驗流程、請求與回執。未重測付費模型、實體輸入法、真人品質或工時。"
+    "原生預覽和正式書庫分開，桌面預設入口仍保留。",
+    "合成書與 OpenCC 只驗閱讀及匯出，未測真人閱讀成本、實書模型品質及其他閱讀器。"
   ]
 }

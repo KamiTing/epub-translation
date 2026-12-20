@@ -13,6 +13,7 @@ internal sealed class BookRow(LibraryItem item)
     public string Title => Book.Title;
     public bool Pending => Book.Pending > 0;
     public bool Edition => Book.IsEdition;
+    public bool ReadableEdition => Edition && Book.EditionState == "ready";
     public bool Project => !Edition;
     public string Language => Book.Language switch
     {
@@ -109,6 +110,7 @@ internal sealed class LibraryViewModel : INotifyPropertyChanged
     }
 
     public BookRow Project(string id) => rows[(false, id)];
+    public BookRow? FindBook(bool edition, string id) => rows.GetValueOrDefault((edition, id));
 
     private BookRow Row(LibraryItem item) => rows[(item.IsEdition, item.Id)];
 

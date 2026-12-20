@@ -1,5 +1,5 @@
 # PowerShell 7 on Windows. Drive the compiled WPF preview through UI Automation.
-param([Parameter(Mandatory)][string] $Exe, [string] $WorkflowRoot)
+param([Parameter(Mandatory)][string] $Exe, [string] $WorkflowRoot, [string] $ReadingRoot)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 $Exe = (Resolve-Path -LiteralPath $Exe).Path
@@ -64,6 +64,10 @@ function Check-Results([string] $titles) {
 }
 function Toggle-Pending {
     (Get-Controls OnlyPending).GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Toggle()
+}
+if ($ReadingRoot) {
+    . (Join-Path $PSScriptRoot 'reading.ps1')
+    return
 }
 if ($WorkflowRoot) {
     . (Join-Path $PSScriptRoot 'workflow.ps1')

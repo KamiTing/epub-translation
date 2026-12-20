@@ -1674,6 +1674,21 @@ def native_knowledge_panel(bid:str,body:dict):
     import native_knowledge
     return native_knowledge.execute(store,bid,body)
 
+@app.post('/books/{bid}/native-publication')
+def native_publication_panel(bid:str,body:dict):
+    import native_publication
+    return native_publication.handle(store,bid,body)
+
+@app.post('/books/{bid}/native-reader')
+def native_book_reader(bid:str,body:dict):
+    import native_reader
+    return native_reader.handle(store,'books',bid,body)
+
+@app.post('/editions/{eid}/native-reader')
+def native_edition_reader(eid:str,body:dict):
+    import native_reader
+    return native_reader.handle(store,'editions',eid,body)
+
 # Native clients use the same authenticated transport, book store and job launchers.
 # Only the command gateway can start work. A preview, snapshot or reconnect never does.
 @app.get('/desktop/v1')
