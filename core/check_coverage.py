@@ -255,6 +255,8 @@ def select(store, run, chapter, review, snapshot, policy, audit, retained, *, co
         entry.update(zone=zone,kind='dialogue' if QUOTES.search(row['source_text']) else 'narration')
         reasons.extend(_risk(index,row,item,drafts[uid],spec,flags,terms,people,concerns,
                              previous.get((key,item['target_version']),{})))
+        if item.get('coverage_cues'):
+            reasons.append('translation_coverage')
         if uid in cited and 'evidence' not in reasons:
             reasons.append('evidence')
         if prior['verdict']!='approved':

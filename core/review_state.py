@@ -75,6 +75,7 @@ def build(store,bid,stamp=None):
     chapters,per_chapter,units,final_states,bases,name_warnings,chapter_basis=progress_cache.details(store,bid,terms,decisions,digest,stamp)
     def unit_basis(id):return bases[id]
     issues=[];latest={};review_rows={}
+    coverage={};proofs={}
     inflight_reviews={r['review'] for r in store.rows("SELECT c.review FROM pipeline_chapters c JOIN book_pipelines p ON p.id=c.run WHERE p.book=? AND c.stage!='done' AND c.review IS NOT NULL",(bid,))}
     # This covers independent one-chapter runs, not merely the last whole-book run.
     for r in store.rows('SELECT id,snapshot,data,created FROM chapter_reviews WHERE book=? ORDER BY created DESC,rowid DESC',(bid,)):
@@ -229,6 +230,43 @@ def build(store,bid,stamp=None):
                              for b in relevant if b['id'] in units and final_states.get(b['id'])!='finalized'}
                     if sources and not glossary_dependencies.matches(
                             dict(_sources=sources,_glossary=result['checked_terms']),terms):valid=False
+                if valid and result and p['stage']=='done':
+                    for entry in relevant:
+                        k=entry['id']
+                        outcome=result.get('unit_outcomes',{}).get(k,{})
+                        current=c['_tc'].get(k)
+                        if not current or k in proofs or k in adopted or final_states.get(k)=='finalized':continue
+                        reuse=result.get('reuse_provenance',{}).get(k)
+                        if reuse and not outcome:
+                            if reuse.get('pending_candidate'):
+                                proofs[k]=dict(passed=None,application='等待套用',pending=True)
+                            elif (not reuse.get('warning') and matching([entry]) and
+                                  reuse.get('completion_basis') in ('machine_verified','audit_only_by_policy')):
+                                proofs[k]=dict(passed=True,application='沿用')
+                            continue
+                        if outcome.get('coverage_target')!=current['target_digest']:
+                            if outcome.get('changed') and not outcome.get('can_apply'):
+                                proofs[k]=dict(passed=None,application='等待套用',
+                                               pending=outcome.get('reason')=='await_human')
+                            continue
+                        verified=outcome.get('can_apply') and outcome.get('reason') in (
+                            'machine_resolved','machine_verified','audit_only_by_policy')
+                        negative=outcome.get('reason') in ('unresolved_findings','missing_checks','recheck_due',
+                                                         'possible_omission','position_required','name_policy_missing')
+                        missing=[]
+                        if negative:
+                            for stage in ('audit','recheck'):
+                                from reuse_evidence import fingerprint
+                                for vote in json.loads(p[stage] or '{}').get('decisions',[]):
+                                    if (vote['id']=='unit:'+k and vote.get('omissions') and
+                                            vote.get('target_hash')==fingerprint(store.db.execute(
+                                                'SELECT text FROM revisions WHERE id=?',(current['selected'],)).fetchone()[0])):
+                                        for gap in vote.get('omissions',[]):
+                                            if gap not in missing:missing.append(gap)
+                        proofs[k]=dict(passed=True if verified else False if negative else None,
+                            pending=outcome.get('reason')=='await_human',
+                            application='已套用' if k in result.get('applied',[]) else '沿用' if verified else '待確認',
+                            omissions=missing)
                 c['stage_complete']=p['stage']=='done' and result is not None and valid
                 if result:
                     dependencies={}
@@ -455,12 +493,25 @@ def build(store,bid,stamp=None):
         if product and product['dependent']:c['workflow_complete']=False
         if product and product['memory']=='resolving':
             c['review_status']='正文已可閱讀，人物與關係仍在判定' if c['text_complete'] else f"正文已完成 {product['ready']}/{product['total']} 段，人物與關係仍在判定"
+        import translation_coverage
+        held_units={i.get('unit_id') for i in affected if i.get('requires_unit_approval') or
+                    i['kind'] in ('workflow','finalization') or i.get('candidate')}
+        raw=c.pop('_tc')
+        summary,rows=translation_coverage.rollup({k:dict(v,requires_human=k in held_units)
+                                                 for k,v in raw.items()},proofs)
+        coverage.update(rows)
+        c['coverage']=summary
+        if summary['blocked']:
+            c['execution_complete']=c['workflow_complete']
+            c.update(text_complete=False,workflow_complete=False,model_passed=False)
+            if summary['gaps']:c['review_status']=f"仍有 {summary['gaps']} 段缺譯"
+            elif summary['pending_names']:c['review_status']='中文暫譯或稱呼待確認'
     status=digest([chapters,[(i['id'],i['state'],i['basis'],i['decision_version']) for i in issues]])
-    return {'book':bid,'chapters':chapters,'issues':issues,'status_revision':status,'machine_warnings':sum(i['state']=='warning' for i in issues),'pending':len(open_issues),'affected_units':len({i['unit_id'] for i in open_issues if i['unit_id']}),'missing':sum(c['missing'] for c in chapters),'complete_chapters':sum(c['workflow_complete'] for c in chapters),'_unit_basis':bases,'_unit_states':final_states}
+    return {'book':bid,'chapters':chapters,'issues':issues,'status_revision':status,'machine_warnings':sum(i['state']=='warning' for i in issues),'pending':len(open_issues),'affected_units':len({i['unit_id'] for i in open_issues if i['unit_id']}),'missing':sum(c['missing'] for c in chapters),'complete_chapters':sum(c['workflow_complete'] for c in chapters),'_unit_basis':bases,'_unit_states':final_states,'_coverage':coverage}
 
 def overview(store,bid):
     value=projection(store,bid)
-    return {k:v for k,v in value.items() if k not in ('issues','_unit_basis','_unit_states')}
+    return {k:v for k,v in value.items() if k not in ('issues','_unit_basis','_unit_states','_coverage')}
 
 def _remaining(store,bid,valid,profiles,body,inputs):
     """Only reconsider completed chapters when the requested checks need work.
@@ -472,10 +523,10 @@ def _remaining(store,bid,valid,profiles,body,inputs):
     import chapter_routes,reuse_plan,translation_plan
     if translation_plan.policy(profiles['translation'])!='reuse':
         return [c['id'] for c in valid]
-    complete=[c for c in valid if c['workflow_complete']]
+    complete=[c for c in valid if c.get('execution_complete',c['workflow_complete'])]
     overrides=body.get('language_overrides',{})
     chapter_routes.validate_overrides(overrides)
-    remaining={c['id'] for c in valid if not c['workflow_complete']}
+    remaining={c['id'] for c in valid if not c.get('execution_complete',c['workflow_complete'])}
     if complete:
         run={'id':'preview','book':bid,'config':dumps(profiles)}
         for c in complete:
@@ -570,7 +621,7 @@ def _preview(store,bid,body,scope_only,inputs):
         import volume_handoff
         route=volume_handoff.plan(store,bid,[c['id'] for c in included])
         signature=digest([route['revision'],languages,planned,draft_plan,chosen_scope,counts,[(c['id'],c['basis'],c['workflow_complete']) for c in valid if c['id'] in chosen],safe,scope,profiles['workflow']])
-        return {'volume_visits':route['visits'],'counts':counts,'unit_scope':limits,'chapter_languages':languages,'chapters':[c['id'] for c in included],'included':[{'id':c['id'],'title':c['title'],'missing':c['missing'],'units':c['units']} for c in included],'excluded':[{'id':c['id'],'title':c['title'],'reason':'目前版本已完成且無待處理事項'} for c in excluded],'preview_revision':signature,'scope':scope,'execution_plan':planned,'long_calls_minimum':sum(p['long_calls'] for p in planned),'missing_units':sum(c['missing'] for c in included),'draft_counts':{k:len(v) for k,v in draft_plan.items()}}
+        return {'volume_visits':route['visits'],'counts':counts,'unit_scope':limits,'chapter_languages':languages,'chapters':[c['id'] for c in included],'included':[{'id':c['id'],'title':c['title'],'missing':c['missing'],'units':c['units'],'coverage':c.get('coverage')} for c in included],'excluded':[{'id':c['id'],'title':c['title'],'reason':'模型工作已完成，仍有本機待處理項目' if c.get('execution_complete') else '目前版本已完成且無待處理事項'} for c in excluded],'preview_revision':signature,'scope':scope,'execution_plan':planned,'long_calls_minimum':sum(p['long_calls'] for p in planned),'missing_units':sum(c['missing'] for c in included),'draft_counts':{k:len(v) for k,v in draft_plan.items()}}
 
 def issues(store,bid,chapter=None,state='pending',offset=0,limit=50,*,focus=None):
     if state not in ('pending','all','resolved','warnings') or offset<0 or not 1<=limit<=200:raise ValueError('問題查詢範圍無效')

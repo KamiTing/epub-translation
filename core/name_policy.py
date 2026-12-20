@@ -2,15 +2,29 @@
 import re
 from review_context import digest
 
-VERSION = 'name_policy.v1'
-RULE = ('逐處對照 name_policy。pending 僅准該處暫留原表記及敬稱，列為未決，不得猜漢字、'
-        '補親屬、當成已核准或只因假名判漏譯。conflict 留待確認。指定譯法只在標示處優先。'
+VERSION = 'name_policy.v2'
+RULE = ('逐處對照 name_policy。pending 請用 provisional 中文音譯並保留稱呼語氣，無建議則依讀音暫譯。不得猜漢字、'
+        '補親屬、當成已核准或留下未譯日文。conflict 留待確認。指定譯法只在標示處優先。'
         '照常檢查其餘正文漏譯、敬稱與語意。比對位置是字面線索，不是語意證明。')
 # A katakana word in isolation might be an ordinary noun. Do not whitelist
 # arbitrary katakana, a whole unit, or even the next occurrence of the name.
 ADDRESS = re.compile(r'(?<![ァ-ヺー])[ァ-ヺー]{2,32}?(?:ちゃん|さん|くん|さま|様|殿|君)')
 SUFFIXES = ('ちゃん','さん','くん','さま','様','殿','君')
 KANA = re.compile(r'[ぁ-ゖァ-ヺー]{2,}')
+
+
+# Working spelling only. Never infer identity, gender or kanji.
+SYLLABLES = dict(zip('アイウエオカキクケコガギグゲゴサシスセソザジズゼゾタチツテトダヂヅデドナニヌネノハヒフヘホバビブベボパピプペポマミムメモヤユヨラリルレロワン',
+                     '艾伊烏艾歐卡奇庫凱可加吉古格戈莎希斯瑟索札吉茲澤佐塔奇茲特托達吉茲德多娜妮努涅諾哈希芙赫霍巴比布貝波帕皮普佩波瑪米姆梅莫亞優尤拉莉露蕾羅瓦恩',strict=True))
+TITLES={'ちゃん':'醬','さん':'桑','くん':'君','さま':'大人','様':'大人','殿':'閣下','君':'君'}
+
+
+def guidance(assignment,text):
+    items={r['source']:r.get('provisional') for group in policy(assignment).values()
+           for r in group['positions'] if r['state']=='pending' and r['source'] in text}
+    if not items:return ''
+    return '未定称呼仅作中文音译，保留敬称，不猜本名或亲属，不留日文。'+ '、'.join(
+        f'{s}→{t}' for s,t in items.items() if t)
 
 
 def rules(source, uid, terms, decisions, machine, offset=0):
@@ -46,6 +60,8 @@ def rules(source, uid, terms, decisions, machine, offset=0):
                 mode = 'conflict'
             else:
                 row.update(target=authority[0][0], applies_to=name)
+        if mode=='pending' and all(c in SYLLABLES for c in base):
+            row['provisional']=''.join(SYLLABLES[c] for c in base)+TITLES[surface[len(base):]]
         row['state'] = mode
         row['rule_id'] = digest([VERSION, row, authority])[:20]
         yield row
@@ -55,29 +71,36 @@ def assess(rows, text, source):
     """Consume each surface once, never turn a count match into approval."""
     cursor = 0
     checked = []
-    visible = list(text)
+    from translation_coverage import kana
     for row in rows:
         expected = row.get('target', row['source'])
         start = text.find(expected, cursor)
+        provisional_at = text.find(row['provisional'], cursor) if row.get('provisional') else -1
         item = dict(row, match='unverified')
+        if provisional_at>=0 and (start<0 or provisional_at<start):
+            cursor=provisional_at+len(row['provisional'])
+            item.update(match='temporary',target_cp=[provisional_at,cursor])
+            checked.append(item)
+            continue
         if start >= 0:
             cursor = start + len(expected)
             item.update(match='literal', target_cp=[start, cursor])
-            visible[start:cursor] = ' ' * len(expected)
         checked.append(item)
-    # Actual Japanese left next to a permitted name still needs checking.
-    residue = [m.span() for m in KANA.finditer(''.join(visible)) if m.group() in source]
+    residue = list(kana(text))
     return dict(target_hash=digest(text), positions=checked, residual_kana=residue)
 
 
 def attach(snapshot, units, terms, stage):
-    if stage == 'translate' or snapshot.get('source_language', 'ja') != 'ja':
+    if snapshot.get('source_language', 'ja') != 'ja':
         return
     fragment = snapshot.get('_analysis_fragment') or snapshot.get('window_scope', {})
     offset = fragment.get('source_cp', [0])[0]
     result = {}
     for unit in units:
         uid, source = unit['unit_id'], unit['source_text']
+        if stage=='translate' and '[[' in source:
+            tokens=set(snapshot.get('boundary_tokens',[]))
+            source=re.sub(r'\[\[[a-f0-9]{8}:\d+\]\]',lambda m:'\n\n' if m[0] in tokens else '',source)
         rows = list(rules(source, uid, terms, snapshot.get('_occurrence_choices', []),
                           snapshot.get('_machine_name_rules', []), offset))
         if not rows:
@@ -139,14 +162,17 @@ def protect(snapshot, uid, target, outcome, checks=None):
     if any(r['state']=='occurrence' and r['match']!='literal' for r in audit['positions']):
         return dict(outcome, can_apply=False, reason='name_unverified', name_review=audit,
                     detail='逐處指定的譯名未對回該處受驗稿，請核對稱呼。')
+    if audit['residual_kana'] and unresolved:
+        return dict(outcome,can_apply=False,reason='possible_omission',name_pending=True,name_review=audit,
+                    detail='未定稱呼或正文仍有日文，請補譯或核准逐處例外。')
     if audit['residual_kana']:
         return dict(outcome, can_apply=False, reason='possible_omission', name_review=audit,
                     detail='稱呼以外仍有日文，請檢查正文漏譯。')
     if not unresolved:
         return outcome
-    if any(r['match'] != 'literal' or r['state']=='conflict' for r in unresolved):
+    if any(r['match'] != 'temporary' or r['state']=='conflict' for r in unresolved):
         return dict(outcome, can_apply=False, reason='name_unverified', name_review=audit,
                     detail='未定稱呼缺少逐處依據，請核對是否猜名、漏稱或補入親屬。')
     # Do not overrule a negative vote: it can contain unrelated objections.
     return dict(outcome, name_review=audit, name_pending=True,
-                detail='稱呼依規則暫留，尚待確認譯名。其他審核意見仍保留。')
+                detail='稱呼使用中文暫譯，尚待確認譯名。其他審核意見仍保留。')

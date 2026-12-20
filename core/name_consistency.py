@@ -43,7 +43,7 @@ def ledger(store,bid,source):
     return [{'source':s,'targets':sorted(ts),'status':'conflicting_candidates' if len(ts)>1 else 'unapproved_candidate'} for s,ts in sorted(forms.items()) if s in source]
 
 def context(store,u,*,access=None):
-    return {'instruction':'核准 terms 優先；以下只是未核准候選，不能當成姓名事實。相同原表記有分歧時不要擅選漢字本名，保留原表記並回報；不同全名、簡稱、小名不合併。',
+    return {'instruction':'核准 terms 優先；以下只是未核准候選，不能當成姓名事實。相同原表記有分歧時不要擅選漢字本名，以中文暫譯並回報；不同全名、簡稱、小名不合併。',
             # The unapproved whole-book ledger has no release positions. It
             # remains a local diagnostic and must not become model context.
             'observed_forms':[] if access is not None else ledger(store,u['book'],u['source_text'])[:40]}

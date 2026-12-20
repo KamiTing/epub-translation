@@ -10,6 +10,9 @@ def locate(text, quote, where=None, *, single_line=True):
     An explicit occurrence is 1-based and includes overlapping matches.
     Code-point ranges are half open. Never search for a nearby replacement.
     """
+    if isinstance(where,dict) and where.get('insertion') and quote=='':
+        from translation_coverage import anchor
+        return anchor(text,where['insertion'])
     if not isinstance(quote, str) or not quote.strip():
         raise Conflict('請指定要修正的原句')
     if where is None:
@@ -61,6 +64,9 @@ def bind(text, spans):
     """Freeze a set of locations before asking the repair model for text."""
     from reuse_evidence import fingerprint
     ranges(text, spans)
+    for s in spans:
+        if s.get('insertion') and any(k in s and s[k]!=s['insertion']['at'] for k in ('start_cp','end_cp')):
+            raise Conflict('缺句插入位置已變動')
     version = fingerprint(text)
     result = []
     for span in spans:

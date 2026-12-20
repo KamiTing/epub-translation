@@ -26,7 +26,22 @@ class VolumePublication(SourceFixture):
     def select(self, bid, chapters):
         for u in self.s.units(bid)['items']:
             if u['chapter'] in chapters:
-                self.s.edit(u['id'],u['source_text'],u['version'])
+                text=u['source_text']
+                for src,dst in [('森の中へ歩いた','走進森林'),('港に着いた','抵達港口'),('朝の港','清晨的港口'),
+                                ('光は港に立った。海は静かだった','光站在港口。海面很平靜'),
+                                ('次の灯台へ','前往下一座燈塔'),('白い灯台','白色燈塔'),
+                                ('月島ひかりは灯台の扉を開けた','月島光打開燈塔的門')]:
+                    text=text.replace(src,dst)
+                self.s.edit(u['id'],text,u['version'])
+
+    def test_copy_is_not_a_translation(self):
+        bid=self.s.import_book(sample(),'ja','source')
+        split(self.s,bid,2)
+        for u in self.s.units(bid)['items']:
+            self.s.edit(u['id'],u['source_text'],u['version'])
+        first=editions.preview(self.s,bid)['volumes'][0]['id']
+        with self.assertRaises(ValueError):
+            editions.create(self.s,bid,self.request(bid,first))
 
     def test_volume_preview_bound_to_membership_and_not_unrelated_text(self):
         bid = self.s.import_book(sample(),'ja','source')
@@ -61,8 +76,8 @@ class VolumePublication(SourceFixture):
         text = contents(self.s,edition)
         self.assertNotIn('朝日が',text)
         self.assertNotIn('第一章',text)
-        self.assertIn('森の中',text)
-        self.assertIn('港に着いた',text)
+        self.assertIn('走進森林',text)
+        self.assertIn('抵達港口',text)
         self.assertEqual(edition['publication']['toc'],2)
 
     def test_txt_single_volume_leaves_the_rest_untranslated(self):

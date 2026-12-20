@@ -28,12 +28,18 @@ class Routing(unittest.TestCase):
         def mock(base,route,payload,*args,**kw):
             response=old(base,route,payload,*args,**kw)
             snap=json.loads(payload['messages'][-1]['content'].rsplit('\n',1)[-1])
+            if mode=='omission' and snap.get('resolution_phase')=='repair':
+                span=snap['resolution_context']['spans'][0]
+                response['choices'][0]['message']['content']=dumps(dict(replacements=[
+                    dict(span_id=span['span_id'],before='',after='我覺得今天天氣很好。')]))
             if not name and snap.get('check_stage'):
                 value=json.loads(response['choices'][0]['message']['content'])
                 if not (mode=='opposed' and snap['check_stage']=='audit'):
                     u=value['decisions'][0]
                     u['verdict']='rejected'
-                    if mode!='ambiguous':u['repair_span']=dict(kind='wording',before='當時',start_cp=0,end_cp=2)
+                    if mode=='omission':
+                        u['omissions']=[dict(quote='今日はとても良いお天気だと思いました。',at=7,left='天空水藍。',right='')]
+                    elif mode!='ambiguous':u['repair_span']=dict(kind='wording',before='當時',start_cp=0,end_cp=2)
                     response['choices'][0]['message']['content']=dumps(value)
             return response
         t.model=mock
@@ -46,12 +52,12 @@ class Routing(unittest.TestCase):
                 result=t.wait(result['id'])
         self.assertIn(result['state'],('completed','completed_with_warnings'),result.get('error'))
         record,=machine.details(t.store,result['id'],0)
-        self.assertEqual(record['result']['status']=='approved',mode in ('term','wording'))
-        self.assertEqual(record['route'],dict(term='term',wording='span',opposed='judge',
+        self.assertEqual(record['result']['status']=='approved',mode in ('term','wording','omission'),record['result'])
+        self.assertEqual(record['route'],dict(term='term',omission='span',wording='span',opposed='judge',
                                             ambiguous='judge',hold='hold')[mode])
-        if mode in ('term','wording'):
+        if mode in ('term','wording','omission'):
             self.assertEqual(set(record['result']['checks']),{'audit','recheck'})
-            self.assertEqual(record['after'],'露娜眺望著大海。' if name else '局修：天空水藍。')
+            self.assertEqual(record['after'],'露娜眺望著大海。' if name else '當時天空水藍。我覺得今天天氣很好。' if mode=='omission' else '局修：天空水藍。')
             db=t.store.db
             run=dict(db.execute("SELECT * FROM book_pipelines WHERE id=?",(result['id'],)).fetchone())
             row=dict(db.execute("SELECT * FROM pipeline_chapters WHERE run=?",(result['id'],)).fetchone())
@@ -63,6 +69,9 @@ class Routing(unittest.TestCase):
         else:
             self.assertEqual(record['after'],record['before'])
         return [s[0] for s in t.steps]
+
+    def test_missing_sentence_is_inserted_then_verified(self):
+        self.assertEqual(self.run_case('omission'),['repair','verify','verify'])
 
     def test_exact_term_only_verifies_and_resume_does_not_repeat(self):
         self.assertEqual(self.run_case('term','verify'),['verify','verify'])

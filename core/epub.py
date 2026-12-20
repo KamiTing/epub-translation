@@ -255,7 +255,7 @@ def replace_inner(node,unit,text):
     for c in list(wrapper):node.append(c)
 def export(data,units,selected,opf,bilingual=False,draft=False,*,layout=(None,None)):
     import source_coverage
-    resources=container(data);docs={}
+    resources=container(data);docs={};verified_nodes={}
     check=source_coverage.legacy(resources,units,*layout)
     check.guard(draft)
     missing=check.missing()
@@ -293,6 +293,8 @@ def export(data,units,selected,opf,bilingual=False,draft=False,*,layout=(None,No
             node.addnext(translation)
         else:
             replace_inner(node,unit,text);set_language(node,'zh-Hant',nested=True)
+        actual=translation if bilingual else node
+        verified_nodes.setdefault(path,[]).append((actual,translation_text(unit,text)))
     if missing and not draft:raise EpubError(f'還有 {len(missing)} 段未選稿；請完成或使用草稿匯出')
     for path,tree in docs.items():
         if not missing and not bilingual:
@@ -319,4 +321,18 @@ def export(data,units,selected,opf,bilingual=False,draft=False,*,layout=(None,No
         z.writestr('mimetype',b'application/epub+zip',compress_type=zipfile.ZIP_STORED)
         for path,raw in resources.items():
             if path!='mimetype':z.writestr(path,raw,compress_type=zipfile.ZIP_DEFLATED)
-    return output.getvalue(),missing
+    result=output.getvalue()
+    with zipfile.ZipFile(io.BytesIO(result)) as finished:
+        for path,pairs in verified_nodes.items():
+            actual=list(xml(finished.read(path)).iter())
+            positions={node:i for i,node in enumerate(docs[path].iter())}
+            for node,expected in pairs:
+                index=positions.get(node)
+                if index is None or index>=len(actual) or ''.join(actual[index].itertext())!=expected:
+                    raise EpubError('回讀成品與當前選稿不符，未交付')
+    return result,missing
+
+
+def translation_text(unit,value):
+    """Expected text from the saved selection, independent of the output DOM."""
+    return ''.join(fragment_tree(unit,value,True).itertext())

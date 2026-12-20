@@ -34,6 +34,9 @@ def prompt(assignment,lines,origins=None):
         rules=[f"第{r['line']}行第{r['ordinal']}個「{r['source']}」→「{r['target']}」（附近原文「{r['context']}」）" for r in scoped]
         user='下列指定優先於通用詞表，僅套用到該行指定次序，不輸出行號：\n'+'\n'.join(rules)+'\n'+user
     if translation_rules(assignment,source):user='人物称呼：保留原文的简称、昵称和敬称，不展开为全名，不猜测假名对应的汉字姓名。\n'+user
+    import name_policy
+    pending=name_policy.guidance(assignment,source)
+    if pending:user=pending+'\n'+user
     return '<|im_start|>user\n'+FRAGMENT_RULE+user+source+'<|im_end|>\n<|im_start|>assistant\n'
 
 def translate(config,assignment,system,lines,call,token_pattern):

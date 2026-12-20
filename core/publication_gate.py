@@ -43,19 +43,22 @@ def plan(store, book, view, coverage, links, drafts, copies, running, scope=None
     prose = [i for i in unresolved if i['kind'] in ('translation','basis','workflow','finalization')]
     text_basis = [(i['id'],i['basis'],i['decision_version'],i['state']) for i in prose]
     text_pending = len(prose) + len(blocked_units - {i['unit_id'] for i in prose})
+    summaries=[c.get('coverage',{}) for c in view['chapters']]
+    tc={k:sum(r.get(k,0) for r in summaries) for k in
+        ('total','gaps','pending_names','blocked','warnings','unchecked','verified')}
     missing = view['missing']
     reports = [c.get('products', {}) for c in view['chapters']]
     memory = sum(p.get('pending', 0) for p in reports)
-    state = ('blocked' if missing or coverage['unresolved'] or links['unresolved_links'] or blocked
-             else 'confirm' if prose or drafts or copies or running else 'ready_for_check')
-    decision = dict(version='publication.v1', state=state, selection=fingerprint(rows),
+    state = ('blocked' if tc['blocked'] or missing or coverage['unresolved'] or links['unresolved_links'] or blocked
+             else 'confirm' if tc['unchecked'] or prose or drafts or copies or running else 'ready_for_check')
+    decision = dict(version='publication.v1', state=state, completeness=tc, selection=fingerprint(rows),
                     selected=len(rows)-missing, total=len(rows), text_pending=text_pending,
                     dependent=blocked, memory_pending=max(memory,len(unresolved)-len(prose)),
                     source_issues=coverage['unresolved'], link_issues=len(links['unresolved_links']),
                     basis=source)
     title = store.db.execute('SELECT title,language FROM books WHERE id=?',(book,)).fetchone()
     revision = fingerprint([book, list(title), decision['selection'], source, coverage, links,
-                            drafts, copies, running, sorted(blocked_units), text_basis])
+                            drafts, copies, running, sorted(blocked_units), text_basis,summaries])
     return decision, revision
 
 
