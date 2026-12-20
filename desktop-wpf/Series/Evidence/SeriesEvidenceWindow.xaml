@@ -1,0 +1,334 @@
+<Window x:Class="Workshop.Desktop.SeriesEvidenceWindow" x:ClassModifier="internal"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Title="系列證據與稱呼" Icon="{StaticResource Mark}" AutomationProperties.AutomationId="SeriesEvidenceWindow"
+ WindowStartupLocation="CenterOwner" Width="1080" Height="745" MinWidth="850" MinHeight="570"
+ Background="{StaticResource Canvas}" Foreground="{StaticResource Ink}" FontFamily="Microsoft JhengHei UI" FontSize="14"
+ Loaded="Start" Closing="BeforeClose" PreviewKeyDown="Keys">
+  <Window.Resources>
+    <Style TargetType="ComboBoxItem">
+      <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+      <Setter Property="Padding" Value="10,7"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ComboBoxItem">
+            <Border x:Name="Bar" Padding="{TemplateBinding Padding}" Background="Transparent" CornerRadius="4">
+              <ContentPresenter/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsSelected" Value="True"><Setter Property="Foreground" Value="{StaticResource Mint}"/></Trigger>
+              <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="Bar" Property="Background" Value="#304654"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style TargetType="ComboBox">
+      <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+      <Setter Property="MaxDropDownHeight" Value="280"/>
+      <Setter Property="SelectedValuePath" Value="Id"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ComboBox">
+            <Grid>
+              <Border x:Name="Frame" Background="#101B24" BorderBrush="#415764" BorderThickness="1"
+                      CornerRadius="6" Padding="11,8">
+                <DockPanel>
+                  <Path DockPanel.Dock="Right" Margin="10,0,3,0" VerticalAlignment="Center"
+                        Stroke="{StaticResource Mint}" StrokeThickness="1.6" Data="M0 0 L5 5 L10 0"/>
+                  <TextBlock Text="{Binding SelectionBoxItem,RelativeSource={RelativeSource TemplatedParent}}"
+                             TextTrimming="CharacterEllipsis"/>
+                </DockPanel>
+              </Border>
+              <ToggleButton Focusable="False" ClickMode="Press"
+                 IsChecked="{Binding IsDropDownOpen,Mode=TwoWay,RelativeSource={RelativeSource TemplatedParent}}">
+                <ToggleButton.Template>
+                  <ControlTemplate TargetType="ToggleButton"><Border Background="Transparent"/></ControlTemplate>
+                </ToggleButton.Template>
+              </ToggleButton>
+              <Popup x:Name="PART_Popup" Placement="Bottom" AllowsTransparency="True"
+                     IsOpen="{TemplateBinding IsDropDownOpen}">
+                <Border MinWidth="{Binding ActualWidth,ElementName=Frame}" Background="{StaticResource Panel}"
+                        MaxHeight="{TemplateBinding MaxDropDownHeight}" CornerRadius="6" Padding="5"
+                        BorderBrush="#415764" BorderThickness="1">
+                  <ScrollViewer VerticalScrollBarVisibility="Auto" CanContentScroll="True">
+                    <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained"/>
+                  </ScrollViewer>
+                </Border>
+              </Popup>
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                <Setter TargetName="Frame" Property="BorderBrush" Value="{StaticResource Mint}"/>
+              </Trigger>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Frame" Property="BorderBrush" Value="{StaticResource Mint}"/>
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".72"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style TargetType="TextBox">
+      <Setter Property="Background" Value="{StaticResource Panel}"/>
+      <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+      <Setter Property="BorderBrush" Value="#425563"/>
+      <Setter Property="SelectionBrush" Value="#427B70"/>
+      <Setter Property="CaretBrush" Value="{StaticResource Mint}"/>
+      <Setter Property="Padding" Value="9,7"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="TextBox">
+            <Border Background="{TemplateBinding Background}" CornerRadius="5" BorderThickness="1" BorderBrush="{TemplateBinding BorderBrush}">
+              <ScrollViewer x:Name="PART_ContentHost" Focusable="False"/>
+            </Border>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+      <Style.Triggers>
+        <Trigger Property="IsKeyboardFocused" Value="True">
+          <Setter Property="BorderBrush" Value="{StaticResource Mint}"/>
+        </Trigger>
+      </Style.Triggers>
+    </Style>
+    <Style TargetType="RadioButton">
+      <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+      <Setter Property="VerticalContentAlignment" Value="Center"/>
+      <Setter Property="Margin" Value="0,0,18,0"/>
+      <Setter Property="Padding" Value="5,0"/>
+      <Setter Property="Cursor" Value="Hand"/>
+    </Style>
+    <Style TargetType="ListBox">
+      <Setter Property="Background" Value="{StaticResource Panel}"/>
+      <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
+      <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+      <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
+      <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+      <Setter Property="VirtualizingPanel.VirtualizationMode" Value="Recycling"/>
+    </Style>
+    <Style TargetType="ListBoxItem">
+      <Setter Property="Padding" Value="9,8"/>
+      <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ListBoxItem">
+            <Border x:Name="Plate" Background="Transparent" Padding="{TemplateBinding Padding}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1">
+              <ContentPresenter/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Plate" Property="Background" Value="#23333E"/></Trigger>
+              <Trigger Property="IsSelected" Value="True"><Setter TargetName="Plate" Property="Background" Value="#284846"/></Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Plate" Property="BorderBrush" Value="{StaticResource Mint}"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+      <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
+      <Style.Triggers><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45"/></Trigger></Style.Triggers>
+    </Style>
+    <Style TargetType="Button" x:Key="Commit" BasedOn="{StaticResource Primary}">
+      <Style.Triggers><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45"/></Trigger></Style.Triggers>
+    </Style>
+    <Style TargetType="TextBlock" x:Key="Label" BasedOn="{StaticResource Meta}">
+      <Setter Property="Margin" Value="0,9,0,4"/>
+    </Style>
+    <Style TargetType="TabItem">
+      <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="TabItem">
+            <Border x:Name="Tab" Padding="14,9" CornerRadius="6" Background="Transparent" BorderBrush="Transparent" BorderThickness="1">
+              <ContentPresenter ContentSource="Header"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Tab" Property="Background" Value="{StaticResource Panel}"/></Trigger>
+              <Trigger Property="IsSelected" Value="True">
+                <Setter TargetName="Tab" Property="Background" Value="#23413F"/>
+                <Setter Property="Foreground" Value="{StaticResource Mint}"/>
+              </Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Tab" Property="BorderBrush" Value="{StaticResource Mint}"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <DataTemplate x:Key="Wrapping">
+      <TextBlock Text="{Binding}" TextWrapping="Wrap" LineHeight="22"/>
+    </DataTemplate>
+    <Style TargetType="TextBox" x:Key="Read" BasedOn="{StaticResource {x:Type TextBox}}">
+      <Setter Property="IsReadOnly" Value="True"/>
+      <Setter Property="TextWrapping" Value="Wrap"/>
+      <Setter Property="VerticalScrollBarVisibility" Value="Auto"/>
+      <Setter Property="TextBlock.LineHeight" Value="23"/>
+    </Style>
+  </Window.Resources>
+  <DockPanel Margin="22,16">
+    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+      <Button DockPanel.Dock="Right" x:Name="Back" AutomationProperties.AutomationId="EvidenceBack" Content="返回系列" Click="Return"/>
+      <Button DockPanel.Dock="Right" x:Name="Refresh" AutomationProperties.AutomationId="EvidenceRefresh" Margin="0,0,10,0" Content="重新整理" Click="Reload"/>
+      <TextBlock x:Name="Heading" AutomationProperties.AutomationId="EvidenceHeading" Style="{StaticResource Heading}" FontSize="22" TextTrimming="CharacterEllipsis"/>
+    </DockPanel>
+    <TextBlock DockPanel.Dock="Bottom" x:Name="Notice" AutomationProperties.AutomationId="EvidenceNotice" AutomationProperties.LiveSetting="Polite"
+        TextWrapping="Wrap" Margin="0,10,0,0" Foreground="{StaticResource Gold}" MaxHeight="65"/>
+    <TabControl x:Name="Pages" AutomationProperties.AutomationId="EvidencePages" Background="Transparent" BorderThickness="0" Padding="0,13,0,0"
+                Foreground="{StaticResource Ink}" SelectionChanged="PageChanged">
+      <TabItem x:Name="PairTab" AutomationProperties.AutomationId="EvidencePairTab" Header="段落配對">
+        <DockPanel>
+          <DockPanel DockPanel.Dock="Top">
+            <Button DockPanel.Dock="Right" x:Name="LoadPair" AutomationProperties.AutomationId="EvidenceLoadPair" Content="讀取章節" Margin="8,0,0,0" Click="OpenPair"/>
+            <ComboBox x:Name="Pairs" AutomationProperties.AutomationId="EvidencePairs" AutomationProperties.Name="來源配對" SelectionChanged="PairChanged"/>
+          </DockPanel>
+          <DockPanel DockPanel.Dock="Top" Margin="0,9,0,8">
+            <Button DockPanel.Dock="Right" x:Name="LoadGroups" AutomationProperties.AutomationId="EvidenceLoadGroups" Content="核對段落" Margin="8,0,0,0" Click="OpenGroups"/>
+            <UniformGrid Columns="2">
+              <ComboBox x:Name="FirstChapter" AutomationProperties.AutomationId="EvidenceFirstChapter" AutomationProperties.Name="左側章節" Margin="0,0,5,0" SelectionChanged="FirstChanged"/>
+              <ComboBox x:Name="SecondChapter" AutomationProperties.AutomationId="EvidenceSecondChapter" AutomationProperties.Name="右側章節" SelectionChanged="ChapterChanged"/>
+            </UniformGrid>
+          </DockPanel>
+          <TextBlock DockPanel.Dock="Top" x:Name="PairSummary" AutomationProperties.AutomationId="EvidencePairSummary" TextWrapping="Wrap" Margin="0,0,0,9" Foreground="{StaticResource Muted}"/>
+          <WrapPanel DockPanel.Dock="Bottom" Margin="0,10,0,0" x:Name="Grouping" AutomationProperties.AutomationId="EvidenceGrouping">
+            <Button x:Name="ConfirmPair" AutomationProperties.AutomationId="EvidenceConfirmPair" Content="確認這組" Style="{StaticResource Commit}" Click="SetGroup" Tag="confirmed"/>
+            <Button x:Name="PendingPair" AutomationProperties.AutomationId="EvidencePendingPair" Content="改回待核" Click="SetGroup" Tag="pending" Margin="8,0,0,0"/>
+            <Button x:Name="SkipPair" AutomationProperties.AutomationId="EvidenceSkipPair" Content="略過" Click="SetGroup" Tag="skipped"/>
+            <Button x:Name="MergePair" AutomationProperties.AutomationId="EvidenceMergePair" Content="併入下一組" Click="SetGroup" Tag="merge"/>
+            <Button x:Name="SplitPair" AutomationProperties.AutomationId="EvidenceSplitPair" Content="拆成單段" Click="SetGroup" Tag="split"/>
+            <Button x:Name="ExtractPair" AutomationProperties.AutomationId="EvidenceExtractPair" Content="用已確認段落提取 →" Click="ToExtract" Margin="12,0,0,0"/>
+          </WrapPanel>
+          <Grid>
+            <Grid.ColumnDefinitions><ColumnDefinition Width="215"/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+            <ListBox x:Name="Groups" AutomationProperties.AutomationId="EvidenceGroups" AutomationProperties.Name="對齊狀態" SelectionChanged="GroupChanged" ItemTemplate="{StaticResource Wrapping}"/>
+            <TextBox Grid.Column="1" x:Name="LeftText" AutomationProperties.AutomationId="EvidenceLeftText" Style="{StaticResource Read}" FontSize="16" Margin="10,0,5,0" AutomationProperties.Name="左側全文"/>
+            <TextBox Grid.Column="2" x:Name="RightText" AutomationProperties.AutomationId="EvidenceRightText" Style="{StaticResource Read}" FontSize="16" AutomationProperties.Name="右側全文"/>
+          </Grid>
+        </DockPanel>
+      </TabItem>
+      <TabItem x:Name="ExtractTab" AutomationProperties.AutomationId="EvidenceExtractTab" Header="提取知識">
+        <DockPanel>
+          <DockPanel DockPanel.Dock="Top">
+            <Button DockPanel.Dock="Right" x:Name="LoadRows" AutomationProperties.AutomationId="EvidenceLoadRows" Content="讀取段落" Click="ReadRows" Margin="8,0,0,0"/>
+            <ComboBox x:Name="Scopes" AutomationProperties.AutomationId="EvidenceScopes" SelectionChanged="ScopeChanged" AutomationProperties.Name="單語章節或雙語對齊"/>
+          </DockPanel>
+          <TextBlock DockPanel.Dock="Top" x:Name="ScopeSummary" AutomationProperties.AutomationId="EvidenceScopeSummary" Margin="0,8,0,10" Foreground="{StaticResource Muted}" TextWrapping="Wrap"/>
+          <Grid>
+            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+            <DockPanel Margin="0,0,10,0">
+              <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                <Button x:Name="PrevRows" AutomationProperties.AutomationId="EvidencePrevRows" Content="上頁" Click="ReadRows" Margin="0,0,5,0"/>
+                <Button x:Name="NextRows" AutomationProperties.AutomationId="EvidenceNextRows" Content="下頁" Click="ReadRows"/>
+                <Button DockPanel.Dock="Right" x:Name="PreviewExtraction" AutomationProperties.AutomationId="EvidencePreviewExtraction" Content="預覽提取" Click="Preview" Margin="5,0,0,0"/>
+                <TextBlock x:Name="RowCount" AutomationProperties.AutomationId="EvidenceRowCount" TextAlignment="Center" VerticalAlignment="Center"/>
+              </DockPanel>
+              <ListBox x:Name="Rows" AutomationProperties.AutomationId="EvidenceRows" SelectionMode="Extended" SelectionChanged="RowsChanged" AutomationProperties.Name="連續一至八組" ItemTemplate="{StaticResource Wrapping}"/>
+            </DockPanel>
+            <DockPanel Grid.Column="1">
+              <TextBlock DockPanel.Dock="Top" Text="送往本機的內容" Foreground="{StaticResource Mint}" FontSize="17"/>
+              <TextBlock DockPanel.Dock="Top" x:Name="DispatchSummary" AutomationProperties.AutomationId="EvidenceDispatchSummary" Margin="0,8,0,8" TextWrapping="Wrap"/>
+              <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                <Button DockPanel.Dock="Right" x:Name="StartExtraction" AutomationProperties.AutomationId="EvidenceStartExtraction" Style="{StaticResource Commit}" Content="確認提取" Click="Dispatch" IsEnabled="False"/>
+                <TextBlock x:Name="DispatchNote" AutomationProperties.AutomationId="EvidenceDispatchNote" Margin="0,0,6,0" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{StaticResource Gold}"/>
+              </DockPanel>
+              <TextBox x:Name="Prompt" AutomationProperties.AutomationId="EvidencePrompt" Style="{StaticResource Read}" AutomationProperties.Name="提取完整提示"/>
+            </DockPanel>
+          </Grid>
+        </DockPanel>
+      </TabItem>
+      <TabItem x:Name="RunTab" AutomationProperties.AutomationId="EvidenceRunTab" Header="提取紀錄">
+        <DockPanel>
+          <TextBlock DockPanel.Dock="Top" Text="最近 30 次提取。結果不明時請查核紀錄，系統不自動重送。" Foreground="{StaticResource Muted}" Margin="0,0,0,9"/>
+          <WrapPanel DockPanel.Dock="Bottom" Margin="0,9,0,0">
+            <Button x:Name="ShowCandidates" AutomationProperties.AutomationId="EvidenceShowCandidates" Content="查看此批候選" Style="{StaticResource Commit}" Click="RunClaims"/>
+            <Button x:Name="CheckRuns" AutomationProperties.AutomationId="EvidenceCheckRuns" Content="更新狀態" Click="ReadRuns" Margin="8,0,0,0"/>
+            <Button x:Name="CancelRun" AutomationProperties.AutomationId="EvidenceCancelRun" Content="取消此批" Click="StopRun"/>
+          </WrapPanel>
+          <ListBox x:Name="Runs" AutomationProperties.AutomationId="EvidenceRuns" AutomationProperties.Name="提取結果" ItemTemplate="{StaticResource Wrapping}" SelectionChanged="RunChanged"/>
+        </DockPanel>
+      </TabItem>
+      <TabItem x:Name="ClaimTab" AutomationProperties.AutomationId="EvidenceClaimTab" Header="核准與跨卷引用">
+        <DockPanel>
+          <DockPanel DockPanel.Dock="Top">
+            <ComboBox x:Name="StateFilter" AutomationProperties.AutomationId="EvidenceStateFilter" Width="135" AutomationProperties.Name="核准狀態"/>
+            <Button DockPanel.Dock="Right" x:Name="FindClaims" AutomationProperties.AutomationId="EvidenceFindClaims" Content="查詢" Click="ReadClaims"/>
+            <Button DockPanel.Dock="Right" x:Name="ClearRun" AutomationProperties.AutomationId="EvidenceClearRun" Visibility="Collapsed" Content="取消批次限定" Click="ReadClaims"/>
+            <TextBox x:Name="Query" AutomationProperties.AutomationId="EvidenceQuery" MaxLength="150" Margin="8,0" AutomationProperties.Name="搜尋稱呼、引句或身分" KeyDown="SearchKey"/>
+          </DockPanel>
+          <TextBlock DockPanel.Dock="Top" x:Name="Counts" AutomationProperties.AutomationId="EvidenceCounts" Foreground="{StaticResource Muted}" Margin="0,9,0,8"/>
+          <Grid>
+            <Grid.ColumnDefinitions><ColumnDefinition Width="255"/><ColumnDefinition/></Grid.ColumnDefinitions>
+            <DockPanel Margin="0,0,10,0">
+              <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                <Button x:Name="PrevClaims" AutomationProperties.AutomationId="EvidencePrevClaims" Content="上頁" Click="ReadClaims"/>
+                <Button DockPanel.Dock="Right" x:Name="NextClaims" AutomationProperties.AutomationId="EvidenceNextClaims" Content="下頁" Click="ReadClaims"/>
+                <TextBlock x:Name="ClaimCount" AutomationProperties.AutomationId="EvidenceClaimCount" VerticalAlignment="Center" TextAlignment="Center"/>
+              </DockPanel>
+              <ListBox x:Name="Claims" AutomationProperties.AutomationId="EvidenceClaims" SelectionChanged="ClaimChanged" AutomationProperties.Name="系列知識" ItemTemplate="{StaticResource Wrapping}"/>
+            </DockPanel>
+            <ScrollViewer Grid.Column="1" x:Name="DetailsScroll" AutomationProperties.AutomationId="EvidenceDetailsScroll" VerticalScrollBarVisibility="Auto">
+              <StackPanel Margin="4,0,12,6">
+                <DockPanel>
+                  <Button DockPanel.Dock="Right" x:Name="InspectClaim" AutomationProperties.AutomationId="EvidenceInspectClaim" Content="核對出處" Click="Inspect"/>
+                  <TextBlock x:Name="ClaimTitle" AutomationProperties.AutomationId="EvidenceClaimTitle" Foreground="{StaticResource Mint}" FontSize="17" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                </DockPanel>
+                <StackPanel x:Name="Details" AutomationProperties.AutomationId="EvidenceDetails" Visibility="Collapsed">
+                  <TextBlock x:Name="Flags" AutomationProperties.AutomationId="EvidenceFlags" Foreground="{StaticResource Gold}" Margin="0,8" TextWrapping="Wrap"/>
+                  <TextBox x:Name="Proof" AutomationProperties.AutomationId="EvidenceProof" Style="{StaticResource Read}" MaxHeight="240" AutomationProperties.Name="證據與引句"/>
+                  <StackPanel x:Name="Approval" AutomationProperties.AutomationId="EvidenceApproval">
+                    <Grid x:Name="LinkIdentity" AutomationProperties.AutomationId="EvidenceLinkIdentity" Margin="0,9,0,0">
+                      <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+                      <ComboBox x:Name="Identity" AutomationProperties.AutomationId="EvidenceIdentity" AutomationProperties.Name="連結身分" SelectionChanged="IdentityChanged"/>
+                      <TextBox x:Name="IdentityName" AutomationProperties.AutomationId="EvidenceIdentityName" Grid.Column="1" MaxLength="120" Margin="6,0,0,0" AutomationProperties.Name="新身分辨識名稱"/>
+                    </Grid>
+                    <WrapPanel Margin="0,10,0,0">
+                      <Button x:Name="Approve" AutomationProperties.AutomationId="EvidenceApprove" Content="核准這項" Style="{StaticResource Commit}" Click="Decide" Tag="approve"/>
+                      <Button x:Name="Reject" AutomationProperties.AutomationId="EvidenceReject" Content="駁回" Margin="8,0" Click="Decide" Tag="reject"/>
+                    </WrapPanel>
+                  </StackPanel>
+                  <StackPanel x:Name="History" AutomationProperties.AutomationId="EvidenceHistory">
+                    <TextBlock Text="使用紀錄" Style="{StaticResource Label}"/>
+                    <TextBox x:Name="Usage" AutomationProperties.AutomationId="EvidenceUsage" Style="{StaticResource Read}" MaxHeight="110" AutomationProperties.Name="歷史引用紀錄"/>
+                  </StackPanel>
+                  <StackPanel x:Name="Approved" AutomationProperties.AutomationId="EvidenceApproved">
+                    <TextBlock Text="已指定的引用範圍" Style="{StaticResource Label}"/>
+                    <ListBox x:Name="Bindings" AutomationProperties.AutomationId="EvidenceBindings" MaxHeight="128" ItemTemplate="{StaticResource Wrapping}" SelectionChanged="BindingChanged" AutomationProperties.Name="引用範圍"/>
+                    <WrapPanel Margin="0,8,0,0">
+                      <Button x:Name="Unbind" AutomationProperties.AutomationId="EvidenceUnbind" Content="撤回選取範圍" Click="RemoveBinding"/>
+                      <Button x:Name="Withdraw" AutomationProperties.AutomationId="EvidenceWithdraw" Content="撤回整項核准" Click="Decide" Tag="withdraw" Margin="8,0"/>
+                    </WrapPanel>
+                    <StackPanel x:Name="Grant" AutomationProperties.AutomationId="EvidenceGrant">
+                      <TextBlock Text="新增適用範圍" Foreground="{StaticResource Mint}" FontSize="17" Margin="0,17,0,8"/>
+                      <ComboBox x:Name="Works" AutomationProperties.AutomationId="EvidenceWorks" AutomationProperties.Name="目標工作" SelectionChanged="WorkChanged"/>
+                      <DockPanel Margin="0,8,0,0">
+                        <Button DockPanel.Dock="Right" x:Name="LoadPoints" AutomationProperties.AutomationId="EvidenceLoadPoints" Content="讀取段落" Margin="6,0,0,0" Click="ReadPoints"/>
+                        <ComboBox x:Name="Sections" AutomationProperties.AutomationId="EvidenceSections" AutomationProperties.Name="目標章節" SelectionChanged="SectionChanged"/>
+                      </DockPanel>
+                      <DockPanel Margin="0,8,0,0">
+                        <Button DockPanel.Dock="Right" x:Name="NextPoints" AutomationProperties.AutomationId="EvidenceNextPoints" Content="下頁" Click="ReadPoints"/>
+                        <Button DockPanel.Dock="Right" x:Name="PrevPoints" AutomationProperties.AutomationId="EvidencePrevPoints" Content="上頁" Click="ReadPoints"/>
+                        <ComboBox x:Name="Points" AutomationProperties.AutomationId="EvidencePoints" AutomationProperties.Name="目標段落" SelectionChanged="PointChanged"/>
+                      </DockPanel>
+                      <TextBlock x:Name="Excerpt" AutomationProperties.AutomationId="EvidenceExcerpt" Margin="0,6" TextWrapping="Wrap"/>
+                      <WrapPanel>
+                        <Button x:Name="SetStart" AutomationProperties.AutomationId="EvidenceSetStart" Content="設為起點" Click="PickPoint"/>
+                        <Button x:Name="SetEnd" AutomationProperties.AutomationId="EvidenceSetEnd" Content="設為終點（不含）" Click="PickPoint" Margin="6,0"/>
+                        <Button x:Name="ClearEnd" AutomationProperties.AutomationId="EvidenceClearEnd" Content="清除終點" Click="PickPoint"/>
+                      </WrapPanel>
+                      <TextBlock x:Name="RangeLabel" AutomationProperties.AutomationId="EvidenceRangeLabel" Margin="0,8" TextWrapping="Wrap" Foreground="{StaticResource Mint}"/>
+                      <TextBlock Text="包含起點，不含終點。留空終點會延續至工作末尾。若有例外，分別授權例外前後的範圍。整個翻譯單元都在範圍內才可引用，人工指定優先。"
+                         TextWrapping="Wrap" Foreground="{StaticResource Muted}"/>
+                      <WrapPanel Margin="0,9,0,0">
+                        <CheckBox x:Name="Examples" AutomationProperties.AutomationId="EvidenceExamples" Content="允許引用引句"/>
+                        <Button x:Name="Bind" AutomationProperties.AutomationId="EvidenceBind" Content="儲存引用範圍" Style="{StaticResource Commit}" Click="AddBinding"/>
+                      </WrapPanel>
+                    </StackPanel>
+                  </StackPanel>
+                </StackPanel>
+              </StackPanel>
+            </ScrollViewer>
+          </Grid>
+        </DockPanel>
+      </TabItem>
+    </TabControl>
+  </DockPanel>
+</Window>

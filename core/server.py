@@ -153,6 +153,9 @@ def series_sources(series_id:str):return source_catalog.catalog(store,series_id)
 def series_source_action(series_id:str,body:dict):return source_catalog.execute(workshop,series_id,body)
 @app.post('/library/series/{series_id}/sources/reference/{operation}')
 def series_reference(series_id:str,operation:str,body:dict):
+    if operation=='usage':
+        import native_usage
+        return native_usage.history(store,series_id,body)
     if operation=='start':
         return reference_runs.start(store,ROOT,series_id,body)
     handlers={'page':reference_scope.page,'preview':reference_runs.preview,'runs':reference_runs.status,
@@ -161,6 +164,10 @@ def series_reference(series_id:str,operation:str,body:dict):
     if operation not in handlers:
         raise ValueError('未知的參考操作')
     return handlers[operation](store,series_id,body)
+@app.post('/books/{bid}/native-lookup')
+def native_lookup_action(bid:str,body:dict):
+    import native_lookup
+    return native_lookup.handle(store,bid,body)
 @app.post('/library/series/{series_id}/sources/artwork')
 def series_artwork(series_id:str,body:dict):
     import series_art

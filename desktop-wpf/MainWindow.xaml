@@ -1,7 +1,7 @@
 <Window x:Class="Workshop.Desktop.MainWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    Title="譯本工房　·　原生預覽" Icon="{StaticResource Mark}" Language="zh-TW"
+    Title="譯本工房" Icon="{StaticResource Mark}" Language="zh-TW"
     FontFamily="Segoe UI, Microsoft JhengHei UI" FontSize="14"
     Width="1410" Height="895" MinWidth="770" MinHeight="540"
     Background="{StaticResource Canvas}" Foreground="{StaticResource Ink}"
@@ -120,6 +120,8 @@
                   AutomationProperties.AutomationId="Library" AutomationProperties.Name="書庫">
             <StackPanel Orientation="Horizontal"><Path Style="{StaticResource Icon}" Data="M2 2V17M6 2V17M10 3L15 17M11 7L15 6"/><TextBlock Text="書庫"/></StackPanel>
           </Button>
+          <Button Style="{StaticResource Navigation}" Click="ShowSeries" Margin="6,0,0,0"
+                  AutomationProperties.AutomationId="SeriesHub" Content="系列工房"/>
         </StackPanel>
         <Button x:Name="StudioBack" Visibility="Collapsed" Click="BackFromStudio" VerticalAlignment="Center"
                 AutomationProperties.Name="返回書目" ToolTip="返回書目（Alt＋←）">
@@ -137,7 +139,7 @@
         </StackPanel>
         <Button DockPanel.Dock="Right" x:Name="ConfigureModels" Content="模型設定" Click="Configure"
                 VerticalAlignment="Center" Visibility="Collapsed" BorderBrush="{StaticResource Line}"/>
-        <TextBlock DockPanel.Dock="Right" x:Name="ContextLabel" Text="預覽書庫" Foreground="{StaticResource Muted}"
+        <TextBlock DockPanel.Dock="Right" x:Name="ContextLabel" Text="確認書庫…" Foreground="{StaticResource Muted}"
                    VerticalAlignment="Center" Margin="8,0,18,0"/>
       </DockPanel>
     </Border>
@@ -277,6 +279,8 @@
         <Button x:Name="ToggleWork" DockPanel.Dock="Right" Content="收起翻譯面板" Click="TogglePanel"
                 BorderBrush="{StaticResource Line}" Foreground="{StaticResource Mint}"/>
         <Button x:Name="OpenKnowledge" DockPanel.Dock="Right" Content="稱呼與系列知識" Click="KnowledgeClick" Margin="4,0,8,0"/>
+        <Button x:Name="SearchVolume" DockPanel.Dock="Right" Content="卷內搜尋" Click="SearchVolumeClick"
+                ToolTip="搜尋原文、譯文和預覽引用（Ctrl+F）" Margin="4,0,0,0"/>
         <Button x:Name="OpenReview" DockPanel.Dock="Right" Content="待辦與審核" Click="ReviewClick" BorderBrush="{StaticResource Line}"/>
         <Button x:Name="ShowSuggestion" DockPanel.Dock="Right" Click="SuggestionClick" Foreground="{StaticResource Mint}"
                 AutomationProperties.LiveSetting="Polite" Visibility="Collapsed"/>

@@ -5,9 +5,9 @@ using System.Text;
 
 namespace Workshop.Desktop;
 
-// The core performs recovery at startup. The preview uses its own isolated library.
-// The marker is an accident guard, not an invitation to mark a real library as a copy.
-internal sealed record Preview(string Python, string Engine, string Library, bool Sample)
+// No environment variable or caller-supplied path can select a production
+// library. Only the staged installation can use its own sibling data folder.
+internal sealed record Preview(string Python, string Engine, string Library, bool Sample, bool Installed = false)
 {
     public static readonly string Version = typeof(Preview).Assembly
         .GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion;
@@ -21,6 +21,24 @@ internal sealed record Preview(string Python, string Engine, string Library, boo
             !File.Exists(Path.Combine(engine, "core", "server.py")))
             throw new FileNotFoundException();
 
+        var package = new DirectoryInfo(root);
+        string acceptance = Path.Combine(root, "installed.version");
+        if (args is ["--installed"] || File.Exists(acceptance))
+        {
+            if (args is not ([] or ["--installed"]) || !package.Name.Equals("wpf", StringComparison.OrdinalIgnoreCase)
+                || package.Parent?.Name != ".runtime" || package.Parent.Parent is not { } home)
+                throw new InvalidDataException();
+            CheckPath(package);
+            var data = new DirectoryInfo(Path.Combine(home.FullName, "data"));
+            var database = new FileInfo(Path.Combine(data.FullName, "library.sqlite"));
+            var markerFile = new FileInfo(acceptance);
+            if (new DriveInfo(home.Root.FullName).DriveType != DriveType.Fixed ||
+                !data.Exists || !database.Exists || !markerFile.Exists || markerFile.Length > 64 ||
+                ((data.Attributes | database.Attributes | markerFile.Attributes) & FileAttributes.ReparsePoint) != 0 ||
+                File.ReadAllText(acceptance).Trim() != Version || File.Exists(Path.Combine(data.FullName, ".wpf-preview")))
+                throw new InvalidDataException();
+            return new Preview(python, engine, data.FullName, false, true);
+        }
         string path = args switch
         {
             [] => Path.Combine(root, "library"),
