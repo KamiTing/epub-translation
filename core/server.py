@@ -247,6 +247,14 @@ def set_attention(id:str,body:dict):
     import manual_review
     return manual_review.save(store,id,body)
 
+@app.get('/units/{id}/coverage')
+def coverage_detail(id:str):
+    import translation_coverage
+    return translation_coverage.detail(store,id)
+@app.post('/units/{id}/coverage')
+def coverage_decision(id:str,body:dict):
+    import translation_coverage
+    return translation_coverage.decide(store,id,body)
 @app.post('/units/{id}/verify')
 def unit_verify(id:str,body:dict):return review_state.verify_unit(store,id,body)
 @app.get('/books/{bid}/session/{kind}')

@@ -75,6 +75,14 @@ def select(store,unit,context,stages,packet):
             or context.get('problem',{}).get('missing')):
         return None
     problem=context['problem']
+    if any(r.get('omissions') for r in rows):
+        first=rows[0]
+        if not all(r['verdict']=='rejected' and r.get('omissions')==first.get('omissions') for r in rows):
+            return _blocked('漏譯範圍判定不一致，請人工核對')
+        spans=[dict(before='',insertion=i,instruction='只補入漏譯原句「'+i['quote']+'」，勿重複左右文字')
+               for i in first['omissions']]
+        return dict(route='span',reason=first['reason'],spans=local_repair.bind(base,spans),
+                    evidence=first['evidence'])
     conflicts=problem.get('name_conflicts',[])
     if conflicts:
         if len(conflicts)!=1 or any(r['verdict']!='approved' for r in rows):

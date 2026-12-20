@@ -26,6 +26,9 @@ def context_for(assignment,part):
     if person_forms:ctx['person_forms']=person_forms
     observed=[r for r in assignment.get('name_consistency_context',{}).get('observed_forms',[]) if name_count(text,r['source'])]
     if observed:ctx['unapproved_name_candidates']=observed
+    import name_policy
+    pending=name_policy.guidance(assignment,text)
+    if pending:ctx['暂译']=pending
     return ctx
 
 def batches(system,assignment,lines,config=None):

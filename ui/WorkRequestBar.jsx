@@ -166,6 +166,7 @@ export default function WorkRequestBar({unitId,onOpenUnit,go,statusRevision,lang
    {preview.counts.carried_analysis>0&&<span>已保留 {preview.counts.carried_analysis} 個區塊的理解結果</span>}
    {preview.counts.pending_apply>0&&<span>等待套用 {preview.counts.pending_apply} 個區塊</span>}
    {preview.counts.pending>0&&<span className="tree-attention">待確認 {preview.counts.pending} 項</span>}
+   {preview.included?.some(c=>c.coverage)&&<details><summary>查看所選章節的缺譯與核對範圍</summary>{preview.included.map(c=><p key={c.id}>{c.title} · 本章缺譯 {c.coverage?.gaps} 段 · 稱呼待定 {c.coverage?.pending_names} 區塊 · 語意未核對 {c.coverage?.unchecked} 區塊 · 受保護 {c.coverage?.protected} 區塊</p>)}</details>}
    <VolumePreview visits={preview.volume_visits}/>
    <WaitingList preview={preview} chapters={chapters} onOpenUnit={onOpenUnit}/>
    {noWork&&!preview.counts.waiting&&<small>選取範圍已有可沿用的結果或受保護。你可以重選範圍或調整沿用程度。</small>}

@@ -1,8 +1,7 @@
 {
   "name": "epub-translation-demo",
   "private": true,
-  "license": "MIT",
-  "version": "0.39.2",
+  "version": "0.40.0",
   "main": "desktop/main.cjs",
   "scripts": {
     "build": "esbuild ui/main.jsx --bundle --outfile=ui/bundle.js --loader:.css=css",

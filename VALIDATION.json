@@ -1,48 +1,54 @@
 {
-  "version": "0.39.2",
+  "version": "0.40.0",
   "components": {
-    "core": "dc2a790dcc5b376230925d5342baf569721ca3a457532834f56ac6c08d5802d4",
+    "core": "e8b46bc071a9ff1a27ce3906017f7c0d807d7d1f7c1a1d84a9a8a7f6e4301e62",
     "desktop": "996f06a8e77d275a7144e6d197917deb8968054390909f0b6db8d6d6db9689ad",
-    "ui": "fbf16d7d4dc84efb18206f81d95d94d4c2bfa453513e0c0c9d6ed64b2bb04795"
+    "ui": "0e1819e5ab1042fbba56117939bb37bde046f9b0cef44150eb661f21c60ae7f8"
   },
-  "build_id": "b8e75bd443cd08035955702653926359cab2dfcec74b2d26db4e76c9863bab9f",
+  "build_id": "962269aefa5addacccb85f63a5b94f25e6f72bfe3d683d08799025c8727a8082",
   "date": "2026-12-20",
-  "previous_version": "0.39.1",
-  "scope": "施工 9.1。K06 職稱、主張與依賴隔離。K09 原文逐處稱呼、受驗稿與同段補證提示。",
+  "previous_version": "0.39.2",
+  "scope": "TC01～TC07 翻譯完整性保障",
   "checks": {
-    "passed": 35,
+    "passed": 41,
     "full_regression": false,
     "focus": [
+      "test_translation_coverage",
       "test_claim_name_policy",
-      "test_entity_contract_v3",
-      "test_name_rules",
-      "test_chapter_products（5 項）",
-      "test_independent_checks（2 項）",
-      "test_machine_resolution（1 項）",
-      "test_resolution_windows（1 項）"
-    ]
+      "test_completeness_delivery",
+      "test_repair_routing",
+      "test_independent_checks (selected)",
+      "test_check_coverage (selected)",
+      "test_volume_publication",
+      "test_editions (selected)",
+      "test_source_coverage (selected)"
+    ],
+    "batch_one": 13,
+    "batch_two": 29,
+    "overlap": 1,
+    "first_round_failures_in_batch_two": 3,
+    "remaining_failures": 0
   },
-  "desktop": "正式版 Electron 以隔離空書庫啟動，首頁、關於、版本與完整建置識別均通過。",
+  "desktop": "以隔離資料啟動正式 Electron，核對建置識別、查看缺譯、逐處保留、關閉並再開後讀回判定。",
   "live_models": false,
   "subscription_calls": 0,
   "replay": {
-    "source": "既有離線回執",
-    "claims_before": 56,
-    "claims_after": 52,
-    "summaries_before": 16,
-    "summaries_after": 14,
-    "known_role_error_in_effective_memory": false,
-    "independent_role_preserved": true,
-    "units": 5,
-    "positions": 9,
-    "consistent_rules": 9,
-    "literal_in_audit": 9,
-    "literal_in_recheck": 0,
-    "automatic_approval_from_hint": false
+    "manuscripts": 4,
+    "lines_per_manuscript": 159,
+    "known_positions_per_manuscript": 9,
+    "detected": [
+      9,
+      9,
+      9,
+      9
+    ],
+    "unaccounted_kana_runs": 0,
+    "independent_source_positions": 9
   },
   "limitations": [
-    "離線重建交付資料，沒有重新請模型判定。",
-    "職稱、前後任、否定、數字及關係方向採有限規則。疑義可能需要人工判讀。",
-    "暫留規則以帶敬稱的片假名為主。單次指定或暫留不授權建立共用譯名。"
+    "既有稿件只供重現問題。相同位置的四份重現不計為獨立錯誤。",
+    "本機掃描及固定回覆能驗證攔截、補句與續跑。實際語意漏判率、誤報率與模型成本仍待 P5c 評估。",
+    "中文暫譯依有限片假名讀音表及敬稱提示。不是正式姓名，複雜或有歧義的讀音需核對。",
+    "舊稿缺少同版收件或語意證據時保留未知，插圖內文字不含 OCR。"
   ]
 }

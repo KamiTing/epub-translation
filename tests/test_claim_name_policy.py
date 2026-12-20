@@ -107,12 +107,14 @@ class Spelling(unittest.TestCase):
         self.assertEqual(len(set(receipts[0]['rules'])),2)
         p=packets[0]
         ok=dict(can_apply=True,reason='approved')
-        self.assertTrue(name_policy.protect(p,'u',keep,ok,{'audit':dict(name_policy=receipts[1])})['name_pending'])
+        retained=name_policy.protect(p,'u',keep,ok,{'audit':dict(name_policy=receipts[1])})
+        self.assertTrue(retained['name_pending'])
+        self.assertFalse(retained['can_apply'])
         self.assertFalse(name_policy.protect(p,'u',keep,ok,{'audit':{}})['can_apply'])
         self.assertFalse(name_policy.protect(p,'u',keep,ok,{'audit':dict(name_policy=receipts[3])})['can_apply'])
         self.assertFalse(name_policy.protect(p,'u',keep,dict(can_apply=False,reason='rejected'))['can_apply'])
         for wrong in [guess,keep.replace('ソラさん','空叔',1)]:
-            self.assertEqual(name_policy.protect(p,'u',wrong,ok)['reason'],'name_unverified')
+            self.assertFalse(name_policy.protect(p,'u',wrong,ok)['can_apply'])
         self.assertEqual(name_policy.protect(p,'u',keep.replace('回家了','は帰った'),ok)['reason'],'possible_omission')
 
     def test_occurrence_overrides_one_only_and_withdrawal_does_not_leak(self):
@@ -194,7 +196,7 @@ class Queue(unittest.TestCase):
             result=self.execute()
         self.assertFalse(result.get('error'),result.get('error'))
         for stage in ('understand','audit','recheck'):
-            self.assertIn('name_policy.v1',dumps(self.sent[stage]))
+            self.assertIn('name_policy.v2',dumps(self.sent[stage]))
         row=self.store.db.execute('select result from pipeline_chapters where run=?',(result['id'],)).fetchone()
         data=json.loads(row[0])
         self.assertIn(self.keys[0],data['pending_units'])

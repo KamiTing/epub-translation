@@ -3098,6 +3098,64 @@ dialog.personal-comparison[open] {
 dialog.personal-comparison::backdrop {
   background: rgb(0 0 0 / .68);
 }
+.tc-dialog {
+  color: #dce7ec;
+  background: #141d24;
+  border: 1px solid #39515e;
+  border-radius: 14px;
+  width: min(94vw, 1150px);
+  max-height: 90vh;
+  padding: 22px;
+}
+.tc-dialog::backdrop {
+  background: #03090db8;
+}
+.tc-dialog header,
+.tc-dialog footer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.tc-dialog header {
+  justify-content: space-between;
+  font-size: 1.2rem;
+}
+.tc-dialog section {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(315px, 100%), 1fr));
+  gap: 16px;
+  margin: 16px 0;
+}
+.tc-dialog article {
+  padding: 16px;
+  background: #0e161c;
+  border-radius: 10px;
+  min-width: 0;
+}
+.tc-dialog article p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.9;
+}
+.tc-dialog mark {
+  color: #ffdd98;
+  background: #503c22;
+  border-radius: 3px;
+}
+.tc-dialog input,
+.tc-dialog select {
+  width: 100%;
+  margin: 10px 0;
+}
+.tc-dialog footer {
+  margin-top: 20px;
+  border-top: 1px solid #33434e;
+  padding-top: 12px;
+}
+.tc-dialog .flex {
+  flex-wrap: wrap;
+}
 
 /* ui/hierarchy.css */
 .tree-shelf-card {

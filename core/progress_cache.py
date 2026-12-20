@@ -15,6 +15,8 @@ def setup(store):
     for module in (fact_memory, name_rules, person_search, name_alignment):
         module.setup(store)
     db = store.db
+    import translation_coverage
+    translation_coverage.setup(db)
     db.execute("""CREATE TABLE IF NOT EXISTS progress_versions(
         book TEXT NOT NULL, scope TEXT NOT NULL, token BLOB NOT NULL,
         PRIMARY KEY(book,scope)) WITHOUT ROWID""")
@@ -43,11 +45,16 @@ def setup(store):
             WHERE book={r}.book AND id=CASE WHEN substr({r}.issue,1,5)='unit:'
             THEN substr({r}.issue,6) ELSE json_extract({r}.item,'$.unit_id') END)"""),
     }
+    for op,r in [('INSERT','NEW'),('UPDATE','NEW'),('DELETE','OLD')]:
+        db.execute(f"""CREATE TRIGGER IF NOT EXISTS tc_language_{op} AFTER {op} ON project_sessions
+            WHEN {r}.kind='setup' BEGIN
+            INSERT INTO progress_versions VALUES({r}.book,'*',randomblob(16))
+            ON CONFLICT(book,scope) DO UPDATE SET token=excluded.token; END""")
     for table in ('terms','chapter_reviews','catalog_proposals','fact_memories'):
         dependencies[table] = ('{r}.book', "'*'")
     for table in ('book_pipelines','understandings'):
         dependencies[table] = ('{r}.book', "'+'")
-    for table in ('revisions','unit_groups','human_unit_checks','person_occurrence_choices','name_alignment_reviews','paragraph_drafts'):
+    for table in ('tc_decisions','revisions','unit_groups','human_unit_checks','person_occurrence_choices','name_alignment_reviews','paragraph_drafts'):
         key = '{r}.' + ('member' if table == 'unit_groups' else 'unit')
         dependencies[table] = (f'(SELECT book FROM units WHERE id={key})',
                                f"(SELECT 'c'||chapter FROM units WHERE id={key})")
@@ -148,6 +155,17 @@ def _chapter(store, bid, cid, inputs, digest):
     for rule in name_rules.effective(store,bid,to_check,matching_only=True):
         for occurrence in rule['eligible_mentions']:
             by_unit.setdefault(occurrence['unit_id'],[]).append(dict(rule,eligible_mentions=[occurrence]))
+    import translation_coverage as tc
+    decisions=tc.decisions_for(store,bid,cid)
+    import chapter_routes
+    route=chapter_routes._index(store,bid).get(cid,{})
+    language=chapter_routes._saved(store,bid).get(str(cid),route.get('detected') or route.get('declared'))
+    coverage={}
+    for key,u in units.items():
+        text=drafts[key][1] if u['selected'] and key in drafts else None
+        coverage[key]=dict(tc.inspect(u,text,inputs.terms,choices.get(key,[]),by_unit.get(key,[]),
+                                      language,decisions),human_finalized=states[key]=='finalized',
+                           protected=bool(u['locked'] or states[key] in ('finalized','stale')))
     for u in to_check:
         key=u['id']
         rid,text=drafts[key]
@@ -161,7 +179,7 @@ def _chapter(store, bid, cid, inputs, digest):
         ON p.unit=u.id AND p.version=u.version
         WHERE u.book=? AND u.chapter=? AND coalesce(u.selected,'')=''""",(bid,cid))
     partial=sum(1 for key,block,source in saved if key in units and units[key]['source_sha256']==source)
-    stats=dict(paragraphs=sum(sizes.values()),partial_saved=partial,
+    stats=dict(_tc=coverage,paragraphs=sum(sizes.values()),partial_saved=partial,
                translated_paragraphs=partial+sum(sizes[k] for k,u in units.items() if u['selected']))
     return rows, chars, states, bases, warnings, digest([rows,inputs.versions]), stats
 

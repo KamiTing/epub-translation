@@ -168,6 +168,7 @@ def parse_check(snapshot,value):
         shapes.append(fields|{'needed_source_ids'})
         if snapshot.get('_text_projection'):
             shapes.append(fields|{'repair_span'})
+            if snapshot.get('_coverage_contract')=='tc.1':shapes.append(fields|{'omissions'})
     for r in value['decisions']:
         if not isinstance(r,dict) or set(r) not in shapes:raise ValueError('審核欄位錯誤')
         if not isinstance(r['id'],str) or r['id'] not in expected or r['id'] in seen:raise ValueError('審核項目缺漏、重複或越界')
@@ -345,6 +346,10 @@ def apply_result(store,run,row,*,before_graph=False):
             if id in links:
                 outcome=dict(outcome,can_apply=False,reason='await_claim',checks_reason=outcome['reason'],
                     dependencies=links[id],detail='譯法依賴尚未核准的身分或關係，已保留現稿。')
+            from translation_coverage import kana
+            if outcome['can_apply'] and any(kana(target)):
+                outcome=dict(outcome,can_apply=False,reason='possible_omission',detail='譯文仍有日文，保留原稿待核對。')
+            outcome['coverage_target']=epub.digest(target.encode())
             outcome['changed']=target!=draft['editable_translation']
             outcomes[id]=outcome
             if outcome.get('name_pending') and outcome['can_apply']:

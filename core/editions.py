@@ -134,7 +134,7 @@ def _preview(store,bid,scope):
         for row in store.db.execute('''SELECT chapter,id FROM units WHERE book=? AND selected IS NULL
                       AND id NOT IN (SELECT member FROM unit_groups) ORDER BY ordinal''',(bid,)):
             first_missing.setdefault(row[0],row[1])
-        return {**links,'volumes':volume_publication.choices(store,bid),'volume':scope.selection['id'] if scope else None,'publication':publication,'revision':fingerprint,'coverage':coverage,'copies':len(copies),'missing':overview['missing'],'pending':overview['pending'],'drafts':draft_rows,'running':running+jobs,'chapters':[{'id':c['id'],'title':c['title'],'missing':c['missing'],'pending':c['pending'],'first_dependent':next(iter(c.get('dependent_units',[])),None),'first_missing':first_missing.get(c['id'])} for c in overview['chapters']]}
+        return {**links,'volumes':volume_publication.choices(store,bid),'volume':scope.selection['id'] if scope else None,'publication':publication,'revision':fingerprint,'coverage':coverage,'copies':len(copies),'missing':overview['missing'],'pending':overview['pending'],'drafts':draft_rows,'running':running+jobs,'chapters':[{'id':c['id'],'title':c['title'],'missing':c['missing'],'pending':c['pending'],'completeness':c.get('coverage'),'first_dependent':next(iter(c.get('dependent_units',[])),None),'first_missing':first_missing.get(c['id'])} for c in overview['chapters']]}
 
 
 def verify_preview(current,body,draft):
@@ -143,6 +143,12 @@ def verify_preview(current,body,draft):
     if body.get('preview_revision') is not None:
         if current['revision']!=body['preview_revision']:raise Conflict('稿件或品質狀態已變更，請重新檢查匯出摘要')
         if (gate['text_pending'] or current['drafts'] or current['copies'] or current['running']) and body.get('acknowledge_saved') is not True:raise ValueError('請確認以目前已保存版本匯出；草稿與待驗證項目會保留')
+    checks=gate.get('completeness',{})
+    if not draft and checks.get('blocked') and not gate['dependent']:
+        raise ValueError('譯文有缺口、暫譯或必要判定未完成，請先查看缺譯或建立試閱草稿')
+    if not draft and checks.get('unchecked') and not gate['dependent'] and (
+            not body.get('preview_revision') or body.get('acknowledge_saved') is not True):
+        raise ValueError('仍有語意未核對的選稿，請先檢視本次範圍並明確確認')
     if gate['dependent']:
         if not draft:raise ValueError('仍有譯法等待身分或關係判定，請先確認受影響的段落或建立試閱草稿')
         if not body.get('preview_revision') or body.get('acknowledge_saved') is not True:

@@ -234,6 +234,10 @@ def fragment(packet, original, left, right, edits, bounds):
     uid = item['unit_id']
     part = chapter_review.units(packet)[uid]
     full = chapter_review.units(original)[uid]
+    import translation_coverage
+    item.pop('coverage_cues',None)
+    cues=translation_coverage.cues(part['source_text'],part['proposed_translation'])
+    if cues:item['coverage_cues']=cues
     item['target_version'] = check_targets.version(packet['check_stage'], item['id'],
                                                    part['proposed_translation'], packet['_sources'][uid]['source_sha256'])
     packet['_candidate_edits'] = {uid: [(a-left[2], b-left[2], new) for a, b, new in edits

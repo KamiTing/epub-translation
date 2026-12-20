@@ -501,7 +501,10 @@ def _export(resources, source, layout, title, edition_id, *, read_body=None, tra
                     if expected!=current:
                         raise epub.EpubError('行內圖位與文字不符')
                     mapping={t:mapping[renumber[t]] if t in renumber else '' for t in part['mapping']}
-                epub.replace_inner(node,dict(part,mapping=mapping),value)
+                selected_part=dict(part,mapping=mapping)
+                epub.replace_inner(node,selected_part,value)
+                if ''.join(node.itertext())!=epub.translation_text(selected_part,value):
+                    raise epub.EpubError('成品正文與選稿不符')
                 epub.set_language(node,'zh-Hant',nested=True)
                 if index in titles and 'title' not in chapter_edits.get(titles[index],{}):
                     title_value=' '.join(text(node).split())

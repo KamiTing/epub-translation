@@ -109,7 +109,9 @@ def build(store, review, source, data, stage, audit, graph):
     if stage == 'recheck' and not has_audit:
         snap['output_contract'] = ('你是獨立複查員。逐段直接對照原文與唯一的 proposed_translation 受驗稿，'
                                    '涵蓋未修訂處、changes 位置與是否引入新問題。沒有前次審核，不可虛構審核結果。\n' + _COMMON)
-    snap['output_contract']+='\n'+repair_routing.CONTRACT
+    import translation_coverage
+    snap['output_contract']+='\n'+repair_routing.CONTRACT+translation_coverage.CONTRACT
+    snap['_coverage_contract']=translation_coverage.VERSION
     decisions = _audit(store, review, audit) if has_audit else {}
     candidates = {c['unit_id']: c for c in data['candidates']}
     snap['_checked_candidates'] = {k: fingerprint(c.get('text')) for k, c in candidates.items()}
@@ -140,6 +142,8 @@ def build(store, review, source, data, stage, audit, graph):
                 snap['_candidate_edits'][uid] = edits
             item = dict(id=key, kind='unit', unit_id=uid, target_kind=kind,
                         target_version=version(stage, key, target, sha))
+            cues=translation_coverage.cues(source['_sources'][uid]['text'],target)
+            if cues:item['coverage_cues']=cues
             if adverse:
                 item['prior_objection'] = {k: decision[k] for k in ('verdict', 'reason', 'evidence')}
             rows.append(row)
@@ -177,6 +181,9 @@ def validate_reply(snapshot, item, decision):
             return proof['start_cp'] <= start and start + len(quote) <= proof['end_cp']
         if not any(matches_proof(p) for p in check_evidence.rows(snapshot, item)):
             raise ValueError('人物或關係須引用該項附帶的原文證據')
+    if 'omissions' in decision:
+        import translation_coverage
+        translation_coverage.validate_omissions(snapshot,item,decision)
     if 'repair_span' in decision:
         import repair_routing
         repair_routing.check_hint(item,decision,snapshot)

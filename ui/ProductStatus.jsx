@@ -28,6 +28,7 @@ export function PublicationStatus({report, draft}) {
  };
  return <section className="publication-status" aria-label="出版檢查">
   <div><strong>正文選稿</strong><span>{p.selected}／{p.total} 段{p.dependent>0?' · '+p.dependent+' 段譯法待判':''}</span></div>
+  {p.completeness&&<div><strong>翻譯完整性</strong><span>缺譯 {p.completeness.gaps} 段 · 稱呼待定 {p.completeness.pending_names} 區塊 · 語意未核對 {p.completeness.unchecked} 區塊 · 阻擋 {p.completeness.blocked} 區塊</span></div>}
   <div><strong>共享記憶</strong><span>{p.memory_pending?p.memory_pending+' 項待判，未提供給後文':'沒有待判項目'}</span></div>
   <div><strong>出版檢查</strong><span>{labels[p.state]}</span></div>
   {finished&&<small>{p.documents} 份正文文件 · {p.navigation==='spine'?'依原書閱讀順序':'目錄 '+p.toc+' 項'} · {p.anchors} 個錨點 · {p.assets} 個圖檔</small>}
