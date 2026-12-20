@@ -58,6 +58,27 @@ def saved(store,request):
     clear_payload(store,request)
 
 
+def retire_superseded(store, request):
+    """A returned suggestion for an obsolete selection cannot be replayed.
+    Never close a delivery of unknown outcome or issue a successful receipt.
+    """
+    row = store.db.execute("""SELECT r.snapshot,u.selected,u.version
+        FROM requests r JOIN units u ON u.id=r.unit WHERE r.id=? AND r.receipt IS NULL
+        AND json_extract(r.snapshot,'$.task')='rewrite_selection'""",(request,)).fetchone()
+    if not row:
+        return
+    span = json.loads(row[0]).get('selection',{})
+    if (row[1],row[2]) == (span.get('base_revision_id'),span.get('unit_version')):
+        return
+    # Only a stored transport reply is definitive. Started calls stay fenced.
+    changed = store.db.execute("""UPDATE request_dispatches SET state='superseded',updated=?
+        WHERE request=? AND state='stored'""",(time.time(),request)).rowcount
+    if changed:
+        store.db.execute("""UPDATE dispatch_answers SET answer=NULL WHERE request=? AND attempt IN
+            (SELECT id FROM request_dispatches WHERE request=? AND state='superseded')""",(request,request))
+        store.event('dispatch.superseded',dict(request=request,version=row[2]))
+
+
 def startup(store):
     with store.atomic_write():
         setup(store)

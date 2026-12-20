@@ -69,6 +69,12 @@ try {
     Confirm-Local '^1 段.*1 區塊'
     Wait-Display { (Find-UI ChapterProgress).Current.Name -match '1／3 段，待補 2 段.*0／1 區塊' } 'Incorrect partial counts'
     if ((Find-UI BookProgress).Current.Name -notmatch '0／1 章') { throw 'Premature completion' }
+    Push-Button MissingCount
+    Wait-UI ReviewGoTo
+    if ((Find-UI ReviewGoTo).Current.Name -notmatch '第 1 段' -or
+        (Find-UI ReviewMissing).Current.Name -ne '待補 2 段') { throw 'Wrong missing paragraph' }
+    Push-Button ReviewGoTo
+    Wait-UI PreviewMissing
 } finally { Stop-Preview }
 try {
     Start-Preview Home
@@ -86,5 +92,23 @@ try {
     Push-Button KeepEditing
     Push-Button SaveEdit
     Wait-Display { (Find-UI EditState).Current.Name -in '已儲存','可編輯' } 'Edit not saved'
-    Write-Host 'WPF-1 passed: 1/3 preserved, 2 missing assembled, unsaved-close guard and save.'
+    Wait-UI UndoCorrection
+} finally { Stop-Preview }
+try {
+    Start-Preview Home
+    Push-Button Book
+    Push-Button OpenStudio
+    Wait-UI UndoCorrection
+    function Selected-Phrase {
+        (Find-UI TargetText).GetCurrentPattern([System.Windows.Automation.TextPattern]::Pattern).GetSelection()[0].GetText(-1)
+    }
+    if ((Selected-Phrase) -ne '遮') { throw 'Edit position lost after restart' }
+    Push-Button UndoCorrection
+    Wait-Display { (Selected-Phrase) -eq '擋' } 'Undo failed to restore the original selection'
+    Push-Button EditPhrase
+    Set-Field PhraseText '不要儲存'
+    Push-Button CancelPhrase
+    Push-Button DiscardEdit
+    Wait-Display { (Selected-Phrase) -eq '擋' } 'Lost selection after cancelling'
+    Write-Host 'WPF-2 passed: partial draft, missing paragraph, assembly, guarded save, restart, undo and cancel.'
 } finally { Stop-Preview }

@@ -12,23 +12,23 @@ namespace Workshop.Desktop;
 internal sealed partial class EditorPanel
 {
     private Task<bool>? activeSave;
-    private bool composing;
+    private bool composing, pendingUndo;
 
-    private void WatchComposition()
+    private void WatchComposition(TextBox input)
     {
-        TargetText.AddHandler(TextCompositionManager.PreviewTextInputStartEvent,
-            new TextCompositionEventHandler((_, _) => Composing(true)), true);
-        TargetText.AddHandler(TextCompositionManager.PreviewTextInputUpdateEvent,
-            new TextCompositionEventHandler((_, _) => Composing(true)), true);
-        TargetText.AddHandler(TextCompositionManager.PreviewTextInputEvent,
+        TextCompositionEventHandler begin = (_, _) => { if (!input.IsReadOnly) Composing(true); };
+        input.AddHandler(TextCompositionManager.PreviewTextInputStartEvent, begin, true);
+        input.AddHandler(TextCompositionManager.PreviewTextInputUpdateEvent, begin, true);
+        input.AddHandler(TextCompositionManager.PreviewTextInputEvent,
             new TextCompositionEventHandler((_, _) => Composing(false)), true);
-        TargetText.LostKeyboardFocus += (_, _) => Composing(false);
+        input.LostKeyboardFocus += (_, _) => Composing(false);
     }
 
     private void Composing(bool value)
     {
         if (composing == value) return;
         composing = value;
+        if (value) ++generation;
         if (page != null && !rendering) ShowEditState();
     }
 
@@ -40,27 +40,34 @@ internal sealed partial class EditorPanel
     private void SetButtons()
     {
         ChapterTree.IsEnabled = !saving;
-        TargetText.IsReadOnly = unit == null || !unit.Actions.Edit.Enabled || current.Target == null ||
+        PhraseText.IsReadOnly = unit == null || !unit.Actions.Edit.Enabled || current.Target == null ||
             saving || pendingCommand != null || stale;
+        TargetText.IsReadOnly = phrase != null || PhraseText.IsReadOnly;
         SaveEdit.Content = pendingCommand != null && !saving ? "查詢結果" : "儲存修改";
-        SaveEdit.IsEnabled = !saving && !composing && (pendingCommand != null ||
-            (Dirty && !TargetText.IsReadOnly && !string.IsNullOrWhiteSpace(TargetText.Text)));
+        SavePhrase.Content = pendingCommand != null && !saving ? "查詢結果" : "儲存並回原句";
+        SavePhrase.IsEnabled = SaveEdit.IsEnabled = !saving && !composing && (pendingCommand != null ||
+            (Dirty && !InputBox.IsReadOnly && !string.IsNullOrWhiteSpace(InputBox.Text)));
+        CancelPhrase.IsEnabled = !saving && !composing;
+        SavePhrase.Opacity = SavePhrase.IsEnabled ? 1 : .44;
         CancelEdit.IsEnabled = !saving && !composing && Dirty;
         SaveEdit.Opacity = SaveEdit.IsEnabled ? 1 : .44;
         CancelEdit.Opacity = CancelEdit.IsEnabled ? 1 : .48;
         NextMissing.Opacity = NextMissing.IsEnabled ? 1 : .48;
         Placeholder.Visibility = TargetText.Text.Length == 0 && !Dirty ? Visibility.Visible : Visibility.Collapsed;
+        SetWordActions();
     }
 
     private void ShowEditState()
     {
         SetButtons();
+        if (phrase != null) PhraseDiff.Text = $"只改選取處　{phrase.Before} → {PhraseText.Text}";
         CheckStatus.Text = Dirty ? "修改後尚未檢查" : CheckLabel();
         EditState.Text = composing ? "組字中" : saving ? "儲存中…" : pendingCommand != null ? "結果待查" :
-            Dirty ? "未儲存" : TargetText.IsReadOnly ? "唯讀" : "可編輯";
+            Dirty ? "未儲存" : InputBox.IsReadOnly ? "唯讀" : "可編輯";
         Notice.Foreground = (Brush)FindResource(stale || Dirty ? "Gold" : "Muted");
         Notice.Text = pendingCommand != null ? "尚未收到儲存回執。請先查詢結果，系統不會自動重送。" :
             stale ? "選稿或保護狀態已改變。請先複製未存文字，再取消修改並核對現稿。" :
+            phrase != null ? "只替換選取處。儲存會新增人工版並鎖定整個區塊，仍需另行定案。" :
             Dirty ? "只改這一段。儲存會新增人工版並鎖定整個區塊，仍需另行定案。" :
             unit.Actions.Edit.Reason switch
             {
@@ -72,7 +79,7 @@ internal sealed partial class EditorPanel
                 "unresolved_request" => "尚有請求結果未明，請先查回原工作。",
                 "no_selection" when current.Alignment == "candidate" => "候選稿已保存，確認選稿後才能手改。",
                 "no_selection" => "此區塊尚無完整選稿。補齊缺段並選稿後即可手改。",
-                null when unit.Actions.Edit.Enabled => "直接編輯譯文，按 Ctrl + S 儲存。按 Esc 取消修改。",
+                null when unit.Actions.Edit.Enabled => "框選字句後按 F2 手改，或直接編輯譯文。Ctrl + S 儲存，Esc 取消。",
                 _ => "目前無法編輯，請先核對選稿與保護狀態。"
             };
     }
@@ -84,11 +91,23 @@ internal sealed partial class EditorPanel
             ? "章段資料不一致，請重新整理後再試。" : ex.Message;
     }
 
-    private Task<bool> SaveAsync() => activeSave is { IsCompleted: false } ? activeSave : activeSave = CommitAsync();
+    private Task<bool> SaveAsync(bool undo = false) =>
+        activeSave is { IsCompleted: false } ? activeSave : activeSave = CommitAsync(undo);
 
-    private async Task<bool> CommitAsync()
+    private void ReturnFocus()
     {
-        if (!SaveEdit.IsEnabled) return false;
+        if (!moving && Window.GetWindow(this)?.IsActive == true &&
+            (IsKeyboardFocusWithin || Keyboard.FocusedElement == null))
+            InputBox.Focus();
+    }
+
+    private async Task<bool> CommitAsync(bool undo)
+    {
+        if (!(undo ? UndoCorrection.IsEnabled : SaveEdit.IsEnabled)) return false;
+        if (pendingCommand == null) pendingUndo = undo;
+        var action = pendingUndo ? "undo" : "edit";
+        var offset = phrase?.Offset ?? TargetText.VerticalOffset;
+        var saved = false;
         saving = true;
         ++generation;
         ShowEditState();
@@ -99,7 +118,7 @@ internal sealed partial class EditorPanel
                 receipt = await DesktopAsync("receipt", new { api_version = 1, command_id = pendingCommand });
             else
             {
-                var spec = Correction();
+                var spec = pendingUndo ? new { query = SelectionQuery(), undo_of = undoPoint!.Command } : Correction();
                 var preview = await DesktopAsync("correction", new { api_version = 1, spec });
                 var stamp = preview.GetProperty("preview_revision").GetString();
                 pendingCommand = Guid.NewGuid().ToString("N");
@@ -107,7 +126,7 @@ internal sealed partial class EditorPanel
                 {
                     receipt = await DesktopAsync("confirm", new
                     {
-                        api_version = 1, command_id = pendingCommand, action = "edit", spec, preview_revision = stamp
+                        api_version = 1, command_id = pendingCommand, action, spec, preview_revision = stamp
                     });
                 }
                 catch (Exception) when (!lifetime.IsCancellationRequested)
@@ -117,14 +136,42 @@ internal sealed partial class EditorPanel
                 }
             }
             if (receipt.GetProperty("state").GetString() != "saved" ||
+                receipt.GetProperty("action").GetString() != action ||
                 receipt.GetProperty("command_id").GetString() != pendingCommand ||
                 receipt.GetProperty("paragraph_id").GetString() != current.Id)
                 throw new InvalidOperationException("尚無儲存回執。請查詢結果或複製輸入，再重新整理核對。");
+            var anchor = receipt.GetProperty("anchor");
+            var range = anchor.GetProperty("range_utf16");
+            if (anchor.GetProperty("unit_id").GetString() != unit.Id ||
+                anchor.GetProperty("chapter_id").GetString() != page.ChapterId || range.GetArrayLength() != 2)
+                throw new JsonException();
+            var start = range[0].GetInt32();
+            var length = range[1].GetInt32() - start;
+            var selected = receipt.GetProperty("selected").GetString() ?? throw new JsonException();
+            var version = receipt.GetProperty("version").GetInt32();
+            var draft = receipt.GetProperty("draft_version").GetInt32();
+            undoPoint = pendingUndo ? null : new UndoPoint(pendingCommand!, current.Id, selected, version, draft);
+            saved = true;
+            ClosePhrase();
             pendingCommand = null;
             baseline = TargetText.Text;
+            TargetText.IsUndoEnabled = false;
+            TargetText.IsUndoEnabled = true;
             stale = true;
             await LoadAsync(null);
-            if (!stale) Notice.Text = "已儲存人工版並鎖定此區塊，尚未定案。";
+            if (!stale && SelectionBasis == (selected, version, draft) && SelectRange(start, length))
+            {
+                Notice.Text = pendingUndo ? "已復原此次訂正，原修訂仍留在版本紀錄。" :
+                    "已儲存人工版並鎖定此區塊，尚未定案。";
+                ReturnFocus();
+                RestoreViewport(offset);
+                WritePosition();
+            }
+            else
+            {
+                TargetText.Select(0, 0);
+                Notice.Text = "已收到儲存回執，現稿與原選取尚無法核對，請重新整理。";
+            }
             Saved?.Invoke();
             return true;
         }
@@ -132,7 +179,7 @@ internal sealed partial class EditorPanel
         {
             Report(ex);
             if (pendingCommand != null) Notice.Text += " 請查詢結果，系統不會自動重送。";
-            TargetText.Focus();
+            ReturnFocus();
             return false;
         }
         finally
@@ -140,7 +187,7 @@ internal sealed partial class EditorPanel
             saving = false;
             SetButtons();
             EditState.Text = pendingCommand != null ? "結果待查" : Dirty ? "未儲存" :
-                stale ? "請重新整理" : "已儲存";
+                stale ? "請重新整理" : saved ? "已儲存" : pendingUndo ? "未復原" : "未儲存";
         }
     }
 
@@ -153,24 +200,46 @@ internal sealed partial class EditorPanel
             return false;
         }
         if (activeSave is { IsCompleted: false }) return await activeSave;
-        if (!Dirty) return true;
+        if (!Dirty)
+        {
+            if (phrase != null)
+            {
+                ClosePhrase();
+                ShowEditState();
+                if (stale) await LoadAsync(null);
+            }
+            return true;
+        }
         prompting = true;
+        ++generation;
         try
         {
             var choice = AskToSave();
             if (choice == true) return await SaveAsync();
             if (choice == false)
             {
+                var reload = stale || pendingCommand != null;
                 pendingCommand = null;
                 rendering = true;
-                try { ShowParagraph(current, scope); }
+                try
+                {
+                    ClosePhrase();
+                    ShowParagraph(current, scope);
+                }
                 finally { rendering = false; }
+                if (reload)
+                {
+                    stale = true;
+                    SetButtons();
+                    prompting = false;
+                    await LoadAsync(null);
+                }
                 return true;
             }
-            TargetText.Focus();
+            InputBox.Focus();
             return false;
         }
-        finally { prompting = false; }
+        finally { prompting = false; SetWordActions(); }
     }
 
     private bool? AskToSave()
@@ -217,14 +286,24 @@ internal sealed partial class EditorPanel
 
     private async void CancelClicked(object sender, RoutedEventArgs e)
     {
-        await PrepareCloseAsync();
-        TargetText.Focus();
+        if (await PrepareCloseAsync()) TargetText.Focus();
     }
 
     private async void EditorKeys(object sender, KeyEventArgs e)
     {
         if (page == null || composing || e.Handled || e.Key is Key.ImeProcessed or Key.DeadCharProcessed) return;
-        if (Keyboard.Modifiers == ModifierKeys.Control && e.Key is Key.S or Key.Enter)
+        if (Keyboard.Modifiers == ModifierKeys.Control && e.Key == Key.K && LookupSource.IsEnabled)
+        {
+            e.Handled = true;
+            ToggleContext(sender, e);
+        }
+        else if (Keyboard.Modifiers == ModifierKeys.Control && e.Key == Key.Z &&
+                 TargetText.IsKeyboardFocusWithin && UndoCorrection.IsEnabled && !e.IsRepeat)
+        {
+            e.Handled = true;
+            await SaveAsync(undo: true);
+        }
+        else if (Keyboard.Modifiers == ModifierKeys.Control && e.Key is Key.S or Key.Enter)
         {
             e.Handled = true;
             if (SaveEdit.IsEnabled) await SaveAsync();
@@ -233,13 +312,17 @@ internal sealed partial class EditorPanel
         {
             switch (e.Key)
             {
-                case Key.Escape when Dirty:
+                case Key.Escape when phrase == null && ContextSource.IsVisible:
+                    e.Handled = true;
+                    ToggleContext(sender, e);
+                    break;
+                case Key.Escape when !saving && (Dirty || phrase != null):
                     e.Handled = true;
                     CancelClicked(sender, e);
                     break;
                 case Key.F2:
                     e.Handled = true;
-                    TargetText.Focus();
+                    EditSelection(sender, e);
                     break;
                 case Key.Enter or Key.Space when ChapterTree.SelectedItem is TreeViewItem { HasItems: false }
                                                 && ChapterTree.IsKeyboardFocusWithin:

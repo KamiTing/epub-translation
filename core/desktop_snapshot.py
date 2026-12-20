@@ -121,7 +121,7 @@ def _history(store, bid, chapter, units, run_id):
 def _receipts(store, bid, chapter, units):
     """Never expose models, endpoint settings, prompt text or raw receipts."""
     saved = []
-    pending = set()
+    pending, blocking_edits = set(), set()
     for row in store.db.execute(f"""SELECT r.id,r.job,r.unit,u.chapter,
            json_extract(j.config,'$._pipeline_id') AS run_id,
            coalesce(json_extract(j.config,'$._pipeline_stage'),json_extract(r.snapshot,'$.task')) AS stage,
@@ -141,18 +141,23 @@ def _receipts(store, bid, chapter, units):
             if row['chapter']!=chapter and targets.isdisjoint(units):
                 continue
             pending.update(targets)
+            # A scoped suggestion can never select its reply. Its merge checks
+            # both the revision and the version. Let the reader correct the
+            # sentence meanwhile, but still block every overlapping dispatch.
+            if row['stage'] != 'rewrite_selection':
+                blocking_edits.update(targets)
         saved.append(dict(request=row['id'], job=row['job'], run_id=row['run_id'], unit=row['unit'],
                           stage=row['stage'], state=state, source_language=row['language'],
                           blocks=json.loads(row['blocks'] or '[]'), partial=bool(row['partial']),
                           revision=row['revision']))
-    return saved, pending.intersection(units)
+    return saved, pending.intersection(units), blocking_edits
 
 
 def _action(reason):
     return dict(enabled=not reason, reason=reason)
 
 
-def _unit(store, u, view, parts, ledger, history, busy, pending, language, policy):
+def _unit(store, u, view, parts, ledger, history, busy, pending, language, policy, blocking_edits):
     key = u['id']
     active = [p for p in parts if p['in_scope']]
     final = view['_unit_states'][key]
@@ -204,8 +209,11 @@ def _unit(store, u, view, parts, ledger, history, busy, pending, language, polic
     # still correct it again or explicitly confirm the whole unit.
     edit_lock = 'locked_nonhuman' if u['locked'] and not manual else None
     waiting = ledger['reason'] if ledger and ledger['next_action']=='await_human' else None
+    edit_reason = reason
+    if unavailable == 'unresolved_request' and key not in blocking_edits:
+        edit_reason = protection
     actions = dict(
-        edit=_action(reason or edit_lock or (None if selected else 'no_selection')),
+        edit=_action(edit_reason or edit_lock or (None if selected else 'no_selection')),
         confirm=_action(unavailable or ('partial_scope' if not complete else 'no_selection' if not selected
                                         else 'finalized' if final=='finalized' else None)),
         preview_missing=_action(reason or waiting or ('locked' if u['locked'] else
@@ -261,7 +269,7 @@ def snapshot(store, bid, body):
             except Conflict:
                 # Changed dependencies may forbid a new plan, never hide saved work.
                 blocked = 'basis_conflict'
-        receipts, pending = _receipts(store,bid,chapter,units)
+        receipts, pending, blocking_edits = _receipts(store,bid,chapter,units)
         history = _history(store,bid,chapter,units,body.get('run_id'))
         for key,u in units.items():
             if key in pending:
@@ -280,7 +288,7 @@ def snapshot(store, bid, body):
                 action = 'unresolved_request' if p['in_scope'] else None
             p['draft_action'] = action
         busy = bool(book_pipeline.active(store,bid))
-        cards = [_unit(store,u,view,by_unit[k],plan.get(k),history.get(k,{}),busy,pending,language,policy)
+        cards = [_unit(store,u,view,by_unit[k],plan.get(k),history.get(k,{}),busy,pending,language,policy,blocking_edits)
                  for k,u in units.items()]
         for card in cards:
             card['candidate_basis'] = candidates.get(card['id'],{}).get('basis')

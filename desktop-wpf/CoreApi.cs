@@ -10,11 +10,12 @@ namespace Workshop.Desktop;
 
 internal sealed partial class CoreHost
 {
+    internal string LibraryRoot => libraryRoot;
     private const string Key = "[a-f0-9]{32}";
     private static readonly Regex ReadRoutes = new(
         $@"\A/(?:codex/status|models/test/{Key}|books/{Key}/(?:hierarchy|desktop-work)|imports/(?:{Key}|batches/{Key}(?:/entries/{Key}(?:/paragraphs\?section={Key})?)?))\z");
     private static readonly Regex WriteRoutes = new(
-        $@"\A/(?:models(?:/test(?:/{Key}/cancel)?)?|codex/login|imports(?:/{Key}/cancel|/batches(?:/{Key}/(?:publish|cancel))?)?|desktop/v1/books/{Key}/(?:snapshot|workflow|confirm|receipt|correction|events)|books/{Key}/pipeline/{Key}/action|jobs/{Key}/action)\z");
+        $@"\A/(?:models(?:/test(?:/{Key}/cancel)?)?|codex/login|imports(?:/{Key}/cancel|/batches(?:/{Key}/(?:publish|cancel))?)?|desktop/v1/books/{Key}/(?:snapshot|workflow|confirm|receipt|correction|suggestion|events)|books/{Key}/(?:native-review|native-knowledge)|books/{Key}/pipeline/{Key}/action|jobs/{Key}/action)\z");
 
     // POST requests are deliberately never retried. For ambiguous confirmations
     // the caller queries the durable command receipt using the original id.

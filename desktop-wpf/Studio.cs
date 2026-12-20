@@ -65,11 +65,13 @@ public partial class MainWindow
             Studio.Visibility = StudioBack.Visibility = Visibility.Visible;
             SetPanel(ActualWidth >= 1080);
             view.SelectionChanged += panel.SetSelection;
+            AttachTools(view, panel);
             view.Saved += AfterSave;
             panel.StateChanged += WorkChanged;
-            panel.Bind(host, row.Book.Id, settings, () => !navigating && !view.Dirty && !view.Busy);
+            panel.Bind(host, row.Book.Id, settings, () => !navigating && !view.Dirty && !view.Busy && !suggesting);
             await view.BindAsync(host, row.Book.Id);
             await panel.RefreshAsync();
+            await ReadSuggestionAsync();
         }
         catch (Exception)
         {
@@ -81,12 +83,13 @@ public partial class MainWindow
 
     private void WorkChanged()
     {
-        if (editor != null && !navigating) _ = editor.RefreshAsync();
+        if (editor != null && !navigating) _ = UpdateEditorAsync(editor);
     }
 
     private void AfterSave()
     {
         workflow?.ModelsChanged(); // The previous confirmation is bound to the old draft.
+        RefreshTools();
         if (workflow != null && !navigating) _ = workflow.RefreshAsync();
     }
 
@@ -119,6 +122,11 @@ public partial class MainWindow
     private async Task<bool> MayLeaveAsync(bool exit)
     {
         if (navigating || workflow == null || editor == null) return false;
+        if (suggesting)
+        {
+            Hint("局部重譯尚在執行。可等候結果，或在上方「局部重譯中」停止工作。");
+            return false;
+        }
         if (workflow.Busy && !pauseConfirmed)
         {
             exitAfterPause = exit;
@@ -161,6 +169,7 @@ public partial class MainWindow
     {
         if (editor != null && workflow != null)
         {
+            DetachTools(editor,workflow);
             editor.SelectionChanged -= workflow.SetSelection;
             editor.Saved -= AfterSave;
             workflow.StateChanged -= WorkChanged;

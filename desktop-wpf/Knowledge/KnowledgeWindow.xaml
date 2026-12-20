@@ -1,0 +1,278 @@
+<Window x:Class="Workshop.Desktop.KnowledgeWindow" x:ClassModifier="internal"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="稱呼與系列知識" WindowStartupLocation="CenterOwner" Width="980" Height="715"
+    MinWidth="790" MinHeight="580" Foreground="{StaticResource Ink}" Background="{StaticResource Canvas}"
+    FontFamily="Microsoft JhengHei UI" FontSize="15" PreviewKeyDown="WindowKeys" Loaded="Start"
+    Closing="BeforeClose">
+  <Window.Resources>
+    <Style TargetType="TextBox">
+      <Setter Property="Background" Value="{StaticResource Panel}"/>
+      <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+      <Setter Property="BorderBrush" Value="#425563"/>
+      <Setter Property="SelectionBrush" Value="#427B70"/>
+      <Setter Property="CaretBrush" Value="{StaticResource Mint}"/>
+      <Setter Property="Padding" Value="9,7"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="TextBox">
+            <Border Background="{TemplateBinding Background}" CornerRadius="5" BorderThickness="1" BorderBrush="{TemplateBinding BorderBrush}">
+              <ScrollViewer x:Name="PART_ContentHost" Focusable="False"/>
+            </Border>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+      <Style.Triggers>
+        <Trigger Property="IsKeyboardFocused" Value="True">
+          <Setter Property="BorderBrush" Value="{StaticResource Mint}"/>
+        </Trigger>
+      </Style.Triggers>
+    </Style>
+    <Style TargetType="RadioButton">
+      <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+      <Setter Property="VerticalContentAlignment" Value="Center"/>
+      <Setter Property="Margin" Value="0,0,18,0"/>
+      <Setter Property="Padding" Value="5,0"/>
+      <Setter Property="Cursor" Value="Hand"/>
+    </Style>
+    <Style TargetType="ListBox">
+      <Setter Property="Background" Value="{StaticResource Panel}"/>
+      <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
+      <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+      <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
+      <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+      <Setter Property="VirtualizingPanel.VirtualizationMode" Value="Recycling"/>
+    </Style>
+    <Style TargetType="ListBoxItem">
+      <Setter Property="Padding" Value="9,8"/>
+      <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ListBoxItem">
+            <Border x:Name="Plate" Background="Transparent" Padding="{TemplateBinding Padding}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1">
+              <ContentPresenter/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Plate" Property="Background" Value="#23333E"/></Trigger>
+              <Trigger Property="IsSelected" Value="True"><Setter TargetName="Plate" Property="Background" Value="#284846"/></Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Plate" Property="BorderBrush" Value="{StaticResource Mint}"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+      <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
+      <Style.Triggers><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45"/></Trigger></Style.Triggers>
+    </Style>
+    <Style TargetType="Button" x:Key="Commit" BasedOn="{StaticResource Primary}">
+      <Style.Triggers><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45"/></Trigger></Style.Triggers>
+    </Style>
+    <Style TargetType="TextBlock" x:Key="Label" BasedOn="{StaticResource Meta}">
+      <Setter Property="Margin" Value="0,9,0,4"/>
+    </Style>
+    <Style TargetType="TabItem">
+      <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="TabItem">
+            <Border x:Name="Tab" Padding="14,9" CornerRadius="6" Background="Transparent" BorderBrush="Transparent" BorderThickness="1">
+              <ContentPresenter ContentSource="Header"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Tab" Property="Background" Value="{StaticResource Panel}"/></Trigger>
+              <Trigger Property="IsSelected" Value="True">
+                <Setter TargetName="Tab" Property="Background" Value="#23413F"/>
+                <Setter Property="Foreground" Value="{StaticResource Mint}"/>
+              </Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Tab" Property="BorderBrush" Value="{StaticResource Mint}"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+  </Window.Resources>
+  <DockPanel Margin="24,18">
+    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,14">
+      <Button DockPanel.Dock="Right" Content="返回工作稿" Click="Return" ToolTip="Esc"/>
+      <Button DockPanel.Dock="Right" x:Name="CheckReceipt" Visibility="Collapsed" Margin="0,0,8,0"
+              Content="查詢儲存結果" Click="Recover"/>
+      <TextBlock Text="稱呼與系列知識" Style="{StaticResource Heading}" FontSize="25"/>
+    </DockPanel>
+    <TextBlock DockPanel.Dock="Bottom" x:Name="Notice" Foreground="{StaticResource Gold}" TextWrapping="Wrap"
+               Margin="0,10,0,0" AutomationProperties.LiveSetting="Polite" MaxHeight="64"/>
+    <TabControl x:Name="Pages" Background="Transparent" BorderThickness="0" Padding="0,15,0,0"
+                Foreground="{StaticResource Ink}" SelectionChanged="PageChanged">
+      <TabItem Header="修改稱呼" x:Name="Rename">
+        <DockPanel>
+          <Grid DockPanel.Dock="Top">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/>
+              <ColumnDefinition/><ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock Text="原譯名" VerticalAlignment="Center" Margin="0,0,12,0"/>
+            <TextBox Grid.Column="1" x:Name="Old" AutomationProperties.Name="原譯名" TextChanged="Invalidate" MaxLength="400"/>
+            <TextBlock Grid.Column="2" Text="→　新譯名" VerticalAlignment="Center" Margin="14,0"/>
+            <TextBox Grid.Column="3" x:Name="Replacement" AutomationProperties.Name="新譯名" TextChanged="Invalidate" MaxLength="400"/>
+            <Button Grid.Column="4" Content="預覽修改" Margin="14,0,0,0" Click="PreviewChanges"/>
+          </Grid>
+          <StackPanel Orientation="Horizontal" DockPanel.Dock="Top" Margin="0,15,0,12">
+            <RadioButton x:Name="Here" Content="只改此處" Checked="Invalidate" IsChecked="True"/>
+            <RadioButton x:Name="ChapterScope" Content="本章" Checked="Invalidate"/>
+            <RadioButton Content="本卷" Checked="Invalidate"/>
+            <TextBlock Text="按譯文字面比對，請逐處核對身分與敬稱。詞條和授權不變。" Style="{StaticResource Meta}"/>
+          </StackPanel>
+          <TextBlock DockPanel.Dock="Top" x:Name="Totals" Margin="0,0,0,9" Foreground="{StaticResource Mint}" TextWrapping="Wrap"/>
+          <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+            <Button x:Name="ApplyButton" DockPanel.Dock="Right" Content="套用勾選" Click="Apply" Style="{StaticResource Commit}" IsEnabled="False"/>
+            <Button x:Name="GoHit" DockPanel.Dock="Right" Content="前往這一段" Click="GoToHit" Margin="0,0,10,0" IsEnabled="False"/>
+            <TextBlock TextWrapping="Wrap" Foreground="{StaticResource Muted}" FontSize="14" VerticalAlignment="Center"
+              Text="修改會鎖定所在區塊，仍須另行定案。保護列須先回工作稿處理，解除定案後本段須重新確認。"/>
+          </DockPanel>
+          <TextBox x:Name="Difference" DockPanel.Dock="Bottom" Margin="0,10,0,0" IsReadOnly="True"
+                   Height="105" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="原文與改名前後"/>
+          <ListBox x:Name="Hits" AutomationProperties.Name="逐處命中" SelectionChanged="Inspect" PreviewKeyDown="HitKeys">
+            <ListBox.ItemTemplate>
+              <DataTemplate>
+                <DockPanel>
+                  <CheckBox VerticalAlignment="Center" IsChecked="{Binding Chosen, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                            IsEnabled="{Binding Eligible}" Checked="ToggleHit" Unchecked="ToggleHit" AutomationProperties.Name="{Binding Location}"/>
+                  <StackPanel>
+                    <TextBlock Foreground="{StaticResource Muted}" FontSize="13" TextWrapping="Wrap">
+                      <Run Text="{Binding Location, Mode=OneWay}"/><Run Text="{Binding Reason, Mode=OneWay}" Foreground="{StaticResource Gold}"/>
+                    </TextBlock>
+                    <TextBlock Text="{Binding Context}" TextTrimming="CharacterEllipsis" Margin="0,4,0,0"/>
+                  </StackPanel>
+                </DockPanel>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </DockPanel>
+      </TabItem>
+      <TabItem Header="名詞對應表" x:Name="Glossary">
+        <DockPanel>
+          <TextBlock DockPanel.Dock="Top" Style="{StaticResource Meta}" Margin="0,0,0,12"
+                     Text="只供本書後續翻譯，既有正文改動 0 處。別名僅供辨識。相關定案稿可能需要重新確認。"/>
+          <DockPanel Width="295" DockPanel.Dock="Left" Margin="0,0,20,0">
+            <Button DockPanel.Dock="Bottom" Content="新增詞條" Margin="0,8,0,0" Click="NewTerm"/>
+            <TextBox DockPanel.Dock="Top" AutomationProperties.Name="搜尋名詞或別名" x:Name="TermQuery" TextChanged="SearchTerms"/>
+            <TextBlock DockPanel.Dock="Top" x:Name="TermCount" Style="{StaticResource Label}"/>
+            <ListBox x:Name="Terms" AutomationProperties.Name="本書詞條" DisplayMemberPath="Label" SelectionChanged="SelectTerm"/>
+          </DockPanel>
+          <DockPanel>
+            <DockPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
+              <Button DockPanel.Dock="Right" Content="儲存詞條" Click="SaveTerm" Style="{StaticResource Commit}"/>
+              <Button DockPanel.Dock="Left" Content="查原文例句" x:Name="LookUp" Click="Examples"/>
+              <Button Content="用此譯名預覽" Click="UseTerm" Margin="8,0"/>
+            </DockPanel>
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+              <StackPanel>
+                <StackPanel Orientation="Horizontal">
+                  <RadioButton x:Name="Person" Content="人物" IsChecked="True"/>
+                  <RadioButton x:Name="TermKind" Content="術語"/>
+                  <RadioButton x:Name="MemoryKind" Content="記憶"/>
+                  <TextBlock x:Name="TermVersion" Style="{StaticResource Meta}"/>
+                </StackPanel>
+                <TextBlock Text="原文表記" Style="{StaticResource Label}"/>
+                <TextBox x:Name="SourceTerm" AutomationProperties.Name="原文表記"/>
+                <TextBlock Text="對應譯名" Style="{StaticResource Label}"/>
+                <TextBox x:Name="TargetTerm" AutomationProperties.Name="對應譯名"/>
+                <TextBlock Text="別名（每行一個）" Style="{StaticResource Label}"/>
+                <TextBox x:Name="Aliases" AutomationProperties.Name="別名" AcceptsReturn="True" MaxHeight="82" VerticalScrollBarVisibility="Auto"/>
+                <TextBlock Text="備註" Style="{StaticResource Label}"/>
+                <TextBox x:Name="Note" AutomationProperties.Name="備註" TextWrapping="Wrap" AcceptsReturn="True" MinHeight="55" MaxHeight="120" VerticalScrollBarVisibility="Auto"/>
+                <TextBlock x:Name="Forms" TextWrapping="Wrap" Margin="0,10" Foreground="{StaticResource Mint}"/>
+                <ListBox x:Name="ExampleList" MaxHeight="165" Visibility="Collapsed" AutomationProperties.Name="原文例句" MouseDoubleClick="VisitExample">
+                  <ListBox.ItemTemplate>
+                    <DataTemplate><TextBlock Text="{Binding Label}" TextWrapping="Wrap"/></DataTemplate>
+                  </ListBox.ItemTemplate>
+                </ListBox>
+                <Button Content="前往例句" Click="VisitExample" Visibility="{Binding Visibility, ElementName=ExampleList}"/>
+              </StackPanel>
+            </ScrollViewer>
+          </DockPanel>
+        </DockPanel>
+      </TabItem>
+      <TabItem Header="系列知識" x:Name="Series">
+        <DockPanel>
+          <DockPanel Width="310" DockPanel.Dock="Left" Margin="0,0,20,0">
+            <DockPanel DockPanel.Dock="Top">
+              <Button DockPanel.Dock="Right" Content="搜尋" Click="FindClaims" Margin="6,0,0,0"/>
+              <TextBox x:Name="SeriesQuery" AutomationProperties.Name="搜尋系列知識" MaxLength="150" KeyDown="QueryKeys"/>
+            </DockPanel>
+            <TextBlock DockPanel.Dock="Top" x:Name="SeriesTitle" Style="{StaticResource Label}"/>
+            <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,9,0,0">
+              <Button x:Name="Previous" Content="上一頁" Click="FindClaims"/>
+              <Button x:Name="Next" Content="下一頁" Click="FindClaims" Margin="6,0,0,0"/>
+            </StackPanel>
+            <ListBox x:Name="Claims" AutomationProperties.Name="系列候選與核准紀錄" DisplayMemberPath="Caption" SelectionChanged="SelectClaim"/>
+          </DockPanel>
+          <DockPanel>
+            <DockPanel DockPanel.Dock="Bottom" Margin="0,9,0,0">
+              <Button x:Name="SaveClaimButton" DockPanel.Dock="Right" Content="儲存候選" Click="SaveClaim" Style="{StaticResource Commit}" IsEnabled="False"/>
+              <TextBlock Text="僅能校正候選，引句必須逐字吻合。儲存後仍待核准，不授權後續引用。" TextWrapping="Wrap" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
+            </DockPanel>
+            <ScrollViewer VerticalScrollBarVisibility="Auto" x:Name="EvidenceScroll">
+              <StackPanel>
+                <TextBlock x:Name="Proof" Foreground="{StaticResource Mint}" TextWrapping="Wrap"/>
+                <StackPanel x:Name="ClaimFields" Visibility="Collapsed">
+                  <TextBlock Text="表記或譯名" Style="{StaticResource Label}"/>
+                  <TextBox x:Name="Surface" AutomationProperties.Name="表記或譯名"/>
+                  <ListBox x:Name="AddressForm" AutomationProperties.Name="稱呼形式" SelectedValuePath="Tag"
+                           ScrollViewer.HorizontalScrollBarVisibility="Disabled" Margin="0,5,0,0">
+                    <ListBox.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ListBox.ItemsPanel>
+                    <ListBoxItem Tag="full" Content="全名"/><ListBoxItem Tag="short" Content="簡稱"/>
+                    <ListBoxItem Tag="nickname" Content="暱稱"/><ListBoxItem Tag="honorific" Content="敬稱"/>
+                    <ListBoxItem Tag="title" Content="職銜"/><ListBoxItem Tag="self" Content="自稱"/>
+                    <ListBoxItem Tag="other" Content="其他"/>
+                  </ListBox>
+                  <UniformGrid x:Name="Talk" Columns="2">
+                    <StackPanel Margin="0,0,5,0">
+                      <TextBlock Text="說話者（未知留空）" Style="{StaticResource Label}"/>
+                      <TextBox x:Name="Speaker" AutomationProperties.Name="說話者"/>
+                    </StackPanel>
+                    <StackPanel Margin="5,0,0,0">
+                      <TextBlock Text="對象（未知留空）" Style="{StaticResource Label}"/>
+                      <TextBox x:Name="Listener" AutomationProperties.Name="對象"/>
+                    </StackPanel>
+                  </UniformGrid>
+                  <StackPanel x:Name="Relation">
+                    <UniformGrid Columns="3">
+                      <StackPanel><TextBlock Text="誰" Style="{StaticResource Label}"/>
+                        <TextBox x:Name="SubjectName" AutomationProperties.Name="關係主體"/></StackPanel>
+                      <StackPanel Margin="8,0"><TextBlock Text="是誰的" Style="{StaticResource Label}"/>
+                        <TextBox x:Name="ObjectName" AutomationProperties.Name="關係對象"/></StackPanel>
+                      <StackPanel><TextBlock Text="什麼人" Style="{StaticResource Label}"/>
+                        <TextBox x:Name="Predicate" AutomationProperties.Name="關係詞"/></StackPanel>
+                    </UniformGrid>
+                    <TextBlock Text="請依引句核對方向。更改任一人會清除這筆候選原先對應的身分。" TextWrapping="Wrap" Style="{StaticResource Label}"/>
+                  </StackPanel>
+                  <TextBlock Text="引句" Style="{StaticResource Label}"/>
+                  <TextBox x:Name="Quote" AutomationProperties.Name="引句" TextWrapping="Wrap" MaxHeight="108" VerticalScrollBarVisibility="Auto"/>
+                  <StackPanel x:Name="Paired">
+                    <TextBlock Text="另一側表記" Style="{StaticResource Label}"/>
+                    <TextBox x:Name="Original" AutomationProperties.Name="另一側表記"/>
+                    <TextBlock Text="另一側引句" Style="{StaticResource Label}"/>
+                    <TextBox x:Name="OriginalQuote" AutomationProperties.Name="另一側引句" TextWrapping="Wrap" MaxHeight="108" VerticalScrollBarVisibility="Auto"/>
+                  </StackPanel>
+                  <TextBlock Text="說明" Style="{StaticResource Label}"/>
+                  <TextBox x:Name="ClaimNote" AutomationProperties.Name="說明" TextWrapping="Wrap"/>
+                </StackPanel>
+              </StackPanel>
+            </ScrollViewer>
+          </DockPanel>
+        </DockPanel>
+      </TabItem>
+      <TabItem Header="批次紀錄" x:Name="History">
+        <DockPanel>
+          <DockPanel DockPanel.Dock="Bottom" Margin="0,14,0,0">
+            <Button x:Name="UndoButton" DockPanel.Dock="Right" Content="撤回這批修改" Click="Undo" Style="{StaticResource Commit}" IsEnabled="False"/>
+            <TextBlock TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{StaticResource Muted}" Text="只復原仍吻合的批次稿。稍後另改、已定案或有草稿的區塊會保留並列出衝突。"/>
+          </DockPanel>
+          <ListBox x:Name="Batches" AutomationProperties.Name="可撤回批次" Width="275" DisplayMemberPath="Label" SelectionChanged="InspectBatch" Margin="0,0,14,0"/>
+          <TextBox x:Name="Rollback" AutomationProperties.Name="撤回前後差異" TextWrapping="Wrap" IsReadOnly="True" VerticalScrollBarVisibility="Auto"/>
+        </DockPanel>
+      </TabItem>
+    </TabControl>
+  </DockPanel>
+</Window>

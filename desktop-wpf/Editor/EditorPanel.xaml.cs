@@ -33,19 +33,23 @@ internal sealed partial class EditorPanel : UserControl, IDisposable
 
     internal event Action<JsonObject, int, string>? SelectionChanged;
     internal event Action? Saved;
-    internal bool Dirty => TargetText.Text != baseline || pendingCommand != null;
+    internal bool Dirty => TargetText.Text != baseline || pendingCommand != null ||
+                           (phrase != null && PhraseText.Text != phrase.Before);
     internal bool Busy => moving || saving || prompting || composing || page == null;
-    internal string UnsavedText => TargetText.Text;
+    internal string UnsavedText => phrase == null ? TargetText.Text :
+        baseline[..phrase.Start] + PhraseText.Text + baseline[(phrase.Start + phrase.Before.Length)..];
 
     public EditorPanel()
     {
         InitializeComponent();
-        WatchComposition();
+        WatchComposition(TargetText);
+        WatchComposition(PhraseText);
+        TargetText.SelectionChanged += (_, _) => { if (!rendering) SetWordActions(); };
         SetButtons();
         SizeChanged += (_, e) =>
         {
-            if (e.WidthChanged && e.NewSize.Width > 0 && e.NewSize.Width < 580 &&
-                (e.PreviousSize.Width == 0 || e.PreviousSize.Width >= 580))
+            if (e.WidthChanged && e.NewSize.Width > 0 && e.NewSize.Width < 650 &&
+                (e.PreviousSize.Width == 0 || e.PreviousSize.Width >= 650))
                 SetNavigation(false);
         };
     }
@@ -79,7 +83,7 @@ internal sealed partial class EditorPanel : UserControl, IDisposable
 
     // No asynchronous response gets to select another paragraph after a user action.
     // Refresh in place if possible, especially during composition or while comparing text.
-    private async Task LoadAsync(Chapter? next, bool reset = false)
+    private async Task LoadAsync(Chapter? next, bool reset = false, Destination? destination = null)
     {
         var ticket = ++generation;
         try
@@ -89,23 +93,38 @@ internal sealed partial class EditorPanel : UserControl, IDisposable
             var tree = Read<Catalog>(data);
             if (tree.Works.Single().Book != bookId) throw new JsonException();
             var list = tree.Volumes.SelectMany(v => v.Chapters).ToArray();
+            var saved = reset ? ReadPosition() : null;
+            if (saved != null)
+                next = list.FirstOrDefault(c => c.Id == saved.ChapterId && c.Paragraphs > 0);
             next ??= reset || page == null ? list.FirstOrDefault(c => c.Paragraphs > 0)
                 : list.FirstOrDefault(c => c.Id == page.ChapterId);
             if (next == null || (!reset && page != null && catalog.Works[0].Revision != tree.Works[0].Revision))
                 throw new InvalidOperationException("目錄已變更或沒有可譯的段落。請回書庫重新開啟。");
             var value = await FetchPageAsync(next);
-            if (ticket != generation) return;
+            if (ticket != generation || composing || (prompting && !saving)) return;
             var changed = reset || page == null || page.ChapterId != value.ChapterId;
-            var focus = changed
-                ? value.Paragraphs.FirstOrDefault(p => p.PartialText != null) ?? value.Paragraphs.First()
-                : value.Paragraphs.Single(p => p.Id == current.Id);
+            var focus = destination != null
+                ? value.Paragraphs.FirstOrDefault(destination.Matches)
+                    ?? throw new InvalidOperationException("找不到原來的章段，請重新核對目錄。")
+                : changed
+                    ? value.Paragraphs.FirstOrDefault(p => p.Id == saved?.Paragraph)
+                        ?? value.Paragraphs.FirstOrDefault(p => p.PartialText != null) ?? value.Paragraphs.First()
+                    : value.Paragraphs.Single(p => p.Id == current.Id);
             var languageChanged = !changed && page!.SourceLanguage != value.SourceLanguage;
             var card = value.Units.Single(u => u.Id == focus.Unit);
-            var keep = !changed && Dirty;
-            if (keep && (unit.Selected != card.Selected || unit.Version != card.Version ||
-                         unit.DraftVersion != card.DraftVersion || !card.Actions.Edit.Enabled ||
-                         current.Target != focus.Target))
+            // Do not adopt a new basis for an existing local edit. The old text,
+            // version label and the exact correction query must stay together.
+            var keep = !changed && (Dirty || phrase != null);
+            if (keep && (stale || unit.Selected != card.Selected || unit.Version != card.Version ||
+                         unit.DraftVersion != card.DraftVersion || unit.Locked != card.Locked ||
+                         !card.Actions.Edit.Enabled || current.Target != focus.Target))
+            {
                 stale = true;
+                ShowEditState();
+                return;
+            }
+            var missingChanged = !changed && scope == Scope.Missing &&
+                !SelectedParts(scope).Select(p => p.Id).SequenceEqual(value.Paragraphs.Where(p => !p.Saved).Select(p => p.Id));
             rendering = true;
             try
             {
@@ -114,10 +133,15 @@ internal sealed partial class EditorPanel : UserControl, IDisposable
                 catalog = tree;
                 page = value;
                 ShowChapter(changed);
-                ShowParagraph(focus, changed ? Scope.Paragraph : scope, keep);
+                ShowParagraph(focus, changed || destination != null || (missingChanged && !value.Paragraphs.Any(p => !p.Saved))
+                    ? Scope.Paragraph : scope, keep);
+                if (saved != null && saved.Paragraph == focus.Id && saved.ChapterId == value.ChapterId)
+                    RestorePosition(saved);
+                if (destination != null) SelectLeaf(false);
             }
             finally { rendering = false; }
-            if (changed || languageChanged) NotifySelection();
+            SetWordActions();
+            if (changed || languageChanged || destination != null || missingChanged) NotifySelection();
         }
         catch (Exception ex) when (ticket == generation)
         {
@@ -225,11 +249,16 @@ internal sealed partial class EditorPanel : UserControl, IDisposable
     private void ShowParagraph(Paragraph part, Scope choice, bool keep = false)
     {
         var moved = current == null || part.Id != current.Id;
+        var card = page.Units.Single(u => u.Id == part.Unit);
+        var versionChanged = current != null && !moved && (unit.Selected != card.Selected || unit.Version != card.Version ||
+            current.Target != part.Target || current.PartialText != part.PartialText);
         current = part;
-        unit = page.Units.Single(u => u.Id == part.Unit);
+        unit = card;
         scope = choice;
         ScopeRow.IsEnabled = true;
-        (choice switch
+        if (choice == Scope.Missing)
+            ScopeBook.IsChecked = ScopeChapter.IsChecked = ScopeUnit.IsChecked = ScopeParagraph.IsChecked = false;
+        else (choice switch
         {
             Scope.Book => ScopeBook, Scope.Chapter => ScopeChapter,
             Scope.Unit => ScopeUnit, _ => ScopeParagraph
@@ -242,19 +271,25 @@ internal sealed partial class EditorPanel : UserControl, IDisposable
             "ja" => "原文 · 日文", "zh-Hans" => "原文 · 簡體中文",
             "zh-Hant" => "原文 · 繁體中文", _ => "原文 · 語言待確認"
         };
+        if (moved)
+        {
+            HideContext();
+            SourceText.ScrollToHome();
+            TargetText.ScrollToHome();
+        }
         if (moved || SourceText.Text != part.Source) SourceText.Text = part.Source;
         if (!keep)
         {
             stale = false;
             baseline = part.Target ?? part.PartialText ?? "";
-            if (moved || TargetText.Text != baseline)
+            if (moved || versionChanged || TargetText.Text != baseline)
             {
-                var caret = moved ? 0 : TargetText.SelectionStart;
-                var length = moved ? 0 : TargetText.SelectionLength;
+                var caret = moved || versionChanged ? 0 : TargetText.SelectionStart;
+                var length = moved || versionChanged ? 0 : TargetText.SelectionLength;
                 TargetText.IsUndoEnabled = false;
                 TargetText.Text = baseline;
                 TargetText.IsUndoEnabled = true;
-                TargetText.Select(caret, length);
+                if (moved || !SelectRange(caret, length)) TargetText.Select(0, 0);
             }
         }
         if (moved) SelectLeaf(false);
@@ -264,16 +299,21 @@ internal sealed partial class EditorPanel : UserControl, IDisposable
         Placeholder.Text = part.Saved ? "此區塊有候選，仍需確認選稿。" : "選好範圍後，在翻譯面板預覽並開始翻譯。";
         ShowScope();
         ShowEditState();
+        if (versionChanged && !saving && !moving && part.Target != null)
+            Notice.Text = "選稿已更新，已保留目前段落，請重新框選。";
     }
 
     private string CheckLabel()
     {
         if (unit.Checked) return "同版模型檢查通過";
         if (page.SourceLanguage is "zh-Hans" or "zh-Hant") return "本機處理 · 模型未檢查";
+        if (current.Target == null) return "尚無選稿 · 未檢查";
         string[] states = [unit.Checks.Audit.State, unit.Checks.Recheck.State];
         if (states.Contains("rejected")) return "模型檢查未通過";
         if (states.Contains("different_target")) return "舊版檢查不適用";
-        if (states.Any(s => s is "carried_unverified" or "missing_evidence" or "approved"))
+        if (states.Contains("carried_unverified")) return "沿用依據待核對";
+        if (states.All(s => s == "not_required")) return "模型檢查不適用";
+        if (states.Any(s => s is "missing_evidence" or "approved"))
             return "檢查依據待核對";
         return "模型尚未檢查";
     }
@@ -287,11 +327,34 @@ internal sealed partial class EditorPanel : UserControl, IDisposable
             return;
         }
         var chosen = SelectedParts(scope);
+        if (scope == Scope.Missing)
+        {
+            var list = string.Join("、", chosen.Take(8).Select(p => p.Order));
+            if (chosen.Length > 8) list += "…";
+            SelectionProgress.Text = $"只補缺段　第 {list} 段（共 {chosen.Length} 段 · {chosen.Select(p => p.Unit).Distinct().Count()} 區塊）";
+            return;
+        }
         var label = chosen.Any(p => p.Alignment == "candidate") ? "已存，待選" : "已存";
         SelectionProgress.Text = $"本次選取　{label} {chosen.Count(p => p.Saved)}／{chosen.Length} 段 · {chosen.Select(p => p.Unit).Distinct().Count()} 區塊";
     }
 
     private void NotifySelection() => SelectionChanged?.Invoke(Selection(scope), page.Chapter, page.SourceLanguage ?? "");
+
+    internal bool SelectMissing()
+    {
+        if (Busy || Dirty || stale || page.Paragraphs.FirstOrDefault(p => !p.Saved) is not { } first) return false;
+        ++generation;
+        rendering = true;
+        try
+        {
+            ClosePhrase();
+            ShowParagraph(first, Scope.Missing);
+            SelectLeaf(false);
+        }
+        finally { rendering = false; }
+        NotifySelection();
+        return true;
+    }
 
     private void ChangeScope(object sender, RoutedEventArgs e)
     {
@@ -340,13 +403,14 @@ internal sealed partial class EditorPanel : UserControl, IDisposable
             {
                 ChapterTree.IsEnabled = ScopeRow.IsEnabled = false;
                 TargetText.IsReadOnly = true;
+                SetWordActions();
                 Notice.Text = "正在讀取下一章…";
                 await LoadAsync(chapter);
                 restore = page.ChapterId != chapter.Id;
                 return;
             }
             rendering = true;
-            ShowParagraph(page.Paragraphs.Single(p => p.Id == part!.Id), choice, Dirty);
+            ShowParagraph(page.Paragraphs.Single(p => p.Id == part!.Id), choice, Dirty || phrase != null);
             NotifySelection();
         }
         finally
@@ -356,6 +420,7 @@ internal sealed partial class EditorPanel : UserControl, IDisposable
             {
                 if (chapter != null && chapter.Id != page.ChapterId) chapters[chapter.Id].IsExpanded = false;
                 ScopeRow.IsEnabled = true;
+                moving = false;
                 SetButtons();
                 if (restore || scope == Scope.Paragraph)
                     SelectLeaf(ChapterTree.IsKeyboardFocusWithin || (treeFocus && !restore && Keyboard.FocusedElement == null));
@@ -368,7 +433,8 @@ internal sealed partial class EditorPanel : UserControl, IDisposable
     {
         if (page == null || !NextMissing.IsEnabled) return;
         var missing = page.Paragraphs.Where(p => !p.Saved);
-        await MoveAsync(null, missing.FirstOrDefault(p => p.Order > current.Order) ?? missing.First(), Scope.Paragraph);
+        var next = current.Saved ? missing.First() : missing.FirstOrDefault(p => p.Order > current.Order) ?? missing.First();
+        await MoveAsync(null, next, Scope.Paragraph);
     }
 
     private void ToggleNavigation(object sender, RoutedEventArgs e) =>
@@ -385,8 +451,11 @@ internal sealed partial class EditorPanel : UserControl, IDisposable
     public void Dispose()
     {
         if (lifetime.IsCancellationRequested) return;
+        WritePosition();
         SelectionChanged = null;
         Saved = null;
+        RenameRequested = null;
+        RegenerateRequested = null;
         ++generation;
         lifetime.Cancel();
         lifetime.Dispose();

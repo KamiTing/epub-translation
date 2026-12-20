@@ -47,6 +47,19 @@ internal sealed partial class WorkflowPanel
 
     private async void PreviewClick(object sender, RoutedEventArgs e) => await PreviewAsync("start", PreviewWork);
 
+    internal event Action? ReviewRequested;
+    private void OpenRecord(object sender, RoutedEventArgs e) => ReviewRequested?.Invoke();
+
+    internal async Task PreviewMissingAsync()
+    {
+        if (!Ready() || State == "paused" || selection == null) return;
+        Translate.IsChecked = true;
+        await PreviewAsync("start", PreviewWork);
+    }
+
+    internal bool CanPreviewMissing => !Busy && State != "paused" && string.IsNullOrEmpty(Unknown)
+        && Number(work, "unresolved") == 0;
+
     private async void ResumeClick(object sender, RoutedEventArgs e) =>
         await PreviewAsync(PipelineRun ? "resume" : State == "interrupted" ? "start" : "continue_job", Resume);
 
