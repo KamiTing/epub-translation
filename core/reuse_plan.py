@@ -5,6 +5,26 @@ import paragraph_drafts
 import chapter_review,review_reuse,translation_plan,workflow_policy,checkpoint_artifacts
 from store import Conflict,dumps
 
+def draft_actions(store, inputs, spec, drafts, blocks):
+    """Separate paragraph replacement from filling a gap in the same unit."""
+    result = {k: {} for k in ('new','redo','reuse','protected')}
+    pieces = spec.get('pieces', {})
+    for group, keys in drafts.items():
+        for key in keys:
+            unit = inputs.units[key]
+            selected = pieces.get(key) or [paragraph_drafts.block_id(p) for p in unit.get('parts') or [unit]]
+            if group != 'translate':
+                result[group][key] = selected
+                continue
+            saved = paragraph_drafts.current(store, unit)
+            pending = set(blocks.get(key, selected))
+            for block in selected:
+                action = ('reuse' if block not in pending else
+                          'redo' if unit['selected'] or block in saved else 'new')
+                result[action].setdefault(key, []).append(block)
+    return result
+
+
 def drafting(store,book,chapter,profiles,run=None,*,waiting=None,inputs=None):
     scope=profiles.get('unit_scope',{})
     ids=hierarchy.chapter_units(store,book,chapter,scope)
@@ -67,6 +87,7 @@ def _build(store,run,chapter,inputs):
             import scope_checkpoint
             scope_checkpoint.find(store,run,chapter,plan,ids)
     plan.update(draft_only=sorted(partial),limited=limited,local=local,blocks=blocks,
+                draft_actions=draft_actions(store,inputs,spec,drafts,blocks),
                 waiting=waiting,awaiting_confirmation=[k for k in all_ids if k in waiting])
     plan['personal_due']=[k for k,v in plan['reused'].items() if v.get('personal_required')]
     if (waiting or plan['personal_due']) and plan['next_stage']=='done' and not drafts['translate']:
@@ -138,7 +159,8 @@ def public(plan):
             'personal_due':len(plan.get('personal_due',())),
             'carried_analysis':sum(len(link['units']) for link in plan.get('carry',[])),
             'draft_only_units':len(plan.get('draft_only',[])),'limited':plan.get('limited',False),
-            'translated_paragraphs':sum(map(len,plan.get('blocks',{}).values())),
+            'draft_actions':plan['draft_actions'],
+            'translated_paragraphs':sum(len(parts) for k in ('new','redo') for parts in plan['draft_actions'][k].values()),
             'processing_units':len(plan['targets']),'reused_units':len(plan['reused']),
             'human_reused':sum(e.get('completion_basis','').startswith(('human_','reviewed_with_')) for e in plan['reused'].values()),
             'pending_apply':sum(bool(e.get('pending_candidate')) for e in plan['reused'].values()),

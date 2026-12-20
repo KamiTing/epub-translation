@@ -17,6 +17,38 @@ def setup(db):
 
 def digest(value):return hashlib.sha256(dumps(value).encode()).hexdigest()
 
+def _basis_issue(add, origin, chapter, basis, units, failures, title):
+    """Report changed inputs, without attributing a chapter decision to its first unit."""
+    labels={'selected':'選稿','version':'版本','source_sha256':'原文','unit_missing':'區塊不在原範圍',
+            'receipt':'核對回執或引用依據','glossary':'詞庫','occurrence_choices':'稱呼選擇',
+            'human_confirmation':'人工確認','reuse':'沿用依據','chapter_basis':'章層核對依據'}
+    changes={}
+    for entry in basis:
+        key=entry['id']
+        current=units.get(key)
+        reasons=([f for f in ('selected','version','source_sha256') if current[f]!=entry[f]]
+                 if current else ['unit_missing'])
+        if reasons:changes[key]=reasons
+    for key,reason in failures:
+        if reason not in changes.setdefault(key,[]):changes[key].append(reason)
+    if not changes:changes[None]=['chapter_basis']
+    targets=[k for k in changes if k in units and units[k]['chapter']==chapter]
+    details=[dict(unit_id=k,reasons=v) for k,v in changes.items()]
+    reasons='、'.join(dict.fromkeys(labels[r] for row in details for r in row['reasons']))
+    add(origin,chapter,'basis',title,reasons+'已變更。舊核對保留供比較，請重新確認。',
+        targets[0] if targets else None,payload=dict(affected_units=targets,invalidations=details),stale=True)
+
+
+def affected_units(item):
+    if item.get('kind')=='basis' and item.get('payload'):
+        return item['payload']['affected_units']
+    return [item['unit_id']] if item.get('unit_id') else []
+
+
+def _affected_count(issues):
+    return len({key for item in issues for key in affected_units(item)})
+
+
 def graph_identity(kind,value,graph):
     if not isinstance(value,dict) or not graph:return None
     entities={e['id']:e for e in graph.get('entities',[])}
@@ -198,6 +230,7 @@ def build(store,bid,stamp=None):
                 # verdict. It does not confirm any graph claim or another unit.
                 live=[b for b in relevant if final_states.get(b['id'])!='finalized']
                 settled_now=len(live)<len(relevant)
+                failures=[]
                 valid=matching(live) or (not live and bool(settled_now or (waiting and not basis)))
                 import glossary_dependencies
                 if valid and pipeline_review:
@@ -205,31 +238,42 @@ def build(store,bid,stamp=None):
                     snapshot=pipeline_review['snap']
                     invalid=receipt_scope.invalid_units(store,bid,pipeline_review['id'],snapshot,result)
                     relevant_keys={b['id'] for b in live}
-                    valid=not (relevant_keys & invalid) and all(
-                        glossary_dependencies.matches_unit(snapshot,terms,k)
-                        for k in relevant_keys.intersection(snapshot.get('_sources',{})))
+                    for b in live:
+                        key=b['id']
+                        if key in invalid:failures.append((key,'receipt'))
+                        if key in snapshot.get('_sources',{}) and not glossary_dependencies.matches_unit(snapshot,terms,key):
+                            failures.append((key,'glossary'))
+                    valid=not failures
                 if valid and pipeline_review:
                     from person_search import matches as occurrence_matches
                     snapshot=pipeline_review['snap']
-                    valid=all(occurrence_matches(store,snapshot,store.unit(u['unit_id']))
-                              for ch in snapshot['draft_chapters'] for u in ch['units'] if u['unit_id'] in relevant_keys)
+                    for ch in snapshot['draft_chapters']:
+                        for u in ch['units']:
+                            key=u['unit_id']
+                            if key in relevant_keys and not occurrence_matches(store,snapshot,store.unit(key)):
+                                failures.append((key,'occurrence_choices'))
+                    valid=not failures
                 if valid and result and result.get('reuse_provenance'):
                     import receipt_scope
                     cache={}
                     for key,entry in result['reuse_provenance'].items():
                         if key in covered or final_states.get(key)=='finalized':continue
                         if entry.get('completion_basis')=='human_verified':
-                            valid=False;break
+                            failures.append((key,'human_confirmation'))
+                            valid=False;continue
                         origins=entry.get('review_runs',[]) or ([entry['from_run']] if entry.get('from_run') else [])
                         for origin in origins:
                             invalid=receipt_scope.entry_current(store,bid,cid,origin,cache)
                             if invalid is None or key in invalid:
+                                failures.append((key,'reuse'))
                                 valid=False;break
                 if result and 'checked_terms' in result:
                     sources={b['id']:{'text':understanding.plain(store.unit(b['id']))}
                              for b in relevant if b['id'] in units and final_states.get(b['id'])!='finalized'}
-                    if sources and not glossary_dependencies.matches(
-                            dict(_sources=sources,_glossary=result['checked_terms']),terms):valid=False
+                    inputs=dict(_sources=sources,_glossary=result['checked_terms'])
+                    if sources and not glossary_dependencies.matches(inputs,terms):
+                        valid=False
+                        failures.extend((k,'glossary') for k in sources if not glossary_dependencies.matches_unit(inputs,terms,k))
                 if valid and result and p['stage']=='done':
                     for entry in relevant:
                         k=entry['id']
@@ -343,7 +387,8 @@ def build(store,bid,stamp=None):
                         if pipeline_review and result.get('products') and pipeline_review['data'].get('fact_graph'):
                             issues[-1]['_claim_basis']=digest([p['review'],item['kind'],v])
                             issues[-1]['memory_eligible']=item['id'] not in result['products']['memory']['pending_ids']
-                    if not valid:add(['basis',p['run'],cid],cid,'basis','譯稿、詞庫或引用權限已變更','先前檢查依據已失效。請核對目前稿件與允許引用的內容。',live[0]['id'] if live else us[0]['id'] if us else None,stale=True)
+                    if not valid:
+                        _basis_issue(add,['basis',p['run'],cid],cid,live,units,failures,'先前檢查依據已失效')
                     c['review_status']='人工處置與有效成果已沿用' if valid and human_reused and not result['pending_units'] and not result['pending_relationships'] else '模型檢查通過' if c['model_passed'] else '依本次設定完成，未經兩次模型檢查' if valid and not result['pending_units'] and not result['pending_relationships'] else '所選階段已執行，有待確認事項' if valid else '稿件已變更，需重新確認'
                     if valid and result.get('skipped_rechecks'):
                         c['skipped_rechecks']=result['skipped_rechecks']
@@ -414,7 +459,14 @@ def build(store,bid,stamp=None):
                 for i,v in enumerate(graph.get(kind,[])):
                     e=v.get('evidence',{});id=e.get('unit_id')
                     if id in units and units[id]['chapter']==cid:add(['graph',r['id'],kind,i],cid,kind,'人物／別名／關係待確認','模型提出的候選，尚未人工確認。',id,e.get('quote',''),payload=v,stale=not valid,graph=graph)
-            if not valid:add(['manual-basis',r['id'],cid],cid,'basis','核對基準已變更','舊核對保留供比較；目前稿件尚需重新確認。',us[0]['id'] if us else None,stale=True)
+            if not valid:
+                failures=[]
+                if '_glossary' in snap and snap['_glossary']!=terms:
+                    import glossary_dependencies
+                    failures=[(b['id'],'glossary') for b in review_basis
+                              if 'text' in snap['_sources'][b['id']] and not glossary_dependencies.matches_unit(snap,terms,b['id'])]
+                    if not failures:failures.append((None,'glossary'))
+                _basis_issue(add,['manual-basis',r['id'],cid],cid,review_basis,units,failures,'核對基準已變更')
             c['review_status']='已有模型核對結果' if valid else '稿件已變更，需重新確認'
         if active_attempt:
             c.update(pipeline_stage=active_attempt['stage'],pipeline_state=active_attempt['state'],pipeline_error=active_attempt['error'],run=active_attempt['run'],run_state=active_attempt['run_state'],stage_complete=False,model_passed=False,review_status='重新處理中；先前待確認事項保留')
@@ -480,7 +532,7 @@ def build(store,bid,stamp=None):
             c.update(stage_complete=True,model_passed=False,completion_basis='human_verified',review_status='譯文已人工定案；人物關係另行確認')
         affected=[i for i in open_issues if c['id'] in i.get('chapters',[i['chapter']])]
         warning_count=sum(i['state']=='warning' and c['id'] in i.get('chapters',[i['chapter']]) for i in issues)
-        c.update(machine_warnings=warning_count,pending=len(affected),affected_units=len({i['unit_id'] for i in affected if i['unit_id']}),workflow_complete=bool(c['units'] and c['stage_complete'] and not c['missing'] and not affected))
+        c.update(machine_warnings=warning_count,pending=len(affected),affected_units=_affected_count(affected),workflow_complete=bool(c['units'] and c['stage_complete'] and not c['missing'] and not affected))
         product=c.get('products')
         c['text_complete']=bool(not c['missing'] and (c['human_verified']==c['units'] or
             (product['text']=='ready' and product['total']==c['units'] if product else c['stage_complete'] and
@@ -507,7 +559,7 @@ def build(store,bid,stamp=None):
             if summary['gaps']:c['review_status']=f"仍有 {summary['gaps']} 段缺譯"
             elif summary['pending_names']:c['review_status']='中文暫譯或稱呼待確認'
     status=digest([chapters,[(i['id'],i['state'],i['basis'],i['decision_version']) for i in issues]])
-    return {'book':bid,'chapters':chapters,'issues':issues,'status_revision':status,'machine_warnings':sum(i['state']=='warning' for i in issues),'pending':len(open_issues),'affected_units':len({i['unit_id'] for i in open_issues if i['unit_id']}),'missing':sum(c['missing'] for c in chapters),'complete_chapters':sum(c['workflow_complete'] for c in chapters),'_unit_basis':bases,'_unit_states':final_states,'_coverage':coverage}
+    return {'book':bid,'chapters':chapters,'issues':issues,'status_revision':status,'machine_warnings':sum(i['state']=='warning' for i in issues),'pending':len(open_issues),'affected_units':_affected_count(open_issues),'missing':sum(c['missing'] for c in chapters),'complete_chapters':sum(c['workflow_complete'] for c in chapters),'_unit_basis':bases,'_unit_states':final_states,'_coverage':coverage}
 
 def overview(store,bid):
     value=projection(store,bid)
@@ -591,6 +643,7 @@ def _preview(store,bid,body,scope_only,inputs):
         counts['pending_apply']=sum(p['pending_apply'] for p in plans.values())
         counts['waiting']=sum(len(p['waiting']) for p in raw_plans.values())
         counts['reused']=counts['units']-counts['processing']-counts['waiting']
+        counts['paragraphs']=sum(c['paragraphs'] for c in included)
         if chosen_scope:
             counts['paragraphs']=chosen_scope['paragraphs']
             included=[dict(c,**hierarchy.stats(store,bid,[c['id']],limits,value)) if str(c['id']) in limits else c for c in included]

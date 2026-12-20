@@ -57,6 +57,8 @@ class Store:
         setup_series(self.db)
         import paragraph_drafts
         paragraph_drafts.setup(self.db)
+        import desktop_contract
+        desktop_contract.setup(self.db)
         import hierarchy_context
         hierarchy_context.setup(self.db)
         self.db.execute('CREATE TABLE IF NOT EXISTS term_name_forms(term TEXT PRIMARY KEY REFERENCES terms,data TEXT NOT NULL)')
@@ -294,90 +296,15 @@ class Store:
             self.event('catalog.reviewed',{'book':bid,**result})
         return result
     def preview_change(self,bid,old,new,chapter=None,include_locked=False):
-        if not old or not new or old==new:raise ValueError('請提供不同的舊譯名與新譯名')
-        items=[]
-        with self.lock,self.db:
-            rows=self.rows('''SELECT u.*,r.text FROM units u JOIN revisions r ON r.id=u.selected AND r.unit=u.id
-                WHERE u.book=? AND u.id NOT IN (SELECT member FROM unit_groups) ORDER BY u.ordinal''',(bid,))
-            for row in rows:
-                if chapter is not None and row['chapter']!=chapter:continue
-                if old not in row['text']:continue
-                u=self.unit(row['id']);text=row['text']
-                # Never replace protected marker contents or cross token boundaries.
-                import re
-                parts=re.split(r'(\[\[[a-f0-9]{8}:\d+\]\])',text)
-                changed=''.join(p if i%2 else p.replace(old,new) for i,p in enumerate(parts))
-                if changed==text:continue
-                epub.validate_text(u,changed)
-                items.append({'unit':u['id'],'chapter':u['chapter'],'source':u['source_text'],'base':row['selected'],'version':row['version'],'before':text,'after':changed,'mapping':u['mapping'],'boundaries':u.get('boundaries',[]),'locked':bool(row['locked']),'checked':not row['locked'] or include_locked})
-            cid=uid();plan={'old':old,'new':new,'items':items}
-            self.db.execute('INSERT INTO changes VALUES(?,?,?,?,?)',(cid,bid,dumps(plan),'[]','preview'))
-            return {'id':cid,**plan}
-    def _apply_rename(self,book,p):
-        # A checked locked row is an explicit human override of that exact
-        # selection, never of a later lock or an unsaved draft.
-        with self.atomic_write():
-            current=self.db.execute("""SELECT u.*,r.text FROM units u
-                JOIN revisions r ON r.id=u.selected AND r.unit=u.id
-                WHERE u.id=? AND u.book=? AND u.id NOT IN (SELECT member FROM unit_groups)""",
-                (p['unit'],book)).fetchone()
-            if (not current or current['version']!=p['version'] or current['selected']!=p['base']
-                    or current['locked']!=int(p['locked']) or current['text']!=p['before']):
-                raise Conflict('選稿或鎖定狀態已變更')
-            if self.db.execute('SELECT 1 FROM workspace_drafts WHERE unit=?',(p['unit'],)).fetchone():
-                raise Conflict('有尚未保存的草稿')
-            epub.validate_text(self.unit(p['unit']),p['after'])
-            rid=uid()
-            self.db.execute('INSERT INTO revisions VALUES(?,?,?,?,?,NULL)',
-                            (rid,p['unit'],p['after'],'人工批次修改',time.time()))
-            changed=self.db.execute("""UPDATE units SET selected=?,version=version+1,locked=1
-                WHERE id=? AND book=? AND version=? AND selected IS ? AND locked=?
-                AND NOT EXISTS(SELECT 1 FROM workspace_drafts WHERE unit=units.id)""",
-                (rid,p['unit'],book,p['version'],p['base'],int(p['locked'])))
-            if changed.rowcount!=1:
-                raise Conflict('選稿已變更，請重新預覽')
-            return dict(p,status='applied',result=rid,result_version=p['version']+1)
-
+        import batch_rename
+        # The legacy checkbox never grants permission to overwrite protected work.
+        return batch_rename.preview(self,bid,old,new,chapter)
     def apply_change(self,cid,ids):
-        if not isinstance(ids,list) or not ids or not all(isinstance(k,str) for k in ids):
-            raise ValueError('請勾選要修改的段落')
-        if len(ids)>500:raise ValueError('每次最多修改 500 段，請縮小章節範圍')
-        with self.atomic_write():
-            row=self.db.execute('SELECT * FROM changes WHERE id=?',(cid,)).fetchone()
-            if not row or row['state']!='preview':raise Conflict('預覽已套用或不存在')
-            items=json.loads(row['plan'])['items'];results=[]
-            chosen=set(ids)
-            if len(chosen)!=len(ids) or chosen-{p['unit'] for p in items}:
-                raise ValueError('勾選範圍與預覽不符')
-            for p in items:
-                if p['unit'] not in chosen:continue
-                try:
-                    results.append(self._apply_rename(row['book'],p))
-                except Conflict as exc:
-                    results.append(dict(p,status='conflict',reason=str(exc)))
-            state='applied' if any(p['status']=='applied' for p in results) else 'conflict'
-            changed=self.db.execute("UPDATE changes SET result=?,state=? WHERE id=? AND state='preview'",
-                                    (dumps(results),state,cid))
-            if changed.rowcount!=1:raise Conflict('預覽已失效，本批未套用')
-            return results
-
+        import batch_rename
+        return batch_rename.commit(self,cid,ids)
     def undo_change(self,cid):
-        with self.atomic_write():
-            row=self.db.execute('SELECT * FROM changes WHERE id=?',(cid,)).fetchone()
-            if not row or row['state']!='applied':raise Conflict('找不到可撤回的修改')
-            results=json.loads(row['result'])
-            for p in results:
-                if p['status']!='applied':continue
-                c=self.db.execute("""UPDATE units SET selected=?,version=version+1,locked=?
-                    WHERE id=? AND book=? AND selected IS ? AND version=? AND locked=1
-                    AND NOT EXISTS(SELECT 1 FROM workspace_drafts WHERE unit=units.id)
-                    AND id NOT IN (SELECT member FROM unit_groups)""",
-                    (p['base'],int(p['locked']),p['unit'],row['book'],p['result'],p['result_version']))
-                p['status']='reverted' if c.rowcount==1 else 'conflict'
-            changed=self.db.execute("UPDATE changes SET result=?,state='reverted' WHERE id=? AND state='applied'",
-                                    (dumps(results),cid))
-            if changed.rowcount!=1:raise Conflict('修改狀態已變更，本批未撤回')
-            return results
+        import batch_rename
+        return batch_rename.commit(self,cid,undo=True)
     def export(self,bid,bilingual,draft,*,link_report=None,scope=None):
         with self.lock:
             b=dict(self.db.execute('SELECT * FROM books WHERE id=?',(bid,)).fetchone())

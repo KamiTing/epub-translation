@@ -127,7 +127,8 @@ def paragraphs(store,book,chapter,offset=0,limit=50,anchor=None,ids=False):
         data=review_state.projection(store,book)
         pending=defaultdict(set)
         for p in open_issues(data):
-            pending[p.get('unit_id')].add(p['id'])
+            for unit in review_state.affected_units(p):
+                pending[unit].add(p['id'])
         owner=parent_series(store,book)
         volume=next(v['id'] for v in volume_plan.view(store,book,include_signals=False) if chapter in v['chapters'])
         idx=chapter_id(book,section)
@@ -262,7 +263,7 @@ def stats(store,bid,chapters,scope,value=None):
                 if set(pieces[unit])<=paragraph_drafts.current(store,store.unit(unit)).keys():
                     continue
             missing+=1
-    issues={i['id'] for i in open_issues(projection) if i.get('unit_id') in ids or
+    issues={i['id'] for i in open_issues(projection) if not ids.isdisjoint(review_state.affected_units(i)) or
             any(n in indices and str(n) not in scope for n in i.get('chapters',[i['chapter']]))}
     states=projection['_unit_states']
     return dict(units=len(ids),missing=missing,human_verified=sum(states[u]=='finalized' for u in ids),
