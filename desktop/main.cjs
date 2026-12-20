@@ -1,10 +1,11 @@
 const {app,BrowserWindow,ipcMain,dialog,shell,nativeTheme}=require('electron');
 nativeTheme.themeSource='dark';
-const {spawn}=require('node:child_process');const path=require('node:path');const fs=require('node:fs');const readline=require('node:readline');const crypto=require('node:crypto');
-const root=path.resolve(__dirname,'..');let backend,connection,window,closeGuard,quitting=false;
+const path=require('node:path');const fs=require('node:fs');const crypto=require('node:crypto');
+const root=path.resolve(__dirname,'..');let backend,connection,window,closeGuard,quitting=false,canQuit=false;
 if(process.env.EPUB_DATA_DIR){const profile=path.resolve(process.env.EPUB_DATA_DIR,'desktop-session');fs.mkdirSync(profile,{recursive:true});app.setPath('userData',profile);}
-if(!app.requestSingleInstanceLock())app.quit();
-app.on('second-instance',()=>{if(window){window.show();window.focus();}});
+if(!app.requestSingleInstanceLock()){app.quit();return;}
+app.on('second-instance',()=>{if(window&&!window.isDestroyed()){window.show();window.focus();}});
+const {startCore,StartupError}=require('./coreHost.cjs');
 const agyLogin=require('./antigravityLogin.cjs').createLogin({executable:path.join(root,'.runtime','agy','agy.exe'),openExternal:url=>shell.openExternal(url)});
 async function request(method,route,body){
  if(method==='POST'&&route.startsWith('/antigravity/login/')){const action=route.split('/').pop();if(action==='start')return agyLogin.start();if(action==='status')return agyLogin.snapshot(body?.id);if(action==='submit')return agyLogin.submit(body?.id,body?.code);if(action==='cancel')return agyLogin.cancel(body?.id);throw Error('不支援的登入操作');}
@@ -16,17 +17,14 @@ async function request(method,route,body){
 async function importFile(file,language,grouping){
  const r=await fetch(`http://127.0.0.1:${connection.port}/imports`,{method:'POST',headers:{Authorization:`Bearer ${connection.token}`,'Content-Type':'application/json'},body:JSON.stringify({path:file,language,grouping})});const data=await r.json();if(!r.ok)throw Error(data.error);return data;
 }
-function startCore(){return new Promise((resolve,reject)=>{
- const python=path.join(root,'.runtime','python','Scripts','python.exe');
- backend=spawn(python,[path.join(root,'core','server.py')],{cwd:root,windowsHide:true,env:{...process.env,PYTHONIOENCODING:'utf-8'},stdio:['ignore','pipe','pipe']});
- let stderr='';backend.stderr.on('data',d=>{stderr=(stderr+d.toString()).slice(-4000);});
- const rl=readline.createInterface({input:backend.stdout});
- rl.on('line',line=>{try{const data=JSON.parse(line);if(data.port&&data.token){connection=data;resolve();}}catch{}});
- backend.on('exit',code=>{connection=null;if(!quitting&&window&&!window.isDestroyed()&&!window.webContents.isDestroyed())window.webContents.send('core-exit',code);reject(Error(`核心無法啟動：${stderr}`));});
- setTimeout(()=>{if(!connection)reject(Error('啟動核心逾時'));},15000).unref();
-});}
 app.whenReady().then(async()=>{
- try{await startCore();}catch(e){dialog.showErrorBox('無法啟動譯本工房',e.message);app.quit();return;}
+ if(quitting)return;
+ backend=startCore(root,code=>{
+  connection=null;
+  if(!quitting&&window&&!window.isDestroyed()&&!window.webContents.isDestroyed())window.webContents.send('core-exit',code);
+ });
+ connection=await backend.ready;
+ if(quitting)return;
  ipcMain.handle('api',async(e,method,route,body)=>{
   if(e.sender!==window.webContents||!['GET','POST'].includes(method)||typeof route!=='string')throw Error('未授權');
   const plain=route.split('?')[0],decoded=decodeURIComponent(plain);
@@ -86,9 +84,22 @@ app.whenReady().then(async()=>{
  window.webContents.setWindowOpenHandler(()=>({action:'deny'}));window.webContents.on('will-navigate',e=>e.preventDefault());
  closeGuard=require('./closeGuard.cjs')(window,ipcMain,dialog);
  window.removeMenu();await window.loadFile(path.join(root,'ui','index.html'));
+}).catch(async error=>{
+ if(quitting)return;
+ await backend?.stop();
+ if(quitting)return;
+ dialog.showErrorBox('無法啟動譯本工房',error instanceof StartupError?error.message:new StartupError().message);
+ if(window&&!window.isDestroyed())window.destroy();
+ else app.quit();
 });
 app.on('window-all-closed',()=>app.quit());app.on('before-quit',async e=>{
- if(quitting||!backend)return;e.preventDefault();if(window&&!window.isDestroyed()&&!closeGuard?.isAllowed()){window.close();return;}quitting=true;agyLogin.stop();
- try{if(connection)await fetch(`http://127.0.0.1:${connection.port}/shutdown`,{method:'POST',headers:{Authorization:`Bearer ${connection.token}`},signal:AbortSignal.timeout(6000)});}catch{}
- if(backend){backend.kill();backend=null;}app.quit();
+ if(canQuit)return;
+ e.preventDefault();
+ if(quitting)return;
+ if(window&&!window.isDestroyed()&&!closeGuard?.isAllowed()){window.close();return;}
+ quitting=true;
+ agyLogin.stop();
+ await backend?.stop();
+ canQuit=true;
+ app.quit();
 });

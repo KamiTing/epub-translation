@@ -19,7 +19,8 @@ namespace Desktop.V1
     [DataContract] public sealed class Description {
         [DataMember(IsRequired=true)] public int api_version, library_version;
         [DataMember(IsRequired=true)] public string stream_id, selection_unit;
-        [DataMember] public string core_version, build_id;
+        [DataMember] public string core_version, core_build_id, build_id;
+        [DataMember] public string desktop_host, desktop_version;
         [DataMember] public string[] operations;
     }
     [DataContract] public sealed class Reply {

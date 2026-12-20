@@ -2,10 +2,13 @@
 import sqlite3,time
 SCHEMA=9
 
+class UnsupportedSchema(ValueError):
+    """A newer writer is required. Do not attempt migrations or recovery."""
+
 def prepare(db,root):
     exists=db.execute("SELECT 1 FROM sqlite_master WHERE name='library_migrations'").fetchone()
     current=db.execute('SELECT MAX(version) FROM library_migrations').fetchone()[0] if exists else 0
-    if current and current>SCHEMA:raise ValueError('書庫由較新版程式建立，請使用新版程式開啟')
+    if current and current>SCHEMA:raise UnsupportedSchema('書庫由較新版程式建立，請使用新版程式開啟')
     if current==SCHEMA:return None
     backup=None
     if db.execute("SELECT 1 FROM sqlite_master WHERE name='books'").fetchone():

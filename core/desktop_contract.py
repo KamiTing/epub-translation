@@ -23,8 +23,9 @@ def setup(db):
         PRIMARY KEY(book,command_id))""")
 
 
-def describe(build):
-    return dict(api_version=API, core_version=build['version'], build_id=build['build_id'],
+def describe(build, *, host='standalone', desktop_version=None):
+    return dict(api_version=API, core_version=build['core_version'], build_id=build['build_id'],
+                core_build_id=build['core_build_id'], desktop_host=host, desktop_version=desktop_version,
                 library_version=migrations.SCHEMA, stream_id=STREAM, selection_unit='utf16',
                 operations=['snapshot','events','workflow','correction','confirm','receipt','timing'])
 

@@ -1,4 +1,5 @@
-import atexit,base64,hashlib,json,os,pathlib,secrets,socket,sys,tempfile,threading,time,uuid
+import atexit,base64,hashlib,json,os,pathlib,secrets,sys,tempfile,threading,time,uuid
+from contextlib import ExitStack
 from fastapi import FastAPI,Request
 from fastapi.responses import JSONResponse
 from opencc import OpenCC
@@ -71,26 +72,47 @@ def _startup_data(root, override, testing):
     return pathlib.Path(temporary.name), temporary
 
 
-ROOT=pathlib.Path(__file__).resolve().parent.parent
-import build_identity
-BUILD=build_identity.build(ROOT)
-DATA,_test_data_directory=_startup_data(
-    ROOT, os.environ.get('EPUB_DATA_DIR'),
-    _running_tests(sys.argv[0] if sys.argv else '', os.environ.get('PYTEST_CURRENT_TEST'), _caller_modules()),
-)
 from import_jobs import Imports
 from series_workshop import Workshop, check_fields
 import source_catalog
 import source_visibility
 import reference_runs,reference_scope,series_memory,reference_delivery
-import manual_analysis
-store=Store(DATA)
-if _test_data_directory is not None:
-    atexit.register(store.db.close)
-book_pipeline.recover(store);manual_analysis.recover(store);imports=Imports(store);app=FastAPI(docs_url=None,redoc_url=None,openapi_url=None)
-workshop=Workshop(store)
-reference_runs.recover(store)
-TOKEN=os.environ.get('EPUB_ADMIN_TOKEN') or secrets.token_urlsafe(32)
+import manual_analysis, core_startup, desktop_contract, migrations
+
+ROOT=pathlib.Path(__file__).resolve().parent.parent
+try:
+    DATA,_test_data_directory=_startup_data(
+        ROOT, os.environ.get('EPUB_DATA_DIR'),
+        _running_tests(sys.argv[0] if sys.argv else '', os.environ.get('PYTEST_CURRENT_TEST'), _caller_modules()),
+    )
+    # All entry points, including an imported server, must pass through the same
+    # ownership check before Store (schema upgrades, import cleanup and recovery).
+    with ExitStack() as startup:
+        _session=core_startup.Session(ROOT,DATA,api_version=desktop_contract.API,
+                                      library_version=migrations.SCHEMA,serve=__name__=='__main__')
+        startup.callback(_session.close)
+        BUILD=_session.build
+        store=Store(DATA)
+        startup.callback(store.db.close)
+        book_pipeline.recover(store)
+        manual_analysis.recover(store)
+        imports=Imports(store)
+        workshop=Workshop(store)
+        reference_runs.recover(store)
+        # On failed import or normal exit, close the database before releasing ownership.
+        atexit.register(startup.pop_all().close)
+except Exception as exc:
+    if __name__!='__main__':
+        raise
+    if isinstance(exc,migrations.UnsupportedSchema):
+        exc=core_startup.StartupError('incompatible_api',str(exc),'check_version')
+    core_startup.report_failure(exc)
+    raise SystemExit(2) from None
+app=FastAPI(docs_url=None,redoc_url=None,openapi_url=None)
+# Keep the standalone integration override, but never pass it on to model processes.
+_override=os.environ.pop('EPUB_ADMIN_TOKEN',None) if __name__=='__main__' else os.environ.get('EPUB_ADMIN_TOKEN')
+TOKEN=(_override if _session.host=='standalone' else None) or secrets.token_urlsafe(32)
+del _override
 scopes={};controls={};BASE='';catalog_client=None;catalog_lock=threading.Lock();active_clients=set();runner=None
 @app.middleware('http')
 async def security(request,call_next):
@@ -1617,11 +1639,9 @@ def pipeline_policy(bid:str,id:str,body:dict):
 
 # Native clients use the same authenticated transport, book store and job launchers.
 # Only the command gateway can start work. A preview, snapshot or reconnect never does.
-import desktop_contract
-
 @app.get('/desktop/v1')
 def desktop_info():
-    return desktop_contract.describe(BUILD)
+    return desktop_contract.describe(BUILD,host=_session.host,desktop_version=_session.version)
 
 @app.post('/desktop/v1/books/{bid}/{operation}')
 def desktop_command(bid:str,operation:str,body:dict):
@@ -1643,18 +1663,33 @@ def retry_saved_chat_archives():
     threading.Thread(target=archive_saved_chats,daemon=True).start()
 @app.on_event('shutdown')
 def shutdown():
-    for r in book_pipeline.RUNTIME.values():r['stop'].set()
-    for r in manual_analysis.RUNTIME.values():r['stop'].set()
-    for c in controls.values():c['cancel'].set()
+    for r in list(book_pipeline.RUNTIME.values()):r['stop'].set()
+    for r in list(manual_analysis.RUNTIME.values()):r['stop'].set()
+    for c in list(controls.values()):c['cancel'].set()
     for c in list(active_clients):c.close()
     if catalog_client:catalog_client.close()
     local_services.pool.close()
 @app.post('/shutdown')
 def stop():
-    shutdown()
     if runner:runner.should_exit=True
+    else:shutdown()
     return {'ok':True}
+
+
+class DesktopServer(uvicorn.Server):
+    async def startup(self,sockets=None):
+        await super().startup(sockets=sockets)
+        if self.started:
+            _session.ready(self,desktop_info(),TOKEN)
+
+
 if __name__=='__main__':
-    sock=socket.socket();sock.bind(('127.0.0.1',0));port=sock.getsockname()[1];BASE=f'http://127.0.0.1:{port}'
-    print(json.dumps({'port':port,'token':TOKEN}),flush=True)
-    runner=uvicorn.Server(uvicorn.Config(app,log_level='warning',access_log=False));runner.run(sockets=[sock])
+    BASE=f'http://127.0.0.1:{_session.listener.getsockname()[1]}'
+    runner=DesktopServer(uvicorn.Config(app,log_level='warning',access_log=False))
+    try:
+        runner.run(sockets=[_session.listener])
+    except (Exception,SystemExit) as exc:
+        if runner.started:
+            raise
+        core_startup.report_failure(exc)
+        raise SystemExit(2) from None
