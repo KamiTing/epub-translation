@@ -1,0 +1,249 @@
+<Window x:Class="Workshop.Desktop.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="譯本工房　·　原生預覽" Icon="{StaticResource Mark}" Language="zh-TW"
+    FontFamily="Segoe UI, Microsoft JhengHei UI" FontSize="14"
+    Width="1120" Height="800" MinWidth="770" MinHeight="540"
+    Background="{StaticResource Canvas}" Foreground="{StaticResource Ink}"
+    WindowStartupLocation="CenterScreen" TextOptions.TextFormattingMode="Display"
+    UseLayoutRounding="True" Loaded="Start" Closing="ClosingWindow" PreviewKeyDown="Shortcuts">
+  <Window.Resources>
+    <DataTemplate x:Key="SearchBar">
+      <Border CornerRadius="10" BorderThickness="1" Background="#101B24">
+        <Border.Style>
+          <Style TargetType="Border">
+            <Setter Property="BorderBrush" Value="#415764"/>
+            <Style.Triggers>
+              <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                <Setter Property="BorderBrush" Value="{StaticResource Mint}"/>
+              </Trigger>
+            </Style.Triggers>
+          </Style>
+        </Border.Style>
+        <Grid Margin="6">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
+          </Grid.ColumnDefinitions>
+          <Path Stroke="{StaticResource Muted}" StrokeThickness="1.7" Margin="11,0,12,0" VerticalAlignment="Center"
+                Data="M7.5 1 A6.5 6.5 0 1 1 7.49 1 M12 12 L18 18"/>
+          <TextBox Grid.Column="1" AutomationProperties.Name="搜尋系列、卷名或書名" AutomationProperties.AutomationId="Search"
+                   Text="{Binding SearchText,UpdateSourceTrigger=PropertyChanged}" KeyDown="SearchKey"
+                   Padding="0" BorderThickness="0" FontSize="16" VerticalContentAlignment="Center"
+                   Background="Transparent" Foreground="{StaticResource Ink}" CaretBrush="{StaticResource Mint}"
+                   SelectionBrush="#467F78" MaxLength="300"/>
+          <TextBlock Grid.Column="1" Text="搜尋系列、卷名或書名" VerticalAlignment="Center"
+                     Foreground="#91A7B6" IsHitTestVisible="False" FontSize="15">
+            <TextBlock.Style>
+              <Style TargetType="TextBlock">
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding HasInput}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </TextBlock.Style>
+          </TextBlock>
+          <Button Grid.Column="2" AutomationProperties.Name="清除搜尋" ToolTip="清除搜尋" Padding="9" Margin="4,0"
+                  Visibility="{Binding HasInput, Converter={StaticResource Visible}}" Click="ClearSearch">
+            <Path Stroke="{StaticResource Muted}" StrokeThickness="1.6" Data="M0 0L11 11M11 0L0 11"/>
+          </Button>
+          <Button Grid.Column="3" Style="{StaticResource Primary}" Content="搜尋" Click="Search"
+                  AutomationProperties.AutomationId="SubmitSearch" Visibility="{Binding Home, Converter={StaticResource Visible}}"/>
+          <TextBlock Grid.Column="3" Text="Ctrl + F" Foreground="#90A6B5" VerticalAlignment="Center"
+                     FontSize="12" Margin="6,10" Visibility="{Binding Library, Converter={StaticResource Visible}}"/>
+        </Grid>
+      </Border>
+    </DataTemplate>
+    <DataTemplate x:Key="Row">
+      <Button Click="Open" Padding="16,11" AutomationProperties.Name="{Binding Readout}"
+              AutomationProperties.AutomationId="Book" HorizontalContentAlignment="Stretch"
+              Background="{StaticResource Panel}" Foreground="{StaticResource Ink}">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/>
+            <ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
+          </Grid.ColumnDefinitions>
+          <ContentControl Width="34" Height="46" Focusable="False" Content="{Binding}" ContentTemplate="{StaticResource Spine}"/>
+          <StackPanel Grid.Column="1" Margin="16,0" VerticalAlignment="Center">
+            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="17" TextTrimming="CharacterEllipsis"
+                       AutomationProperties.AutomationId="Title"/>
+            <TextBlock Text="{Binding Subtitle}" Style="{StaticResource Meta}" Margin="0,3,0,0" FontSize="13"/>
+          </StackPanel>
+          <Border Grid.Column="2" Background="#3C3329" CornerRadius="5" VerticalAlignment="Center"
+                  Padding="9,5" Visibility="{Binding Pending, Converter={StaticResource Visible}}">
+            <TextBlock Text="{Binding Alert}" FontSize="13" Foreground="{StaticResource Gold}"/>
+          </Border>
+          <TextBlock Grid.Column="3" Text="{Binding Progress}" Foreground="#C4D4DB" MinWidth="150"
+                     VerticalAlignment="Center" TextAlignment="Right" Margin="12,0,20,0"/>
+          <Path Grid.Column="4" Stroke="#88A2B0" StrokeThickness="1.6" VerticalAlignment="Center"
+                Data="M1 1L6 6 1 11"/>
+        </Grid>
+      </Button>
+    </DataTemplate>
+    <Style TargetType="ListBox">
+      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+      <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
+      <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Auto"/>
+      <Setter Property="VirtualizingPanel.IsVirtualizing" Value="True"/>
+      <Setter Property="VirtualizingPanel.VirtualizationMode" Value="Recycling"/>
+      <Setter Property="VirtualizingPanel.ScrollUnit" Value="Pixel"/>
+      <Setter Property="ItemTemplate" Value="{StaticResource Row}"/>
+      <Setter Property="ItemContainerStyle">
+        <Setter.Value>
+          <Style TargetType="ListBoxItem">
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="AutomationProperties.Name" Value="{Binding Readout}"/>
+            <Setter Property="Template">
+              <Setter.Value>
+                <ControlTemplate TargetType="ListBoxItem"><ContentPresenter Margin="0,0,0,7"/></ControlTemplate>
+              </Setter.Value>
+            </Setter>
+          </Style>
+        </Setter.Value>
+      </Setter>
+    </Style>
+  </Window.Resources>
+
+  <Grid>
+    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+    <Border Background="#141F28" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1">
+      <DockPanel MaxWidth="1300" Margin="32,0" Height="72" LastChildFill="False">
+        <Image Source="{StaticResource Mark}" Width="32" Margin="2,0,11,0"/>
+        <TextBlock Text="譯本工房" VerticalAlignment="Center" FontSize="19" FontWeight="Bold"/>
+        <Rectangle Width="1" Height="22" Margin="26,0" Fill="{StaticResource Line}"/>
+        <StackPanel x:Name="Navigation" Orientation="Horizontal" VerticalAlignment="Center" Visibility="Collapsed">
+          <Button Style="{StaticResource Navigation}" Click="GoHome" Tag="{Binding Home}"
+                  AutomationProperties.AutomationId="Home" AutomationProperties.Name="首頁">
+            <StackPanel Orientation="Horizontal"><Path Style="{StaticResource Icon}" Data="M1 8L9 1 17 8V17H11V11H7V17H1Z"/><TextBlock Text="首頁"/></StackPanel>
+          </Button>
+          <Button Style="{StaticResource Navigation}" Click="GoLibrary" Tag="{Binding Library}" Margin="6,0,0,0"
+                  AutomationProperties.AutomationId="Library" AutomationProperties.Name="書庫">
+            <StackPanel Orientation="Horizontal"><Path Style="{StaticResource Icon}" Data="M2 2V17M6 2V17M10 3L15 17M11 7L15 6"/><TextBlock Text="書庫"/></StackPanel>
+          </Button>
+        </StackPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+          <Path Stroke="{StaticResource Muted}" StrokeThickness="1.4" Data="M1 7H13V15H1Z M4 7V4A3 3 0 0 1 10 4V7M7 10V12" VerticalAlignment="Center"/>
+          <TextBlock x:Name="ContextLabel" Text="唯讀預覽" Foreground="{StaticResource Muted}" Margin="9,0,0,0"/>
+        </StackPanel>
+      </DockPanel>
+    </Border>
+    <Grid Grid.Row="1" x:Name="Workspace" MaxWidth="1236" Margin="40,26,40,20" Visibility="Collapsed">
+      <Grid Visibility="{Binding Browsing, Converter={StaticResource Visible}}">
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+        <Border CornerRadius="14" Visibility="{Binding Home, Converter={StaticResource Visible}}">
+          <Border.Background>
+            <LinearGradientBrush StartPoint="0,0" EndPoint="1,.6">
+              <GradientStop Color="#1C333B" Offset="0"/><GradientStop Color="#1B2E39" Offset="1"/>
+            </LinearGradientBrush>
+          </Border.Background>
+          <Grid>
+            <Grid.ColumnDefinitions><ColumnDefinition Width="56*"/><ColumnDefinition Width="44*"/></Grid.ColumnDefinitions>
+            <Border Grid.ColumnSpan="2" CornerRadius="14">
+              <Border.Background>
+                <ImageBrush ImageSource="{StaticResource Night}" AlignmentX="Right" AlignmentY="Bottom" Stretch="Uniform"/>
+              </Border.Background>
+            </Border>
+            <StackPanel Margin="32,28,8,30">
+              <TextBlock Text="想找哪一本書？" Style="{StaticResource Heading}"/>
+              <TextBlock Text="{Binding Summary}" Style="{StaticResource Meta}" Margin="2,7,0,23"/>
+              <ContentControl x:Name="HomeSearch" Content="{Binding}" ContentTemplate="{StaticResource SearchBar}" Focusable="False"/>
+            </StackPanel>
+          </Grid>
+        </Border>
+        <Grid Visibility="{Binding Library, Converter={StaticResource Visible}}">
+          <Grid.ColumnDefinitions><ColumnDefinition Width="2*"/><ColumnDefinition Width="3*"/></Grid.ColumnDefinitions>
+          <TextBlock Style="{StaticResource Heading}" Text="書庫" VerticalAlignment="Center"/>
+          <ContentControl x:Name="LibrarySearch" Grid.Column="1" Content="{Binding}" ContentTemplate="{StaticResource SearchBar}" Focusable="False"/>
+        </Grid>
+
+        <DockPanel Grid.Row="1" LastChildFill="False" Margin="0,22,0,12"
+                   Visibility="{Binding Home, Converter={StaticResource Visible}}">
+          <TextBlock Text="最近加入" FontWeight="SemiBold" FontSize="20" VerticalAlignment="Center"/>
+          <Button Content="查看全部  →" Foreground="{StaticResource Mint}" DockPanel.Dock="Right"
+                  Click="GoLibrary" AutomationProperties.AutomationId="AllProjects"/>
+          <Button Content="{Binding PendingSummary}" Foreground="{StaticResource Gold}" DockPanel.Dock="Right" AutomationProperties.AutomationId="Pending"
+                  Click="ShowPending" Margin="0,0,4,0" Visibility="{Binding HasPending, Converter={StaticResource Visible}}"/>
+        </DockPanel>
+        <DockPanel Grid.Row="1" Margin="0,22,0,14" LastChildFill="False"
+                   Visibility="{Binding Library, Converter={StaticResource Visible}}">
+          <Button Content="{Binding ProjectTab}" Style="{StaticResource Navigation}" Click="ShowProjects" Tag="{Binding Projects}"
+                  AutomationProperties.AutomationId="Projects"/>
+          <Button Content="{Binding EditionTab}" Style="{StaticResource Navigation}" Click="ShowEditions" Tag="{Binding Editions}"
+                  AutomationProperties.AutomationId="Editions" Margin="6,0,0,0"/>
+          <CheckBox Content="只看待人工驗證" DockPanel.Dock="Right" AutomationProperties.AutomationId="OnlyPending"
+                    IsChecked="{Binding PendingOnly}" Visibility="{Binding Projects, Converter={StaticResource Visible}}"/>
+          <Button Content="清除條件" DockPanel.Dock="Right" Foreground="{StaticResource Mint}"
+                  AutomationProperties.AutomationId="Reset" Click="ClearFilters"
+                  Visibility="{Binding Filtered, Converter={StaticResource Visible}}"/>
+        </DockPanel>
+        <ListBox Grid.Row="2" x:Name="Results" ItemsSource="{Binding Results}" PreviewKeyDown="RowKey"
+                 Visibility="{Binding HasResults, Converter={StaticResource Visible}}" AutomationProperties.Name="書目"/>
+        <StackPanel Grid.Row="2" VerticalAlignment="Center" HorizontalAlignment="Center"
+                    Visibility="{Binding Empty, Converter={StaticResource Visible}}">
+          <TextBlock x:Name="NoResults" FontSize="20" FontWeight="SemiBold" Text="{Binding EmptyTitle}"
+                     HorizontalAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
+          <TextBlock Text="{Binding EmptyHelp}" Style="{StaticResource Meta}" Margin="0,10,0,0"/>
+        </StackPanel>
+      </Grid>
+
+      <Grid Visibility="{Binding Detail, Converter={StaticResource Visible}}">
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+        <Button x:Name="BackButton" HorizontalAlignment="Left" Margin="0,0,0,16" Click="GoBack"
+                AutomationProperties.Name="{Binding ReturnLabel}" ToolTip="返回（Esc）">
+          <StackPanel Orientation="Horizontal">
+            <Path Style="{StaticResource Icon}" Data="M7 1L1 7 7 13 M1 7H11Q17 7 17 13V17"/>
+            <TextBlock Text="{Binding ReturnLabel}"/>
+          </StackPanel>
+        </Button>
+        <ScrollViewer x:Name="DetailView" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+          <StackPanel>
+            <Border CornerRadius="12" Background="{StaticResource Panel}" Padding="30">
+              <Grid DataContext="{Binding Selected}">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                <ContentControl Content="{Binding}" ContentTemplate="{StaticResource Spine}" VerticalAlignment="Top"
+                                Width="118" Height="160" Focusable="False" Margin="0,2,30,0"/>
+                <StackPanel Grid.Column="1">
+                  <TextBlock Text="{Binding Subtitle}" Foreground="{StaticResource Mint}" TextWrapping="Wrap"/>
+                  <TextBlock Text="{Binding Title}" Style="{StaticResource Heading}" TextWrapping="Wrap"
+                             Margin="0,8,0,12" AutomationProperties.AutomationId="BookTitle"/>
+                  <TextBlock Text="{Binding Scope}" Foreground="{StaticResource Muted}" TextWrapping="Wrap">
+                    <TextBlock.Style>
+                      <Style TargetType="TextBlock">
+                        <Setter Property="Margin" Value="0,0,0,10"/>
+                        <Style.Triggers><DataTrigger Binding="{Binding Scope}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
+                      </Style>
+                    </TextBlock.Style>
+                  </TextBlock>
+                  <TextBlock Text="{Binding Progress}" FontSize="17" FontWeight="SemiBold"/>
+                  <StackPanel Visibility="{Binding Edition,Converter={StaticResource Visible}}">
+                    <TextBlock Text="{Binding Origin,StringFormat=原工作稿　{0}}" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                  </StackPanel>
+                  <StackPanel Visibility="{Binding Project, Converter={StaticResource Visible}}">
+                    <TextBlock Text="{Binding Verification}" Margin="0,8,0,0"/>
+                    <TextBlock Text="選稿數只計入已有選稿的區塊，審核與定案另計。" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                  </StackPanel>
+                  <TextBlock Text="{Binding Added,StringFormat=加入日期　{0}}" Foreground="{StaticResource Muted}" Margin="0,16,0,0"/>
+                </StackPanel>
+              </Grid>
+            </Border>
+            <TextBlock Text="{Binding RelatedTitle}" Visibility="{Binding HasRelated, Converter={StaticResource Visible}}"
+                       FontSize="18" FontWeight="SemiBold" Margin="0,24,0,12"/>
+            <ListBox x:Name="Related" ItemsSource="{Binding Related}" AutomationProperties.Name="{Binding RelatedTitle}"
+                     PreviewKeyDown="RowKey" MaxHeight="330" Visibility="{Binding HasRelated, Converter={StaticResource Visible}}"/>
+          </StackPanel>
+        </ScrollViewer>
+      </Grid>
+    </Grid>
+
+    <StackPanel x:Name="Message" Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="530">
+      <Image Source="{StaticResource Mark}" Width="45" Margin="0,0,0,20"/>
+      <TextBlock x:Name="Headline" Text="正在開啟書庫…" TextAlignment="Center" FontWeight="Bold" FontSize="22"/>
+      <TextBlock x:Name="Explanation" TextWrapping="Wrap" Foreground="{StaticResource Muted}" FontSize="15"
+                 Margin="0,12,0,24" TextAlignment="Center"/>
+      <Button x:Name="CloseNotice" Content="關閉" HorizontalAlignment="Center" Click="Dismiss"
+              Visibility="Collapsed" Style="{StaticResource Primary}" MinWidth="100"/>
+    </StackPanel>
+  </Grid>
+</Window>
