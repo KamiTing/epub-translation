@@ -234,7 +234,7 @@ class Store:
     def save_term(self,bid,t):
         if not t.get('source','').strip() or not t.get('target','').strip():raise ValueError('請填入表記與譯名')
         if t.get('kind') not in ('人物','術語','記憶'):raise ValueError('不支援的詞條類型')
-        with self.lock,self.db:
+        with self.atomic_write():
             tid=t.get('id') or uid();old=self.db.execute('SELECT * FROM terms WHERE id=? AND book=?',(tid,bid)).fetchone()
             if t.get('id') and not old:raise ValueError('詞條不存在或不屬於這本書')
             if old and old['version']!=t.get('version'):raise Conflict('詞條已被修改')

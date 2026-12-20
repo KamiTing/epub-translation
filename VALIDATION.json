@@ -1,47 +1,49 @@
 {
-  "version": "0.42.1",
+  "version": "0.42.2",
   "components": {
-    "core": "f14c8788c2e1e04bc1010da47ad0e8a9e978c6ca7e2efd5dbdb67314281e5cda",
+    "core": "df69d7a61087f89cc92e9efd0b4747f065ee6eb93925362e21642b8740f583b5",
     "desktop": "6734ae149df88142843dd389cb3ce8bdb6bd661e94d0d161a3b2a28bf84e146b",
     "ui": "0e1819e5ab1042fbba56117939bb37bde046f9b0cef44150eb661f21c60ae7f8"
   },
-  "build_id": "b174a5c3bfbece88e2704a93b1d848b27a938fe46bdb406a0066a469c2a95fac",
-  "desktop_version": "0.42.1",
-  "core_version": "0.42.1",
-  "core_build_id": "f14c8788c2e1e04bc1010da47ad0e8a9e978c6ca7e2efd5dbdb67314281e5cda",
+  "build_id": "91314725d82f03d76fad1d1f1250cac70be356a78f322dcc36e6f361fa10fa56",
+  "desktop_version": "0.42.2",
+  "core_version": "0.42.2",
+  "core_build_id": "df69d7a61087f89cc92e9efd0b4747f065ee6eb93925362e21642b8740f583b5",
   "date": "2026-12-20",
-  "previous_version": "0.42.0",
-  "scope": "WPF-1　原生書庫匯入、模型、工作範圍、局部進度與接續",
+  "previous_version": "0.42.1",
+  "scope": "WPF-2　原生工作稿訂正、核對、人工定案與系列知識",
   "api_version": 1,
   "library_version": 9,
   "standalone": {
-    "version": "0.42.1",
+    "version": "0.42.2",
     "components": {
-      "core": "f14c8788c2e1e04bc1010da47ad0e8a9e978c6ca7e2efd5dbdb67314281e5cda"
+      "core": "df69d7a61087f89cc92e9efd0b4747f065ee6eb93925362e21642b8740f583b5"
     },
-    "build_id": "0bbb9e539d31051a724cf6c22dbb13331765822461ab9a5c1265a3407f52c6b7",
+    "build_id": "2c3b581cba4b01a42e0e1c45393ac6f6a7e5860f5afd965a49553e81d1f74cf6",
     "desktop_version": null,
-    "core_version": "0.42.1",
-    "core_build_id": "f14c8788c2e1e04bc1010da47ad0e8a9e978c6ca7e2efd5dbdb67314281e5cda"
+    "core_version": "0.42.2",
+    "core_build_id": "df69d7a61087f89cc92e9efd0b4747f065ee6eb93925362e21642b8740f583b5"
   },
   "checks": {
-    "passed": 21,
-    "python": 21,
+    "passed": 28,
+    "python": 28,
     "skipped": 0,
     "remaining_failures": 0,
     "full_regression": false,
     "python_selected": [
-      "test_native_work",
-      "test_pre_snapshot",
-      "test_pre_workflow"
+      "test_native_review",
+      "test_native_suggestion",
+      "test_native_knowledge",
+      "test_desktop_contract",
+      "test_pre_snapshot"
     ]
   },
-  "wpf_preview": "0.43.0-preview.2",
+  "wpf_preview": "0.43.0-preview.3",
   "windows_automation": true,
   "paid_translation_calls": 0,
-  "local_draft_calls": 2,
+  "local_draft_calls": 0,
   "limitations": [
-    "正式桌面沿用既有入口。WPF 使用獨立書庫，本次未開啟正式書庫。",
-    "使用合成資料。實際登入狀態來自既有工作階段。未重做瀏覽器授權，未進行遠端譯審、人工品質或工時驗收。"
+    "正式桌面沿用既有入口。WPF 使用獨立書庫，未開啟正式書庫。",
+    "合成資料與本機固定回覆只驗流程、請求與回執。未重測付費模型、實體輸入法、真人品質或工時。"
   ]
 }

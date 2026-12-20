@@ -1,0 +1,37 @@
+<Window x:Class="Workshop.Desktop.SuggestionWindow" x:ClassModifier="internal"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="局部重譯" Icon="{StaticResource Mark}" Language="zh-TW" FontFamily="Segoe UI, Microsoft JhengHei UI"
+        Background="{StaticResource Canvas}" Foreground="{StaticResource Ink}" FontSize="15"
+        Width="620" Height="490" MinWidth="470" MinHeight="340" WindowStartupLocation="CenterOwner" Loaded="Load">
+  <DockPanel Margin="24,20">
+    <StackPanel DockPanel.Dock="Bottom">
+      <TextBlock x:Name="Feedback" TextWrapping="Wrap" Foreground="{StaticResource Gold}" Margin="0,8"
+                 AutomationProperties.LiveSetting="Polite"/>
+      <WrapPanel HorizontalAlignment="Right" x:Name="Buttons">
+        <Button x:Name="LeaveSuggestion" Content="返回工作稿" IsCancel="True"/>
+        <Button x:Name="DismissSuggestion" Click="Dismiss" Margin="8,0" BorderBrush="{StaticResource Line}" Visibility="Collapsed"/>
+        <Button x:Name="SendSuggestion" Click="Send" Style="{StaticResource Primary}" Margin="8,0,0,0" Visibility="Collapsed"/>
+      </WrapPanel>
+    </StackPanel>
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+      <StackPanel>
+        <TextBlock x:Name="Heading" Text="局部重譯" FontSize="23" FontWeight="SemiBold"/>
+        <TextBlock x:Name="Model" Foreground="{StaticResource Mint}" TextWrapping="Wrap" Margin="0,10,0,6"/>
+        <TextBlock x:Name="Info" TextWrapping="Wrap" Foreground="{StaticResource Muted}" LineHeight="23"/>
+        <StackPanel x:Name="Comparison" Margin="0,16,0,0">
+          <TextBlock Text="送出時的選文" x:Name="BeforeTitle" FontWeight="SemiBold"/>
+          <TextBlock x:Name="Before" FontSize="17" LineHeight="28" TextWrapping="Wrap" Margin="0,5,0,14"/>
+          <TextBlock x:Name="AfterTitle" Text="建議替換為" FontWeight="SemiBold"/>
+          <TextBlock x:Name="After" Foreground="{StaticResource Mint}" FontSize="17" TextWrapping="Wrap" LineHeight="28" Margin="0,5"/>
+        </StackPanel>
+        <StackPanel x:Name="Input" Visibility="Collapsed">
+          <TextBlock Text="修正要求（選填）" FontWeight="SemiBold" Margin="0,0,0,8"/>
+          <TextBox x:Name="RequestText" MinHeight="68" Background="{StaticResource Panel}" Padding="10"
+                   TextWrapping="Wrap" BorderBrush="{StaticResource Line}" Foreground="{StaticResource Ink}"
+                   CaretBrush="{StaticResource Mint}" MaxLength="1000" AutomationProperties.Name="修正要求"/>
+        </StackPanel>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</Window>

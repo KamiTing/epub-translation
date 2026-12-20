@@ -27,7 +27,7 @@ def describe(build, *, host='standalone', desktop_version=None):
     return dict(api_version=API, core_version=build['core_version'], build_id=build['build_id'],
                 core_build_id=build['core_build_id'], desktop_host=host, desktop_version=desktop_version,
                 library_version=migrations.SCHEMA, stream_id=STREAM, selection_unit='utf16',
-                operations=['snapshot','events','workflow','correction','confirm','receipt','timing'])
+                operations=['snapshot','events','workflow','correction','suggestion','confirm','receipt','timing'])
 
 
 class Rejected(Conflict):
@@ -126,6 +126,9 @@ def _workflow(store, bid, spec):
 
 
 def _launch(store, bid, action, command, spec, launchers, keys):
+    if action == 'suggest':
+        import desktop_suggestion
+        return desktop_suggestion.launch(store,bid,spec,command['preview_revision'],keys,launchers['translate'])
     decision = _workflow(store, bid, spec)
     target = decision['actions'][action]
     if not target['enabled']:
@@ -181,7 +184,7 @@ def _confirm(store, bid, body, launchers):
     command_id = key(body['command_id'])
     action, spec, revision = body['action'], body['spec'], body['preview_revision']
     keys = body.get('api_keys', {})
-    if (action not in ('start','resume','change_policy','edit','undo','finalize')
+    if (action not in ('start','resume','change_policy','edit','undo','finalize','suggest','adopt','dismiss')
             or not isinstance(spec,dict) or not isinstance(keys,dict)
             or not isinstance(revision,str) or not revision):
         raise ValueError('請先取得有效預覽並指定操作')
@@ -191,6 +194,12 @@ def _confirm(store, bid, body, launchers):
             known = _receipt(store, bid, command_id, intent)
             if known:
                 return dict(known, replayed=True)
+            if action in ('adopt','dismiss'):
+                import desktop_suggestion
+                if keys:
+                    raise ValueError('採用或駁回不使用模型')
+                result = desktop_suggestion.resolve(store,bid,action,spec,revision)
+                return _record(store,bid,command_id,intent,result)
             if action == 'finalize':
                 if keys:
                     raise ValueError('人工定案不使用模型')
@@ -270,6 +279,12 @@ def handle(store, bid, operation, body, *, launchers=None):
                 else:
                     import desktop_correction
                     result, _ = desktop_correction.plan(store,bid,spec)
+        elif operation == 'suggestion':
+            import desktop_suggestion
+            fields(params, (), ('spec',))
+            with progress_cache.snapshot(store):
+                result = (desktop_suggestion.preview(store,bid,params['spec']) if 'spec' in params
+                          else desktop_suggestion.latest(store,bid))
         elif operation == 'confirm':
             result = _confirm(store,bid,params,launchers)
         elif operation == 'receipt':

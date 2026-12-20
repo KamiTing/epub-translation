@@ -28,15 +28,13 @@ def _target(store, bid, query, pid):
     return units[block.unit], card, block, page['chapter_id']
 
 
-def _replacement(unit, block, spec):
-    word, replacement = spec['before'], spec['after']
-    span = spec['range_utf16']
+def locate(unit, block, word, span):
+    """Resolve the exact visible phrase without allowing a cross-markup substitution."""
     if not isinstance(span, list) or len(span) != 2:
         raise ValueError('請指定段內 UTF-16 起訖位置')
-    if (not all(isinstance(s, str) and s.strip() and len(s) <= 4000 for s in (word, replacement))
-            or word == replacement or segmentation.MARKER.search(replacement)
-            or any(unicodedata.category(c) in ('Cc','Cs','Zp','Zl') for c in word + replacement)):
-        raise ValueError('請替換單一段落中的可見文字，不可加入換行或格式標記')
+    if (not isinstance(word, str) or not word.strip() or len(word) > 4000
+            or any(unicodedata.category(c) in ('Cc','Cs','Zp','Zl') for c in word)):
+        raise ValueError('請選取單一段落中的可見文字')
     if block.target is None:
         raise Rejected('no_selection', '沒有可訂正的選稿')
     a, b = context_positions.codepoints(block.target, *span)
@@ -50,6 +48,17 @@ def _replacement(unit, block, spec):
     raw = unit['selected_text']
     if raw[start:end] != word:
         raise Rejected('selection_changed', '選取無法對回選稿，請重新框選', 'reselect')
+    return a, b, start, end
+
+
+def _replacement(unit, block, spec):
+    word, replacement = spec['before'], spec['after']
+    a, b, start, end = locate(unit, block, word, spec['range_utf16'])
+    if (not isinstance(replacement, str) or not replacement.strip() or len(replacement) > 4000
+            or word == replacement or segmentation.MARKER.search(replacement)
+            or any(unicodedata.category(c) in ('Cc','Cs','Zp','Zl') for c in replacement)):
+        raise ValueError('請替換單一段落中的可見文字，不可加入換行或格式標記')
+    raw = unit['selected_text']
     text = raw[:start] + replacement + raw[end:]
     epub.validate_text(unit, text)
     # Preserve generated syntax, including the markers outside this paragraph.

@@ -1,0 +1,135 @@
+<Window x:Class="Workshop.Desktop.ReviewWindow" x:ClassModifier="internal"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="待辦與審核" AutomationProperties.Name="待辦與審核" AutomationProperties.AutomationId="ReviewWindow"
+    Width="1120" Height="800" MinWidth="820" MinHeight="590" WindowStartupLocation="CenterOwner"
+    Background="{StaticResource Canvas}" Foreground="{StaticResource Ink}" FontSize="14"
+    FontFamily="Microsoft JhengHei UI, Segoe UI" Loaded="OnLoaded" Closing="OnClosing" PreviewKeyDown="OnKeys">
+  <Window.Resources>
+    <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+      <Setter Property="Padding" Value="10,7"/>
+      <Style.Triggers>
+        <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".45"/></Trigger>
+      </Style.Triggers>
+    </Style>
+    <Style TargetType="ListBoxItem">
+      <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+      <Setter Property="Margin" Value="0,0,4,4"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ListBoxItem">
+            <Border Name="Frame" Padding="12,10" Background="Transparent" BorderBrush="Transparent"
+                    BorderThickness="1" CornerRadius="7">
+              <ContentPresenter/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Frame" Property="Background" Value="#243440"/>
+              </Trigger>
+              <Trigger Property="IsSelected" Value="True">
+                <Setter TargetName="Frame" Property="Background" Value="#233F3F"/>
+                <Setter Property="Foreground" Value="{StaticResource Mint}"/>
+              </Trigger>
+              <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                <Setter TargetName="Frame" Property="BorderBrush" Value="{StaticResource Mint}"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+  </Window.Resources>
+  <Grid>
+  <Grid x:Name="MainPanel" Margin="22,16">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/>
+    </Grid.RowDefinitions>
+    <DockPanel>
+      <Button DockPanel.Dock="Right" Content="關閉" AutomationProperties.Name="關閉待辦" Click="CloseReview"/>
+      <Button DockPanel.Dock="Right" Content="重新載入" AutomationProperties.Name="重新載入待辦" Click="Refresh" x:Name="Reload"/>
+      <TextBlock x:Name="Heading" Style="{StaticResource Heading}" FontSize="23" VerticalAlignment="Center"/>
+    </DockPanel>
+    <StackPanel Grid.Row="1" Margin="0,6,0,12">
+      <TextBlock x:Name="Summary" AutomationProperties.AutomationId="ReviewSummary" TextWrapping="Wrap" Foreground="{StaticResource Ink}"/>
+      <TextBlock x:Name="Meter" AutomationProperties.AutomationId="ReviewUsage" Margin="0,5,0,0"
+                 TextWrapping="Wrap" Foreground="{StaticResource Muted}"/>
+      <WrapPanel x:Name="Filters" Margin="0,10,0,0">
+        <Button x:Name="AllFilter" Tag="all" Content="全部" Click="Filter" AutomationProperties.AutomationId="ReviewAll"/>
+        <Button x:Name="MissingFilter" Tag="missing" Content="待補" Click="Filter" AutomationProperties.AutomationId="ReviewMissing"/>
+        <Button x:Name="FailedFilter" Tag="failed" Content="未通過" Click="Filter" AutomationProperties.AutomationId="ReviewFailed"/>
+        <Button x:Name="PendingFilter" Tag="pending" Content="待人工" Click="Filter" AutomationProperties.AutomationId="ReviewPending"/>
+        <Button x:Name="ApplyFilter" Tag="apply" Content="待套用" Click="Filter" AutomationProperties.AutomationId="ReviewApply"/>
+        <Button x:Name="DoneFilter" Tag="done" Content="已定案" Click="Filter" AutomationProperties.AutomationId="ReviewDone"/>
+      </WrapPanel>
+    </StackPanel>
+    <Grid Grid.Row="2" x:Name="Body">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="225"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+      <ListBox x:Name="Queue" AutomationProperties.Name="本章待辦和區塊" AutomationProperties.AutomationId="ReviewQueue"
+               BorderThickness="0" Background="Transparent" SelectionChanged="SelectItem"
+               ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto">
+        <ListBox.ItemTemplate>
+          <DataTemplate>
+            <StackPanel>
+              <TextBlock Text="{Binding Position}" FontWeight="SemiBold"/>
+              <TextBlock Text="{Binding Label}" Margin="0,5,0,0" TextWrapping="Wrap" FontSize="13"/>
+              <TextBlock Text="{Binding Excerpt}" Margin="0,5,0,0" TextTrimming="CharacterEllipsis"
+                         TextWrapping="NoWrap" Foreground="{StaticResource Muted}" FontSize="13"/>
+            </StackPanel>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+      <Border Grid.Column="1" Margin="12,0,0,0" CornerRadius="10" Background="{StaticResource Panel}" Padding="16,10">
+        <DockPanel x:Name="Details">
+          <DockPanel DockPanel.Dock="Top">
+            <Button DockPanel.Dock="Right" x:Name="Go" AutomationProperties.AutomationId="ReviewGoTo" Click="GoTo"/>
+            <TextBlock x:Name="Place" FontWeight="SemiBold" FontSize="17" TextWrapping="Wrap" VerticalAlignment="Center"/>
+          </DockPanel>
+          <TextBlock DockPanel.Dock="Top" x:Name="State" TextWrapping="Wrap" Foreground="{StaticResource Mint}"
+                     Margin="0,5,0,8" AutomationProperties.AutomationId="ReviewState"/>
+          <StackPanel DockPanel.Dock="Bottom" x:Name="Decision">
+            <TextBlock x:Name="Help" TextWrapping="Wrap" Foreground="{StaticResource Gold}" Margin="0,7"/>
+            <TextBox x:Name="Note" AutomationProperties.Name="人工備註或駁回理由" AutomationProperties.AutomationId="ReviewNote"
+                     MaxLength="2000" MaxHeight="65" VerticalScrollBarVisibility="Auto" Padding="7,4"
+                     TextWrapping="Wrap" Background="{StaticResource Canvas}" Foreground="{StaticResource Ink}"
+                     BorderBrush="{StaticResource Line}" CaretBrush="{StaticResource Mint}"/>
+            <WrapPanel x:Name="Commands" Margin="0,5,0,0">
+              <Button Tag="apply" Content="套用候選" AutomationProperties.AutomationId="ReviewAdopt" Click="Decide"/>
+              <Button Tag="reject" Content="駁回建議" AutomationProperties.AutomationId="ReviewReject" Click="Decide"/>
+              <Button Tag="hold" Content="保留待判" AutomationProperties.AutomationId="ReviewHold" Click="Decide"/>
+              <Button Tag="release" Content="解除保留" AutomationProperties.AutomationId="ReviewRelease" Click="Decide"/>
+              <Button Tag="reopen" Content="重新開啟人工審查" AutomationProperties.AutomationId="ReviewReopen" Click="Decide"/>
+              <Button Tag="finalize" Content="人工定案" x:Name="FinalizeButton" Foreground="{StaticResource Mint}"
+                      FontWeight="Bold" AutomationProperties.AutomationId="ReviewFinalize" Click="Decide"/>
+            </WrapPanel>
+          </StackPanel>
+          <ScrollViewer x:Name="Reader" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto"
+                        AutomationProperties.Name="原譯對照與歷次處置">
+            <StackPanel x:Name="ContentStack" Margin="0,0,12,0"/>
+          </ScrollViewer>
+        </DockPanel>
+      </Border>
+    </Grid>
+    <TextBlock Grid.Row="3" x:Name="Status" AutomationProperties.LiveSetting="Polite" Margin="0,9,0,0"
+               AutomationProperties.AutomationId="ReviewStatus" TextWrapping="Wrap" Foreground="{StaticResource Gold}"/>
+  </Grid>
+  <Grid x:Name="Confirmation" Visibility="Collapsed" Background="#B20A1117"
+        KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.ControlTabNavigation="Cycle">
+    <Border Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="1"
+            MaxWidth="480" Margin="24" Padding="24" CornerRadius="12" VerticalAlignment="Center">
+      <StackPanel>
+        <TextBlock Text="確認整個區塊的處置" FontWeight="Bold" FontSize="21"/>
+        <TextBlock x:Name="ConfirmScope" Margin="0,15,0,8" TextWrapping="Wrap"
+                   AutomationProperties.AutomationId="ReviewConfirmScope" Foreground="{StaticResource Mint}"/>
+        <TextBlock x:Name="ConfirmImpact" TextWrapping="Wrap" FontSize="16"
+                   AutomationProperties.AutomationId="ReviewConfirmImpact" AutomationProperties.LiveSetting="Polite"/>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,24,0,0">
+          <Button x:Name="CancelButton" Content="取消" Padding="18,9" Margin="0,0,10,0"
+                  AutomationProperties.AutomationId="ReviewCancel" Click="CancelDecision"/>
+          <Button x:Name="ConfirmButton" Style="{StaticResource Primary}"
+                  AutomationProperties.AutomationId="ReviewConfirm" Click="ConfirmDecision"/>
+        </StackPanel>
+      </StackPanel>
+    </Border>
+  </Grid>
+  </Grid>
+</Window>

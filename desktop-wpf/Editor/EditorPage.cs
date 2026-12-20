@@ -9,7 +9,7 @@ namespace Workshop.Desktop;
 
 internal sealed partial class EditorPanel
 {
-    private enum Scope { Paragraph, Unit, Chapter, Book }
+    private enum Scope { Paragraph, Unit, Chapter, Book, Missing }
     private sealed record Chapter(string Id, int Number, string Title, int Paragraphs);
     private sealed record Volume(Chapter[] Chapters);
     private sealed record Work(string Book, string Revision);
@@ -75,6 +75,7 @@ internal sealed partial class EditorPanel
     {
         Scope.Paragraph => [current],
         Scope.Unit => page.Paragraphs.Where(p => p.Unit == current.Unit).ToArray(),
+        Scope.Missing => page.Paragraphs.Where(p => !p.Saved).ToArray(),
         _ => page.Paragraphs
     };
 
@@ -82,6 +83,8 @@ internal sealed partial class EditorPanel
     // grapheme for pure insertions/deletions. Core validates markers and exact offsets.
     private object Correction()
     {
+        if (phrase != null)
+            return Change(phrase.Start, phrase.Before, PhraseText.Text);
         var before = current.Target!;
         var after = TargetText.Text;
         var left = StringInfo.ParseCombiningCharacters(before).Append(before.Length).ToArray();
@@ -101,16 +104,19 @@ internal sealed partial class EditorPanel
             if (start > 0) start--;
             else { a++; b++; }
         }
-        return new
-        {
-            query = new { chapter = page.Chapter, selection = Selection(Scope.Paragraph) },
-            paragraph_id = current.Id,
-            selected = unit.Selected,
-            version = unit.Version,
-            draft_version = unit.DraftVersion,
-            range_utf16 = new[] { left[start], left[a] },
-            before = before[left[start]..left[a]],
-            after = after[right[start]..right[b]]
-        };
+        return Change(left[start], before[left[start]..left[a]], after[right[start]..right[b]]);
     }
+
+    internal object SelectionQuery() => new { chapter = page.Chapter, selection = Selection(Scope.Paragraph) };
+
+    private object Change(int start, string before, string after) => new
+    {
+        query = SelectionQuery(),
+        paragraph_id = current.Id,
+        selected = unit.Selected,
+        version = unit.Version,
+        draft_version = unit.DraftVersion,
+        range_utf16 = new[] { start, start + before.Length },
+        before, after
+    };
 }

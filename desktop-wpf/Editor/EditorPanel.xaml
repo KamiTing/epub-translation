@@ -5,6 +5,7 @@
     AutomationProperties.Name="章段與譯稿">
   <UserControl.Resources>
     <Style TargetType="TextBox">
+      <Setter Property="IsInactiveSelectionHighlightEnabled" Value="True"/>
       <Setter Property="Foreground" Value="{StaticResource Ink}"/>
       <Setter Property="Background" Value="{StaticResource Canvas}"/>
       <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
@@ -28,6 +29,13 @@
         <Trigger Property="IsKeyboardFocused" Value="True">
           <Setter Property="BorderBrush" Value="{StaticResource Mint}"/>
         </Trigger>
+      </Style.Triggers>
+    </Style>
+    <Style x:Key="WordAction" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+      <Setter Property="Padding" Value="6,5"/>
+      <Setter Property="Foreground" Value="{StaticResource Mint}"/>
+      <Style.Triggers>
+        <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".46"/></Trigger>
       </Style.Triggers>
     </Style>
     <Style TargetType="RadioButton">
@@ -130,7 +138,9 @@
       </DockPanel>
     </Border>
     <Border Grid.Column="1" CornerRadius="12" Background="{StaticResource Panel}" Padding="15,12">
-      <Grid>
+      <ScrollViewer x:Name="EditorView" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto"
+                    Focusable="False">
+      <Grid MinHeight="465" Height="{Binding ViewportHeight,ElementName=EditorView}">
         <Grid.RowDefinitions>
           <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
           <RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/>
@@ -152,7 +162,7 @@
           <RadioButton x:Name="ScopeChapter" Content="整章" AutomationProperties.AutomationId="ScopeChapter" Checked="ChangeScope"/>
           <RadioButton x:Name="ScopeBook" Content="全書" AutomationProperties.AutomationId="ScopeBook" Checked="ChangeScope"/>
         </StackPanel>
-        <StackPanel Grid.Row="2">
+        <StackPanel x:Name="ProgressRow" Grid.Row="2">
           <TextBlock x:Name="SelectionProgress" AutomationProperties.AutomationId="SelectionProgress" TextWrapping="Wrap"
                      Foreground="{StaticResource Mint}" FontWeight="SemiBold"/>
           <TextBlock x:Name="ChapterProgress" AutomationProperties.AutomationId="ChapterProgress" Margin="0,4,0,0"
@@ -160,33 +170,83 @@
         </StackPanel>
         <DockPanel Grid.Row="3" Margin="0,13,0,7">
           <TextBlock x:Name="SourceHeading" Text="原文" FontWeight="SemiBold"/>
+          <TextBlock x:Name="ContextHeading" Text=" · 整段對照" FontWeight="SemiBold" Foreground="{StaticResource Mint}"
+                     Visibility="{Binding Visibility, ElementName=ContextSource}"/>
           <TextBlock x:Name="CheckStatus" AutomationProperties.AutomationId="CheckStatus"
                      Style="{StaticResource Meta}" TextAlignment="Right"/>
         </DockPanel>
-        <TextBox x:Name="SourceText" Grid.Row="4" AutomationProperties.Name="原文" AutomationProperties.AutomationId="SourceText"
-                 IsReadOnly="True" IsUndoEnabled="False" Foreground="#D3DFE6"/>
+        <Grid Grid.Row="4">
+          <TextBox x:Name="SourceText" AutomationProperties.Name="原文" AutomationProperties.AutomationId="SourceText"
+                   IsReadOnly="True" IsUndoEnabled="False" Foreground="#D3DFE6"/>
+          <TextBox x:Name="ContextSource" Visibility="Collapsed" AutomationProperties.Name="整段對照與前後段原文"
+                   AutomationProperties.AutomationId="ContextSource" IsReadOnly="True" IsUndoEnabled="False"/>
+        </Grid>
         <DockPanel Grid.Row="5" Margin="0,11,0,7">
-          <TextBlock x:Name="TargetHeading" Text="譯文" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+          <TextBlock x:Name="TargetHeading" Text="譯文" AutomationProperties.AutomationId="TargetHeading"
+                     FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
           <TextBlock x:Name="EditState" TextAlignment="Right" Foreground="{StaticResource Gold}"
                      AutomationProperties.AutomationId="EditState" AutomationProperties.LiveSetting="Polite"/>
         </DockPanel>
-        <Grid Grid.Row="6">
+        <DockPanel Grid.Row="6">
+          <WrapPanel x:Name="WordActions" DockPanel.Dock="Bottom" Margin="-6,2,0,0">
+            <Button x:Name="LookupSource" Content="查原文 Ctrl+K" AutomationProperties.AutomationId="LookupSource"
+                    Style="{StaticResource WordAction}" Click="ToggleContext"/>
+            <Button x:Name="EditPhrase" Content="手改 F2" AutomationProperties.AutomationId="EditPhrase"
+                    Style="{StaticResource WordAction}" Click="EditSelection"/>
+            <Button x:Name="RegeneratePhrase" Content="框選重譯" AutomationProperties.AutomationId="RegeneratePhrase"
+                    Style="{StaticResource WordAction}" Click="RegenerateSelection"/>
+            <Button x:Name="RenamePhrase" Content="改稱呼" AutomationProperties.AutomationId="RenamePhrase"
+                    Style="{StaticResource WordAction}" Click="RenameSelection"/>
+            <Button x:Name="UndoCorrection" Content="復原訂正" AutomationProperties.AutomationId="UndoCorrection"
+                    ToolTip="復原此次訂正並建立還原版（Ctrl + Z）" Style="{StaticResource WordAction}" Click="UndoClicked"/>
+          </WrapPanel>
+          <StackPanel x:Name="PhrasePanel" Visibility="Collapsed" DockPanel.Dock="Bottom">
+            <TextBlock x:Name="PhraseDiff" AutomationProperties.AutomationId="PhraseDiff" Foreground="{StaticResource Mint}"
+                       TextTrimming="CharacterEllipsis" Margin="0,6,0,4"/>
+            <TextBox x:Name="PhraseText" AutomationProperties.Name="替換選取文字" AutomationProperties.AutomationId="PhraseText"
+                     TextChanged="Edited" InputMethod.IsInputMethodEnabled="True" MinHeight="44" MaxHeight="86"/>
+          </StackPanel>
+          <Grid>
           <TextBox x:Name="TargetText" AutomationProperties.Name="譯文" AutomationProperties.AutomationId="TargetText"
-                   IsReadOnly="True" TextChanged="Edited" InputMethod.IsInputMethodEnabled="True"/>
+                   IsReadOnly="True" TextChanged="Edited" InputMethod.IsInputMethodEnabled="True">
+            <TextBox.ContextMenu>
+              <ContextMenu Opened="ContextOpened" Background="{StaticResource Panel}" Foreground="{StaticResource Ink}" BorderBrush="{StaticResource Line}">
+                <MenuItem Header="查原文" InputGestureText="Ctrl+K" Click="ToggleContext" Tag="LookupSource"/>
+                <MenuItem Header="手改" InputGestureText="F2" Click="EditSelection" Tag="EditPhrase"/>
+                <MenuItem Header="框選重譯" Click="RegenerateSelection" Tag="RegeneratePhrase"/>
+                <MenuItem Header="改稱呼" Click="RenameSelection" Tag="RenamePhrase"/>
+                <MenuItem Header="復原此次訂正" Click="UndoClicked" Tag="UndoCorrection"/>
+                <Separator/>
+                <MenuItem Header="剪下" Command="Cut"/>
+                <MenuItem Header="複製" Command="Copy"/>
+                <MenuItem Header="貼上" Command="Paste"/>
+                <MenuItem Header="全選" Command="SelectAll"/>
+              </ContextMenu>
+            </TextBox.ContextMenu>
+          </TextBox>
           <TextBlock x:Name="Placeholder" Margin="15,12" Foreground="{StaticResource Muted}"
                      IsHitTestVisible="False" TextWrapping="Wrap"/>
-        </Grid>
+          </Grid>
+        </DockPanel>
         <TextBlock x:Name="Notice" Grid.Row="7" Margin="0,8,0,0" TextWrapping="Wrap"
                    AutomationProperties.AutomationId="EditorNotice" AutomationProperties.LiveSetting="Polite"
                    Foreground="{StaticResource Muted}"/>
-        <DockPanel Grid.Row="8" Margin="0,10,0,0" LastChildFill="False">
+        <DockPanel x:Name="DirectCommands" Grid.Row="8" Margin="0,10,0,0" LastChildFill="False">
           <Button x:Name="SaveEdit" DockPanel.Dock="Right" Content="儲存修改" Style="{StaticResource Primary}" Padding="16,8"
                   AutomationProperties.AutomationId="SaveEdit" ToolTip="儲存此段修改（Ctrl + S）" IsEnabled="False" Click="SaveClicked"/>
           <Button x:Name="CancelEdit" DockPanel.Dock="Right" Content="取消修改" Margin="0,0,8,0"
                   AutomationProperties.AutomationId="CancelEdit" IsEnabled="False" Click="CancelClicked"/>
           <Button Content="重新整理" Padding="6,8" Margin="-6,0,0,0" AutomationProperties.AutomationId="RefreshEditor" Click="RefreshClicked"/>
         </DockPanel>
+        <StackPanel x:Name="PhraseCommands" Visibility="Collapsed" Grid.Row="8" Margin="0,10,0,0"
+                    Orientation="Horizontal" HorizontalAlignment="Right">
+          <Button x:Name="CancelPhrase" Content="取消" Margin="0,0,8,0" Click="CancelClicked"
+                  AutomationProperties.AutomationId="CancelPhrase" ToolTip="取消並回原句（Esc）"/>
+          <Button x:Name="SavePhrase" Content="儲存並回原句" Click="SaveClicked" Style="{StaticResource Primary}"
+                  AutomationProperties.AutomationId="SavePhrase" ToolTip="只替換選取文字（Ctrl + Enter）"/>
+        </StackPanel>
       </Grid>
+      </ScrollViewer>
     </Border>
   </Grid>
 </UserControl>

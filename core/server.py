@@ -1146,6 +1146,8 @@ def worker(jid,ids,config,terms_snapshot):
             import dispatch_state
             if locals().get('rid') and isinstance(e,input_integrity.InputBlocked) and e.code=='OUTPUT_TRUNCATED':
                 dispatch_state.truncated(store,rid)
+            if config.get('task')=='rewrite_selection' and locals().get('rid'):
+                dispatch_state.retire_superseded(store,rid)
             dispatch=dispatch_state.job_state(store,jid)
         message=('輸入資料不足，尚未完成語意檢查：' if delivery['input_state']!='ready' else '')+str(e)
         if dispatch['dispatch_state']=='delivery_unknown':message='派送結果未知，已停止自動重送；須先查回原工作回執。'+message
@@ -1661,6 +1663,16 @@ def pipeline_policy(bid:str,id:str,body:dict):
         run=store.db.execute('SELECT book FROM book_pipelines WHERE id=?',(id,)).fetchone()
         if not run or run['book']!=bid:raise ValueError('流程不屬於這本書')
         return book_pipeline.change_policy(store,id,body,body.get('apply') is True)
+
+@app.post('/books/{bid}/native-review')
+def native_review_panel(bid:str,body:dict):
+    import native_review
+    return native_review.handle(store,bid,body)
+
+@app.post('/books/{bid}/native-knowledge')
+def native_knowledge_panel(bid:str,body:dict):
+    import native_knowledge
+    return native_knowledge.execute(store,bid,body)
 
 # Native clients use the same authenticated transport, book store and job launchers.
 # Only the command gateway can start work. A preview, snapshot or reconnect never does.
