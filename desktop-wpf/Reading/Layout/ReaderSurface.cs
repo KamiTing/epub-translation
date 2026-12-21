@@ -35,8 +35,11 @@ internal sealed partial class ReaderSurface : UserControl
     internal event EventHandler? PositionChanged;
     internal event EventHandler? SelectionChanged;
     internal ReaderAnchor? SelectionStart => Low < 0 ? null : RowAt(Low).Anchor(Low, High);
-    internal ReaderAnchor? SelectionEnd => Low < 0 ? null : RowAt(High).Anchor(Low, High);
-    internal bool CrossParagraph => Low >= 0 && RowAt(Low) != RowAt(High);
+    // A flow boundary has no separator. The exclusive end belongs to the
+    // last selected character, while a collapsed caret belongs to its right.
+    private Row LastSelectedRow => RowAt(High > Low ? High-1 : High);
+    internal ReaderAnchor? SelectionEnd => Low < 0 ? null : LastSelectedRow.Anchor(Low, High);
+    internal bool CrossParagraph => Low >= 0 && RowAt(Low) != LastSelectedRow;
     internal ReaderAnchor? Selection => CrossParagraph ? null : SelectionStart;
     internal string SelectedText => Low < 0 ? "" : document[Low..High];
     internal bool SelectionVisible

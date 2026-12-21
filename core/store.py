@@ -316,10 +316,11 @@ class Store:
             rows=self.rows(sql+' ORDER BY u.ordinal',params)
             us=[self.unit(x['id']) for x in rows]
             selected={x['id']:x['text'] for x in rows if x['text'] is not None}
-            import manuscript
+            import manuscript, paragraph_joins
             info=scope.info if scope else manuscript.current(self,bid)
+            joins=() if bilingual else paragraph_joins.pairs(self,bid,scope.chapters if scope else None)
             if info:
-                return manuscript.translated(self,bid,info,us,selected,bilingual,draft,link_report=link_report,scope=scope)
+                return manuscript.translated(self,bid,info,us,selected,bilingual,draft,link_report=link_report,scope=scope,joins=joins)
             import source_coverage
             layout=source_coverage.legacy_layout(self,bid)
-        return epub.export((self.path/(bid+'.epub')).read_bytes(),us,selected,b['opf'],bilingual,draft,layout=layout)
+        return epub.export((self.path/(bid+'.epub')).read_bytes(),us,selected,b['opf'],bilingual,draft,layout=layout,joins=joins)

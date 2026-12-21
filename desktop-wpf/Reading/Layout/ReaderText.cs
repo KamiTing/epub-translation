@@ -12,15 +12,17 @@ internal enum ReaderView { Translation, Source, Parallel }
 internal sealed record ReaderPicture(string Resource, string Alt = "書內插圖");
 internal sealed record ReaderParagraph(string Id, string Source, string? Translation,
     JsonElement SourceNodes, JsonElement TranslationNodes, string Status = "", int BlankLines = 0,
-    string Tag = "p", IReadOnlyList<ReaderPicture>? Before = null, IReadOnlyList<ReaderPicture>? After = null);
+    string Tag = "p", IReadOnlyList<ReaderPicture>? Before = null, IReadOnlyList<ReaderPicture>? After = null,
+    bool JoinPrevious = false);
 internal sealed record ReaderAnchor(string Id, bool IsSource, int Start, int Length = 0);
 
 internal sealed partial class ReaderSurface
 {
     // Global offsets refer exclusively to visible UTF-16 text. Layout objects have zero
-    // length. A single LF separates rows, including the two sides of a parallel view.
+    // length. A single LF separates paragraphs and the two sides of a parallel
+    // view. Flowing translations retain separate rows for exact edit offsets.
     private sealed record Row(ReaderParagraph Paragraph, bool Source, string Text, int Start,
-        string Caption, bool First, bool Last)
+        string Caption, bool First, bool Last, bool Joined)
     {
         public int End => Start + Text.Length;
         public ReaderAnchor Anchor(int start, int end) =>
@@ -52,29 +54,37 @@ internal sealed partial class ReaderSurface
             .Where(t => !string.IsNullOrWhiteSpace(t.Word))
             .Distinct().OrderByDescending(t => t.Word.Length).ToLookup(t => t.Word[0]);
         var text = new StringBuilder();
-        foreach (var p in paragraphs)
+        for (int index = 0; index < paragraphs.Count; index++)
         {
+            var p = paragraphs[index];
             bool parallel = view == ReaderView.Parallel && p.Translation != null && p.Source.Length != 0;
             if (parallel)
             {
                 Add(p, true, "原文", true, false);
                 Add(p, false, "譯文", false, true);
             }
-            else Add(p, p.Translation == null || (view == ReaderView.Source && p.Source.Length > 0), "", true, true);
+            else Add(p, p.Translation == null || (view == ReaderView.Source && p.Source.Length > 0), "", true, true,
+                view == ReaderView.Translation && index+1 < paragraphs.Count &&
+                paragraphs[index+1] is { JoinPrevious:true, Translation:not null });
         }
         document = text.ToString();
         boundaries = [.. StringInfo.ParseCombiningCharacters(document), document.Length];
 
-        void Add(ReaderParagraph paragraph, bool source, string label, bool first, bool last)
+        void Add(ReaderParagraph paragraph, bool source, string label, bool first, bool last, bool continues=false)
         {
-            if (rows.Count > 0) text.Append('\n');
-            var row = new Row(paragraph, source, source ? paragraph.Source : paragraph.Translation!,
-                text.Length, label, first, last);
+            bool joined = view == ReaderView.Translation && paragraph.JoinPrevious && !source &&
+                rows.Count > 0 && !rows[^1].Source;
+            if (rows.Count > 0 && !joined) text.Append('\n');
+            // TXT stores its line ending in the original row. Suppress only
+            // that ending in the flowing view, retaining the raw edit offsets.
+            string raw = source ? paragraph.Source : paragraph.Translation!;
+            var row = new Row(paragraph, source, continues && !source ? raw.TrimEnd('\r','\n') : raw,
+                text.Length, label, first, last, joined);
             rows.Add(row);
             text.Append(row.Text);
             var content = new Fragment(row.Start);
             content.Read(source ? paragraph.SourceNodes : paragraph.TranslationNodes);
-            if (!content.Text.Equals(row.Text)) content = new Fragment(row.Start);
+            if (!content.Text.Equals(raw)) content = new Fragment(row.Start);
             var offsets = StringInfo.ParseCombiningCharacters(row.Text);
             Highlight? active = null;
             int extra = 0;

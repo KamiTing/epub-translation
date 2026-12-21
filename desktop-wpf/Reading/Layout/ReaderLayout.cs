@@ -72,8 +72,9 @@ internal sealed partial class ReaderSurface
         lineLength = Math.Max(em, Math.Min(AlongSize - Math.Min(AlongSize * .12, 70), em * 38));
         margin = Math.Max(0, (AlongSize - lineLength) / 2);
         double top = em;
-        foreach (var row in rows)
+        for (int index = 0; index < rows.Count; index++)
         {
+            var row = rows[index];
             var p = row.Paragraph;
             if (row.First)
             {
@@ -83,9 +84,20 @@ internal sealed partial class ReaderSurface
             }
             if (row.Caption.Length > 0) Label(row, row.Caption, false);
             var size = em * (p.Tag switch { "h1" => 1.4, "h2" => 1.25, "h3" => 1.15, _ => 1 });
-            Wrap(row, size, ref top);
-            top += em * (row.Last ? .56 : .24);
-            if (row.Last) Pictures(row, p.After, true);
+            // Wrap joined text only once. Each cluster still points into the
+            // original row, including inline art, emphasis and ruby offsets.
+            var clusters = row.Clusters;
+            while (index+1 < rows.Count && rows[index+1].Joined &&
+                   rows[index].Paragraph.After is not { Count: > 0 } &&
+                   rows[index+1].Paragraph.Before is not { Count: > 0 })
+            {
+                if (ReferenceEquals(clusters,row.Clusters)) clusters = [.. row.Clusters];
+                clusters.AddRange(rows[++index].Clusters);
+            }
+            Wrap(row, clusters, size, ref top);
+            var last = rows[index];
+            top += em * (last.Last ? .56 : .24);
+            if (last.Last) Pictures(last, last.Paragraph.After, true);
         }
 
         scroll.ViewportSize = Viewport;
@@ -116,9 +128,8 @@ internal sealed partial class ReaderSurface
         }
     }
 
-    private void Wrap(Row row, double size, ref double top)
+    private void Wrap(Row row, List<Cluster> clusters, double size, ref double top)
     {
-        var clusters = row.Clusters;
         int start = 0;
         do
         {
@@ -151,7 +162,8 @@ internal sealed partial class ReaderSurface
                 extent += advance;
             }
             textLines.Add(bands.Count);
-            bands.Add(new(row, top, size * 1.72, size, cells));
+            var owner = cells.Count == 0 ? row : RowAt(cells[0].Glyph.Start);
+            bands.Add(new(owner, top, size * 1.72, size, cells));
             top += size * 1.72;
             start = next;
         } while (start < clusters.Count);

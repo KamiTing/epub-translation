@@ -21,6 +21,8 @@ def setup(db):
         book TEXT REFERENCES books(id) ON DELETE CASCADE, command_id TEXT,
         intent TEXT NOT NULL, result TEXT NOT NULL, created REAL NOT NULL,
         PRIMARY KEY(book,command_id))""")
+    import paragraph_joins
+    paragraph_joins.setup(db)
 
 
 def describe(build, *, host='standalone', desktop_version=None):

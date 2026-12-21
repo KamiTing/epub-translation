@@ -174,6 +174,7 @@ internal sealed partial class ReaderWindow
         if (!initialized || loading) return;
         if (ctrl && k == Key.D) Bookmark(this,e);
         else if (ctrl && k == Key.K) Inspect(this,e);
+        else if (!edition && ctrl && k == Key.Z && joinUndo != null && state.View == ReaderView.Translation) UndoJoin(this,e);
         else if (!edition && ctrl && k == Key.Z && undo != null) Undo(this,e);
         else if (mod != ModifierKeys.None) return;
         else if (k == Key.F11) ToggleImmersion(this,e);

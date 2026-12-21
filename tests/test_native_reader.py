@@ -254,6 +254,34 @@ class ReaderTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 native_reader.handle(self.s, kind, key, dict(action=action, chapter=0, anchor=foreign))
 
+    def test_merged_work_page_and_frozen_reference_across_page_edge(self):
+        bid = self.s.import_book(book(''.join(f'<p>文字 {i}。</p>' for i in range(44))), 'ja', 'source')
+        for u in self.s.units(bid)['items']:
+            self.s.edit(u['id'], u['source_text'], u['version'])
+        source = self.work(bid, chapter=0, limit=60)
+        rows = source['items'][38:41]
+        spec = dict(chapter=0, paragraphs=[{k:r[k] for k in ('id','version','selected')} for r in rows])
+        self.work(bid, 'join', **spec, command_id=uid(), joins_revision=source['joins_revision'])
+        first = self.work(bid, chapter=0)
+        last = self.work(bid, chapter=0, anchor=rows[-1]['id'])
+        self.assertEqual((len(first['items']), last['offset'], last['previous_offset']), (38, 38, 0))
+        self.assertEqual([p['join_previous'] for p in last['items'][:3]], [False, True, True])
+        self.assertEqual(self.work(bid, chapter=0, offset=43), last)
+        self.assertEqual(self.work(bid, chapter=0, offset=40, limit=1)['items'], [last['items'][2]])
+        eid = self.publish(bid, draft=True)
+        frozen = self.read(eid, chapter=0)['items'][38]
+        self.assertEqual(frozen['target'], ''.join(p['target'] for p in rows))
+        link = self.read(eid, 'locate', chapter=0, anchor=frozen['id'])
+        self.assertEqual((link['id'], link['changed']), (rows[0]['id'], False))
+        self.assertEqual(link['target'], frozen['target'])
+        with self.assertRaises(ValueError):
+            self.read(eid, 'split', **spec, command_id=uid(), joins_revision=last['joins_revision'])
+        self.work(bid, 'split', **spec, command_id=uid(), joins_revision=last['joins_revision'])
+        after = self.read(eid, 'locate', chapter=0, anchor=frozen['id'])
+        self.assertTrue(after['changed'])
+        self.assertEqual(after['target'], '\n'.join(p['target'] for p in rows))
+        self.assertEqual(self.read(eid, chapter=0)['items'][38], frozen)
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -1,48 +1,53 @@
 {
-  "version": "0.42.4",
+  "version": "0.42.5",
   "components": {
-    "core": "44c5d333710b0041215239509e36bec1f1576ebaebec18d1ba73ea954be3b957",
+    "core": "9035ed992fdd9d1cc8535e9ebae14982633f0fa3fa8cc859a11b2d26955cc8e0",
     "desktop": "6734ae149df88142843dd389cb3ce8bdb6bd661e94d0d161a3b2a28bf84e146b",
     "ui": "0e1819e5ab1042fbba56117939bb37bde046f9b0cef44150eb661f21c60ae7f8"
   },
-  "build_id": "a8e4b95bc4dc2815bd4cd8524bc841744d4475dbb5ceebc84dc7327b6e977aeb",
-  "desktop_version": "0.42.4",
-  "core_version": "0.42.4",
-  "core_build_id": "44c5d333710b0041215239509e36bec1f1576ebaebec18d1ba73ea954be3b957",
-  "date": "2026-12-20",
-  "previous_version": "0.42.3",
-  "scope": "WPF-4　系列工作、跨卷引用與書庫交接。頂層 version 及 desktop_version 識別共用核心與備援桌面套件，原生桌面另列。",
+  "build_id": "6bd3e41ca840df3a02862c13693d5609e0bcaccfa801a5f36e67ba8563e8e257",
+  "desktop_version": "0.42.5",
+  "core_version": "0.42.5",
+  "core_build_id": "9035ed992fdd9d1cc8535e9ebae14982633f0fa3fa8cc859a11b2d26955cc8e0",
+  "date": "2026-12-21",
+  "previous_version": "0.42.4",
+  "scope": "原生桌面 0.43.1 支援試讀時合併與拆回譯文段落，單語 EPUB 隨工作稿排版。頂層版本識別共用核心及備援套件。",
   "api_version": 1,
   "library_version": 9,
   "standalone": {
-    "version": "0.42.4",
+    "version": "0.42.5",
     "components": {
-      "core": "44c5d333710b0041215239509e36bec1f1576ebaebec18d1ba73ea954be3b957"
+      "core": "9035ed992fdd9d1cc8535e9ebae14982633f0fa3fa8cc859a11b2d26955cc8e0"
     },
-    "build_id": "f1d46ce06dcaf473ae6c548912734ba2abad477d97664c14c503384f3055dc34",
+    "build_id": "e0640becec8b59720d69ea7ae78c256299d783c53332d1f2813885085c4311c7",
     "desktop_version": null,
-    "core_version": "0.42.4",
-    "core_build_id": "44c5d333710b0041215239509e36bec1f1576ebaebec18d1ba73ea954be3b957"
+    "core_version": "0.42.5",
+    "core_build_id": "9035ed992fdd9d1cc8535e9ebae14982633f0fa3fa8cc859a11b2d26955cc8e0"
   },
   "checks": {
-    "passed": 18,
-    "python": 18,
+    "passed": 50,
+    "python": 50,
     "skipped": 0,
     "remaining_failures": 0,
     "full_regression": false,
     "python_selected": [
-      "test_native_lookup",
-      "test_native_usage",
-      "test_library_handoff"
+      "test_paragraph_joins",
+      "test_native_reader",
+      "test_joined_publication",
+      "test_native_publication",
+      "test_publication_links",
+      "test_publication_titles",
+      "test_volume_publication",
+      "test_editions"
     ],
-    "windows_hard_link": "passed separately on Windows"
+    "execution": "分項驗證，含變更後重驗的定位與換行案例，不重複計數。"
   },
-  "wpf_desktop": "0.43.0",
+  "wpf_desktop": "0.43.1",
   "windows_automation": true,
   "paid_translation_calls": 0,
   "local_draft_calls": 0,
   "limitations": [
-    "Windows 介面自動操作、合成資料、OpenCC 與固定回覆。未評估模型品質或真人閱讀工時。",
-    "正式書庫只以離線副本驗收，啟動入口已切換。"
+    "原生介面於實書隔離副本驗證，使用者工作稿未變更。正式書庫未原地開啟。",
+    "實書只建立試閱 EPUB，完整出版與雙語採合成案例。沒有執行全套回歸、真人評讀或新增模型呼叫。"
   ]
 }
