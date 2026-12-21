@@ -1,4 +1,4 @@
-"""R03 單章唯讀投影。呼叫端傳入同一筆已提交的 ReaderDocument。"""
+"""單章唯讀投影。呼叫端傳入同一筆已提交的 ReaderDocument。"""
 from copy import deepcopy
 from datetime import datetime, timezone
 from io import BytesIO
@@ -20,17 +20,12 @@ def workspace(doc):
     originals = {o.source.block: o for o in doc.originals}
     marks = iter(sorted(doc.protected, key=lambda m: m.start))
     mark = next(marks, None)
+    active, guards = [], {}
     rows = []
     start = pos = 0
     sources = {}
 
     def finish():
-        nonlocal mark
-        guards = {}
-        while mark and mark.start < pos:
-            if start < mark.end:
-                guards[mark.kind] = None
-            mark = next(marks, None)
         # 缺稿佔位可查回原段，但沒有可供比對的譯文。
         count = sum(s['status'] != 'missing' for s in sources.values())
         rows.append(dict(start=doc.to_utf16(start), end=doc.to_utf16(pos),
@@ -38,6 +33,7 @@ def workspace(doc):
                          precision='group' if count > 1 else 'exact' if count else 'none',
                          protected=list(guards)))
         sources.clear()
+        guards.clear()
 
     for piece in doc.pieces:
         if piece.kind == 'paragraph':
@@ -45,6 +41,12 @@ def workspace(doc):
             pos += 1
             start = pos
             continue
+        # 一個定案範圍可橫跨新段落。從現稿讀取保護，不把舊定案投影到已採用的新稿。
+        while mark and mark.start < pos + len(piece.text):
+            active.append(mark)
+            mark = next(marks, None)
+        active = [m for m in active if m.end > pos]
+        guards.update((m.kind, None) for m in active)
         if piece.kind in ('text', 'object'):
             for ref in piece.sources:
                 if ref in sources:
@@ -52,7 +54,8 @@ def workspace(doc):
                 original = originals[ref.block]
                 sources[ref] = dict(block=ref.block, start=ref.start, end=ref.end,
                                     version=ref.version, text=original.text[ref.start:ref.end],
-                                    status=original.status, protection=original.protection)
+                                    status=original.status, protection=next(
+                                        (m.kind for m in active if m.whole and m.kind == original.protection), ''))
         pos += len(piece.text)
     finish()
     return rows

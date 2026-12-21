@@ -1,4 +1,4 @@
-"""R03 隔離工作稿。版本 0 是匯入的 R02 文件，每筆提交是一次復原單位。
+"""隔離工作稿。版本 0 是匯入的 R02 文件，每筆提交是一次復原單位。
 
 events 保存不可變操作、回執與復原分支。content 指向一筆 edit 或版 0，
 base 指向該次編輯使用的內容。復原、重做、還原只換指標，絕不反向重譯。
@@ -11,7 +11,10 @@ import math
 from pathlib import Path
 import sqlite3
 import time
+import zlib
 
+import reader_impact
+from reader_revisions import edit_document
 from reader_document import (Anchor, Fragment, Original, Protected, ReaderDocument,
                              Revision, SourceRange)
 
@@ -19,6 +22,7 @@ _APP = b'R03H'
 _INTERVAL = 32
 _SCHEMA = """
 CREATE TABLE sources(book TEXT, chapter INTEGER, originals TEXT, PRIMARY KEY(book,chapter));
+CREATE TABLE unit_chapters(book TEXT, unit TEXT, chapter INTEGER, PRIMARY KEY(book,unit,chapter));
 CREATE TABLE live(
     book TEXT, chapter INTEGER, version INTEGER, position TEXT, marks TEXT,
     PRIMARY KEY(book,chapter));
@@ -28,6 +32,14 @@ CREATE TABLE events(
     undo INTEGER, redo INTEGER, content INTEGER, base INTEGER, depth INTEGER, snapshot TEXT,
     PRIMARY KEY(book,chapter,version));
 CREATE TABLE drafts(command TEXT PRIMARY KEY, book TEXT, chapter INTEGER, request TEXT);
+CREATE INDEX staged_chapter ON drafts(book,chapter);
+CREATE TABLE impacts(book TEXT, chapter INTEGER, version INTEGER, state BLOB NOT NULL,
+                     PRIMARY KEY(book,chapter,version));
+CREATE TABLE offers(id TEXT PRIMARY KEY, book TEXT, chapter INTEGER, actor TEXT,
+                    request TEXT NOT NULL, response TEXT, created REAL, applied TEXT UNIQUE,
+                    dismissed INTEGER NOT NULL DEFAULT 0);
+CREATE INDEX offer_chapter ON offers(book,chapter);
+CREATE TABLE authorities(book TEXT, scope TEXT, value TEXT NOT NULL, PRIMARY KEY(book,scope));
 """
 
 
@@ -67,11 +79,14 @@ def _version(value):
     return value
 
 
-def _request(book, chapter, command, expected, edits, kind, target, before, after):
+def _request(book, chapter, command, expected, edits, kind, target, before, after, *, resolution=None):
     _validate_key(book, chapter)
     _version(expected)
     if not isinstance(command, str) or not command.strip() or len(command) > 128:
         raise ValueError('操作編號無效')
+    if kind == 'coverage' and resolution is not None:
+        return dict(book=book, chapter=chapter, command=command, expected=expected, edits=[],
+                    kind=kind, target=None, before=None, after=None, actor='manual', resolution=resolution)
     if kind not in ('edit', 'restore', 'undo', 'redo'):
         raise ValueError('不支援這種操作')
     if kind == 'restore':
@@ -142,7 +157,7 @@ def _relocate(before, after, mark):
     return after.to_utf16(len(after.text)) if right else 0
 
 
-def _apply(doc, edits, version, marks=None, reading=None):
+def _apply(doc, edits, version, marks=None, reading=None, *, actor='manual', changes=None):
     """重播逐次作用於上一筆結果的範圍。只在寫入時移動續讀位置與書籤。"""
     text_version, layout_version = doc.text_version, doc.layout_version
     for i, item in enumerate(edits):
@@ -150,8 +165,8 @@ def _apply(doc, edits, version, marks=None, reading=None):
         a, b = sorted((doc.to_codepoint(start), doc.to_codepoint(end)))
         if doc.text[a:b] != item['old']:
             raise HistoryConflict('選文與現稿不一致，已保留原稿')
-        change = doc.replace(start, end, item['replacement'],
-                             operation=version if not i else f'{version}.{i}')
+        change = edit_document(doc, item, version if not i else f'{version}.{i}',
+                               revision=actor == 'revision')
         if change.kind == 'noop':
             raise ValueError('編輯內容沒有變更')
         if marks:
@@ -159,6 +174,8 @@ def _apply(doc, edits, version, marks=None, reading=None):
                 mark['offset'] = change.map_offset(mark['offset'], mark['anchor']['affinity'])
         if reading is not None:
             reading = change.map_offset(reading)
+        if changes is not None:
+            changes(change)
         doc = change.after
     doc = _renumber(doc, version, text_version + int(doc.text_version != text_version),
                     layout_version + int(doc.layout_version != layout_version))
@@ -190,7 +207,7 @@ class ReaderHistory:
             with path.open('rb') as f:
                 header = f.read(72)
             if header[:16] != b'SQLite format 3\x00' or header[68:72] != _APP:
-                raise ValueError('僅能開啟獨立的 R03 存檔')
+                raise ValueError('僅能開啟獨立的閱讀器存檔')
         self._db = sqlite3.connect(path.as_uri() + '?mode=rw', uri=True, isolation_level=None)
         self._db.row_factory = sqlite3.Row
         self._cache = None
@@ -199,9 +216,9 @@ class ReaderHistory:
             if fresh:
                 self._db.executescript('BEGIN IMMEDIATE;\n' + _SCHEMA +
                                        f'PRAGMA application_id={int.from_bytes(_APP, "big")};'
-                                       'PRAGMA user_version=1; COMMIT;')
-            if self._db.execute('PRAGMA user_version').fetchone()[0] != 1:
-                raise ValueError('閱讀器存檔版本不相容')
+                                       'PRAGMA user_version=2; COMMIT;')
+            if self._db.execute('PRAGMA user_version').fetchone()[0] != 2:
+                raise ValueError('請用對應版本開啟原試讀本，本次未升級原存檔。')
         except BaseException:
             self.close()
             raise
@@ -247,11 +264,23 @@ class ReaderHistory:
                                   (book, chapter)).fetchone()[0]
         doc = _unpack(node['snapshot'], source, book, chapter)
         for item in reversed(tail):
-            doc, _, _ = _apply(doc, json.loads(item['request'])['edits'], item['version'])
+            op = json.loads(item['request'])
+            doc, _, _ = _apply(doc, op['edits'], item['version'], actor=op.get('actor', 'manual'))
         receipt = json.loads(event['receipt'])
         return _renumber(doc, version, receipt['textVersion'], receipt['layoutVersion'])
 
-    def init(self, doc):
+    def _impact(self, doc):
+        row = self._db.execute('SELECT state FROM impacts WHERE book=? AND chapter=? AND version=?',
+                               (doc.book, doc.chapter, doc.version)).fetchone()
+        if row is None:
+            raise HistoryConflict('找不到這一版的審核依據，已停止寫入。')
+        return json.loads(zlib.decompress(row[0]))
+
+    def _remember(self, doc, state):
+        self._db.execute('INSERT INTO impacts VALUES(?,?,?,?)',
+                         (doc.book, doc.chapter, doc.version, zlib.compress(_json(state).encode(), 1)))
+
+    def init(self, doc, evidence=None):
         book, chapter = doc.book, doc.chapter
         _validate_key(book, chapter)
         if doc.version != 0:
@@ -268,6 +297,8 @@ class ReaderHistory:
                 source = _json(dict(originals=[asdict(o) for o in doc.originals],
                                     history=[asdict(r) for r in doc.history]))
                 self._db.execute('INSERT INTO sources VALUES(?,?,?)', (book, chapter, source))
+                self._db.executemany('INSERT INTO unit_chapters VALUES(?,?,?)',
+                    ((book, unit, chapter) for unit in {o.unit for o in doc.originals if o.unit}))
                 self._db.execute("INSERT INTO live VALUES(?,?,0,?,'{}')",
                                  (book, chapter, _position(doc, position)))
                 receipt = dict(book=book, chapter=chapter, version=0, command=None, kind='init',
@@ -276,6 +307,7 @@ class ReaderHistory:
                 self._db.execute("""INSERT INTO events
                     (book,chapter,version,receipt,content,depth,snapshot) VALUES(?,?,0,?,0,0,?)""",
                                  (book, chapter, _json(receipt), _snapshot(doc)))
+                self._remember(doc, reader_impact.seed(doc, evidence))
         self._cache = doc
         return doc
 
@@ -440,49 +472,75 @@ class ReaderHistory:
                before=None, after=None):
         request = _request(book, chapter, command, expected, edits, kind, target, before, after)
         with self._transaction(True):
-            duplicate = self._duplicate(request)
-            if duplicate:
-                return duplicate
-            staged = self._db.execute('SELECT request FROM drafts WHERE command=?', (command,)).fetchone()
-            if staged and staged[0] != _json(request):
-                raise HistoryConflict('操作與暫存不符，已保留原先輸入')
-            live = self._live(book, chapter, expected)
-            head = self._event(book, chapter, expected)
-            doc = self._load(book, chapter, expected)
-            marks = json.loads(live['marks'])
-            if before is None:
-                before = json.loads(live['position'])['view']
-                if kind == 'edit':
-                    before.update(anchor=edits[0]['start'], active=edits[0]['end'])
-            previous = json.loads(_position(doc, before))['view']
-            version = expected + 1
-            snapshot = None
-            if kind == 'edit':
-                new, caret, reading = _apply(doc, edits, version, marks, previous['reading'])
-                if after is None:
-                    after = dict(previous, anchor=caret, active=caret, reading=reading)
-                undo, redo, content = version, None, version
-                depth = (head['depth'] + 1) % _INTERVAL
-                if not depth:
-                    snapshot = _snapshot(new)
-            else:
-                new, undo, redo, content, depth, target, after = self._jump(
-                    doc, head, kind, target, marks)
-            position = _position(new, after)
-            receipt = dict(book=book, chapter=chapter, version=version, command=command, kind=kind,
-                           target=target, textVersion=new.text_version, layoutVersion=new.layout_version,
-                           canUndo=undo is not None, canRedo=redo is not None,
-                           position=json.loads(position)['view'], created=time.time())
-            self._db.execute("""INSERT INTO events
-                (book,chapter,version,command,request,receipt,previous,undo,redo,content,base,depth,snapshot)
-                VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)""",
-                             (book, chapter, version, command, _json(request), _json(receipt),
-                              _json(previous), undo, redo, content, head['content'], depth, snapshot))
-            self._db.execute('UPDATE live SET version=?,position=?,marks=? WHERE book=? AND chapter=?',
-                             (version, position, _json(marks), book, chapter))
-            self.discard(command)
-        self._cache = new
+            receipt, new = self._commit(request)
+        if new is not None:
+            self._cache = new
         return receipt
+
+    def _commit(self, request):
+        """所有文字異動的唯一入口。呼叫端須持有同一 BEGIN IMMEDIATE 交易。"""
+        if not self._db.in_transaction:
+            raise RuntimeError('修改現稿需要寫入交易')
+        book, chapter, command = request['book'], request['chapter'], request['command']
+        expected, kind, target = request['expected'], request['kind'], request['target']
+        edits, before, after = request['edits'], request['before'], request['after']
+        actor = request.get('actor', 'manual')
+        duplicate = self._duplicate(request)
+        if duplicate:
+            return duplicate, None
+        staged = self._db.execute('SELECT request FROM drafts WHERE command=?', (command,)).fetchone()
+        if staged and staged[0] != _json(request):
+            raise HistoryConflict('操作與暫存不符，已保留原先輸入')
+        live = self._live(book, chapter, expected)
+        head = self._event(book, chapter, expected)
+        doc = self._load(book, chapter, expected)
+        marks = json.loads(live['marks'])
+        if before is None:
+            before = json.loads(live['position'])['view']
+            if kind == 'edit':
+                before.update(anchor=edits[0]['start'], active=edits[0]['end'])
+        previous = json.loads(_position(doc, before))['view']
+        version = expected + 1
+        snapshot = None
+        if kind == 'edit':
+            state = self._impact(doc)
+            def advance(change):
+                nonlocal state
+                state = reader_impact.advance(state, change, actor=actor)
+            new, caret, reading = _apply(doc, edits, version, marks, previous['reading'],
+                                         actor=actor, changes=advance)
+            if after is None:
+                after = dict(previous, anchor=caret, active=caret, reading=reading)
+            undo, redo, content = version, None, version
+            depth = (head['depth'] + 1) % _INTERVAL
+            if not depth:
+                snapshot = _snapshot(new)
+        elif kind == 'coverage':
+            state = reader_impact.resolve_gap(doc, self._impact(doc), **request['resolution'])
+            new = _renumber(doc, version, doc.text_version, doc.layout_version)
+            undo, redo = version, None
+            content, depth, after = head['content'], head['depth'], previous
+        else:
+            new, undo, redo, content, depth, target, after = self._jump(
+                doc, head, kind, target, marks)
+            # The destination's evidence travels with its exact historical text.
+            state = self._impact(self._load(book, chapter, target))
+        position = _position(new, after)
+        receipt = dict(book=book, chapter=chapter, version=version, command=command, kind=kind,
+                       actor=actor, offer=request.get('offer'),
+                       target=target, textVersion=new.text_version, layoutVersion=new.layout_version,
+                       canUndo=undo is not None, canRedo=redo is not None,
+                       position=json.loads(position)['view'], created=time.time())
+        self._db.execute("""INSERT INTO events
+            (book,chapter,version,command,request,receipt,previous,undo,redo,content,base,depth,snapshot)
+            VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                         (book, chapter, version, command, _json(request), _json(receipt),
+                          _json(previous), undo, redo, content, head['content'], depth, snapshot))
+        self._db.execute('UPDATE live SET version=?,position=?,marks=? WHERE book=? AND chapter=?',
+                         (version, position, _json(marks), book, chapter))
+        self._remember(new, state)
+        self.discard(command)
+        return receipt, new
 
 
 _NO_BREAK = str.maketrans('', '', '\n\u2028')

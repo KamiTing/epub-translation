@@ -95,6 +95,7 @@ internal partial class SessionWindow
         {
             string root = Path.Combine(folder, "book");
             var w = await Hidden(root);
+            await w.CheckLookup();
             var paper = w.Paper;
             string start = paper.EditorText;
             const string old = "雨停了，\n就把藍色";

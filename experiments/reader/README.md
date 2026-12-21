@@ -1,10 +1,52 @@
-# 閱讀器 R01～R03｜邊讀邊改
+# 閱讀器 R01～R04 與 R05 唯讀工具｜邊讀邊改
 
 2026-12-21 · [施工追蹤](../../施工追蹤.md) · [總設計](../../docs/plans/README.md) 第 1.4、2.5、8.5、10.5 節
 
-**R03 已完成隔離驗收。** 試讀器現在會記住修改和閱讀位置。每次載入整章，改字只重排受影響的段落。原先 40 段的取頁限制已從這個試讀入口移除，未實作按捲動分批載入。先在自寫的《霧港來信》試用。正式桌面 0.43.1、核心 0.42.5 和原書庫都不變。R04 接回翻譯、審核、定案與沿用，R05 接查詞與重譯，正式出版與切換入口留到 R06。
+**R04 已通過隔離驗收，R05 先完成唯讀查原文。** 原生 WPF 試讀器使用自寫的《霧港來信》，首次開啟會建立新的試讀存檔。這一版不轉換 R03 舊檔。正式桌面 0.43.1、核心 0.42.5 及正式書庫都維持原狀。
+
+## R04　改稿時，哪些判定仍然有效
+
+在「霧裡的燈」這一章就能試用。一般段落仍然可以直接刪除換行、按 Enter 拆段或選字打字，停筆後自動存入副本。
+
+1. 找到「老人一看就笑了。」這句已有人工定案。選取「老人」直接輸入「老船長」，視窗下方會保留輸入的第一個字。可以放棄，或按「另存修訂草稿」。現稿仍然是「老人」。
+2. 關閉重開，按右上角「⋯」→「修訂與候選」→「定案修訂」。核對兩個版本的句子和正文反白處，按「採用修訂，替換原定案」才會寫入。舊的人工決定留在舊版。按「復原」會取回原文對應、舊稿及原決定。
+3. 「⋯」→「審核與沿用」會列出有回執的判定與需要核對的內容。試著刪掉「我攤開地圖，上頭只有一片海。」整句，再打開「可能缺譯」查看相關日文與刪除內容。保留疑點、選取承接語意的譯文後註記合譯，或附理由確認刻意刪節。註記也可以復原。
+
+![試讀版重開後定位第二個「老人」，左欄顯示前後兩句的差異。](r04-compare.png)
+
+### 沿用與寫回規則
+
+| 操作 | 副本採取的處理 |
+|---|---|
+| 只拆段或合段 | 保留初稿、純原文理解和文字判定。單獨檢查有明確段界依賴的紀錄。 |
+| 改字，或換掉讀過的上下文 | 有句級回執才縮到句級，舊回執只到區塊就標該區塊待核對。跨章只比對實際引用過的譯文單元及來源對照。引用章未匯入、對應不明或仍有暫存時保留待核對。 |
+| 成組改寫或刪除完整句段 | 保存整組來源或缺口，避免把未核實的合譯算成逐句通過。註記合譯後若承接文字再變，重新顯示可能缺譯。 |
+| 手改、人工保留或定案 | 保護人工修改和刪除位置。既有鎖定、保留、駁回、局部稿及工作區暫存不能被候選取代。定案修訂另存，若版次不同，保留草稿供比較。 |
+| 選用工作區備選稿 | 先比對匯入紀錄。只開放單元與一個原段能精確對應且仍是完整原選稿的情況。格式標記、局部殘稿或多段對應先擋下。 |
+| 模型回覆晚到 | 核對請求的目標、原文、實際讀過的上下文、規則和人工保護。無關移位可以重新定位，依據已變只留候選。同一回覆重到不重複寫入。 |
+| 批次套用稱呼 | 只檢查本章核准規則與逐處授權，排除不同稱謂、人工例外及受保護位置。另行確認後整批提交，中途出錯不留部分修改，一次復原整批。 |
+
+[判定與缺口](reader_impact.py)從已關閉的副本核對可沿用的舊紀錄，保留人工定案、機器裁決與審核或複查的區別。未確認、待採用及缺少可靠回執的項目不算通過。純原文理解和細粒度依賴用固定回執驗證，不從舊稿猜測。[候選範圍](reader_proposals.py)、[定案修訂](reader_revisions.py)和[續接判定](reader_workflow.py)共用[版本交易](reader_history.py)。每次讀取續接清單都依現稿重核，重開後不會自行派送工作。
+
+## R05　框選後在原處查日文
+
+選取文字，稍停後按「查原文」，也可按右鍵或 F8。直接打字會收起工具。展開前後文、收起或按 Esc，保留閱讀位置與選取。跨段只知道整組對應時會明示「整組」。改選、輸入或換版後，晚到的查詢不能蓋回舊卡片。
+
+![橫排跨段選文。原文卡片展開前後文，兩行譯文仍可見。](r05-lookup.png)
+
+[原文查詢](reader_lookup.py)與[選取工具](../../desktop-wpf/tests/reader-session/Lookup.cs)只讀本機。重譯、等候與比較、稱呼例外預覽和批次採用介面留給 R05 後半。這一批的模型結果和稱呼規則只用固定資料測試，沒有接上實際模型派送。正式書庫切換、完整出版及真人初讀留到 R06。
+
+### 本批驗收紀錄
+
+- [R04 原生視窗](../../desktop-wpf/tests/reader-session/ReviewCheck.cs)由程式在背景操作打包後的 WPF 控制項。第 1、2 版拆合定案段，另存與重開後仍是第 2 版。第 3 版採用修訂，第 4 版復原定案。再選用備選稿、復原、刪句、註記刪節，最後逐步復原到第 10 版，文字與原先相同。
+- [R05 原生視窗](../../desktop-wpf/tests/reader-session/LookupCheck.cs)核對橫排、直排、反向跨段、開合卡片、選後輸入、換選和舊版拒收。實機輸入法與真人自然閱讀本批未重測。
+- 分工驗證 [18 項沿用與缺口](test_reader_impact.py)、[12 項候選與例外](test_reader_proposals.py)、[6 項原文查詢](test_reader_lookup.py)。整合驗證 [6 項存檔流程](test_reader_workflow.py)、[人工保留](test_reader_document.py)及 [13 項舊存檔操作](test_reader_history.py)。包含撤銷授權、晚到與重複回覆、跨章復原和批次寫入中途失敗。沒有未經確認的覆寫。共用的桌面專案編譯成功，零警告、零錯誤。
+
+---
 
 ## R03　關閉後還找得到剛才改的那一句嗎
+
+試讀器每次載入整章，改字只重排受影響的段落。原先 40 段的取頁限制已從試讀入口移除，未實作按捲動分批載入。下列為 R03 當期紀錄。
 
 打開「霧港來信・工作稿」，拖選文字就能打字或貼上。在「霧的另一頭」前按 Enter 可拆回原來的兩段，按 Backspace 又能接起來。連打會合成一次修改，換段和貼上各算一次。無須換頁、按 F2 或找儲存鍵。
 
@@ -37,12 +79,12 @@
 - [同版讀取](reader_output.py)供試讀器內的工作區對照、本章搜尋、單章試閱共用。正式翻譯工作區尚未切換。輸入未確認時不可把舊版當成現稿匯出。儲存失敗可重試或另存文字，結果未知只查原回執。磁碟無法寫入或程式在暫存落盤前中斷時，不能保證找回尚在記憶體的最後輸入。
 - 分批通過 [13 項儲存與保護案例](test_reader_history.py)及 [12 項輸出與定位案例](test_reader_output.py)。實測範圍止於隔離副本和自寫範例。未以自動化結果代替真人流暢度或正式版相容性驗收。
 
-### 重建 R03 試讀器
+## 重建目前的 R04 試讀器與 R05 唯讀工具
 
 Windows x64，使用既有 .NET 10 SDK、Windows Desktop Runtime 和已具備工房核心相依套件的 Python。指定全新輸出目錄。建置只複製原始碼、相依版本清單和本機 Python 位置，試讀器仍需該環境。勿將本機建置目錄或試讀資料加入版本控制。
 
 ~~~powershell
-$trial = Join-Path $env:TEMP ('Reader-R03-' + [guid]::NewGuid().ToString('N'))
+$trial = Join-Path $env:TEMP ('Reader-R04-' + [guid]::NewGuid().ToString('N'))
 & .\desktop-wpf\tests\reader-session\build.ps1 -Output $trial -Python (Get-Command python.exe).Source
 $exe = Join-Path $trial '霧港來信・工作稿.exe'
 & $exe
@@ -53,7 +95,14 @@ $exe = Join-Path $trial '霧港來信・工作稿.exe'
 ~~~powershell
 $out = Join-Path $trial 'check'
 $p = Start-Process -FilePath $exe -ArgumentList @('--check', ('"' + $out + '"')) -WindowStyle Hidden -PassThru -Wait
-if ($p.ExitCode -ne 0) { throw 'R03 視窗驗收失敗' }
+if ($p.ExitCode -ne 0) { throw '存檔或查原文驗收失敗' }
+$review = Join-Path $trial 'check-review'
+$p = Start-Process -FilePath $exe -ArgumentList @('--check-review', ('"' + $review + '"')) -WindowStyle Hidden -PassThru -Wait
+if ($p.ExitCode -ne 0) { throw '定案或沿用驗收失敗' }
+python -B experiments/reader/test_reader_workflow.py -v
+python -B experiments/reader/test_reader_impact.py -v
+python -B experiments/reader/test_reader_proposals.py -v
+python -B experiments/reader/test_reader_lookup.py -v
 python -B experiments/reader/test_reader_history.py -v
 python -B experiments/reader/test_reader_output.py -v
 ~~~

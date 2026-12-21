@@ -19,6 +19,7 @@ internal sealed partial class ReaderSurface
     private int rowSequence;
     internal event Action<bool>? HistoryRequested;
     internal event Action<string>? EditRejected;
+    internal event Action<ReaderEdit>? RevisionRequested;
     internal string? RejectedInput { get; private set; }
     internal ReaderPosition DocumentPosition => pendingPosition ?? (composition ?? Capture()).Position;
 
@@ -187,8 +188,9 @@ internal sealed partial class ReaderSurface
 
     // Mirror R02's intersection and insertion rules. Recheck graphemes in
     // touched paragraphs so an adjacent combining mark cannot absorb a guard.
-    private string? CheckProtection(string previous, string next, int start, int end)
+    private string? CheckProtection(string previous, string next, int start, int end, out bool revision)
     {
+        revision = false;
         if (protections.Length == 0) return null;
         int delta = next.Length - previous.Length;
         int left = start == 0 ? 0 : next.LastIndexOf('\n', start - 1) + 1;
@@ -198,18 +200,55 @@ internal sealed partial class ReaderSurface
         bool IsBoundary(int offset) => offset <= left || offset >= right ||
             Array.BinarySearch(stops ??= DocumentStops(next[left..right]), offset - left) >= 0;
 
+        static string Body(string s) => s.Replace("\n", "").Replace("\u2028", "");
+        int MapLayout(int offset, bool towardRight)
+        {
+            if (offset < start) return offset;
+            if (offset > end) return offset + delta;
+            int count = Body(previous[start..offset]).Length;
+            int at = start;
+            while (at < end+delta)
+            {
+                bool newline = next[at] is '\n' or '\u2028';
+                if (count == 0 && (!towardRight || !newline)) break;
+                if (!newline) count--;
+                at++;
+            }
+            return at;
+        }
+        var moved = new List<ReaderProtection>(protections.Length);
+        bool? layout = null;
+        bool blockedSeam = false;
         foreach (var p in protections)
         {
             if (start < p.End && p.Start < end || p.Whole && start == end && p.Start <= start && start <= p.End)
-                return $"選文碰到{p.Kind}，請縮小選取範圍或移動插入點。";
+            {
+                if (RevisionRequested == null || p.Kind is not ("定案稿" or "待核對定案稿" or "定案接縫"))
+                {
+                    revision = false;
+                    return $"選文碰到{p.Kind}，請縮小選取範圍或移動插入點。";
+                }
+                layout ??= Body(previous[start..end]) == Body(next[start..(end+delta)]);
+                if (layout.Value)
+                {
+                    int a = MapLayout(p.Start, true), b = MapLayout(p.End, false);
+                    if (!IsBoundary(a) || !IsBoundary(b)) return "換段後不可切開定案文字。";
+                    if (a < b) moved.Add(p with { Start = a, End = b });
+                }
+                else if (p.Kind == "定案接縫") blockedSeam = true;
+                else revision = true;
+                continue;
+            }
             int shift = p.Start >= end ? delta : 0;
             if (!IsBoundary(p.Start + shift) || !IsBoundary(p.End + shift))
+            {
+                revision = false;
                 return $"組字會跨過{p.Kind}，請調整插入位置。";
+            }
+            moved.Add(shift == 0 ? p : p with { Start = p.Start + shift, End = p.End + shift });
         }
-        if (delta != 0)
-            for (int i = 0; i < protections.Length; i++)
-                if (protections[i] is { } p && p.Start >= end)
-                    protections[i] = p with { Start = p.Start + delta, End = p.End + delta };
+        if (revision || blockedSeam) return "請保留定案文字，或另存修訂草稿。";
+        protections = moved.ToArray();
         return null;
     }
 }

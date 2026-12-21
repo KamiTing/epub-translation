@@ -194,8 +194,16 @@ internal sealed partial class ReaderSurface
         }
         var next = string.Concat(before.Text.AsSpan(0, start), replacement, before.Text.AsSpan(end));
         bool changed = next != before.Text;
-        if (editingDocument && changed && CheckProtection(before.Text, next, start, end) is { } reason)
+        if (editingDocument && changed && CheckProtection(before.Text, next, start, end, out bool revision) is { } reason)
         {
+            if (revision)
+            {
+                if (document != before.Text || origin != before.Anchor || caret != before.Active)
+                    Display(before, start, suffix);
+                RevisionRequested?.Invoke(new(start, end, replacement, before.Active, ReadingOffset, "revision")
+                    { Old = before.Text[start..end], Before = before.Position });
+                return;
+            }
             Reject(reason);
             return;
         }

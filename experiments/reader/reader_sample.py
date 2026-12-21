@@ -65,6 +65,7 @@ def make_source(folder):
     from store import Store, uid
     import native_reader
     import paragraph_joins
+    import review_state
 
     pages = [[line.strip().split('|') for line in page.splitlines()] for page in PAGES]
     xhtml = 'application/xhtml+xml'
@@ -93,6 +94,13 @@ def make_source(folder):
         rows = [{key: p[key] for key in ('id', 'version', 'selected')} for p in page['items'][2:4]]
         paragraph_joins.change(store, book, dict(action='join', chapter=0,
             joins_revision=page['joins_revision'], paragraphs=rows, command_id=uid()))
+        # 透過現行工作區寫入真正的人工定案與未選候選，供隔離版驗收。
+        units = store.units(book, 0)['items']
+        store.revision(units[10], '「終於來了啊。」', '試讀備選稿')
+        unit = units[9]['id']
+        review_state.verify_unit(store, unit, {
+            'basis': review_state.projection(store, book)['_unit_basis'][unit],
+            'note': '試讀本保留的定案句'})
         return book
     finally:
         store.db.close()
