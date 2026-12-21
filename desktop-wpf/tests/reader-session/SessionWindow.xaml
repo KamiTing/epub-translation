@@ -7,6 +7,17 @@
     FontFamily="Segoe UI, Microsoft JhengHei UI" UseLayoutRounding="True"
     Background="{StaticResource Canvas}" Foreground="{StaticResource Ink}">
   <Window.Resources>
+    <Style TargetType="TextBox">
+      <Setter Property="Background" Value="{StaticResource Canvas}"/>
+      <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+      <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
+      <Setter Property="CaretBrush" Value="{StaticResource Mint}"/>
+      <Setter Property="Padding" Value="9,6"/>
+      <Setter Property="FontSize" Value="16"/>
+      <Style.Triggers>
+        <Trigger Property="IsKeyboardFocused" Value="True"><Setter Property="BorderBrush" Value="{StaticResource Mint}"/></Trigger>
+      </Style.Triggers>
+    </Style>
     <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
       <Setter Property="Padding" Value="10,7"/>
       <Setter Property="MinHeight" Value="35"/>
@@ -95,6 +106,21 @@
           <Button x:Name="Backup" Content="另存文字" Click="Keep"/>
           <Button x:Name="Discard" Content="捨棄暫存" Click="DiscardPending"/>
         </WrapPanel>
+      </StackPanel>
+    </Border>
+    <Border x:Name="RevisionStrip" Grid.Row="2" Background="{StaticResource Panel}" Padding="22,14"
+            BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Visibility="Collapsed">
+      <StackPanel>
+        <TextBlock x:Name="RevisionHint" TextWrapping="Wrap" Foreground="{StaticResource Gold}" FontSize="14"
+                   Margin="0,0,0,9" AutomationProperties.LiveSetting="Polite"/>
+        <DockPanel>
+          <Button x:Name="SaveRevision" Content="另存修訂草稿" DockPanel.Dock="Right"
+                  Margin="8,0,0,0" Style="{StaticResource Primary}" Click="StoreRevision"/>
+          <Button Content="放棄" DockPanel.Dock="Right" Click="CancelRevision" Margin="8,0,0,0"/>
+          <TextBox x:Name="Replacement" TextWrapping="Wrap" AcceptsReturn="True"
+                   MaxHeight="150" VerticalScrollBarVisibility="Auto"
+                   VerticalContentAlignment="Center" AutomationProperties.Name="修訂文字"/>
+        </DockPanel>
       </StackPanel>
     </Border>
   </Grid>

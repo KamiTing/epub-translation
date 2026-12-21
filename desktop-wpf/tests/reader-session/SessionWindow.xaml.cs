@@ -21,6 +21,11 @@ public partial class SessionApp : Application
             Shutdown(await SessionWindow.Check(Path.GetFullPath(folder)));
             return;
         }
+        if (e.Args is ["--check-review", var reviewFolder])
+        {
+            Shutdown(await SessionWindow.CheckReview(Path.GetFullPath(reviewFolder)));
+            return;
+        }
         try
         {
             string root = e.Args switch
@@ -62,6 +67,8 @@ internal partial class SessionWindow : Window
         InitializeComponent();
         host = new(path);
         queue = new EditQueue(transport == null ? host.Call<Receipt?> : msg => transport(host, msg));
+        InitLookup();
+        Paper.RevisionRequested += BeginRevision;
         queue.Updated += OnSaveState;
         Paper.Edited += edit =>
         {
@@ -169,14 +176,25 @@ internal partial class SessionWindow : Window
 
     private void State()
     {
-        bool locked = queue.Error != null || queue.NeedPage;
-        bool ready = !busy && !locked;
+        bool locked = queue.Error != null || queue.NeedPage || unconfirmed != null;
+        bool revising = draftEdit != null;
+        bool ready = !busy && !locked && !revising;
         Bar.IsEnabled = Paper.IsEnabled = Drawer.IsEnabled = ready;
+        RevisionStrip.Visibility = revising && !locked ? Visibility.Visible : Visibility.Collapsed;
+        RevisionStrip.IsEnabled = !busy;
         Warning.IsEnabled = !busy;
         Undo.IsEnabled = queue.CanUndo || queue.Dirty;
         Redo.IsEnabled = queue.CanRedo && !queue.Dirty;
-        Notice.Visibility = locked ? Visibility.Collapsed : Visibility.Visible;
+        Notice.Visibility = locked || revising ? Visibility.Collapsed : Visibility.Visible;
         Warning.Visibility = locked ? Visibility.Visible : Visibility.Collapsed;
+        if (unconfirmed != null)
+        {
+            Reason.Text = "尚未確認這次操作的結果，暫停改稿。查詢結果不會再寫入一次。";
+            Retry.Content = "查詢儲存結果";
+            Retry.IsEnabled = true;
+            Backup.Visibility = Discard.Visibility = Visibility.Collapsed;
+            return;
+        }
         if (locked)
         {
             Reason.Text = queue.Error ?? "修改已存入副本，請重新讀取現稿。";
@@ -193,7 +211,7 @@ internal partial class SessionWindow : Window
     // Navigation, derived views and publication must cross the same save barrier.
     private async Task Saved(Func<Task> action)
     {
-        if (busy || queue.Error != null || queue.NeedPage) return;
+        if (busy || queue.Error != null || queue.NeedPage || draftEdit != null || unconfirmed != null) return;
         if (Paper.IsComposing) { Say("請先選字或取消組字。", true); return; }
         busy = true;
         State();
@@ -210,7 +228,7 @@ internal partial class SessionWindow : Window
             if (!closing)
             {
                 State();
-                if (tool == null && ShowActivated) Paper.FocusEditor();
+                if (tool == null && ShowActivated && draftEdit == null && unconfirmed == null) Paper.FocusEditor();
                 ResumeClose();
             }
         }
@@ -238,6 +256,12 @@ internal partial class SessionWindow : Window
         if (closing) return;
         args.Cancel = true;
         if (busy) { closeRequested = true; return; }
+        if (draftEdit != null)
+        {
+            RevisionHint.Text = "修訂尚未另存。請選擇「另存修訂草稿」或「放棄」後再關閉。";
+            return;
+        }
+        if (unconfirmed != null) return;
         if (queue.NeedPage && !queue.Dirty)
         {
             closing = true;
@@ -272,6 +296,7 @@ internal partial class SessionWindow : Window
     private void Shortcuts(object sender, KeyEventArgs e)
     {
         if (busy || Paper.IsComposing || e.Key == Key.ImeProcessed) return;
+        if (draftEdit != null || unconfirmed != null) return;
         if (e.Key is Key.Left or Key.Right or Key.Up or Key.Down or Key.Home or Key.End)
             queue.Pause();
         if (e.Key == Key.Escape && tool != null) { Collapse(); Paper.FocusEditor(); e.Handled = true; }
@@ -285,6 +310,7 @@ internal partial class SessionWindow : Window
 
     private void Collapse()
     {
+        HideLookup();
         tool = null;
         Drawer.Visibility = Visibility.Collapsed;
         SearchBox.Visibility = Visibility.Collapsed;
@@ -306,6 +332,7 @@ internal partial class SessionWindow : Window
     private async void Resolve(object sender, RoutedEventArgs e)
     {
         if (busy || Paper.IsComposing) return;
+        if (unconfirmed != null) { await ConfirmWrite(); return; }
         busy = true;
         Warning.IsEnabled = false;
         try

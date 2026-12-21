@@ -39,6 +39,7 @@ internal partial class SessionWindow
 
     private void Panel(string title)
     {
+        HideLookup();
         ShowTools();
         PanelTitle.Text = title;
         Items.Children.Clear();
@@ -78,6 +79,8 @@ internal partial class SessionWindow
             else
             {
                 Panel("工作稿");
+                Option("修訂與候選", Candidates, "比較修訂草稿與其他譯稿");
+                Option("審核與沿用", Review, "查看定案、待核對及可能缺譯的地方");
                 Option("修改紀錄", Revisions, "查看舊稿、還原版本");
                 Option("匯出本章試閱 EPUB", Publish, "單語譯文，另存新檔");
                 Label($"試讀副本　·　第 {Version} 版");
@@ -204,7 +207,12 @@ internal partial class SessionWindow
             string kind = item.Kind switch
             {
                 "undo" => "復原", "redo" => "重做", "restore" => $"還原第 {item.Target} 版",
-                "init" => "原始工作稿", _ => "手動修改"
+                "init" => "原始工作稿", "coverage" => "註記缺譯原因",
+                _ => item.Actor switch
+                {
+                    "revision" => "採用修訂", "terms" => "批次改名", "workspace" => "切換譯稿",
+                    "model" => "採用模型候選", _ => "手動修改"
+                }
             };
             string title = $"第 {item.Version} 版　{kind}";
             if (item.Version == Version) { Label("目前　" + title, "Mint"); continue; }

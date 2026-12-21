@@ -23,7 +23,8 @@ internal record Change(string Command, int Expected, string Kind, int? Target, S
 internal record Snapshot(int Chapter, int Version, string Text, ReaderProtection[] Protections,
     bool CanUndo, bool CanRedo, SavedPosition Position, Dictionary<string,int> Marks, Change[] Pending);
 internal record Receipt(int Chapter, int Version, string? Command, string Kind, int? Target,
-    bool CanUndo, bool CanRedo, double Created, int TextVersion, int LayoutVersion);
+    bool CanUndo, bool CanRedo, double Created, int TextVersion, int LayoutVersion,
+    string? Actor = null, string? Offer = null);
 internal record Source(string Text, string Protection);
 internal record Row(int Start, int End, string Text, Source[] Sources, string Precision);
 internal record Hit(int Start, int End, string Text);

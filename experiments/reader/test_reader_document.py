@@ -327,6 +327,18 @@ class SnapshotTests(unittest.TestCase):
         self.assertEqual(moved.originals[1].revision, draft.originals[1].revision)
         self.assertEqual(load_chapter(self.path, bid, 0), draft)
 
+    def test_unlocked_human_hold_is_preserved(self):
+        import manual_review, review_state
+        bid = self.select(book('<p>海邊</p><p>燈火</p>'))
+        unit = self.store.units(bid)['items'][0]
+        basis = review_state.projection(self.store, bid)['_unit_basis'][unit['id']]
+        manual_review.save(self.store, unit['id'], dict(action='hold', basis=basis))
+        doc = self.load(bid)
+        self.assertEqual(doc.originals[0].protection, '人工保留稿')
+        with self.assertRaises(ValueError):
+            doc.replace(0, 1, '山')
+        self.assertEqual(doc.replace(3, 4, '漁').after.text, '海邊\n漁火')
+
     def test_reject_open_wal_and_missing_path(self):
         bid = self.select(book('<p>雨</p>'))
         with self.assertRaisesRegex(ValueError, '交易日誌'):

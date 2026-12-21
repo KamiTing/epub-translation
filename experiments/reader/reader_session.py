@@ -1,4 +1,4 @@
-"""原生 R03 試讀器的行協定。只有 prepare 讀取指定的已關閉書庫副本。"""
+"""隔離試讀器的行協定。只有 prepare 讀取指定的已關閉書庫副本。"""
 from contextlib import closing
 from pathlib import Path
 import argparse
@@ -15,7 +15,11 @@ CORE = ROOT / 'demo/core' if (ROOT / 'demo/core').is_dir() else ROOT / 'core'
 sys.path[:0] = [str(HERE), str(CORE)]
 from reader_document import load_chapter
 from reader_history import HistoryConflict, ReaderHistory
+from reader_impact import read_evidence
+from reader_lookup import lookup
 from reader_output import preview_epub, search, workspace
+from reader_revisions import edit_document
+from reader_workflow import Workflow
 
 
 def _write(path, data):
@@ -60,8 +64,9 @@ def prepare(path, source=None, book=None, chapters=None):
             raise ValueError('找不到章節。')
         with closing(ReaderHistory(work / 'reader.sqlite')) as h:
             for index in toc:
-                h.init(load_chapter(source, book, index))
-        info = dict(format='reader-r03', book=book, title=title,
+                doc = load_chapter(source, book, index)
+                h.init(doc,read_evidence(source,doc))
+        info = dict(format='reader-r04', book=book, title=title,
                     chapters=[dict(index=i, title=t) for i, t in toc.items()])
         _write(work / 'book.json', json.dumps(info, ensure_ascii=False).encode())
         work.rename(path)
@@ -73,11 +78,11 @@ def _ranges(doc):
 
 
 def _edited(doc, edits):
-    for e in edits:
+    for index, e in enumerate(edits):
         a, b = sorted(map(doc.to_codepoint, (e['start'], e['end'])))
         if doc.text[a:b] != e['old']:
             raise HistoryConflict('暫存選文與原版本不一致，無法還原。')
-        doc = doc.replace(e['start'], e['end'], e['replacement']).after
+        doc = edit_document(doc, e, f'draft.{index}').after
     return doc.text
 
 
@@ -88,8 +93,8 @@ class Session:
             prepare(self.path)
         self.info = json.loads((self.path / 'book.json').read_bytes())
         self.db = self.path / 'reader.sqlite'
-        if self.info.get('format') != 'reader-r03' or not self.db.is_file():
-            raise ValueError('缺少試讀存檔，未建立空白工作稿。')
+        if self.info.get('format') != 'reader-r04' or not self.db.is_file():
+            raise ValueError('請使用這一版建立的試讀副本。舊版存檔不會自動轉換。')
         self.book = self.info['book']
         self.toc = {c['index']: c['title'] for c in self.info['chapters']}
         self.h = ReaderHistory(self.db)
@@ -153,7 +158,25 @@ class Session:
             h.discard_seen(*key, **r['change'])
             return self._page(i)
         expected = r['expected']
+        workflow = Workflow(h,*key)
+        if op == 'adopt':
+            return workflow.adopt(r['id'], expected, r['command'], confirmed=r.get('confirmed', False))
+        if op == 'coverage':
+            return workflow.resolve_gap(expected, r['command'], r['id'], r['status'],
+                                        reason=r['reason'], start=r.get('start'), end=r.get('end'))
         self._view(i, expected)
+        if op == 'resume':
+            return workflow.resume(expected)
+        if op == 'revision':
+            return workflow.revision(expected, r['edit'], r['id'])
+        if op == 'choose':
+            return workflow.workspace(expected,r['revision'],r['id'])
+        if op == 'offers':
+            return workflow.candidates(expected)
+        if op == 'dismiss':
+            return workflow.dismiss(r['id'], expected)
+        if op == 'inspect':
+            return workflow.inspect(r['id'])
         if op == 'position':
             h.save_position(*key, expected, r['position'])
             _write(self.path / 'last.json', json.dumps(dict(chapter=i,
@@ -167,6 +190,12 @@ class Session:
         if op == 'version':
             return h.read(*key, r['target']).text
         doc = h.read(*key, expected)
+        if op == 'lookup':
+            return lookup(doc, r['start'], r['end'], r.get('context', 0))
+        if op == 'alternatives':
+            by_unit = {o.unit: o for o in doc.originals}
+            return [dict(id=x.id, author=x.author, source=by_unit[x.unit].text)
+                    for x in doc.history if x.unit in by_unit and x.id != by_unit[x.unit].revision]
         if op == 'workspace':
             return workspace(doc)
         if op == 'search':

@@ -11,6 +11,7 @@ import context_positions
 import epub
 import hierarchy
 import manuscript
+import manual_review
 import paragraph_drafts
 import paragraph_joins
 import reader
@@ -119,6 +120,7 @@ def _document(store, book, meta, units, blocks, info, history):
     if list(lookup) != [b.block for b in blocks]:
         raise ValueError('原稿順序或定位不一致')
     partial = {u['id']: paragraph_drafts.current(store, u) for u in units}
+    held = {u['id'] for u in units if manual_review.decision(store, u)}
     anchors = [dict(lookup[b.block][1], id=b.block) for b in blocks]
     images = (manuscript.illustrations(info, meta, anchors) if info else
               reader.standalone_images((store.path / (book+'.epub')).read_bytes(), meta['path'], anchors))
@@ -157,6 +159,8 @@ def _document(store, book, meta, units, blocks, info, history):
             status, raw, revision = 'missing', None, None
         guarded = {'finalized': '定案稿', 'stale': '待核對定案稿', 'draft': '工作區草稿',
                    'locked': '鎖定稿'}.get(block.protection)
+        if not guarded and unit['id'] in held:
+            guarded = '人工保留稿'
         if status != 'selected':
             guarded = '局部稿' if raw else '缺稿'
         elif block.kind != 'paragraph' or not all(map(paragraph_joins.prose, (block.text, block.target))):
@@ -171,7 +175,11 @@ def _document(store, book, meta, units, blocks, info, history):
                       and paragraph_joins.prose(block.target))
             if not joined:
                 if blocked or guarded or originals[-1].protection:
-                    protected.append(Protected(pos, pos+1+blanks, '排版分隔'))
+                    # A plain seam next to a confirmed paragraph can be joined
+                    # without unlocking the text. Hard breaks remain immutable.
+                    guards = {guarded or '', originals[-1].protection}
+                    soft = not blocked and not blanks and guards <= {'', '定案稿', '待核對定案稿'}
+                    protected.append(Protected(pos, pos+1+blanks, '定案接縫' if soft else '排版分隔'))
                 add('break:' + key, '\n' * (1+blanks), (originals[-1].source, ref))
         elif part.get('blank_lines_before'):
             add('break:' + key, '\n' * part['blank_lines_before'], (ref,))
