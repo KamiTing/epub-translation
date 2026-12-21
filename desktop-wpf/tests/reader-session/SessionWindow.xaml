@@ -1,0 +1,101 @@
+<Window x:Class="Workshop.Desktop.SessionWindow" x:ClassModifier="internal"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="clr-namespace:Workshop.Desktop"
+    Title="譯本工房  ·  試讀副本" Icon="{StaticResource Mark}" WindowStartupLocation="CenterScreen"
+    Width="1100" Height="800" MinWidth="710" MinHeight="500" Language="zh-TW"
+    FontFamily="Segoe UI, Microsoft JhengHei UI" UseLayoutRounding="True"
+    Background="{StaticResource Canvas}" Foreground="{StaticResource Ink}">
+  <Window.Resources>
+    <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+      <Setter Property="Padding" Value="10,7"/>
+      <Setter Property="MinHeight" Value="35"/>
+      <Setter Property="MinWidth" Value="36"/>
+      <Style.Triggers>
+        <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".35"/></Trigger>
+      </Style.Triggers>
+    </Style>
+  </Window.Resources>
+  <Grid x:Name="Page" Background="{StaticResource Canvas}">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="58"/>
+      <RowDefinition Height="*"/>
+      <RowDefinition Height="Auto"/>
+    </Grid.RowDefinitions>
+    <Border x:Name="Bar" Padding="16,8" BorderThickness="0,0,0,1" BorderBrush="{StaticResource Line}">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+          <Button x:Name="Undo" IsEnabled="False" Click="History" ToolTip="復原（Ctrl＋Z）" AutomationProperties.Name="復原">
+            <Path Style="{StaticResource Icon}" Margin="0" Data="M7 3 L2 8 L7 13 M2 8 H11 C16 8 17 11 16 15"/>
+          </Button>
+          <Button x:Name="Redo" IsEnabled="False" Click="History" ToolTip="重做（Ctrl＋Y）" AutomationProperties.Name="重做">
+            <Path Style="{StaticResource Icon}" Margin="0" Data="M11 3 L16 8 L11 13 M16 8 H7 C2 8 1 11 2 15"/>
+          </Button>
+          <Rectangle Width="1" Height="17" Margin="10,0" Fill="{StaticResource Line}"/>
+          <Button x:Name="Find" Click="Tool" ToolTip="搜尋本章（Ctrl＋F）" AutomationProperties.Name="搜尋本章">
+            <Path Style="{StaticResource Icon}" Margin="0" Data="M13 13 L17 17 M14 8 A6 6 0 1 1 2 8 A6 6 0 1 1 14 8"/>
+          </Button>
+          <Button x:Name="Bookmark" Click="Mark" ToolTip="在目前位置加入書籤" AutomationProperties.Name="加入書籤">
+            <Path Style="{StaticResource Icon}" Margin="0" Data="M3 2 H15 V17 L9 13 L3 17 Z"/>
+          </Button>
+          <Button x:Name="Display" Content="Aa" Click="Tool" ToolTip="字級與直橫排" AutomationProperties.Name="閱讀設定" FontSize="16"/>
+          <Rectangle Width="1" Height="17" Margin="10,0" Fill="{StaticResource Line}"/>
+          <Button x:Name="Work" Content="工作區" Click="Tool" ToolTip="對照本章原文與已儲存的現稿"/>
+          <Button x:Name="More" Click="Tool" ToolTip="修改紀錄、匯出試閱" AutomationProperties.Name="更多">
+            <Path Style="{StaticResource Icon}" Margin="0" StrokeThickness="3" Data="M2 9 h0.1 M9 9 h0.1 M16 9 h0.1"/>
+          </Button>
+        </StackPanel>
+        <Button DockPanel.Dock="Left" x:Name="Contents" Click="Tool" ToolTip="目錄與書籤" Margin="0,0,12,0">
+          <StackPanel Orientation="Horizontal">
+            <Path Style="{StaticResource Icon}" Data="M1 3 H17 M1 9 H17 M1 15 H13"/>
+            <TextBlock Text="目錄"/>
+          </StackPanel>
+        </Button>
+        <TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis" FontSize="16">
+          <Run x:Name="BookTitle" FontWeight="SemiBold"/><Run Text="     /     " Foreground="{StaticResource Muted}"/><Run x:Name="ChapterTitle" Foreground="{StaticResource Muted}" FontSize="14"/>
+        </TextBlock>
+      </DockPanel>
+    </Border>
+    <Grid Grid.Row="1">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto"/>
+        <ColumnDefinition Width="*"/>
+      </Grid.ColumnDefinitions>
+      <Border x:Name="Drawer" Visibility="Collapsed" Width="330" Background="{StaticResource Panel}"
+              Padding="16,16,12,12" BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,0">
+        <DockPanel>
+          <DockPanel DockPanel.Dock="Top" Margin="4,0,0,12">
+            <Button DockPanel.Dock="Right" Content="✕" AutomationProperties.Name="關閉側欄" Click="HideTool"/>
+            <TextBlock x:Name="PanelTitle" VerticalAlignment="Center" FontSize="18" FontWeight="SemiBold"/>
+          </DockPanel>
+          <Grid x:Name="SearchBox" DockPanel.Dock="Top" Visibility="Collapsed" Margin="2,0,4,12">
+            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <TextBox x:Name="Query" MinWidth="100" AutomationProperties.Name="搜尋本章" VerticalContentAlignment="Center" KeyDown="SearchKey"/>
+            <Button Grid.Column="1" Click="SearchClick" Content="搜尋" Foreground="{StaticResource Mint}"/>
+          </Grid>
+          <ScrollViewer x:Name="Scroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel x:Name="Items" Margin="0,0,6,8"/>
+          </ScrollViewer>
+        </DockPanel>
+      </Border>
+      <local:ReaderSurface Grid.Column="1" x:Name="Paper" Margin="12,12,8,10" FocusVisualStyle="{x:Null}"/>
+    </Grid>
+    <Border x:Name="Notice" Grid.Row="2" MinHeight="30" Padding="18,2,18,8">
+      <DockPanel>
+        <Button DockPanel.Dock="Right" x:Name="Folder" Click="Reveal" Content="開啟資料夾" Visibility="Collapsed" Foreground="{StaticResource Mint}"/>
+        <TextBlock x:Name="Status" VerticalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" FontSize="13"
+                   Foreground="{StaticResource Muted}" Text="正在讀取試讀副本…" AutomationProperties.LiveSetting="Polite"/>
+      </DockPanel>
+    </Border>
+    <Border x:Name="Warning" Grid.Row="2" Background="#302A24" Visibility="Collapsed" Padding="22,14">
+      <StackPanel>
+        <TextBlock x:Name="Reason" TextWrapping="Wrap" Foreground="{StaticResource Gold}" Margin="0,0,0,8" AutomationProperties.LiveSetting="Assertive"/>
+        <WrapPanel>
+          <Button x:Name="Retry" Content="查詢儲存結果" Click="Resolve" Style="{StaticResource Primary}"/>
+          <Button x:Name="Backup" Content="另存文字" Click="Keep"/>
+          <Button x:Name="Discard" Content="捨棄暫存" Click="DiscardPending"/>
+        </WrapPanel>
+      </StackPanel>
+    </Border>
+  </Grid>
+</Window>

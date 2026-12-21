@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <PlatformTarget>x64</PlatformTarget>
+    <AssemblyName>霧港來信・工作稿</AssemblyName>
+    <RootNamespace>Workshop.Desktop</RootNamespace>
+    <ApplicationManifest>../../app.manifest</ApplicationManifest>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <DebugType>none</DebugType>
+    <RestoreConfigFile>$(MSBuildThisFileDirectory)../../NuGet.Config</RestoreConfigFile>
+    <NuGetAudit>false</NuGetAudit>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Reading/Layout/*.cs" Link="Layout/%(Filename)%(Extension)" />
+    <Page Include="../../Theme.xaml" Link="Theme.xaml"/>
+    <Page Include="../../Illustrations.xaml" Link="Illustrations.xaml"/>
+  </ItemGroup>
+</Project>

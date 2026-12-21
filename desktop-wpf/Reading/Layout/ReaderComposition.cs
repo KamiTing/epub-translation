@@ -63,6 +63,10 @@ internal sealed partial class ReaderSurface
         panel.Children.Remove(host);
         panel.Children.Add(paper);
         composition = null;
+        editingDocument = false;
+        pendingPosition = null;
+        protections = [];
+        RejectedInput = null;
         wrapEnd = finishing = queued = false;
         undo.Clear();
         redo.Clear();
@@ -154,7 +158,7 @@ internal sealed partial class ReaderSurface
                 compositionEnd = composition.Start + value.Length;
                 var preview = string.Concat(composition.Text.AsSpan(0, composition.Start), value,
                     composition.Text.AsSpan(composition.End));
-                Display(new(preview, at, at, false, Offset));
+                Display(new(preview, at, at, false, Offset), composition.Start, composition.Text.Length - composition.End);
                 return;
             }
             var before = composition;
@@ -168,7 +172,7 @@ internal sealed partial class ReaderSurface
                 if (value.Length != 0) InsertText(value);
             }
             else if (value.Length != 0) Replace(before, before.Start, before.End, value);
-            else Display(before); // IME cancelled. Keep the original selection and undo stack.
+            else Display(before, before.Start, before.Text.Length - before.End); // IME cancelled.
         }, DispatcherPriority.DataBind);
     }
 }
