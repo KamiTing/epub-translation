@@ -80,7 +80,7 @@ internal sealed partial class ReaderSurface : UserControl
         if (previous.Picture != null)
             current = bands.FirstOrDefault(b => ReferenceEquals(b.Row.Paragraph, previous.Row.Paragraph)
                 && ReferenceEquals(b.Picture, previous.Picture) && b.Trailing == previous.Trailing);
-        else if (previous.Cells.Count != 0 && IndexFor(previous.Start) is int i && i >= 0)
+        else if ((previous.Cells.Count != 0 || input != null) && IndexFor(previous.Start) is int i && i >= 0)
             current = bands[i];
         if (current == null) return;
         double delta = oldOffset - previous.Top;
@@ -103,6 +103,7 @@ internal sealed partial class ReaderSurface : UserControl
         scroll.ValueChanged += (_, _) =>
         {
             if (changing) return;
+            if (input != null) OnEditorScroll();
             paper.InvalidateVisual();
             PositionChanged?.Invoke(this, EventArgs.Empty);
         };
@@ -111,21 +112,22 @@ internal sealed partial class ReaderSurface : UserControl
             var anchor = AtStart ? null : Position;
             var leading = AtStart ? null : LeadingBand;
             double oldOffset = Offset;
-            int i = Low < 0 ? -1 : IndexFor(Low);
+            int active = input == null ? Low : caret;
+            int i = active < 0 ? -1 : IndexFor(active);
             bool keepSelection = i >= 0 && bands[i].Bottom > Offset && bands[i].Top < Offset + scroll.ViewportSize;
             changing = true;
             try
             {
                 Paginate(anchor);
                 RestoreLeadingBand(leading, oldOffset);
-                if (keepSelection && document.Length > 0) Reveal(Low);
+                if (keepSelection && document.Length > 0) Reveal(active);
             }
             finally { changing = false; }
             PositionChanged?.Invoke(this, EventArgs.Empty);
         };
         paper.MouseLeftButtonDown += Press;
         paper.MouseMove += Drag;
-        paper.MouseLeftButtonUp += (_, _) => paper.ReleaseMouseCapture();
+        paper.MouseLeftButtonUp += Release;
         IsKeyboardFocusWithinChanged += (_, _) => paper.InvalidateVisual();
     }
 
@@ -134,6 +136,7 @@ internal sealed partial class ReaderSurface : UserControl
         ReaderAnchor? anchor = null)
     {
         // Never apply the starting point of a drag on a previous page to this one.
+        if (input != null) DetachEditor();
         if (paper.IsMouseCaptured) paper.ReleaseMouseCapture();
         var previousImage = anchor == Position && LeadingBand?.Picture != null ? LeadingBand : null;
         double oldOffset = Offset;
@@ -196,15 +199,18 @@ internal sealed partial class ReaderSurface : UserControl
     private void MoveScroll(double delta) => scroll.Value = Math.Clamp(Offset + delta, 0, scroll.Maximum);
     internal void ClearSelection() => SetRange(-1, -1);
 
-    private void SetRange(int from, int to)
+    private void SetRange(int from, int to, bool upstream = false)
     {
+        if (IsComposing && !changing) return;
         if (from < 0 || to < 0 || from > document.Length || to > document.Length)
             from = to = -1;
-        if (origin == from && caret == to) return;
+        if (origin == from && caret == to && wrapEnd == upstream) return;
+        wrapEnd = upstream;
         origin = from;
         caret = to;
         paper.InvalidateVisual();
         if (changing) return;
+        if (input != null) UpdateInputFocus();
         SelectionChanged?.Invoke(this, EventArgs.Empty);
         Notify(AutomationEvents.TextPatternOnTextSelectionChanged);
     }
@@ -217,16 +223,20 @@ internal sealed partial class ReaderSurface : UserControl
 
     private void Reveal(int offset)
     {
-        int i = IndexFor(offset);
+        if (input != null && Viewport <= 0) return;
+        int i = input != null && offset == caret ? CaretIndex : IndexFor(offset);
         if (i < 0) return;
-        if (bands[i].Top < Offset) scroll.Value = Destination(offset);
+        if (bands[i].Top < Offset) scroll.Value = Destination(input == null ? offset : bands[i].Start);
         else if (bands[i].Bottom > Offset + Viewport)
             scroll.Value = Math.Clamp(bands[i].Bottom - Viewport, 0, scroll.Maximum);
     }
 
-    private int Hit(Point at, out Cluster? cluster)
+    private int Hit(Point at, out Cluster? cluster) => Hit(at, out cluster, out _);
+
+    private int Hit(Point at, out Cluster? cluster, out bool upstream)
     {
         cluster = null;
+        upstream = false;
         double along = (vertical ? at.Y : at.X) - margin;
         double across = vertical ? Viewport - at.X : at.Y;
         int index = BandIndex(Offset + across);
@@ -236,30 +246,50 @@ internal sealed partial class ReaderSurface : UserControl
             line = bands[index - 1];
         foreach (var cell in line.Cells)
         {
+            if (input != null && cell.Glyph.Break) return cell.Glyph.Start;
             if (cell.Along + cell.Advance <= along) continue;
             if (along >= cell.Along) cluster = cell.Glyph;
-            return along < cell.Along + cell.Advance / 2 ? cell.Glyph.Start : cell.Glyph.End;
+            if (along < cell.Along + cell.Advance / 2) return cell.Glyph.Start;
+            upstream = input != null && cell.Glyph.End == line.End;
+            return cell.Glyph.End;
         }
+        upstream = input != null && line.Cells.Count != 0;
         return line.End;
     }
 
     private void Press(object sender, MouseButtonEventArgs e)
     {
-        if (rows.Count == 0) return;
-        Focus();
-        if (document.Length == 0) return;
+        if (rows.Count == 0 || IsComposing) return;
+        if (!IsKeyboardFocusWithin || input == null) Focus();
+        if (document.Length == 0 && input == null) return;
         pressed = e.GetPosition(paper);
-        int offset = Hit(pressed, out var glyph);
+        int offset = Hit(pressed, out var glyph, out bool upstream);
+        if (input != null && glyph == null && document.Length > 0 && !Keyboard.Modifiers.HasFlag(ModifierKeys.Shift))
+        {
+            // Empty lines and the gap beside an insertion point are clickable;
+            // clicking the surrounding page returns to reading.
+            int index = IndexFor(offset);
+            if (upstream && index > 0 && bands[index - 1].End == offset) index--;
+            var line = bands[index];
+            double extent = line.Cells.Count == 0 ? 0 : line.Cells[^1].Along + line.Cells[^1].Advance;
+            if (extent == 0) extent = lineLength;
+            if (!Bounds(-em * .5, line.Top, extent + em, line.Depth).Contains(pressed))
+            {
+                ClearSelection();
+                e.Handled = true;
+                return;
+            }
+        }
         pressOffset = offset;
         if (Keyboard.Modifiers.HasFlag(ModifierKeys.Shift) && origin >= 0)
         {
             pressOffset = origin;
-            SetRange(origin, offset);
+            SetRange(origin, offset, upstream);
         }
         else if (e.ClickCount >= 3) SetRange(RowAt(offset).Start, RowAt(offset).End);
         else if (glyph?.Hit is { } hit) SetRange(hit.Start, hit.End);
         else if (e.ClickCount == 2 && glyph != null) SetRange(glyph.Start, glyph.End);
-        else SetRange(offset, offset);
+        else SetRange(offset, offset, upstream);
         paper.CaptureMouse();
         e.Handled = true;
     }
@@ -271,7 +301,22 @@ internal sealed partial class ReaderSurface : UserControl
         if ((at - pressed).Length < 2) return;
         double across = vertical ? Viewport - at.X : at.Y;
         if (across < 0 || across > Viewport) MoveScroll(across < 0 ? -em : em);
-        SetRange(pressOffset, Hit(at, out _));
+        SetRange(pressOffset, Hit(at, out _, out bool upstream), upstream);
+    }
+
+    private void Release(object sender, MouseButtonEventArgs e)
+    {
+        bool captured = paper.IsMouseCaptured;
+        paper.ReleaseMouseCapture();
+        if (!captured || input == null || IsComposing || caret < 0) return;
+        // Mouse capture may end without a final MouseMove. Also restore the
+        // native input target when the click left the selection unchanged.
+        var at = e.GetPosition(paper);
+        if ((at - pressed).Length >= 2)
+            SetRange(pressOffset, Hit(at, out _, out bool upstream), upstream);
+        Reveal(caret);
+        if (!input.IsKeyboardFocused) input.Focus();
+        e.Handled = true;
     }
 
     protected override void OnMouseWheel(MouseWheelEventArgs e)
@@ -282,6 +327,7 @@ internal sealed partial class ReaderSurface : UserControl
 
     protected override void OnKeyDown(KeyEventArgs e)
     {
+        if (input != null) { base.OnKeyDown(e); return; }
         if (rows.Count == 0) { base.OnKeyDown(e); return; }
         bool shift = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift);
         bool ctrl = Keyboard.Modifiers.HasFlag(ModifierKeys.Control);
