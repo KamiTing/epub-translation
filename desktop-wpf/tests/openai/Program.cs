@@ -6,6 +6,13 @@ using Workshop.Desktop;
 
 internal static class Program
 {
+    private static bool ModelId(string id) => id.Length is > 0 and <= 128 &&
+        !ModelRole.LooksLikeSecret(id) && char.IsAsciiLetterOrDigit(id[0]) &&
+        id.All(c => char.IsAsciiLetterOrDigit(c) || c is '.' or '-' or '_');
+
+    private static bool Listed(CatalogModel[] models, string id) =>
+        models.Any(model => model.Option.Id == id);
+
     private static int Offline()
     {
         const string url = "https://api.openai.com/v1";
@@ -27,6 +34,9 @@ internal static class Program
         role.Use("responses");
         role.UseOpenAiAddress();
         if (!role.OfficialOpenAi || role.UseWindowsTestKey || role.Secret != "") return 1;
+        CatalogModel[] sample = [new(new("gpt-test", "gpt-alias"), [], "")];
+        if (!ModelId("gpt-6.3-astra") || ModelId("sk-example") || ModelId("https://example.invalid") ||
+            !Listed(sample, "gpt-test") || Listed(sample, "gpt-alias") || Listed(sample, "gpt")) return 1;
         Console.WriteLine("Offline policy OK. No Windows credential lookup or remote request.");
         return 0;
     }
@@ -49,7 +59,7 @@ internal static class Program
         throw new FileNotFoundException();
     }
 
-    private static async Task<int> CheckAsync()
+    private static async Task<int> CheckAsync(string[] requested)
     {
         var folder = Installed();
         var python = File.ReadAllText(Path.Combine(folder,"python.path")).Trim();
@@ -69,7 +79,14 @@ internal static class Program
             var catalog = await new ModelConnection(host).Catalog(role,timeout.Token);
             if (role.Secret != "" || role.UseWindowsTestKey || catalog.Models.Length == 0) return 1;
             Console.WriteLine($"GET /v1/models OK. Selectable: {catalog.Models.Length}. Catalog: {clock.ElapsedMilliseconds} ms. Generation requests: 0.");
-            return 0;
+            bool complete = true;
+            foreach (var id in requested.Distinct(StringComparer.Ordinal))
+            {
+                bool listed = Listed(catalog.Models, id);
+                Console.WriteLine($"{id}: {(listed ? "listed" : "not listed")}");
+                complete &= listed;
+            }
+            return complete ? 0 : 3;
         }
         finally
         {
@@ -87,8 +104,10 @@ internal static class Program
         try
         {
             if (args is ["--offline"]) return Offline();
-            if (args is ["--check"]) return await CheckAsync();
-            Console.Error.WriteLine("Specify --offline or --check. No action taken.");
+            if (args is ["--check"]) return await CheckAsync([]);
+            if (args is ["--check-models", .. var ids] && ids.Length > 0 && ids.All(ModelId))
+                return await CheckAsync(ids);
+            Console.Error.WriteLine("Specify --offline, --check or --check-models ID [ID ...]. No action taken.");
             return 2;
         }
         catch (OpenAiCredentialException ex) { Console.Error.WriteLine(ex.Message); }
@@ -97,7 +116,7 @@ internal static class Program
         catch (OperationCanceledException) { Console.Error.WriteLine("Connection timed out."); }
         catch (Exception ex)
         {
-            // Do not print service bodies, model ids, credentials, or a stack trace.
+            // Never print service bodies, unsolicited catalog entries, credentials or stack traces.
             string? code = new[] { "400","401","403","404","429","500","502","503" }
                 .FirstOrDefault(c => ex.Message.Contains("HTTP "+c, StringComparison.Ordinal));
             Console.Error.WriteLine(code == null ? "Catalog test failed: "+ex.GetType().Name : "Catalog HTTP "+code);

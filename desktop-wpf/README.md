@@ -29,6 +29,7 @@
 - **只查連線**　選 OpenAI Responses 或 OpenAI 相容 Chat，按「使用 OpenAI 官方網址」，API Key 留白再按「取得模型清單」。只有完整網址 `https://api.openai.com/v1` 且未勾「僅本機端點」時會使用該認證。若手填金鑰則優先使用手填值。缺少認證就停止，沒有自動替代。成功代表可[查詢模型](https://developers.openai.com/api/reference/resources/models/methods/list)，個別模型仍受權限與可用額度限制。
 - **實際試譯**　若要讓這個角色用同一把金鑰送稿，勾選「本次允許派送使用 Windows 測試金鑰（可能計費）」，選模型並儲存。派送前核對預覽中的角色和費用提示。授權不寫入設定，重新開啟程式後須再次勾選。手填金鑰會取消勾選。程式不會把已存的金鑰回填到輸入框。
 - **開發驗證**　安裝正式版後，使用 .NET 10 在專案根目錄執行 `dotnet run -c Release --project desktop-wpf/tests/openai/OpenAiCheck.csproj -- --check`。這是本專案 OpenAI API 測試的預設金鑰來源。測試使用獨立空書庫與已安裝的核心，只查清單，不執行推論。使用 `--offline` 可只測網址和格式，完全不存取認證。
+- **核對模型**　新實驗使用 OpenAI 模型時優先選官方 API。需要確認指定 ID 時，把上一行指令最後的 `--check` 換成 `--check-models gpt-6.3-astra gpt-6-luna`。程式只查一次清單，精確比對指定的 ID，不取別名。全部列出時結束碼為 0，若有缺少則為 3。查詢不驗證實際推論或思考檔位，失敗不會改用訂閱。
 
 ## 邊看工作稿邊訂正
 
