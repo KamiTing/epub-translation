@@ -55,6 +55,7 @@ internal static class Program
             var id = Find<TextBox>("ModelId");
             var address = Find<TextBox>("Endpoint");
             var local = Find<CheckBox>("Local");
+            var allowWindows = Find<CheckBox>("AllowWindowsKey");
             Exception? failure = null;
             window.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle,new Action(() =>
             {
@@ -63,7 +64,7 @@ internal static class Program
                     if (run == 0)
                     {
                         service.SelectedValue = "responses";
-                        Check(local.IsChecked == true, "default loopback");
+                        Check(local.IsChecked == true && allowWindows.Visibility == Visibility.Collapsed, "default loopback");
                         key.Password = fake;
                         id.Text = "old-model";
                         var custom = Find<StackPanel>("CustomAddress");
@@ -72,7 +73,31 @@ internal static class Program
                         shortcut.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                         Check(address.Text == "https://api.openai.com/v1" && local.IsChecked == false &&
                               key.Password.Length == 0 && id.Text == "", "changing destination retained old data");
+                        Check(Find<TextBlock>("KeyLabel").Text.Contains("Windows") && Find<Button>("Connect").IsEnabled &&
+                              allowWindows.Visibility == Visibility.Visible && allowWindows.IsChecked == false,
+                              "official catalog default and explicit dispatch consent");
+                        allowWindows.IsChecked = true;
+                        list.SelectedIndex = 2;
+                        service.SelectedValue = "chat";
+                        shortcut.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                        Check(allowWindows.IsChecked == false, "cross-role consent");
+                        list.SelectedIndex = 0;
+                        Check(allowWindows.IsChecked == true, "lost role consent");
+                        key.Password = fake;
+                        Check(allowWindows.Visibility == Visibility.Collapsed && allowWindows.IsChecked == false,
+                              "manual key did not override consent");
+                        key.Clear();
+                        Check(allowWindows.Visibility == Visibility.Visible && allowWindows.IsChecked == false,
+                              "clearing manual key restored consent");
+                        allowWindows.IsChecked = true;
+                        address.Text = "https://api.openai.com.invalid/v1";
+                        Check(allowWindows.Visibility == Visibility.Collapsed && allowWindows.IsChecked == false,
+                              "custom address retained consent");
+                        shortcut.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                        allowWindows.IsChecked = true;
                         service.SelectedValue = "gemini";
+                        Check(allowWindows.Visibility == Visibility.Collapsed && allowWindows.IsChecked == false,
+                              "native service retained consent");
                         key.Password = fake;
                         id.Text = "models/gemini-text-test";
                         Check(custom.Visibility == Visibility.Collapsed, "editable native host");
@@ -87,8 +112,15 @@ internal static class Program
                         service.SelectedValue = "anthropic";
                         Check(key.Password.Length == 0, "cross-provider credential");
                         service.SelectedValue = "antigravity";
+                        Check(allowWindows.Visibility == Visibility.Collapsed, "subscription offered a Windows key");
+                        service.SelectedValue = "chat";
+                        shortcut.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                        id.Text = "official-test-model";
+                        allowWindows.IsChecked = true;
                         list.SelectedIndex = 1;
                         Check(key.Password == fake + "-two" && id.Text == "claude-text-test", "changed role state");
+                        list.SelectedIndex = 2;
+                        Check(allowWindows.IsChecked == true, "Windows source not retained in this session");
                         window.UpdateLayout();
                         var root = (FrameworkElement)VisualTreeHelper.GetChild(window,0);
                         var frame = new RenderTargetBitmap((int)Math.Ceiling(root.ActualWidth),(int)Math.Ceiling(root.ActualHeight),96,96,PixelFormats.Pbgra32);
@@ -109,6 +141,10 @@ internal static class Program
                         list.SelectedIndex = 1;
                         Check((string)service.SelectedValue=="anthropic" && id.Text=="claude-text-test" &&
                               key.Password.Length == 0, "reopen second role");
+                        list.SelectedIndex = 2;
+                        Check((string)service.SelectedValue=="chat" && id.Text=="official-test-model" &&
+                              allowWindows.Visibility == Visibility.Visible && allowWindows.IsChecked == false &&
+                              key.Password.Length == 0, "reopen official role without dispatch consent");
                         list.SelectedIndex = 3;
                         Check(service.Items.Count==1 && !service.IsEnabled, "reference must remain local");
                         window.Close();

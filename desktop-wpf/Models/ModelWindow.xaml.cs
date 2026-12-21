@@ -84,7 +84,6 @@ internal partial class ModelWindow : Window
         CustomAddress.Visibility = Show(r.Api && !r.Native);
         ManualFields.Visibility = Show(r.Api);
         NativeOutputHint.Visibility = Show(r.Native);
-        KeyLabel.Text = r.Native ? "API Key（查詢清單與派送時必填，不會存檔）" : "API Key（依服務需求填寫，不會存檔）";
         Endpoint.Text = r.Api && !r.Native ? r.Endpoint : "";
         Local.IsChecked = r.LocalOnly;
         Secret.Password = r.Secret;
@@ -119,6 +118,10 @@ internal partial class ModelWindow : Window
         summaries[index].Text = TileText(r);
         summaries[index].ToolTip = r.ShortSelection;
         Where.Text = r.Destination;
+        KeyLabel.Text = r.OfficialOpenAi ? "API Key（手填優先）　留空時，取得模型清單會使用 Windows 認證管理員的測試金鑰。" :
+            r.Native ? "API Key（查詢清單與派送時必填，不會存檔）" : "API Key（依服務需求填寫，不會存檔）";
+        AllowWindowsKey.Visibility = Show(r.OfficialOpenAi && r.Secret.Length == 0);
+        AllowWindowsKey.IsChecked = r.UseWindowsTestKey;
         Selection.Visibility = Show(r.Dedicated || r.Api || r.Subscription);
         Selection.Text = "實際選擇　" + (r.Model == "" ? "未選模型" : r.Model);
         PolicyHint.Text = r.Conversion.StartsWith("breeze", StringComparison.Ordinal)
@@ -205,17 +208,24 @@ internal partial class ModelWindow : Window
     private void UseOpenAiClick(object sender, RoutedEventArgs e)
     {
         Role.UseOpenAiAddress();
-        states[index] = new() { Result = "已套用官方網址。請填入 OpenAI API Key，再取得清單或直接輸入模型 ID。" };
+        states[index] = new();
         Render();
-        Secret.Focus();
+        Connect.Focus();
     }
 
     private void ChangeSecret(object sender, RoutedEventArgs e)
     {
         if (painting) return;
         Role.Secret = Secret.Password.Trim();
+        Role.UseWindowsTestKey = false;
         states[index] = new();
         RefreshSelection();
+    }
+
+    private void ChangeWindowsKey(object sender, RoutedEventArgs e)
+    {
+        if (painting) return;
+        Role.UseWindowsTestKey = Role.OfficialOpenAi && Role.Secret.Length == 0 && AllowWindowsKey.IsChecked == true;
     }
 
     private void EnterModel(object sender, TextChangedEventArgs e)
@@ -338,6 +348,10 @@ internal partial class ModelWindow : Window
                 test ? "已停止等待。進行中的本機推論可能稍後才結束。" : "已停止等待。");
         }
         catch (CoreHostException ex)
+        {
+            Report(ex.Message);
+        }
+        catch (OpenAiCredentialException ex)
         {
             Report(ex.Message);
         }

@@ -6,8 +6,8 @@
   },
   {
     "path": "CHANGELOG.md",
-    "bytes": 42541,
-    "sha256": "f9a8169ab7cd7898f0ecc662f58ae8fdee740fe8dc7cb6b35453e8374f60c03e"
+    "bytes": 42946,
+    "sha256": "169a575193b6e95242c09ad9e6b6d9d6519681d2ce72aae3330f3f9320196cde"
   },
   {
     "path": "HISTORY-0.8.md",
@@ -16,13 +16,13 @@
   },
   {
     "path": "README.md",
-    "bytes": 56052,
-    "sha256": "fc4e7863b411b98ab69f05733832b94f4086b5f3eea634bf52e0b61d6bd07959"
+    "bytes": 56200,
+    "sha256": "250ad2122651c04331b336c4bf9f685bab23661f69f0436df023ace66639c72a"
   },
   {
     "path": "RELEASE-CHECKLIST.md",
-    "bytes": 23437,
-    "sha256": "e64eb61f41bda1fe66df5e702ce21af12619a670450b8f5163f8d745b2373076"
+    "bytes": 23948,
+    "sha256": "5c8f762e69b20655c2f3c9f35129dfa0d0bab45e5dfb4e6e8311c5d79c30ef78"
   },
   {
     "path": "REUSE-IMPLEMENTATION.md",
@@ -36,8 +36,8 @@
   },
   {
     "path": "VALIDATION.json",
-    "bytes": 2019,
-    "sha256": "64e62f30af2ea9c08bdcb4481de9fe657aaca0e09d99685d9cd423f973a4338e"
+    "bytes": 2039,
+    "sha256": "d55ebebe17beb7632e1c5291924fb205954ebcf329a79265f6d2182d1f61d260"
   },
   {
     "path": "WORKFLOW-VALIDATION.md",

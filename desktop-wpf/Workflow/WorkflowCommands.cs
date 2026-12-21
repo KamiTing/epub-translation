@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Text.Json.Nodes;
 using System.Threading.Tasks;
@@ -151,7 +152,8 @@ internal sealed partial class WorkflowPanel
                 return;
             }
 
-            var keys = KeysFor(plan);
+            var keys = new JsonObject();
+            PrepareCredentials(plan, keys);
             var commandId = Guid.NewGuid().ToString("N");
             awaiting = commandId;
             missingReceipt = false;
@@ -173,28 +175,30 @@ internal sealed partial class WorkflowPanel
         });
     }
 
-    private JsonObject KeysFor(Preview plan)
+    private void PrepareCredentials(Preview plan, JsonObject? keys, List<string>? windowsRoles = null)
     {
-        var keys = new JsonObject();
-        if (!plan.Dispatch) return keys;
+        if (!plan.Dispatch) return;
+        void Include(string role, JsonNode? effective)
+        {
+            if (models.AddCredential(keys, role, effective) is string title) windowsRoles?.Add(title);
+        }
         var decision = plan.Decision!;
         var args = decision["actions"]![plan.Action]!["body"]!;
         var policy = decision["workflow"];
         var preview = decision["preview"];
         var routes = preview?["chapter_languages"];
-        if (IsChinese(routes)) return keys; // Breeze uses its own local service.
+        if (IsChinese(routes)) return; // Breeze uses its own local service.
         if (Text(decision, "mode") == "translate")
         {
-            models.AddCredential(keys, "translation", args["config"]);
-            return keys;
+            Include("translation", args["config"]);
+            return;
         }
         var needed = PlannedRoles.From(preview, policy);
         var profiles = args["profiles"]!;
-        if (needed.Translation) models.AddCredential(keys, "translation", profiles["translation"]);
+        if (needed.Translation) Include("translation", profiles["translation"]);
         if (needed.Understanding || needed.Audit && profiles["audit"] == null)
-            models.AddCredential(keys, "understanding", profiles["understanding"]);
-        if (needed.Audit && profiles["audit"] != null) models.AddCredential(keys, "audit", profiles["audit"]);
-        return keys;
+            Include("understanding", profiles["understanding"]);
+        if (needed.Audit && profiles["audit"] != null) Include("audit", profiles["audit"]);
     }
 
     private async Task LookupAsync(string id)

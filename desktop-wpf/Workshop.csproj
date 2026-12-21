@@ -6,7 +6,7 @@
     <PlatformTarget>x64</PlatformTarget>
     <AssemblyName>譯本工房</AssemblyName>
     <RootNamespace>Workshop.Desktop</RootNamespace>
-    <Version>0.44.0</Version>
+    <Version>0.44.1</Version>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>

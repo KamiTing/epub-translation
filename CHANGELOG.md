@@ -1,3 +1,8 @@
+## 0.44.1　使用 Windows 認證管理員的 OpenAI 測試金鑰
+
+- OpenAI 官方端點可以留空金鑰查詢模型清單。手填優先，其他端點、本機與訂閱不讀取這筆認證。
+- 初譯、長篇理解／複查、審核可個別允許本次派送使用 Windows 測試金鑰。預覽列出會使用它的角色，關閉程式後清除授權。共用核心及書庫版本維持原狀。
+
 ## 0.44.0　原生桌面支援 Gemini 與 Claude API Key
 
 - 初譯、長篇理解／複查與審核可各自使用 Google Gemini 或 Anthropic Claude 原生文字 API。可查清單或手填模型 ID。OpenAI 相容 Chat 與 Responses 新增官方網址快捷鍵。

@@ -1,10 +1,10 @@
-# 譯本工房 0.44.0
+# 譯本工房 0.44.1
 
 [Windows 原生桌面 WPF-4 操作與建置](desktop-wpf/README.md) · [原生驗收](desktop-wpf/VALIDATION.json) · [核心驗收](VALIDATION.json)
 
 已安裝原生桌面時，開啟「啟動譯本工房.cmd」即可使用原書庫。「系列工房」能批次整理原書與參考譯本、配對及核准稱呼。從工作區按 Ctrl＋F 查卷內原文與現稿、預覽跨卷引用。日文初譯預設 Sakura，簡中預設本機 OpenCC。新書庫可直接用獨立建置的原生程式。
 
-**API Key**　在原生桌面的「模型設定」選初譯、長篇理解／複查或審核，再選 Google Gemini、Anthropic Claude、OpenAI Responses 或 OpenAI 相容 Chat。原生 Gemini 和 Claude 直接連官方服務。各角色金鑰分開輸入，關閉程式後須重填。使用 API 時請核對派送目的地和計費方式。
+**API Key**　在原生桌面的「模型設定」選初譯、長篇理解／複查或審核，再選 Google Gemini、Anthropic Claude、OpenAI Responses 或 OpenAI 相容 Chat。原生 Gemini 和 Claude 直接連官方服務。手填的金鑰依角色分開，關閉程式後須重填。使用 OpenAI 官方網址時，API Key 留空可從 Windows 認證管理員查模型清單。實際派送使用已存金鑰需另勾選授權。使用 API 時請核對派送目的地和計費方式。
 
 **合併段落**　在原生桌面試讀工作稿，切到「譯文」，框選相鄰正文，按「合併段落」預覽並確認。新建的單語 EPUB 沿用排版。在合併處選字可「拆回原段」。
 
