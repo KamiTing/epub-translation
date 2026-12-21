@@ -1,225 +1,89 @@
 {
-  "stage": "WPF-4 / P5e-3 reader update",
+  "stage": "API-01",
   "date": "2026-12-21",
   "status": "delivered",
+  "desktop": "0.44.0",
+  "core": "0.42.6",
+  "core_build": "27f869200493",
+  "legacy_build": "e3f955752034",
+  "legacy": "0.42.6",
   "default_entry": "installed_native_wpf",
-  "desktop": "0.43.1",
-  "core": "0.42.5",
-  "core_build": "9035ed992fdd",
-  "legacy_build": "6bd3e41ca840",
-  "legacy": "0.42.5",
   "api": 1,
   "schema": 9,
   "sdk": "10.0.405",
   "runtime": "WindowsDesktop 10.0.10 x64 (system)",
   "packaging": "framework_dependent_offline_no_nuget_packages",
   "engine": "Python 3.11",
-  "operator": "Windows UI Automation on compiled WPF with isolated reading copy",
+  "operator": "Off-screen WPF settings dialog in the published and installed assemblies, using synthetic profiles. Production core tests use simulated HTTP.",
   "human_usability": null,
   "production_db_opened_in_place": false,
-  "production_launcher_switched": true,
+  "production_launcher_switched": false,
+  "installed_wpf_updated": true,
   "translation_defaults_changed": false,
-  "reader_paragraphs": {
-    "selection": "three adjacent paragraphs, full and partial range",
-    "preview_cancelled_without_change": true,
-    "merged_text_identical_except_two_breaks": true,
-    "manual_edit_position_checked_without_save": true,
-    "undo_merge": true,
-    "reopened": true,
-    "source_and_parallel_kept": true,
-    "split_after_reopen": true,
-    "undo_split": true,
-    "epub_draft_read_only_verified": true,
-    "work_revisions_and_dispatch_unchanged": true,
-    "limits": "工作稿譯文同頁 2 至 40 段。正式與雙語匯出以合成資料核對。"
-  },
   "paid_translation_calls": 0,
   "local_draft_calls": 0,
-  "targeted_python_checks": 50,
+  "targeted_python_checks": 25,
   "full_regression": false,
-  "verification_scope": "原生視窗驗收後，針對段尾標記及回查整組譯文補驗核心。舊版交接紀錄另列。",
-  "prior_wpf4": {
-    "stage": "WPF-4",
-    "date": "2026-12-20",
+  "verification_scope": [
+    "Release build and isolated model catalog checks",
+    "OpenAI official address shortcut resets old key and model",
+    "Gemini draft, Claude long-context, independent role credentials, provider change, save and reload without keys, local-only reference extraction",
+    "WPF-generated profiles validated with the installed core",
+    "Native HTTP headers, paged catalogs, format and finish checks, selection rewrite, usage, review lookup, no retry on authentication failure and offline journal recovery"
+  ],
+  "verification_limits": [
+    "No live API account or model requests. The isolated reading prototype was not connected."
+  ],
+  "prior_0431": {
+    "stage": "WPF-4 / P5e-3 reader update",
+    "date": "2026-12-21",
     "status": "delivered",
     "default_entry": "installed_native_wpf",
-    "desktop": "0.43.0",
-    "core": "0.42.4",
-    "core_build": "44c5d333710b",
-    "legacy_build": "a8e4b95bc4dc",
-    "legacy": "0.42.4",
+    "desktop": "0.43.1",
+    "core": "0.42.5",
+    "core_build": "9035ed992fdd",
+    "legacy_build": "6bd3e41ca840",
+    "legacy": "0.42.5",
     "api": 1,
     "schema": 9,
     "sdk": "10.0.405",
     "runtime": "WindowsDesktop 10.0.10 x64 (system)",
     "packaging": "framework_dependent_offline_no_nuget_packages",
     "engine": "Python 3.11",
-    "operator": "Windows UI Automation on compiled x64 WPF, normal controls, isolated synthetic books",
+    "operator": "Windows UI Automation on compiled WPF with isolated reading copy",
     "human_usability": null,
     "production_db_opened_in_place": false,
-    "production_offline_copy_checked": true,
     "production_launcher_switched": true,
     "translation_defaults_changed": false,
-    "web_ui_dependencies_found": false,
-    "window": {
-      "controls": [
-        "Window",
-        "TextBox",
-        "Button",
-        "CheckBox",
-        "ListBox",
-        "ScrollViewer",
-        "DrawingImage",
-        "TreeView",
-        "ComboBox",
-        "RadioButton",
-        "PasswordBox",
-        "TabControl",
-        "TabItem",
-        "ContextMenu",
-        "DataGrid",
-        "ReaderSurface",
-        "TextPattern",
-        "SaveFileDialog"
-      ],
-      "loaded_module_count": 155,
-      "observed": [
-        "PresentationFramework",
-        "PresentationCore"
-      ],
-      "direct_children": [
-        "python.exe"
-      ],
-      "when": "isolated installed package launched from ordinary entry point"
-    },
-    "journeys": {
-      "japanese_auto": {
-        "gui": [
-          "01",
-          "03",
-          "04"
-        ],
-        "chapters": 2,
-        "fixed_replies": {
-          "translate": 2,
-          "understand": 2,
-          "audit": 2,
-          "recheck": 2
-        },
-        "pause_after_receipts": 2,
-        "resume_receipts": 6,
-        "repeated_dispatches": 0,
-        "edited_in_reader": true,
-        "older_review_not_current": true,
-        "edition_contains_edit": true
-      },
-      "japanese_manual": {
-        "gui": [
-          "01",
-          "02",
-          "03",
-          "11"
-        ],
-        "scope_chapters": 1,
-        "selection_after_mode_roundtrip": "every_paragraph",
-        "fixed_replies": {
-          "translate": 1,
-          "understand": 1,
-          "audit": 0,
-          "recheck": 0
-        },
-        "human_finalized": 1,
-        "protected_preview_dispatches": 0,
-        "other_chapter_untouched": true
-      },
-      "simplified_local": {
-        "gui": [
-          "04",
-          "05",
-          "06",
-          "08",
-          "09"
-        ],
-        "paragraphs": 3,
-        "units": 1,
-        "first": [
-          2
-        ],
-        "after_reopen": [
-          1,
-          3
-        ],
-        "new_model_dispatches": 0,
-        "edition_preserved_after_edit": true
-      },
-      "series": {
-        "gui": [
-          "07",
-          "10",
-          "11"
-        ],
-        "inputs": 4,
-        "reference_pairs": 1,
-        "projects": 2,
-        "approved_names": 1,
-        "fixed_replies": {
-          "reference": 1,
-          "translate": 1
-        },
-        "eligible_paragraph_matches": 1,
-        "observed_wrong_uses": 0,
-        "outside_scope_exceptions": 1,
-        "whole_group_matches": 0,
-        "after_range_withdrawal": 0,
-        "prior_receipt_retained": true,
-        "switched_language_preview_only": true,
-        "observed_use_is_quality_measure": false
-      }
-    },
-    "fixes": [
-      "Store first-row grants at checkbox change. Enable evidence actions once loaded. Filter target direction before assigning a range.",
-      "Show finalization, availability of checks, protected text and zero new dispatches separately."
-    ],
-    "handoff": {
-      "offline_stage": [
-        8,
-        9
-      ],
-      "pre_upgrade_copy": true,
-      "integrity": true,
-      "foreign_keys": true,
-      "old_rows_preserved": true,
-      "pause_preview_cancelled_without_resume": true,
-      "legacy_and_back_on_isolated_copy": true,
-      "synthetic_after_rollback": {
-        "works": 2,
-        "editions": 1,
-        "revisions": 2,
-        "human_decisions": 1,
-        "receipts": 3,
-        "dispatches": 1
-      }
+    "reader_paragraphs": {
+      "selection": "three adjacent paragraphs, full and partial range",
+      "preview_cancelled_without_change": true,
+      "merged_text_identical_except_two_breaks": true,
+      "manual_edit_position_checked_without_save": true,
+      "undo_merge": true,
+      "reopened": true,
+      "source_and_parallel_kept": true,
+      "split_after_reopen": true,
+      "undo_split": true,
+      "epub_draft_read_only_verified": true,
+      "work_revisions_and_dispatch_unchanged": true,
+      "limits": "工作稿譯文同頁 2 至 40 段。正式與雙語匯出以合成資料核對。"
     },
     "paid_translation_calls": 0,
     "local_draft_calls": 0,
-    "targeted_python_checks": 18,
+    "targeted_python_checks": 50,
     "full_regression": false,
-    "deferred": [
-      "human_usability_and_unaided_reading",
-      "physical_ime",
-      "unseen_consecutive_chapters_with_models",
-      "third_party_readers",
-      "retire_legacy"
-    ],
-    "prior_wpf3": {
-      "stage": "WPF-3",
+    "verification_scope": "原生視窗驗收後，針對段尾標記及回查整組譯文補驗核心。舊版交接紀錄另列。",
+    "prior_wpf4": {
+      "stage": "WPF-4",
       "date": "2026-12-20",
-      "status": "isolated_writable_preview",
-      "default_entry": "electron_0.42.3",
-      "desktop": "0.43.0-preview.4",
-      "core": "0.42.3",
-      "core_build": "3692d185e1fe",
-      "legacy_build": "cfdbbc70600c",
+      "status": "delivered",
+      "default_entry": "installed_native_wpf",
+      "desktop": "0.43.0",
+      "core": "0.42.4",
+      "core_build": "44c5d333710b",
+      "legacy_build": "a8e4b95bc4dc",
+      "legacy": "0.42.4",
       "api": 1,
       "schema": 9,
       "sdk": "10.0.405",
@@ -228,7 +92,10 @@
       "engine": "Python 3.11",
       "operator": "Windows UI Automation on compiled x64 WPF, normal controls, isolated synthetic books",
       "human_usability": null,
-      "production_data_opened": false,
+      "production_db_opened_in_place": false,
+      "production_offline_copy_checked": true,
+      "production_launcher_switched": true,
+      "translation_defaults_changed": false,
       "web_ui_dependencies_found": false,
       "window": {
         "controls": [
@@ -251,7 +118,7 @@
           "TextPattern",
           "SaveFileDialog"
         ],
-        "loaded_module_count": 156,
+        "loaded_module_count": 155,
         "observed": [
           "PresentationFramework",
           "PresentationCore"
@@ -259,112 +126,140 @@
         "direct_children": [
           "python.exe"
         ],
-        "when": "bilingual edition open after source round trip"
+        "when": "isolated installed package launched from ordinary entry point"
       },
-      "scope": [
-        "GUI-03",
-        "GUI-04",
-        "GUI-05",
-        "GUI-06",
-        "GUI-09"
-      ],
-      "local_conversion": {
-        "mode": "OpenCC",
-        "paragraphs": 3,
-        "units": 1,
-        "initial_saved": [
-          2
-        ],
-        "returned_to": 1,
-        "additional_paragraphs": [
-          1,
-          3
-        ],
-        "selected_units": 1,
-        "full_pipeline_chapters_completed": 0,
-        "model_dispatches": 0
-      },
-      "reading": {
-        "source_translation_parallel": true,
-        "work_vs_edition_separate_bookmarks": true,
-        "selection_after_restart": true,
-        "horizontal_and_vertical_selection": true,
-        "inline_ruby": true,
-        "illustration": true,
-        "verified_people_and_term_colors": true,
-        "original_and_neighbours": true,
-        "unsaved_cancel_guard": true,
-        "confirmed_edit_undo_horizontal": true,
-        "confirmed_edit_undo_vertical": true,
-        "aggregate_commands": [
-          "start",
-          "start",
-          "edit",
-          "undo",
-          "edit",
-          "edit",
-          "undo"
-        ]
-      },
-      "publication": {
-        "formal_block_when_missing": true,
-        "explicit_acknowledgment": true,
-        "source_intact": true,
-        "ready_editions": 3,
-        "volume": {
-          "source_chapters": 3,
-          "exported_chapters": [
-            2,
-            3
+      "journeys": {
+        "japanese_auto": {
+          "gui": [
+            "01",
+            "03",
+            "04"
           ],
-          "paragraphs": 5,
-          "units": 4,
-          "variants": [
-            "translated",
-            "bilingual"
-          ],
-          "same_illustrated_volume_link_after_fix": [
-            2,
-            3
-          ]
+          "chapters": 2,
+          "fixed_replies": {
+            "translate": 2,
+            "understand": 2,
+            "audit": 2,
+            "recheck": 2
+          },
+          "pause_after_receipts": 2,
+          "resume_receipts": 6,
+          "repeated_dispatches": 0,
+          "edited_in_reader": true,
+          "older_review_not_current": true,
+          "edition_contains_edit": true
         },
-        "reopen_unchanged_after_work_edit": true,
-        "compare_changed_work": true,
-        "old_selection_restored": true,
-        "verified_epub_copy": true,
-        "existing_file_and_shelf_refused": true
+        "japanese_manual": {
+          "gui": [
+            "01",
+            "02",
+            "03",
+            "11"
+          ],
+          "scope_chapters": 1,
+          "selection_after_mode_roundtrip": "every_paragraph",
+          "fixed_replies": {
+            "translate": 1,
+            "understand": 1,
+            "audit": 0,
+            "recheck": 0
+          },
+          "human_finalized": 1,
+          "protected_preview_dispatches": 0,
+          "other_chapter_untouched": true
+        },
+        "simplified_local": {
+          "gui": [
+            "04",
+            "05",
+            "06",
+            "08",
+            "09"
+          ],
+          "paragraphs": 3,
+          "units": 1,
+          "first": [
+            2
+          ],
+          "after_reopen": [
+            1,
+            3
+          ],
+          "new_model_dispatches": 0,
+          "edition_preserved_after_edit": true
+        },
+        "series": {
+          "gui": [
+            "07",
+            "10",
+            "11"
+          ],
+          "inputs": 4,
+          "reference_pairs": 1,
+          "projects": 2,
+          "approved_names": 1,
+          "fixed_replies": {
+            "reference": 1,
+            "translate": 1
+          },
+          "eligible_paragraph_matches": 1,
+          "observed_wrong_uses": 0,
+          "outside_scope_exceptions": 1,
+          "whole_group_matches": 0,
+          "after_range_withdrawal": 0,
+          "prior_receipt_retained": true,
+          "switched_language_preview_only": true,
+          "observed_use_is_quality_measure": false
+        }
       },
       "fixes": [
-        "Use the scoped image arrangement that was frozen for that volume, including default placements.",
-        "Respond to acknowledgment state changes and wait for background work to settle before publishing.",
-        "Keep the selected sentence in view and keep the leading source heading when reflow starts at the top."
+        "Store first-row grants at checkbox change. Enable evidence actions once loaded. Filter target direction before assigning a range.",
+        "Show finalization, availability of checks, protected text and zero new dispatches separately."
       ],
-      "final_package_check": "tests/preview.ps1 -ReadingRoot, vertical correction / undo, bilingual volume export, same-edition reopen and Windows save guards",
+      "handoff": {
+        "offline_stage": [
+          8,
+          9
+        ],
+        "pre_upgrade_copy": true,
+        "integrity": true,
+        "foreign_keys": true,
+        "old_rows_preserved": true,
+        "pause_preview_cancelled_without_resume": true,
+        "legacy_and_back_on_isolated_copy": true,
+        "synthetic_after_rollback": {
+          "works": 2,
+          "editions": 1,
+          "revisions": 2,
+          "human_decisions": 1,
+          "receipts": 3,
+          "dispatches": 1
+        }
+      },
       "paid_translation_calls": 0,
       "local_draft_calls": 0,
-      "targeted_python_checks": 12,
+      "targeted_python_checks": 18,
       "full_regression": false,
       "deferred": [
         "human_usability_and_unaided_reading",
         "physical_ime",
         "unseen_consecutive_chapters_with_models",
         "third_party_readers",
-        "cross_volume_effect",
-        "production_switch"
+        "retire_legacy"
       ],
-      "prior_wpf2": {
-        "stage": "WPF-2",
+      "prior_wpf3": {
+        "stage": "WPF-3",
         "date": "2026-12-20",
         "status": "isolated_writable_preview",
-        "default_entry": "electron_0.42.2",
-        "desktop": "0.43.0-preview.3",
-        "core": "0.42.2",
-        "core_build": "df69d7a61087",
-        "legacy_build": "91314725d82f",
+        "default_entry": "electron_0.42.3",
+        "desktop": "0.43.0-preview.4",
+        "core": "0.42.3",
+        "core_build": "3692d185e1fe",
+        "legacy_build": "cfdbbc70600c",
         "api": 1,
         "schema": 9,
         "sdk": "10.0.405",
-        "runtime": "WindowsDesktop 10.0.10 x64 (system) and 10.0.16 x64 (SDK)",
+        "runtime": "WindowsDesktop 10.0.10 x64 (system)",
         "packaging": "framework_dependent_offline_no_nuget_packages",
         "engine": "Python 3.11",
         "operator": "Windows UI Automation on compiled x64 WPF, normal controls, isolated synthetic books",
@@ -386,7 +281,11 @@
             "PasswordBox",
             "TabControl",
             "TabItem",
-            "ContextMenu"
+            "ContextMenu",
+            "DataGrid",
+            "ReaderSurface",
+            "TextPattern",
+            "SaveFileDialog"
           ],
           "loaded_module_count": 156,
           "observed": [
@@ -396,114 +295,112 @@
           "direct_children": [
             "python.exe"
           ],
-          "when": "review comparison open"
+          "when": "bilingual edition open after source round trip"
         },
-        "local_model_calls": 0,
-        "paid_model_calls": 0,
-        "remote_book_content_sent": false,
-        "semantic_review": false,
-        "translation_quality_evaluated": false,
-        "editor": {
-          "original_context": true,
-          "cancel": true,
-          "special_characters": [
-            "non-BMP",
-            "combining accent"
-          ],
-          "reopen_same_selection": true,
-          "undo_after_restart": true,
-          "unsaved_close_guard": true,
-          "physical_ime_on_this_build": false
-        },
-        "epub": {
-          "input_paragraphs": 3,
-          "saved": [
+        "scope": [
+          "GUI-03",
+          "GUI-04",
+          "GUI-05",
+          "GUI-06",
+          "GUI-09"
+        ],
+        "local_conversion": {
+          "mode": "OpenCC",
+          "paragraphs": 3,
+          "units": 1,
+          "initial_saved": [
             2
           ],
-          "waiting": [
+          "returned_to": 1,
+          "additional_paragraphs": [
             1,
             3
           ],
-          "preview_only_missing": [
-            1,
-            3
-          ],
-          "opencc_dispatches": 0,
-          "selected_units_after": [
-            0,
-            1
+          "selected_units": 1,
+          "full_pipeline_chapters_completed": 0,
+          "model_dispatches": 0
+        },
+        "reading": {
+          "source_translation_parallel": true,
+          "work_vs_edition_separate_bookmarks": true,
+          "selection_after_restart": true,
+          "horizontal_and_vertical_selection": true,
+          "inline_ruby": true,
+          "illustration": true,
+          "verified_people_and_term_colors": true,
+          "original_and_neighbours": true,
+          "unsaved_cancel_guard": true,
+          "confirmed_edit_undo_horizontal": true,
+          "confirmed_edit_undo_vertical": true,
+          "aggregate_commands": [
+            "start",
+            "start",
+            "edit",
+            "undo",
+            "edit",
+            "edit",
+            "undo"
           ]
         },
-        "review": {
-          "fixture": "synthetic history, 2 units in chapter",
-          "failed_units": 1,
-          "pending_units": 1,
-          "overlap": 1,
-          "different_audit_and_recheck_targets": true,
-          "reused_and_checked": true,
-          "pending_to_applied": true,
-          "adoption_is_not_final": true,
-          "rejection_note": true,
-          "finalize_requires_all": 3,
-          "finalized_after_restart": true,
-          "reopen_requires_reason": true,
-          "reopen_cancelled": true,
-          "stale_reopen_rejected_by_core": true
+        "publication": {
+          "formal_block_when_missing": true,
+          "explicit_acknowledgment": true,
+          "source_intact": true,
+          "ready_editions": 3,
+          "volume": {
+            "source_chapters": 3,
+            "exported_chapters": [
+              2,
+              3
+            ],
+            "paragraphs": 5,
+            "units": 4,
+            "variants": [
+              "translated",
+              "bilingual"
+            ],
+            "same_illustrated_volume_link_after_fix": [
+              2,
+              3
+            ]
+          },
+          "reopen_unchanged_after_work_edit": true,
+          "compare_changed_work": true,
+          "old_selection_restored": true,
+          "verified_epub_copy": true,
+          "existing_file_and_shelf_refused": true
         },
-        "rewrite_selection": {
-          "source": "loopback, synthetic replies; numbers below are test counters, not model usage",
-          "successful_acceptance_scenarios": 2,
-          "delay_seconds": 6,
-          "preserved_newer_manual_revision": true,
-          "focus_and_unsaved_edit_preserved": true,
-          "draft_only_until_explicit_adoption": true,
-          "adopt_then_undo": true,
-          "observed_states": [
-            "superseded",
-            "receipted"
-          ],
-          "simulated_input": 230,
-          "simulated_output": 18,
-          "pre_fix_probe_included": false
-        },
-        "knowledge": {
-          "initial_selection": 1,
-          "chapter_occurrences": 3,
-          "units": 1,
-          "reopened_undo": true,
-          "example_navigation": true,
-          "later_manual_edit_preserved_by_core": true,
-          "protected_after_preview": true,
-          "relation_fixture": "synthetic, inverted relation",
-          "missing_witness_rejected": true,
-          "corrected_revision": 2,
-          "corrected_state": "candidate",
-          "cross_volume_permission_added": false
-        },
-        "final_package_check": "tests/preview.ps1 -WorkflowRoot plus UI Automation review, knowledge and relationship scenarios",
-        "targeted_python_checks": 28,
+        "fixes": [
+          "Use the scoped image arrangement that was frozen for that volume, including default placements.",
+          "Respond to acknowledgment state changes and wait for background work to settle before publishing.",
+          "Keep the selected sentence in view and keep the leading source heading when reflow starts at the top."
+        ],
+        "final_package_check": "tests/preview.ps1 -ReadingRoot, vertical correction / undo, bilingual volume export, same-edition reopen and Windows save guards",
+        "paid_translation_calls": 0,
+        "local_draft_calls": 0,
+        "targeted_python_checks": 12,
         "full_regression": false,
         "deferred": [
-          "human_usability",
-          "physical_ime_on_shipping_editor",
-          "paid_model_translation_quality",
-          "native_reader_and_export",
+          "human_usability_and_unaided_reading",
+          "physical_ime",
+          "unseen_consecutive_chapters_with_models",
+          "third_party_readers",
           "cross_volume_effect",
           "production_switch"
         ],
-        "prior_wpf1": {
-          "stage": "WPF-1",
+        "prior_wpf2": {
+          "stage": "WPF-2",
           "date": "2026-12-20",
           "status": "isolated_writable_preview",
-          "default_entry": "electron_0.42.1",
-          "desktop": "0.43.0-preview.2",
-          "core": "0.42.1",
-          "core_build": "f14c8788c2e1",
-          "legacy_build": "b174a5c3bfbe",
+          "default_entry": "electron_0.42.2",
+          "desktop": "0.43.0-preview.3",
+          "core": "0.42.2",
+          "core_build": "df69d7a61087",
+          "legacy_build": "91314725d82f",
           "api": 1,
           "schema": 9,
           "sdk": "10.0.405",
-          "runtime": "WindowsDesktop 10.0.10 x64",
+          "runtime": "WindowsDesktop 10.0.10 x64 (system) and 10.0.16 x64 (SDK)",
           "packaging": "framework_dependent_offline_no_nuget_packages",
           "engine": "Python 3.11",
           "operator": "Windows UI Automation on compiled x64 WPF, normal controls, isolated synthetic books",
@@ -522,7 +419,10 @@
               "TreeView",
               "ComboBox",
               "RadioButton",
-              "PasswordBox"
+              "PasswordBox",
+              "TabControl",
+              "TabItem",
+              "ContextMenu"
             ],
             "loaded_module_count": 156,
             "observed": [
@@ -532,24 +432,27 @@
             "direct_children": [
               "python.exe"
             ],
-            "when": "reopened work and chapter preview"
+            "when": "review comparison open"
           },
-          "local_model_calls": 2,
+          "local_model_calls": 0,
           "paid_model_calls": 0,
           "remote_book_content_sent": false,
           "semantic_review": false,
           "translation_quality_evaluated": false,
-          "models": {
-            "preset_contracts": 19,
-            "codex_existing_session_models": 9,
-            "antigravity_existing_session_models": 8,
-            "refreshed_oauth": false,
-            "cancel_preserved_initial": true,
-            "basalt_installation_checked": true,
-            "basalt_inference": false
+          "editor": {
+            "original_context": true,
+            "cancel": true,
+            "special_characters": [
+              "non-BMP",
+              "combining accent"
+            ],
+            "reopen_same_selection": true,
+            "undo_after_restart": true,
+            "unsaved_close_guard": true,
+            "physical_ime_on_this_build": false
           },
           "epub": {
-            "grouped_chapter_paragraphs": 3,
+            "input_paragraphs": 3,
             "saved": [
               2
             ],
@@ -557,269 +460,403 @@
               1,
               3
             ],
-            "selected_units": 0,
-            "opencc_model_calls": 0,
-            "book_preview": {
-              "paragraphs": 6,
-              "units": 2,
-              "reuse": 1,
-              "new": 5
-            },
-            "paused_after_chapter": 1,
-            "resumed": [
-              2
+            "preview_only_missing": [
+              1,
+              3
             ],
-            "final_saved": 6,
-            "standalone_pause": {
-              "before_close": 21,
-              "remaining": 99,
-              "total": 120,
-              "distinct_units": 120,
-              "receipts": 120,
-              "dispatches": 0
-            }
-          },
-          "txt": {
-            "encoding": "utf-8",
-            "chapters": 1,
-            "paragraphs": 4,
-            "units": 2,
-            "second_paragraph_same_scope_and_receipt": true,
-            "human_round_trip_preserved": true,
-            "manual_checks": false,
-            "machine_checks": true,
-            "full_chapter_preview_only": true,
-            "local_single_paragraph": [
-              {
-                "mode": "translate",
-                "model": "Sakura 14B NVFP4",
-                "calls": 1,
-                "ui_observed_ms": 8770,
-                "input_tokens": 71,
-                "output_tokens": 8,
-                "stages": [
-                  "translate"
-                ],
-                "saved": 1,
-                "whole_units_selected": 0
-              },
-              {
-                "mode": "pipeline",
-                "model": "Sakura 14B NVFP4",
-                "calls": 1,
-                "ui_observed_ms": 5834,
-                "input_tokens": 71,
-                "output_tokens": 8,
-                "stages": [
-                  "translate"
-                ],
-                "saved": 1,
-                "whole_units_selected": 0
-              }
+            "opencc_dispatches": 0,
+            "selected_units_after": [
+              0,
+              1
             ]
           },
-          "editor": {
-            "traditional_chinese_input": "Windows UI Automation ValuePattern",
-            "unsaved_close_cancelled": true,
-            "manual_version": 2,
-            "lock": true,
-            "reopened": true,
-            "physical_ime_on_this_build": false
+          "review": {
+            "fixture": "synthetic history, 2 units in chapter",
+            "failed_units": 1,
+            "pending_units": 1,
+            "overlap": 1,
+            "different_audit_and_recheck_targets": true,
+            "reused_and_checked": true,
+            "pending_to_applied": true,
+            "adoption_is_not_final": true,
+            "rejection_note": true,
+            "finalize_requires_all": 3,
+            "finalized_after_restart": true,
+            "reopen_requires_reason": true,
+            "reopen_cancelled": true,
+            "stale_reopen_rejected_by_core": true
           },
-          "final_package_check": "tests/preview.ps1 -WorkflowRoot, clean isolated EPUB import, partial, reopen, complete and edit",
-          "targeted_python_checks": 21,
+          "rewrite_selection": {
+            "source": "loopback, synthetic replies; numbers below are test counters, not model usage",
+            "successful_acceptance_scenarios": 2,
+            "delay_seconds": 6,
+            "preserved_newer_manual_revision": true,
+            "focus_and_unsaved_edit_preserved": true,
+            "draft_only_until_explicit_adoption": true,
+            "adopt_then_undo": true,
+            "observed_states": [
+              "superseded",
+              "receipted"
+            ],
+            "simulated_input": 230,
+            "simulated_output": 18,
+            "pre_fix_probe_included": false
+          },
+          "knowledge": {
+            "initial_selection": 1,
+            "chapter_occurrences": 3,
+            "units": 1,
+            "reopened_undo": true,
+            "example_navigation": true,
+            "later_manual_edit_preserved_by_core": true,
+            "protected_after_preview": true,
+            "relation_fixture": "synthetic, inverted relation",
+            "missing_witness_rejected": true,
+            "corrected_revision": 2,
+            "corrected_state": "candidate",
+            "cross_volume_permission_added": false
+          },
+          "final_package_check": "tests/preview.ps1 -WorkflowRoot plus UI Automation review, knowledge and relationship scenarios",
+          "targeted_python_checks": 28,
           "full_regression": false,
           "deferred": [
-            "fresh_browser_login",
+            "human_usability",
             "physical_ime_on_shipping_editor",
-            "paid_end_to_end_translation",
-            "human_review_and_reading",
+            "paid_model_translation_quality",
+            "native_reader_and_export",
+            "cross_volume_effect",
             "production_switch"
           ],
-          "prior_wpf0": {
-            "stage": "WPF-0",
+          "prior_wpf1": {
+            "stage": "WPF-1",
             "date": "2026-12-20",
-            "status": "read_only_preview",
-            "default_entry": "electron_0.42.0",
-            "desktop": "0.43.0-preview.1",
-            "core": "0.42.0",
-            "core_build": "408229d6e823",
-            "legacy_build": "08e8882f1b2b",
+            "status": "isolated_writable_preview",
+            "default_entry": "electron_0.42.1",
+            "desktop": "0.43.0-preview.2",
+            "core": "0.42.1",
+            "core_build": "f14c8788c2e1",
+            "legacy_build": "b174a5c3bfbe",
             "api": 1,
             "schema": 9,
             "sdk": "10.0.405",
             "runtime": "WindowsDesktop 10.0.10 x64",
             "packaging": "framework_dependent_offline_no_nuget_packages",
             "engine": "Python 3.11",
-            "operator": "Windows UI Automation",
+            "operator": "Windows UI Automation on compiled x64 WPF, normal controls, isolated synthetic books",
             "human_usability": null,
-            "translation_model_calls": 0,
-            "semantic_review": false,
             "production_data_opened": false,
-            "controls": [
-              "Window",
-              "TextBox",
-              "Button",
-              "CheckBox",
-              "ListBox",
-              "ScrollViewer",
-              "DrawingImage"
-            ],
             "web_ui_dependencies_found": false,
-            "checks_passed": [
-              "catalog_page_51_width_and_subvolume",
-              "missing_page_rejected",
-              "series_title",
-              "member_title",
-              "standalone_title",
-              "pending_only_series_and_standalone",
-              "filtered_empty_excludes_results",
-              "clear_filter",
-              "return_to_original_item_focus",
-              "edition_source_and_back",
-              "progress_and_edition_after_restart",
-              "second_preview_refused",
-              "legacy_busy_message_while_native_open",
-              "native_busy_message_while_legacy_open",
-              "native_after_legacy",
-              "restored_private_copy_progress",
-              "normal_shutdown_acks",
-              "no_new_dispatch_or_review"
-            ],
-            "legacy_notice": "Real Windows dialog had title Error. Occupied-library message was confirmed separately. Initial automatic dismissal timed out. Process exit was verified separately.",
-            "backup": {
-              "isolated_project": {
-                "counts": {
-                  "books": 1,
-                  "units": 11669,
-                  "revisions": 95,
-                  "jobs": 151,
-                  "requests": 194,
-                  "request_dispatches": 211,
-                  "model_usage": 212,
-                  "human_decisions": 0,
-                  "human_unit_checks": 0,
-                  "editions": 0,
-                  "edition_units": 0,
-                  "workspace_drafts": 0,
-                  "paragraph_drafts": 0,
-                  "series": 0,
-                  "series_books": 0,
-                  "selected": 46,
-                  "locked": 0,
-                  "receipts": 194,
-                  "ready": 0,
-                  "schema": 9
-                },
-                "media": 2,
-                "integrity": true,
-                "foreign_keys": true,
-                "exclusive": true,
-                "backup_verified": true,
-                "restored_verified": true
-              },
-              "sample": {
-                "counts": {
-                  "books": 4,
-                  "units": 15,
-                  "revisions": 10,
-                  "jobs": 0,
-                  "requests": 0,
-                  "request_dispatches": 0,
-                  "model_usage": 0,
-                  "human_decisions": 6,
-                  "human_unit_checks": 4,
-                  "editions": 1,
-                  "edition_units": 4,
-                  "workspace_drafts": 0,
-                  "paragraph_drafts": 0,
-                  "series": 1,
-                  "series_books": 2,
-                  "selected": 10,
-                  "locked": 10,
-                  "receipts": 0,
-                  "ready": 1,
-                  "schema": 9
-                },
-                "media": 9,
-                "integrity": true,
-                "foreign_keys": true,
-                "exclusive": true,
-                "backup_verified": true,
-                "restored_verified": true
-              },
-              "post_gui_counts_match": true
+            "window": {
+              "controls": [
+                "Window",
+                "TextBox",
+                "Button",
+                "CheckBox",
+                "ListBox",
+                "ScrollViewer",
+                "DrawingImage",
+                "TreeView",
+                "ComboBox",
+                "RadioButton",
+                "PasswordBox"
+              ],
+              "loaded_module_count": 156,
+              "observed": [
+                "PresentationFramework",
+                "PresentationCore"
+              ],
+              "direct_children": [
+                "python.exe"
+              ],
+              "when": "reopened work and chapter preview"
             },
-            "resources": {
-              "method": "One observation per desktop on same restored four-project library. Time to home per UI Automation, then memory after about 600 ms. Legacy renderer accessibility enabled. Group working sets can double-count shared pages. Core group includes Python launcher and console host. Missing GPU sample is unknown.",
-              "native": {
-                "desk": "WPF",
-                "startup_ms": 1386,
-                "ui": {
-                  "processes": [
-                    "譯本工房"
-                  ],
-                  "working_mib": 148.9,
-                  "private_mib": 106.9,
-                  "dedicated_gpu_mib": 28.7,
-                  "shared_gpu_mib": 3.0
-                },
-                "core": {
-                  "processes": [
-                    "conhost",
-                    "python",
-                    "python"
-                  ],
-                  "working_mib": 91.5,
-                  "private_mib": 69.8,
-                  "dedicated_gpu_mib": null,
-                  "shared_gpu_mib": null
-                },
-                "presentation": [
-                  "coreclr.dll",
-                  "PresentationFramework.dll",
-                  "WindowsBase.dll",
-                  "PresentationCore.dll",
-                  "wpfgfx_cor3.dll"
-                ]
-              },
-              "legacy": {
-                "desk": "Legacy",
-                "startup_ms": 1095,
-                "ui": {
-                  "processes": [
-                    "electron",
-                    "electron",
-                    "electron",
-                    "electron"
-                  ],
-                  "working_mib": 333.8,
-                  "private_mib": 177.0,
-                  "dedicated_gpu_mib": 51.6,
-                  "shared_gpu_mib": 2.2
-                },
-                "core": {
-                  "processes": [
-                    "conhost",
-                    "python",
-                    "python"
-                  ],
-                  "working_mib": 90.5,
-                  "private_mib": 69.2,
-                  "dedicated_gpu_mib": null,
-                  "shared_gpu_mib": null
-                },
-                "presentation": []
-              },
-              "native_restored_11669_units_ms": 4534
+            "local_model_calls": 2,
+            "paid_model_calls": 0,
+            "remote_book_content_sent": false,
+            "semantic_review": false,
+            "translation_quality_evaluated": false,
+            "models": {
+              "preset_contracts": 19,
+              "codex_existing_session_models": 9,
+              "antigravity_existing_session_models": 8,
+              "refreshed_oauth": false,
+              "cancel_preserved_initial": true,
+              "basalt_installation_checked": true,
+              "basalt_inference": false
             },
+            "epub": {
+              "grouped_chapter_paragraphs": 3,
+              "saved": [
+                2
+              ],
+              "waiting": [
+                1,
+                3
+              ],
+              "selected_units": 0,
+              "opencc_model_calls": 0,
+              "book_preview": {
+                "paragraphs": 6,
+                "units": 2,
+                "reuse": 1,
+                "new": 5
+              },
+              "paused_after_chapter": 1,
+              "resumed": [
+                2
+              ],
+              "final_saved": 6,
+              "standalone_pause": {
+                "before_close": 21,
+                "remaining": 99,
+                "total": 120,
+                "distinct_units": 120,
+                "receipts": 120,
+                "dispatches": 0
+              }
+            },
+            "txt": {
+              "encoding": "utf-8",
+              "chapters": 1,
+              "paragraphs": 4,
+              "units": 2,
+              "second_paragraph_same_scope_and_receipt": true,
+              "human_round_trip_preserved": true,
+              "manual_checks": false,
+              "machine_checks": true,
+              "full_chapter_preview_only": true,
+              "local_single_paragraph": [
+                {
+                  "mode": "translate",
+                  "model": "Sakura 14B NVFP4",
+                  "calls": 1,
+                  "ui_observed_ms": 8770,
+                  "input_tokens": 71,
+                  "output_tokens": 8,
+                  "stages": [
+                    "translate"
+                  ],
+                  "saved": 1,
+                  "whole_units_selected": 0
+                },
+                {
+                  "mode": "pipeline",
+                  "model": "Sakura 14B NVFP4",
+                  "calls": 1,
+                  "ui_observed_ms": 5834,
+                  "input_tokens": 71,
+                  "output_tokens": 8,
+                  "stages": [
+                    "translate"
+                  ],
+                  "saved": 1,
+                  "whole_units_selected": 0
+                }
+              ]
+            },
+            "editor": {
+              "traditional_chinese_input": "Windows UI Automation ValuePattern",
+              "unsaved_close_cancelled": true,
+              "manual_version": 2,
+              "lock": true,
+              "reopened": true,
+              "physical_ime_on_this_build": false
+            },
+            "final_package_check": "tests/preview.ps1 -WorkflowRoot, clean isolated EPUB import, partial, reopen, complete and edit",
+            "targeted_python_checks": 21,
+            "full_regression": false,
             "deferred": [
-              "native_import_and_translation",
-              "per_occurrence_editing",
-              "native_reading",
-              "production_switch",
-              "first_time_human_observation"
-            ]
+              "fresh_browser_login",
+              "physical_ime_on_shipping_editor",
+              "paid_end_to_end_translation",
+              "human_review_and_reading",
+              "production_switch"
+            ],
+            "prior_wpf0": {
+              "stage": "WPF-0",
+              "date": "2026-12-20",
+              "status": "read_only_preview",
+              "default_entry": "electron_0.42.0",
+              "desktop": "0.43.0-preview.1",
+              "core": "0.42.0",
+              "core_build": "408229d6e823",
+              "legacy_build": "08e8882f1b2b",
+              "api": 1,
+              "schema": 9,
+              "sdk": "10.0.405",
+              "runtime": "WindowsDesktop 10.0.10 x64",
+              "packaging": "framework_dependent_offline_no_nuget_packages",
+              "engine": "Python 3.11",
+              "operator": "Windows UI Automation",
+              "human_usability": null,
+              "translation_model_calls": 0,
+              "semantic_review": false,
+              "production_data_opened": false,
+              "controls": [
+                "Window",
+                "TextBox",
+                "Button",
+                "CheckBox",
+                "ListBox",
+                "ScrollViewer",
+                "DrawingImage"
+              ],
+              "web_ui_dependencies_found": false,
+              "checks_passed": [
+                "catalog_page_51_width_and_subvolume",
+                "missing_page_rejected",
+                "series_title",
+                "member_title",
+                "standalone_title",
+                "pending_only_series_and_standalone",
+                "filtered_empty_excludes_results",
+                "clear_filter",
+                "return_to_original_item_focus",
+                "edition_source_and_back",
+                "progress_and_edition_after_restart",
+                "second_preview_refused",
+                "legacy_busy_message_while_native_open",
+                "native_busy_message_while_legacy_open",
+                "native_after_legacy",
+                "restored_private_copy_progress",
+                "normal_shutdown_acks",
+                "no_new_dispatch_or_review"
+              ],
+              "legacy_notice": "Real Windows dialog had title Error. Occupied-library message was confirmed separately. Initial automatic dismissal timed out. Process exit was verified separately.",
+              "backup": {
+                "isolated_project": {
+                  "counts": {
+                    "books": 1,
+                    "units": 11669,
+                    "revisions": 95,
+                    "jobs": 151,
+                    "requests": 194,
+                    "request_dispatches": 211,
+                    "model_usage": 212,
+                    "human_decisions": 0,
+                    "human_unit_checks": 0,
+                    "editions": 0,
+                    "edition_units": 0,
+                    "workspace_drafts": 0,
+                    "paragraph_drafts": 0,
+                    "series": 0,
+                    "series_books": 0,
+                    "selected": 46,
+                    "locked": 0,
+                    "receipts": 194,
+                    "ready": 0,
+                    "schema": 9
+                  },
+                  "media": 2,
+                  "integrity": true,
+                  "foreign_keys": true,
+                  "exclusive": true,
+                  "backup_verified": true,
+                  "restored_verified": true
+                },
+                "sample": {
+                  "counts": {
+                    "books": 4,
+                    "units": 15,
+                    "revisions": 10,
+                    "jobs": 0,
+                    "requests": 0,
+                    "request_dispatches": 0,
+                    "model_usage": 0,
+                    "human_decisions": 6,
+                    "human_unit_checks": 4,
+                    "editions": 1,
+                    "edition_units": 4,
+                    "workspace_drafts": 0,
+                    "paragraph_drafts": 0,
+                    "series": 1,
+                    "series_books": 2,
+                    "selected": 10,
+                    "locked": 10,
+                    "receipts": 0,
+                    "ready": 1,
+                    "schema": 9
+                  },
+                  "media": 9,
+                  "integrity": true,
+                  "foreign_keys": true,
+                  "exclusive": true,
+                  "backup_verified": true,
+                  "restored_verified": true
+                },
+                "post_gui_counts_match": true
+              },
+              "resources": {
+                "method": "One observation per desktop on same restored four-project library. Time to home per UI Automation, then memory after about 600 ms. Legacy renderer accessibility enabled. Group working sets can double-count shared pages. Core group includes Python launcher and console host. Missing GPU sample is unknown.",
+                "native": {
+                  "desk": "WPF",
+                  "startup_ms": 1386,
+                  "ui": {
+                    "processes": [
+                      "譯本工房"
+                    ],
+                    "working_mib": 148.9,
+                    "private_mib": 106.9,
+                    "dedicated_gpu_mib": 28.7,
+                    "shared_gpu_mib": 3.0
+                  },
+                  "core": {
+                    "processes": [
+                      "conhost",
+                      "python",
+                      "python"
+                    ],
+                    "working_mib": 91.5,
+                    "private_mib": 69.8,
+                    "dedicated_gpu_mib": null,
+                    "shared_gpu_mib": null
+                  },
+                  "presentation": [
+                    "coreclr.dll",
+                    "PresentationFramework.dll",
+                    "WindowsBase.dll",
+                    "PresentationCore.dll",
+                    "wpfgfx_cor3.dll"
+                  ]
+                },
+                "legacy": {
+                  "desk": "Legacy",
+                  "startup_ms": 1095,
+                  "ui": {
+                    "processes": [
+                      "electron",
+                      "electron",
+                      "electron",
+                      "electron"
+                    ],
+                    "working_mib": 333.8,
+                    "private_mib": 177.0,
+                    "dedicated_gpu_mib": 51.6,
+                    "shared_gpu_mib": 2.2
+                  },
+                  "core": {
+                    "processes": [
+                      "conhost",
+                      "python",
+                      "python"
+                    ],
+                    "working_mib": 90.5,
+                    "private_mib": 69.2,
+                    "dedicated_gpu_mib": null,
+                    "shared_gpu_mib": null
+                  },
+                  "presentation": []
+                },
+                "native_restored_11669_units_ms": 4534
+              },
+              "deferred": [
+                "native_import_and_translation",
+                "per_occurrence_editing",
+                "native_reading",
+                "production_switch",
+                "first_time_human_observation"
+              ]
+            }
           }
         }
       }

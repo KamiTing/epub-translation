@@ -2,7 +2,7 @@ using System.Text.Json;
 
 namespace Workshop.Desktop;
 
-internal static class Program
+internal static partial class Program
 {
     private static void Check(bool ok, string message)
     {
@@ -30,12 +30,13 @@ internal static class Program
             throw new InvalidOperationException("總數尚有一筆，空白第二頁不可視為成功");
         }
         catch (InvalidDataException) { }
+        await CheckModelServices();
         Console.WriteLine("CatalogCheck passed");
     }
 }
 
 // Fixed wire data, independent of the catalog DTOs. No process or HTTP client.
-internal sealed class CoreHost(bool missingPage = false)
+internal sealed partial class CoreHost(bool missingPage = false)
 {
     private const string Series = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
     private static readonly JsonSerializerOptions Json = new()

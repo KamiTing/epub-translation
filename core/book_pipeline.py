@@ -63,7 +63,7 @@ def validate_profiles(profiles,language):
         source='understanding' if role=='audit' and 'audit' not in profiles else role
         model_routes.validate(source,c,job=True)
         if role!='translation' and c.get('backend')!='codex' and c.get('output_mode') in ('plain','galtransl','sakura'):raise ValueError('長篇理解模型不能使用純文字初譯模式')
-        allowed=('codex','chat','responses','external','antigravity','convert') if role=='translation' else ('codex','chat','responses','external','antigravity')
+        allowed=(*model_routes.MODEL_BACKENDS,'convert') if role=='translation' else model_routes.MODEL_BACKENDS
         if c.get('backend') not in allowed or (c['backend']!='convert' and not c.get('model')):
             label={'translation':'初譯','understanding':'長篇理解／複查','audit':'審核'}[source]
             raise ValueError(f'請在「模型設定」選擇「{label}」的模型，再重新預覽。')
@@ -489,10 +489,13 @@ def launch(store,id,profiles,execute,*,volume_confirmation=None):
                 store.db.execute('UPDATE pipeline_volumes SET pause_before=? WHERE run=?',(next_chapter,id))
         # Only the key is transient. Never execute arbitrary fields supplied by
         # a different setup screen after checking just the persisted subset.
+        import chapter_routes,model_routes
         runtime_profiles=copy.deepcopy(saved)
-        for role in ('translation','understanding','audit'):
-            if role in saved and profiles.get(role,{}).get('api_key'):
-                runtime_profiles[role]['api_key']=profiles[role]['api_key']
+        if not chapter_routes.local_only(saved):
+            for role in ('translation','understanding','audit'):
+                if role=='audit' and not workflow_policy.normalize(saved.get('workflow'))['audit']:continue
+                if role in saved and profiles.get(role,{}).get('api_key'):
+                    model_routes.attach_api_key(runtime_profiles[role],profiles[role]['api_key'])
         stop=threading.Event();runtime={'stop':stop,'visits':visits,'profiles':runtime_profiles}
         thread=threading.Thread(target=loop,args=(store,id,execute,runtime),daemon=True);runtime['thread']=thread;RUNTIME[id]=runtime
         store.db.execute("UPDATE book_pipelines SET state='running',error=NULL WHERE id=?",(id,))

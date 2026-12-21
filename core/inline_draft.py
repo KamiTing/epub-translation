@@ -1,4 +1,5 @@
 """Bind a local draft to its immutable source. Host-only data never enter a prompt."""
+from model_routes import API_BACKENDS
 import json
 import re
 from context_positions import cluster_edges
@@ -14,7 +15,7 @@ from usage import OllamaUsage
 def bind(store,unit,config):
     """Do not serialize the source tree, markup or evidence into the assignment."""
     mode=config.get('output_mode','legacy')
-    if (config.get('task','translate')!='translate' or config.get('backend') not in ('chat','responses')
+    if (config.get('task','translate')!='translate' or config.get('backend') not in API_BACKENDS
             or mode not in ('galtransl','sakura','structured','plain','legacy')):
         return config
     import name_rules

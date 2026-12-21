@@ -31,8 +31,7 @@ internal sealed class ModelConnection(CoreHost host)
         {
             string id = Read(item, "id"), name = Read(item, "name");
             if (string.IsNullOrWhiteSpace(id) || !role.AllowedModel(id) ||
-                !role.Dedicated && !role.AllowedModel(name) ||
-                role.Secret.Length > 0 && id.Contains(role.Secret, StringComparison.Ordinal)) continue;
+                !role.Api && !role.Dedicated && !role.AllowedModel(name)) continue;
             if (role.Api || name.Length > 200 || name.Any(char.IsControl)) name = "";
             var levels = new List<string>();
             if (role.Subscription && item.TryGetProperty("efforts", out var options) && options.ValueKind == JsonValueKind.Array)
@@ -42,13 +41,15 @@ internal sealed class ModelConnection(CoreHost host)
                     if (value != "auto" && ModelRole.ValidLevel(value) && !levels.Contains(value)) levels.Add(value);
                 }
             var label = name == "" || name == id ? id : name + " · " + id;
-            models[id] = new(new(id, label), levels.ToArray(), Read(item, "default_effort"));
+            models[id] = new(new(id, label), levels.ToArray(), role.Subscription ? Read(item, "default_effort") : "");
         }
         return models.Values.ToArray();
     }
 
     internal async Task<(CatalogModel[] Models, string Status)> Catalog(ModelRole role, CancellationToken token)
     {
+        if (role.Native && role.Secret.Length == 0)
+            throw new InvalidOperationException("請先填入本角色的 API Key。");
         var body = role.Profile();
         if (role.Api && role.Secret.Length > 0) body["api_key"] = role.Secret;
         var reply = await host.CallAsync("POST", "/models", body, token);
@@ -61,7 +62,8 @@ internal sealed class ModelConnection(CoreHost host)
             "ready" => "本機服務已載入指定模型。",
             _ => "無法確認本機服務。"
         } : (role.Subscription ? "已登入。" : "") + $"此角色可選 {list.Length} 個模型。" +
-            (role.Model.Length > 0 && !list.Any(m => m.Option.Id == role.Model) ? "清單不含原選擇，請重新選取。" : "");
+            (role.Model.Length > 0 && !list.Any(m => m.Option.Id == role.Model)
+                ? role.Api ? "清單不含目前的模型 ID，已保留輸入值。" : "清單不含原選擇，請重新選取。" : "");
         return (list, status);
     }
 

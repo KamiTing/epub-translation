@@ -1,4 +1,5 @@
 import json,os,pathlib,queue,shutil,subprocess,threading,time,urllib.request,urllib.parse
+from model_routes import NATIVE_BACKENDS
 from codex_location import resolve_codex
 from format_guard import RULES as FORMAT_RULES
 from term_forms import RULES as NAME_RULES
@@ -19,7 +20,50 @@ def codex_error_text(error,status='failed'):
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self,*args,**kwargs):raise ProviderError('拒絕跨址重新導向，請直接設定正確端點')
-def api_call(base,path,payload=None,key='',local_only=False,timeout=180,dispatch=None):
+
+
+def wire_request(config,path,payload):
+    """Map the internal message format before measuring, logging or sealing the request."""
+    if config.get('backend') not in NATIVE_BACKENDS:
+        return path,payload
+    import native_api
+    if path!='chat/completions':
+        raise ProviderError('原生 API 不可搭配其他專用轉接。')
+    native_api.validate(config,require_model=True)
+    return native_api.prepare(config,payload)
+
+
+def wire_options(config):
+    options={}
+    if config.get('backend') in NATIVE_BACKENDS:
+        options['native']=config['backend']
+    if callable(config.get('_dispatch_callback')):
+        options['dispatch']=config['_dispatch_callback']
+    return options
+
+
+def native_models(config):
+    """List models only when requested. Cursors and the supplied credential stay in memory."""
+    import native_api
+    native_api.validate(config)
+    backend,key=config['backend'],config.get('api_key','')
+    ids,seen,page={},set(),None
+    for _ in range(20):
+        route=native_api.catalog(backend,page)
+        reply=api_call(config['base_url'],route,key=key,native=backend,timeout=30)
+        models,page=native_api.parse_catalog(backend,reply)
+        for model in models:
+            if key not in model:
+                ids[model]=dict(id=model,name=model)
+        if not page:
+            return dict(logged_in=True,models=list(ids.values()))
+        if page in seen or key in page:
+            raise ProviderError('模型清單分頁異常，已停止查詢。可手動輸入模型 ID。')
+        seen.add(page)
+    raise ProviderError('模型清單分頁超過上限，請手動輸入模型 ID。')
+
+
+def api_call(base,path,payload=None,key='',local_only=False,timeout=180,dispatch=None,*,native=None):
     url=urllib.parse.urlparse(base)
     if url.scheme not in ('https','http') or url.username or url.password or url.query or url.fragment:raise ProviderError('端點必須為 http(s) 基底網址，不可含帳密／查詢參數')
     if local_only and url.hostname not in ('127.0.0.1','localhost','::1'):raise ProviderError('僅本機模式禁止遠端端點')
@@ -28,11 +72,20 @@ def api_call(base,path,payload=None,key='',local_only=False,timeout=180,dispatch
     test_stream=(dispatch is None and local_only and probe_stream.active() and
                  path in ('completion','chat/completions') and isinstance(payload,dict))
     if test_stream:payload=dict(payload,stream=True)
-    headers={'Content-Type':'application/json'}
-    if key:headers['Authorization']='Bearer '+key
-    request=urllib.request.Request(base.rstrip('/')+'/'+path.lstrip('/'),data=json.dumps(payload).encode() if payload is not None else None,headers=headers)
     from http_dispatch import Journal, LIMIT, require_complete_input
     journal=dispatch if isinstance(dispatch,Journal) else None
+    headers={'Content-Type':'application/json'}
+    if native is not None:
+        import native_api
+        if native not in NATIVE_BACKENDS or base!=native_api.BASES[native] or local_only:
+            raise ProviderError('原生 API 僅能連到所選服務的官方網址。')
+        # Offline replay can only read matching saved replies. It has no key and
+        # Journal.begin_http stops when a missing, paid request would be needed.
+        if not journal or journal.mode!='offline':
+            headers.update(native_api.headers(native,key))
+    elif key:
+        headers['Authorization']='Bearer '+key
+    request=urllib.request.Request(base.rstrip('/')+'/'+path.lstrip('/'),data=json.dumps(payload).encode() if payload is not None else None,headers=headers)
     if journal:
         attempt,cached=journal.begin_http(base,path,payload,len(request.data or b''))
         if cached is not None:
@@ -63,13 +116,29 @@ def api_call(base,path,payload=None,key='',local_only=False,timeout=180,dispatch
                 raise ProviderError('模型回覆在傳輸中中斷，派送結果未知')
     except urllib.error.HTTPError as e:
         reject('http_'+str(e.code))
+        if native is not None:
+            reason={400:'請確認模型與輸出格式',401:'請重新輸入 API 金鑰',403:'請確認金鑰權限與服務可用地區',
+                    404:'請確認模型 ID 及權限',429:'請確認額度與速率限制'}.get(e.code,'請確認服務狀態與設定')
+            raise ProviderError(f'原生 API HTTP {e.code}，{reason}。') from None
         raise ProviderError(f'模型服務 HTTP {e.code}；請檢查模型／登入／額度') from None
     try:
         value=json.loads(raw)
     except (ValueError,UnicodeError,RecursionError):
         reject('invalid_json')
         raise ProviderError('模型端點回傳非 JSON 的 HTTP 內容；請確認服務網址，原稿已保留') from None
-    if isinstance(value,dict):
+    if native is not None and payload is not None:
+        try:
+            value=native_api.normalize(native,value)
+            # Store only the same minimal, validated fields as Chat. The
+            # journal's replay identity above uses the actual vendor URL/body.
+            path='chat/completions'
+            if not journal:
+                from http_dispatch import project
+                value,_=project(path,value,key)
+        except (ValueError,KeyError,TypeError,IndexError,AttributeError,OverflowError):
+            reject('invalid_envelope')
+            raise ProviderError('原生 API 沒有回傳可驗證的文字，已保留原稿。') from None
+    elif native is None and isinstance(value,dict):
         model_reports.reported(value.get('reasoning_effort'))
     if journal:
         return require_complete_input(journal.receive(attempt,path,value,key))
@@ -97,14 +166,14 @@ def translate_api(config,assignment):
     if not model:raise ProviderError('請選擇或輸入模型')
     import context_plan,provider_projection
     budget=context_plan.ConversationBudget(context_plan.initial_budget_config(config))
-    def call(*args,**kwargs):
-        payload=args[2] if len(args)>2 else kwargs.get('payload')
+    def call(base,path,payload,*args,**kwargs):
+        path,payload=wire_request(config,path,payload)
         if config.get('_format_unit') is not None and isinstance(payload,dict):
             from inline_groups import check_prompt
             check_prompt(json.dumps(payload,ensure_ascii=False))
         measurement=budget.before_call(payload)
         provider_projection.emit(config,'provider_wire_input',dict(measurement,adapter='translation_api',payload=payload))
-        return api_call(*args,**kwargs,**({'dispatch':config['_dispatch_callback']} if callable(config.get('_dispatch_callback')) else {}))
+        return api_call(base,path,payload,*args,**kwargs,**wire_options(config))
     if config.get('_format_unit') is not None and mode(config) in ('structured','plain','legacy'):
         import inline_draft,draft_wire
         return inline_draft.translate(config,assignment,None,draft_wire,call,lambda text:text)

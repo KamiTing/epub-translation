@@ -21,8 +21,7 @@ def _plan(store, bid, spec):
         raise ValueError('請重新確認章段、修正要求和模型')
     profile = desktop_workflow._profiles({'understanding':spec['profile']})['understanding']
     model_routes.validate('understanding', profile, job=True)
-    if (not profile.get('model') or profile.get('backend') not in
-            ('codex','chat','responses','antigravity','external')
+    if (not profile.get('model') or profile.get('backend') not in model_routes.MODEL_BACKENDS
             or profile.get('output_mode') not in (None,'structured','legacy')):
         raise ValueError('請先設定支援結構化修正的長篇理解模型')
     chapter_routes.require_model(store,bid,[query['chapter']])
@@ -39,7 +38,7 @@ def _plan(store, bid, spec):
                 query=query,chapter=query['chapter'],paragraph_id=spec['paragraph_id'],unit_id=unit['id'],
                 draft_version=card['draft_version'],range_utf16=spec['range_utf16'],
                 model=profile['model'],backend=profile['backend'],effort=profile.get('reasoning_effort','auto'),
-                endpoint=profile.get('base_url','') if profile['backend'] in ('chat','responses') else '')
+                endpoint=profile.get('base_url','') if profile['backend'] in model_routes.API_BACKENDS else '')
     return plan, dict(book=bid,scope='selected',unit=unit['id'],only_missing=False,
                       selection=selection,config=dict(profile, task='rewrite_selection'))
 
@@ -54,10 +53,7 @@ def launch(store,bid,spec,revision,keys,start):
         raise Rejected('stale_preview','選稿或派送設定已變更，請重新預覽')
     if keys:
         fields(keys, ('understanding',))
-        secret = keys['understanding']
-        if args['config']['backend'] not in ('chat','responses') or not isinstance(secret,str) or not secret:
-            raise ValueError('僅本次相容服務可帶入暫用金鑰')
-        args['config']['api_key'] = secret
+        model_routes.attach_api_key(args['config'], keys['understanding'])
     if latest(store,bid)['state'] in ('ready','running'):
         raise Rejected('pending_result','請先處理上一次的局部重譯')
     result = start(args)

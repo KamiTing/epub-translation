@@ -105,7 +105,7 @@ internal sealed partial class WorkflowPanel : UserControl, IDisposable
 
     private void Note(string message)
     {
-        Notice.Text = message;
+        Notice.Text = models.SafeMessage(message);
         Show(Notice, message.Length != 0);
     }
 
@@ -134,7 +134,7 @@ internal sealed partial class WorkflowPanel : UserControl, IDisposable
             : !known ? ""
             : Number(work, "unresolved") > 0 && !Busy ? $"尚有 {Number(work,"unresolved")} 筆派送待核對，已停止接續。"
             : State == "pausing" ? "請等待目前階段保存結果後再離開。"
-            : State == "completed" ? "" : Text(work, "error");
+            : State == "completed" ? "" : models.SafeMessage(Text(work, "error"));
         Show(Current, !previewing);
         Show(Pause, known && Running);
         Show(Resume, ready && resume);

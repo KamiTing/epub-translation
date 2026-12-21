@@ -183,39 +183,18 @@ internal sealed partial class WorkflowPanel
         var preview = decision["preview"];
         var routes = preview?["chapter_languages"];
         if (IsChinese(routes)) return keys; // Breeze uses its own local service.
-        var current = models.Profiles();
-        var secrets = models.Secrets();
-        var pipeline = Text(decision, "mode") == "pipeline";
-        foreach (var role in new[] { "translation", "understanding", "audit" })
+        if (Text(decision, "mode") == "translate")
         {
-            if (!pipeline && role != "translation" || role == "audit" && !Flag(policy, "audit")) continue;
-            if (pipeline && plan.Action == "start" && !PlannedRole(preview, role)) continue;
-            var effective = pipeline ? args["profiles"]?[role] : args["config"];
-            if (secrets[role] == null || Text(effective, "backend") is not ("chat" or "responses")) continue;
-            // The core strips task from persisted profiles. Never lend a
-            // newly configured credential to another model or destination.
-            var supplied = current[role]!.AsObject();
-            var frozen = effective!.DeepClone().AsObject();
-            supplied.Remove("task");
-            frozen.Remove("task");
-            if (JsonNode.DeepEquals(supplied, frozen)) keys[role] = secrets[role]!.DeepClone();
+            models.AddCredential(keys, "translation", args["config"]);
+            return keys;
         }
+        var needed = PlannedRoles.From(preview, policy);
+        var profiles = args["profiles"]!;
+        if (needed.Translation) models.AddCredential(keys, "translation", profiles["translation"]);
+        if (needed.Understanding || needed.Audit && profiles["audit"] == null)
+            models.AddCredential(keys, "understanding", profiles["understanding"]);
+        if (needed.Audit && profiles["audit"] != null) models.AddCredential(keys, "audit", profiles["audit"]);
         return keys;
-    }
-
-    private static bool PlannedRole(JsonNode? preview, string role)
-    {
-        foreach (var plan in Rows(preview?["execution_plan"]))
-        {
-            var chapter = Text(plan, "chapter");
-            if (Text(preview?["chapter_languages"], chapter) is "zh-Hans" or "zh-Hant") continue;
-            if (role == "translation")
-            {
-                if (plan["drafts"]?["translate"] is JsonArray { Count: > 0 }) return true;
-            }
-            else if (Text(plan, "next_stage") is "understand" or "audit" or "recheck" or "resolve") return true;
-        }
-        return false;
     }
 
     private async Task LookupAsync(string id)

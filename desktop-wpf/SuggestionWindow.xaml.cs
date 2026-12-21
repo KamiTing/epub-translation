@@ -53,13 +53,14 @@ internal sealed partial class SuggestionWindow : Window
                 AfterTitle.Visibility = After.Visibility = Visibility.Collapsed;
                 data = await PlanAsync();
                 if (!IsLoaded) return;
-                var service = data["backend"]!.ToString() switch
-                {
-                    "codex" => "Codex 訂閱", "antigravity" => "Antigravity 訂閱",
-                    "external" => "外部 MCP", _ => data["endpoint"]!.ToString()
-                };
-                Model.Text = $"長篇理解模型　{data["model"]}　·　{data["effort"]}\n{service}";
-                Info.Text = "送出這個區塊的原文、現稿、選文、修正要求及適用的前文和詞條。可能使用訂閱或 API 額度。回覆後由你比較與採用。";
+                var backend = data["backend"]!.ToString();
+                var service = ModelRole.DestinationLabel(backend, data["endpoint"]!.ToString());
+                string effort = ModelRole.IsNative(backend) ? "" : $"　·　{data["effort"]}";
+                Model.Text = $"長篇理解模型　{data["model"]}{effort}\n{service}";
+                Info.Text = "送出這個區塊的原文、現稿、選文、修正要求及適用的前文和詞條。" +
+                    (ModelRole.MeteredApi(spec["profile"]) ? "API 可能按量計費，與訂閱分開。" : "可能使用訂閱或 API 額度。") +
+                    "回覆後由你比較與採用。";
+                profiles.AddCredential(new JsonObject(), "understanding", spec["profile"]);
                 Input.Visibility = SendSuggestion.Visibility = Visibility.Visible;
                 SendSuggestion.Content = "送出重譯";
                 RequestText.Focus();
@@ -85,10 +86,15 @@ internal sealed partial class SuggestionWindow : Window
             SendSuggestion.Content = "採用這一處";
             SendSuggestion.Visibility = state == "ready" ? Visibility.Visible : Visibility.Collapsed;
         }
-        catch (Exception ex) { Feedback.Text = ex.Message; }
+        catch (Exception ex) { Feedback.Text = profiles.SafeMessage(ex.Message); }
     }
 
-    private Task<JsonObject> PlanAsync() => CallAsync(host,book,"suggestion",new { api_version = 1, spec });
+    private async Task<JsonObject> PlanAsync()
+    {
+        var preview = await CallAsync(host,book,"suggestion",new { api_version = 1, spec });
+        ModelRole.VerifySuggestion(spec!["profile"]!, preview);
+        return preview;
+    }
     private async void Send(object sender,RoutedEventArgs args) => await SubmitAsync(spec != null ? "suggest" : "adopt");
     private async void Dismiss(object sender,RoutedEventArgs args) => await SubmitAsync("dismiss");
 
@@ -111,8 +117,7 @@ internal sealed partial class SuggestionWindow : Window
                         spec["instruction"] = RequestText.Text;
                         data = await PlanAsync();
                     }
-                    if (data["backend"]!.ToString() is "chat" or "responses" && profiles.Secrets()["understanding"] is { } key)
-                        keys["understanding"] = key.DeepClone();
+                    profiles.AddCredential(keys, "understanding", spec["profile"]);
                 }
                 var command = Guid.NewGuid().ToString("N");
                 JsonObject receipt;
@@ -141,7 +146,7 @@ internal sealed partial class SuggestionWindow : Window
         catch (Exception ex)
         {
             sending = false;
-            Feedback.Text = ex.Message;
+            Feedback.Text = profiles.SafeMessage(ex.Message);
             SendSuggestion.IsEnabled = DismissSuggestion.IsEnabled = false;
             Buttons.IsEnabled = true;
         }

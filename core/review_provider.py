@@ -2,7 +2,7 @@
 import json
 import chapter_review
 from usage import normalize
-from providers import api_call,ProviderError
+from providers import api_call,ProviderError,wire_request,wire_options
 from output_adapter import constrain,response_text
 import review_transport
 import review_contracts
@@ -24,9 +24,10 @@ def review_api(config,snapshot,access,usage,cancel,pause=None,deliver=None):
         if config['backend']=='responses':payload['input']=messages
         else:payload['messages']=messages
         constrain(payload,config,{'task':'review_chapters'})
+        path,payload=wire_request(config,'responses' if config['backend']=='responses' else 'chat/completions',payload)
         measurement=budget.before_call(payload)
         provider_projection.emit(config,'provider_input',dict(measurement,adapter='review_api',payload=payload))
-        response=api_call(config.get('base_url',''),'responses' if config['backend']=='responses' else 'chat/completions',payload,config.get('api_key',''),config.get('local_only',False),timeout=600,**({'dispatch':config['_dispatch_callback']} if callable(config.get('_dispatch_callback')) else {}))
+        response=api_call(config.get('base_url',''),path,payload,config.get('api_key',''),config.get('local_only',False),timeout=600,**wire_options(config))
         raw_usage=response.get('usage');usage({'round':turn+1,**normalize(raw_usage),'input_characters':sum(len(m['content']) for m in messages)})
         if cancel.is_set():raise ProviderError('工作已取消')
         if deliver and (rendered or pending):

@@ -2,13 +2,19 @@
 import re
 from urllib.parse import urlsplit
 
+import native_api
+
 ROLES = ('translation', 'understanding', 'audit', 'reference')
 PROTOCOLS = {
     'codex': ('codex_mcp',), 'external': ('external_mcp',),
     'antigravity': ('antigravity_acp',), 'convert': ('local_text',),
     'chat': ('openai_chat', 'ollama_chat', 'ollama_generate', 'llama_completion', 'basalt_chat'),
-    'responses': ('openai_responses',)
+    'responses': ('openai_responses',),
+    **{backend: (name,) for backend, name in native_api.PROTOCOLS.items()}
 }
+NATIVE_BACKENDS = tuple(native_api.BASES)
+API_BACKENDS = ('chat', 'responses', *NATIVE_BACKENDS)
+MODEL_BACKENDS = ('codex', 'external', 'antigravity', *API_BACKENDS)
 LOCAL = ('llama_completion', 'basalt_chat', 'ollama_chat', 'ollama_generate')
 LOOPBACK = ('localhost', '127.0.0.1', '::1')
 FIELDS = ('profile_role', 'protocol', 'prompt_template', 'output_contract', 'recheck_effort', 'service_kind')
@@ -73,6 +79,17 @@ def describe(role, config):
     return dict(profile_role=role, protocol=protocol(config,role), prompt_template=template, output_contract=contract)
 
 
+def attach_api_key(config, secret):
+    """Attach a transient credential only after selecting the effective profile."""
+    backend = config.get('backend')
+    if backend not in API_BACKENDS or not isinstance(secret, str) or not secret:
+        raise ValueError('只有本次使用的 API 角色可帶入暫用金鑰')
+    if backend in NATIVE_BACKENDS:
+        native_api.validate(config, require_model=True)
+        native_api.headers(backend, secret)
+    config['api_key'] = secret
+
+
 def validate(role, config, *, job=False):
     if role not in ROLES:
         raise ValueError('未知的模型角色。')
@@ -81,7 +98,9 @@ def validate(role, config, *, job=False):
     backend = config.get('backend')
     mode = config.get('output_mode', 'legacy')
     explicit = any(k in config for k in FIELDS[:4]) or 'service_kind' in config
-    if not explicit and role != 'reference':
+    # Native APIs have no untagged historical snapshots. Always verify the
+    # role and wire contract, including before a key is available.
+    if not explicit and role != 'reference' and backend not in NATIVE_BACKENDS:
         return
     expected = describe(role, config)
     if any(config.get(k) != v for k, v in expected.items()):
@@ -99,7 +118,11 @@ def validate(role, config, *, job=False):
         local_url(config)
         if config.get('local_only') is not True:
             raise ValueError('本機專用轉接必須啟用僅本機端點。')
-    if backend in ('chat', 'responses'):
+    if backend in NATIVE_BACKENDS:
+        native_api.validate(config, require_model=job)
+        if mode not in ('legacy', 'structured', 'plain'):
+            raise ValueError('原生 API 僅支援一般 JSON、結構化 JSON 或初譯純文字。')
+    elif backend in ('chat', 'responses'):
         from session_schema import endpoint
         endpoint(config.get('base_url'))
         url = urlsplit(config['base_url'])

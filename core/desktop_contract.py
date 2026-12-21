@@ -5,7 +5,9 @@ import json
 import re
 import time
 
+import chapter_routes
 import migrations
+import model_routes
 import progress_cache
 from store import Conflict, dumps, uid
 
@@ -143,11 +145,16 @@ def _launch(store, bid, action, command, spec, launchers, keys):
     job = mode == 'translate'
     configs = {'translation':args['config']} if job else args.get('profiles', {})
     for role, secret in keys.items():
-        if (role not in ('translation','understanding','audit') or
-                configs.get(role,{}).get('backend') not in ('chat','responses')
-                or not isinstance(secret, str) or not secret):
+        if (role not in ('translation','understanding','audit') or role not in configs
+                or role == 'audit' and not decision['workflow']['audit']
+                or chapter_routes.local_only(decision['preview'])):
             raise ValueError('只有本次使用的 API 角色可帶入暫用金鑰')
-        configs[role]['api_key'] = secret
+        if action == 'resume' and 'profiles' in spec:
+            import book_pipeline
+            supplied = spec['profiles'].get(role) if isinstance(spec['profiles'], dict) else None
+            if not isinstance(supplied, dict) or book_pipeline.safe_config(supplied) != configs[role]:
+                raise ValueError('暫用金鑰的模型設定與原工作不同，請確認後再續跑')
+        model_routes.attach_api_key(configs[role], secret)
     if action == 'start':
         if job:
             result = launchers['translate'](args)

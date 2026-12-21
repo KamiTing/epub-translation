@@ -11,6 +11,15 @@ def setup(store):
     store.db.execute('CREATE TABLE IF NOT EXISTS check_window_inputs(plan TEXT PRIMARY KEY,snapshot TEXT NOT NULL)')
 
 def fits(snapshot,config):
+    def fits_wire(payload):
+        from model_routes import NATIVE_BACKENDS
+        if config.get('backend') in NATIVE_BACKENDS:
+            from output_adapter import constrain
+            from providers import wire_request
+            constrain(payload,config,{'task':'review_chapters'})
+            _,payload=wire_request(config,'chat/completions',payload)
+        return context_plan.size(payload)<=context_plan.budgets(config)['effective_input_budget_tokens']
+
     human=snapshot.get('human_checked_context')
     if isinstance(human,dict) and human.get('omitted_required'):
         return False
@@ -22,11 +31,11 @@ def fits(snapshot,config):
         messages=review_transport.messages(prepared,snapshot.get('output_contract',''))
         if config.get('instruction_role','system')=='compat':messages=[{'role':'user','content':messages[0]['content']+'\n\n以下是核對資料：\n'+messages[1]['content']}]
         payload={'model':config.get('model',''),'input' if config.get('backend')=='responses' else 'messages':messages}
-        return sum(len(m['content']) for m in messages)<=config.get('max_source_chars',80000) and context_plan.size(payload)<=context_plan.budgets(config)['effective_input_budget_tokens']
+        return sum(len(m['content']) for m in messages)<=config.get('max_source_chars',80000) and fits_wire(payload)
     public=chapter_review.public(snapshot)
     content=snapshot.get('output_contract','')+'\n'+json.dumps(public,ensure_ascii=False)
     payload={'model':config.get('model',''),'input' if config.get('backend')=='responses' else 'messages':[{'role':'user','content':content}]}
-    return len(dumps(public))<=config.get('max_source_chars',80000) and context_plan.size(payload)<=context_plan.budgets(config)['effective_input_budget_tokens']
+    return len(dumps(public))<=config.get('max_source_chars',80000) and fits_wire(payload)
 
 def scope(snapshot,items):
     if check_targets.modern(snapshot):
