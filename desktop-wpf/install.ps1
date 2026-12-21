@@ -27,7 +27,7 @@ if (![IO.Path]::IsPathFullyQualified($python) -or !(Test-Path -LiteralPath $pyth
     throw '請先在本機建置並驗證發行包。'
 }
 $version = (Get-Item -LiteralPath (Join-Path $Package '譯本工房.dll')).VersionInfo.ProductVersion
-if ($version -ne '0.43.1') { throw '桌面版本不符。' }
+if ($version -ne '0.44.0') { throw '桌面版本不符。' }
 $identity = & $python -I -B (Join-Path $Core 'core\build_identity.py') --core-only
 if ($LASTEXITCODE) { throw '無法檢查原有核心。' }
 $packageIdentity = & $python -I -B (Join-Path $Package 'engine\core\build_identity.py') --core-only

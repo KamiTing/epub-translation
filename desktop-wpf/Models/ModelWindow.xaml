@@ -104,7 +104,7 @@
       <Grid.ColumnDefinitions><ColumnDefinition Width="198"/><ColumnDefinition/></Grid.ColumnDefinitions>
       <DockPanel Margin="0,0,14,0">
         <TextBlock DockPanel.Dock="Bottom" Margin="6,10" Style="{StaticResource Hint}"
-                   Text="登入由官方 CLI 管理。取消設定不會登出帳號。"/>
+                   Text="訂閱登入由官方 CLI 管理。API Key 只保留到程式關閉，每個角色分開輸入。"/>
         <ListBox x:Name="Roles" SelectionChanged="SwitchRole" Background="Transparent" BorderThickness="0"
                  ScrollViewer.HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch"
                  AutomationProperties.Name="模型角色">
@@ -143,11 +143,19 @@
               <TextBlock Text="服務" Style="{StaticResource Field}"/>
               <ComboBox x:Name="Services" AutomationProperties.Name="服務" SelectionChanged="SwitchService"/>
               <StackPanel x:Name="ApiFields">
-                <TextBlock Style="{StaticResource Field}" Text="服務網址"/>
-                <TextBox x:Name="Endpoint" AutomationProperties.Name="服務網址" Background="#101B24" Foreground="{StaticResource Ink}"
-                         BorderBrush="#415764" Padding="9,7" TextChanged="ChangeAddress" MaxLength="2048"/>
-                <CheckBox x:Name="Local" Content="僅本機端點" Checked="ChangeAddress" Unchecked="ChangeAddress"/>
-                <TextBlock Text="API 金鑰（僅存於本次程式記憶體）" Style="{StaticResource Hint}"/>
+                <StackPanel x:Name="CustomAddress">
+                  <TextBlock Style="{StaticResource Field}" Text="服務網址"/>
+                  <TextBox x:Name="Endpoint" AutomationProperties.Name="服務網址" Background="#101B24" Foreground="{StaticResource Ink}"
+                           BorderBrush="#415764" Padding="9,7" TextChanged="ChangeAddress" MaxLength="2048" IsUndoEnabled="False"/>
+                  <WrapPanel Margin="0,5,0,0">
+                    <CheckBox x:Name="Local" Content="僅本機端點" Checked="ChangeAddress" Unchecked="ChangeAddress"
+                              VerticalAlignment="Center" Margin="0,0,16,0"/>
+                    <Button Content="使用 OpenAI 官方網址" Padding="8,4" Click="UseOpenAiClick"
+                            Foreground="{StaticResource Mint}"
+                            ToolTip="改用 https://api.openai.com/v1，解除僅本機限制並清除原金鑰與模型。"/>
+                  </WrapPanel>
+                </StackPanel>
+                <TextBlock x:Name="KeyLabel" Margin="0,10,0,5" Style="{StaticResource Hint}"/>
                 <PasswordBox x:Name="Secret" AutomationProperties.Name="API 金鑰" PasswordChanged="ChangeSecret" MaxLength="8192"/>
               </StackPanel>
               <TextBlock x:Name="Where" Style="{StaticResource Hint}" Margin="0,6,0,0"/>
@@ -171,6 +179,12 @@
               <StackPanel x:Name="ModelPicker">
                 <TextBlock Text="服務清單" Style="{StaticResource Field}"/>
                 <ComboBox x:Name="Available" AutomationProperties.Name="服務清單" SelectionChanged="SwitchModel"/>
+                <StackPanel x:Name="ManualFields">
+                  <TextBlock Text="模型 ID（可直接輸入或從上方清單選取）" Style="{StaticResource Field}"/>
+                  <TextBox x:Name="ModelId" AutomationProperties.Name="模型 ID" Background="#101B24" Foreground="{StaticResource Ink}"
+                           BorderBrush="#415764" Padding="9,7" CaretBrush="{StaticResource Mint}"
+                           IsUndoEnabled="False" TextChanged="EnterModel"/>
+                </StackPanel>
               </StackPanel>
               <UniformGrid Rows="1" x:Name="Thinking">
                 <StackPanel Margin="0,0,6,0">
@@ -190,6 +204,8 @@
               <StackPanel x:Name="OutputFields">
                 <TextBlock Text="回應格式" Style="{StaticResource Field}"/>
                 <ComboBox x:Name="OutputMode" AutomationProperties.Name="回應格式" SelectionChanged="SwitchOutput"/>
+                <TextBlock x:Name="NativeOutputHint" Style="{StaticResource Hint}" Margin="0,4"
+                           Text="長篇理解、複查與審核建議用一般 JSON。部分模型不支援複雜的結構化格式。"/>
               </StackPanel>
               <Border Background="#101B24" CornerRadius="8" Padding="12,10" Margin="0,12,0,0">
                 <StackPanel>

@@ -42,7 +42,7 @@ internal partial class ModelWindow : Window
         states = roles.Select(_ => new ServiceState()).ToArray();
         summaries = roles.Select(r => new TextBlock
         {
-            Text = r.ShortSelection, FontSize = 13, Margin = new Thickness(0, 5, 0, 0),
+            Text = TileText(r), ToolTip = r.ShortSelection, FontSize = 13, Margin = new Thickness(0, 5, 0, 0),
             TextTrimming = TextTrimming.CharacterEllipsis
         }).ToArray();
         InitializeComponent();
@@ -75,14 +75,20 @@ internal partial class ModelWindow : Window
         painting = true;
         var r = Role;
         RoleTitle.Text = r.Title;
-        Candidate.Text = r.Candidate;
+        Candidate.Text = r.Native && r.Id == "understanding"
+            ? "複查與框選重譯共用長篇理解的模型、服務及 API Key。" : r.Candidate;
         Services.ItemsSource = r.Options;
         Services.SelectedValue = r.Key;
         Services.IsEnabled = r.Options.Length > 1;
         ApiFields.Visibility = OutputFields.Visibility = Show(r.Api);
-        Endpoint.Text = r.Api ? r.Endpoint : "";
+        CustomAddress.Visibility = Show(r.Api && !r.Native);
+        ManualFields.Visibility = Show(r.Api);
+        NativeOutputHint.Visibility = Show(r.Native);
+        KeyLabel.Text = r.Native ? "API Key（查詢清單與派送時必填，不會存檔）" : "API Key（依服務需求填寫，不會存檔）";
+        Endpoint.Text = r.Api && !r.Native ? r.Endpoint : "";
         Local.IsChecked = r.LocalOnly;
         Secret.Password = r.Secret;
+        ModelId.Text = r.Api ? r.Model : "";
         var formats = new List<ModelOption> { new("structured", "結構化 JSON"), new("legacy", "一般 JSON") };
         if (r.Id == "translation") formats.Add(new("plain", "純文字逐行驗證"));
         OutputMode.ItemsSource = formats;
@@ -101,11 +107,17 @@ internal partial class ModelWindow : Window
         RefreshSelection();
     }
 
+    // The narrow role list should show which model was picked even when
+    // the full vendor label would take up the entire line.
+    private static string TileText(ModelRole r) => r.Native && r.Model.Length > 0
+        ? "API · " + r.Model : r.ShortSelection;
+
     private void RefreshSelection()
     {
         painting = true;
         var r = Role;
-        summaries[index].Text = r.ShortSelection;
+        summaries[index].Text = TileText(r);
+        summaries[index].ToolTip = r.ShortSelection;
         Where.Text = r.Destination;
         Selection.Visibility = Show(r.Dedicated || r.Api || r.Subscription);
         Selection.Text = "實際選擇　" + (r.Model == "" ? "未選模型" : r.Model);
@@ -120,10 +132,13 @@ internal partial class ModelWindow : Window
             Details.Text += $"\n目前協定　{p["protocol"]}　·　模板 {p["prompt_template"]}　·　輸出 {p["output_contract"]}";
         }
         catch (InvalidOperationException ex) { Details.Text += "\n" + ex.Message; }
-        Result.Text = State.Result.Length > 0 ? State.Result : r.Dedicated ? "尚未查詢本機服務。" : "尚未取得清單。查詢不會送出書稿。";
+        Connect.IsEnabled = !r.Native || r.Secret.Length > 0;
+        Result.Text = State.Result.Length > 0 ? State.Result : r.Dedicated ? "尚未查詢本機服務。" :
+            r.Native && r.Secret.Length == 0 ? "請輸入本角色的 API Key。也可直接填寫模型 ID。" :
+            "尚未取得清單。查詢不會送出書稿。";
         TestResult.Text = State.Test;
         var models = State.Catalog.Select(m => m.Option).ToList();
-        if (models.Count == 0) models.Add(new("", "請先取得模型清單"));
+        if (models.Count == 0) models.Add(new("", r.Api ? "可略過清單，直接輸入模型 ID" : "請先取得模型清單"));
         Available.ItemsSource = models;
         Available.SelectedValue = State.Catalog.Length > 0 ? r.Model : "";
         Available.IsEnabled = State.Catalog.Length > 0;
@@ -174,19 +189,52 @@ internal partial class ModelWindow : Window
 
     private void ChangeAddress(object sender, RoutedEventArgs e)
     {
-        if (painting) return;
-        Role.ConnectTo(Endpoint.Text.Trim(), Local.IsChecked == true);
+        if (painting || Role.Native) return;
         painting = true;
+        var address = Endpoint.Text.Trim();
+        bool unsafeAddress = ModelRole.LooksLikeSecret(address) || roles.Any(r => r.ContainsSecret(address));
+        if (unsafeAddress) Endpoint.Clear();
+        Role.ConnectTo(Endpoint.Text.Trim(), Local.IsChecked == true);
         Secret.Clear();
+        ModelId.Clear();
         states[index] = new();
+        if (unsafeAddress) State.Result = "請勿把金鑰填入網址。請重新輸入服務網址。";
         RefreshSelection();
+    }
+
+    private void UseOpenAiClick(object sender, RoutedEventArgs e)
+    {
+        Role.UseOpenAiAddress();
+        states[index] = new() { Result = "已套用官方網址。請填入 OpenAI API Key，再取得清單或直接輸入模型 ID。" };
+        Render();
+        Secret.Focus();
     }
 
     private void ChangeSecret(object sender, RoutedEventArgs e)
     {
         if (painting) return;
-        Role.Secret = Secret.Password;
+        Role.Secret = Secret.Password.Trim();
         states[index] = new();
+        RefreshSelection();
+    }
+
+    private void EnterModel(object sender, TextChangedEventArgs e)
+    {
+        if (painting || !Role.Api) return;
+        var id = ModelId.Text.Trim();
+        if (Role.Key == "gemini" && id.StartsWith("models/", StringComparison.Ordinal)) id = id[7..];
+        if (!Role.AllowedModel(id) || roles.Any(r => r.ContainsSecret(id)))
+        {
+            painting = true;
+            ModelId.Clear();
+            Role.SelectModel("");
+            State.Result = "模型 ID 無效，請重新輸入。金鑰只能填在 API Key 欄位。";
+        }
+        else
+        {
+            Role.SelectModel(id);
+            State.Result = id.Length == 0 ? "" : "已填寫模型 ID，派送時由服務確認是否可用。";
+        }
         RefreshSelection();
     }
 
@@ -194,6 +242,8 @@ internal partial class ModelWindow : Window
     {
         if (painting || Available.SelectedValue is not string id || Role.Model == id) return;
         Role.SelectModel(id);
+        painting = true;
+        if (Role.Api) ModelId.Text = id;
         State.Result = "已選取模型，尚未測試推論。";
         RefreshSelection();
         // ACP reports reasoning levels only for the newly selected model.
@@ -291,6 +341,10 @@ internal partial class ModelWindow : Window
         {
             Report(ex.Message);
         }
+        catch (Exception) when (Role.Api)
+        {
+            Report("無法取得模型清單。請檢查 API Key、服務連線與清單權限，或直接輸入模型 ID。");
+        }
         catch (InvalidOperationException ex) when (ex.GetType() == typeof(InvalidOperationException))
         {
             Report(Role.Secret.Length > 0 || login
@@ -361,12 +415,21 @@ internal partial class ModelWindow : Window
         if (pending != null) return;
         for (int n = 0; n < roles.Length; n++)
         {
-            try { roles[n].Validate(); }
+            try
+            {
+                var role = roles[n];
+                role.Validate();
+                if (role.Native && role.Model.Length == 0)
+                    throw new InvalidOperationException("請直接輸入模型 ID 或從服務清單選取。");
+                if (roles.Any(r => r.ContainsSecret(role.Model) || r.ContainsSecret(role.Endpoint)))
+                    throw new InvalidOperationException("模型 ID 和服務網址不可包含任何角色的金鑰。");
+            }
             catch (InvalidOperationException ex)
             {
                 Roles.SelectedIndex = n;
                 Notice.Text = ex.Message;
-                if (Role.Api) Endpoint.Focus();
+                if (Role.Native) (Role.Model.Length == 0 ? (Control)ModelId : Secret).Focus();
+                else if (Role.Api) Endpoint.Focus();
                 return;
             }
         }

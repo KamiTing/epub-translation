@@ -47,11 +47,7 @@ internal sealed partial class WorkflowPanel
     {
         var model = Text(profile, "model");
         var backend = Text(profile, "backend");
-        var service = backend switch
-        {
-            "codex" => "Codex", "antigravity" => "Antigravity", "external" => "外部 MCP",
-            "convert" => "本機轉繁", "chat" or "responses" => Text(profile, "base_url"), _ => backend
-        };
+        var service = ModelRole.DestinationLabel(backend, Text(profile, "base_url"));
         var effort = Text(profile, "reasoning_effort");
         var recheck = Text(profile, "recheck_effort");
         return $"{title}　{(model == "" ? "尚未選擇模型" : model)} {service}".TrimEnd() +
@@ -160,11 +156,12 @@ internal sealed partial class WorkflowPanel
         bool breeze = conversion == "breeze_mixed" || (conversion == "breeze" &&
             languages is JsonObject routes && routes.Any(x => x.Value?.ToString() == "zh-Hans"));
         var plans = Rows(preview?["execution_plan"]).ToList();
+        var needed = PlannedRoles.From(preview, policy);
         bool draftOnly = pipeline && !local && (action == "start" && plans.Count > 0 &&
-            plans.All(p => Text(p,"next_stage") is "translate" or "done" or "await_human")
+            !needed.Understanding && !needed.Audit && !plans.Any(p => Text(p,"next_stage") == "apply")
             || action == "resume" && Flag(work, "paragraph_only"));
         bool dispatch = enabled && !cancel && !change &&
-            (breeze || !local && (!draftOnly || PlannedRole(preview, "translation")));
+            (breeze || !local && (!pipeline || needed.Any));
         PlanTitle.Text = action switch
         {
             "cancel" => "結束原工作", "change_policy" => "預覽變更審查方式",
@@ -206,24 +203,40 @@ internal sealed partial class WorkflowPanel
             Text(role, "backend") == "convert" ||
             (Text(role, "backend") is "chat" or "responses" && Flag(role, "local_only") &&
              Uri.TryCreate(Text(role, "base_url"), UriKind.Absolute, out var url) && url.IsLoopback);
-        bool localModelsOnly = local || (OnMachine(profiles?["translation"]) &&
-            (!pipeline || draftOnly || (OnMachine(profiles?["understanding"]) && OnMachine(profiles?["audit"]))));
+        var audit = profiles?["audit"] ?? profiles?["understanding"];
+        bool localModelsOnly = local || ((pipeline && !needed.Translation || OnMachine(profiles?["translation"])) &&
+            (!needed.Understanding || OnMachine(profiles?["understanding"])) && (!needed.Audit || OnMachine(audit)));
+        bool metered = (!pipeline || needed.Translation) && ModelRole.MeteredApi(profiles?["translation"]) ||
+            needed.Understanding && ModelRole.MeteredApi(profiles?["understanding"]) ||
+            needed.Audit && ModelRole.MeteredApi(audit);
         Consent.Content = localModelsOnly ? "同意派送到本機端點" : "同意派送及可能產生的費用";
-        PlanCost.Text = !enabled ? Text(target, "reason") : cancel ? "這項操作無法復原。"
+        PlanCost.Text = !enabled ? models.SafeMessage(Text(target, "reason")) : cancel ? "這項操作無法復原。"
             : change ? Text(preview, "message")
             : !dispatch ? "預計模型派送 0 次。存稿不代表已通過審核或人工定案。"
             : (action == "start" ? $"初譯 {draftUnits} 區塊" + (pipeline && calls > 0 ? $"，長篇預估至少 {calls} 次" : "") + "。\n" : "") +
               (localModelsOnly ? "本次只連線到本機端點。若為轉送服務，請確認資料去向。"
-                               : "將依上述設定派送原文與所需上下文，可能使用額度。實際次數依分批、沿用與修正而定。");
+                               : "將依上述設定派送原文與所需上下文。" +
+                                 (metered ? "API 可能按量計費，與訂閱分開。" : "可能使用額度。") +
+                                 "實際次數依分批、沿用與修正而定。");
+        var plan = new Preview(action, spec, decision, origin, dispatch);
+        if (dispatch && decision != null)
+        {
+            try { KeysFor(plan); }
+            catch (InvalidOperationException ex)
+            {
+                PlanCost.Text += "\n" + models.SafeMessage(ex.Message);
+                enabled = false;
+            }
+        }
         Commit.Content = action switch
         {
             "cancel" => "確認結束原工作", "change_policy" => "儲存並保持暫停",
             "start" when origin == Resume => "確認補譯", "start" => "確認開始", _ => "確認續跑"
         };
         Show(Commit, enabled);
-        Show(Consent, dispatch);
+        Show(Consent, dispatch && enabled);
         Consent.IsChecked = false;
         SetConfirm();
-        return new Preview(action, spec, decision, origin, dispatch);
+        return plan;
     }
 }

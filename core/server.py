@@ -385,7 +385,7 @@ def term_impact_get(bid:str,pid:str):
 @app.post('/books/{bid}/term-impact-plans/{pid}/repair')
 def term_impact_repair(bid:str,pid:str,body:dict):
     config={k:v for k,v in body.get('config',{}).items() if not k.startswith('_')};backend=config.get('backend')
-    if backend not in ('codex','chat','responses','external','antigravity') or not config.get('model'):raise ValueError('請設定小段翻譯模型')
+    if backend not in model_routes.MODEL_BACKENDS or not config.get('model'):raise ValueError('請設定小段翻譯模型')
     if config.get('local_only') and backend in ('codex','external','antigravity'):raise ValueError('僅本機模式禁止 Codex 與外部 MCP')
     with store.lock,store.db:
         plan,specs=term_impacts.specs(store,bid,pid,body.get('ids'))
@@ -462,7 +462,7 @@ def review_finding(bid:str,fid:str,body:dict):return chapter_review.revise_findi
 @app.post('/books/{bid}/repair-findings')
 def repair_findings(bid:str,body:dict):
     config=dict(body.get('config',{}));backend=config.get('backend')
-    if backend not in ('codex','chat','responses','external','antigravity') or not config.get('model'):raise ValueError('請先設定局部修正模型')
+    if backend not in model_routes.MODEL_BACKENDS or not config.get('model'):raise ValueError('請先設定局部修正模型')
     if config.get('output_mode') in ('plain','galtransl','sakura'):raise ValueError('此初譯轉接無法產生指定片段的 JSON，請選擇支援 JSON 的修正模型')
     if config.get('local_only') and backend in ('codex','external','antigravity'):raise ValueError('Codex 與外部 MCP 不屬於純本機模式')
     with store.lock,store.db:
@@ -589,6 +589,9 @@ def cancel_model_test(token:str):
 def models(body:dict):
     body=llama_draft.migrate_profile(body)
     model_routes.validate(body.get('profile_role','translation'),body)
+    if body['backend'] in model_routes.NATIVE_BACKENDS:
+        from providers import native_models
+        return native_models(body)
     if local_services.target(body):return local_services.inspect(body)
     if body['backend']=='antigravity':
         from antigravity import Antigravity,ACPError
@@ -1200,7 +1203,7 @@ def start_job(body:dict):
     if body.get('config',{}).get('task') in ('understand_chapters',chapter_review.TASK):return start_understanding_job(body)
     bid=body['book'];config=body['config'];backend=config.get('backend')
     model_routes.validate_job(config)
-    if backend not in ('convert','codex','chat','responses','external','antigravity'):raise ValueError('不支援後端')
+    if backend not in ('convert',*model_routes.MODEL_BACKENDS):raise ValueError('不支援後端')
     if config.get('local_only') and backend in ('codex','external','antigravity'):raise ValueError('Codex 與外部 MCP 不屬於純本機模式')
     with store.lock,store.db:
         b=store.db.execute('SELECT * FROM books WHERE id=?',(bid,)).fetchone()
@@ -1279,7 +1282,7 @@ def start_job(body:dict):
 def start_understanding_job(body):
     bid=body['book'];config=dict(body['config']);backend=config.get('backend')
     model_routes.validate_job(config)
-    if backend not in ('codex','chat','responses','external','antigravity') or not config.get('model'):raise ValueError('請設定長篇理解模型（Codex 或相容 API）')
+    if backend not in model_routes.MODEL_BACKENDS or not config.get('model'):raise ValueError('請先設定長篇理解模型')
     if config.get('local_only') and backend in ('codex','external','antigravity'):raise ValueError('Codex 與外部 MCP 不屬於純本機模式')
     with store.lock:
         chapter_routes.require_model(store,bid,body.get('chapters') or [])

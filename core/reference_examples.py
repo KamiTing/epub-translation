@@ -3,6 +3,7 @@
 Nothing in this module infers a Japanese source from a translated book. The
 private provenance and permission pins never become part of the model payload.
 """
+from model_routes import API_BACKENDS
 import json
 import re
 import time
@@ -56,7 +57,7 @@ def supports(config,stage):
         return False
     if config.get('backend') in ('codex','antigravity','external'):
         return True
-    return config.get('backend') in ('chat','responses') and config.get('output_mode')=='structured'
+    return config.get('backend') in API_BACKENDS and config.get('output_mode')=='structured'
 
 
 def _unit_range(store,work,series,unit,cache):

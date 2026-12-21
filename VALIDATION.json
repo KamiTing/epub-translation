@@ -1,53 +1,50 @@
 {
-  "version": "0.42.5",
+  "version": "0.42.6",
   "components": {
-    "core": "9035ed992fdd9d1cc8535e9ebae14982633f0fa3fa8cc859a11b2d26955cc8e0",
+    "core": "27f869200493d3dbda2249170b7a863ea09d7ec7353f171cfe13b323427efddf",
     "desktop": "6734ae149df88142843dd389cb3ce8bdb6bd661e94d0d161a3b2a28bf84e146b",
     "ui": "0e1819e5ab1042fbba56117939bb37bde046f9b0cef44150eb661f21c60ae7f8"
   },
-  "build_id": "6bd3e41ca840df3a02862c13693d5609e0bcaccfa801a5f36e67ba8563e8e257",
-  "desktop_version": "0.42.5",
-  "core_version": "0.42.5",
-  "core_build_id": "9035ed992fdd9d1cc8535e9ebae14982633f0fa3fa8cc859a11b2d26955cc8e0",
+  "build_id": "e3f9557520349a23e10c51465418f0daca9965a0e98917e3f79bb1b1fbc379f3",
+  "desktop_version": "0.42.6",
+  "core_version": "0.42.6",
+  "core_build_id": "27f869200493d3dbda2249170b7a863ea09d7ec7353f171cfe13b323427efddf",
   "date": "2026-12-21",
-  "previous_version": "0.42.4",
-  "scope": "原生桌面 0.43.1 支援試讀時合併與拆回譯文段落，單語 EPUB 隨工作稿排版。頂層版本識別共用核心及備援套件。",
+  "previous_version": "0.42.5",
+  "scope": "API-01 角色金鑰、Gemini 與 Claude 原生協定、OpenAI 官方網址及已保存回覆的離線復原。",
   "api_version": 1,
   "library_version": 9,
   "standalone": {
-    "version": "0.42.5",
+    "version": "0.42.6",
     "components": {
-      "core": "9035ed992fdd9d1cc8535e9ebae14982633f0fa3fa8cc859a11b2d26955cc8e0"
+      "core": "27f869200493d3dbda2249170b7a863ea09d7ec7353f171cfe13b323427efddf"
     },
-    "build_id": "e0640becec8b59720d69ea7ae78c256299d783c53332d1f2813885085c4311c7",
+    "build_id": "25e85d97556669541857be96b8c70cdf077612f46826d4459dbfbb009b3139c8",
     "desktop_version": null,
-    "core_version": "0.42.5",
-    "core_build_id": "9035ed992fdd9d1cc8535e9ebae14982633f0fa3fa8cc859a11b2d26955cc8e0"
+    "core_version": "0.42.6",
+    "core_build_id": "27f869200493d3dbda2249170b7a863ea09d7ec7353f171cfe13b323427efddf"
   },
   "checks": {
-    "passed": 50,
-    "python": 50,
+    "passed": 25,
+    "python": 25,
     "skipped": 0,
     "remaining_failures": 0,
     "full_regression": false,
     "python_selected": [
-      "test_paragraph_joins",
-      "test_native_reader",
-      "test_joined_publication",
-      "test_native_publication",
-      "test_publication_links",
-      "test_publication_titles",
-      "test_volume_publication",
-      "test_editions"
+      "test_native_api",
+      "test_native_routes",
+      "test_native_delivery",
+      "test_reliable_dispatch.Recovery.test_success_after_durable_reply_no_reprompt_no_double_usage",
+      "test_chapter_review.ChapterReviewTests.test_api_both_backends_lookup_loop_usage_and_no_private_source_leak"
     ],
-    "execution": "分項驗證，含變更後重驗的定位與換行案例，不重複計數。"
+    "execution": "只計 23 項原生 API 測試及 2 項指定的既有相容性與復原案例，按範圍分批執行。"
   },
-  "wpf_desktop": "0.43.1",
+  "wpf_desktop": "0.44.0",
   "windows_automation": true,
   "paid_translation_calls": 0,
   "local_draft_calls": 0,
   "limitations": [
-    "原生介面於實書隔離副本驗證，使用者工作稿未變更。正式書庫未原地開啟。",
-    "實書只建立試閱 EPUB，完整出版與雙語採合成案例。沒有執行全套回歸、真人評讀或新增模型呼叫。"
+    "以模擬 HTTP 回覆和合成文字驗證，未使用服務商帳號或金鑰。",
+    "WPF 隔離視窗與核心分開測試，未在正式書庫派送。"
   ]
 }

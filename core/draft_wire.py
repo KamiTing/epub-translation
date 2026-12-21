@@ -212,10 +212,14 @@ def translate(config,assignment,system,lines,call,token_pattern):
     adapter='rows.v1.'+mode
     total=0
 
+    def size(body):
+        from providers import wire_request
+        return context_plan.size(wire_request(config,'chat/completions',body)[1])
+
     def fits(body):
         if ollama and len(dump(body['messages']).encode())>6800:
             return False
-        return context_plan.size(body)<=budget['effective_input_budget_tokens']
+        return size(body)<=budget['effective_input_budget_tokens']
 
     def build(part,offset,refs,examples=()):
         context=context_for(assignment,part)
@@ -268,7 +272,7 @@ def translate(config,assignment,system,lines,call,token_pattern):
         body=request['payload']
         offset=request['offset']
         emit(config,'provider_input',dict(adapter=adapter,target_ids=list(range(offset+1,offset+1+len(part))),
-                                         readonly=request['readonly'],reference_indices=request['examples'],rendered_bytes=context_plan.size(body),
+                                         readonly=request['readonly'],reference_indices=request['examples'],rendered_bytes=size(body),
                                          output_reserve_tokens=budget['output_reserve_tokens']))
         base=config['base_url']
         route='responses' if config['backend']=='responses' else 'chat/completions'

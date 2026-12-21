@@ -5,6 +5,7 @@ import book_pipeline
 import chapter_routes
 import dispatch_state
 import hierarchy
+import model_routes
 import progress_cache
 import reuse_plan
 import review_state
@@ -145,7 +146,7 @@ def translation_plan_for_start(store, bid, body):
         raise Conflict('範圍、稿件或設定已變更，請重新預覽')
     ids = _translation_ready(store, bid, preview)
     if config['backend'] != 'convert' and body['config'].get('api_key'):
-        config['api_key'] = body['config']['api_key']
+        model_routes.attach_api_key(config, body['config']['api_key'])
     return config, ids, preview['chapter_languages']
 
 

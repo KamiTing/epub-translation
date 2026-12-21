@@ -3,6 +3,7 @@
 These plans are not provider wire payloads. No prompt text, API keys, model
 sessions, or continuation handles are accepted from the renderer.
 """
+from model_routes import API_BACKENDS
 from bisect import bisect_left
 from dataclasses import replace
 import json
@@ -49,7 +50,7 @@ def destination(profile):
             return '已限制僅本機，禁止外送'
         return {'codex':'Codex 遠端','antigravity':'Antigravity 遠端',
                 'external':'外部 MCP，實際目的地未知','external_mcp':'外部 MCP，實際目的地未知','mcp':'外部 MCP，實際目的地未知'}[backend]
-    if backend not in ('chat','responses'):
+    if backend not in API_BACKENDS:
         return '尚未選擇服務'
     url = urlsplit(profile.get('base_url',''))
     if url.scheme not in ('http','https') or not url.hostname or url.username or url.password:
@@ -396,11 +397,11 @@ def _render(store,book,chapter,units,blocks,scope,request,config,stage):
         notices.append('未選模型，按目前設定試算。')
     if stage=='translate' and config.get('output_mode') in ('sakura','galtransl','plain'):
         notices.append('純文字通道的唯讀內容僅供本機參照，不併入待譯正文。')
-    if stage=='translate' and config.get('backend') in ('chat','responses') and config.get('output_mode','legacy') in ('structured','legacy'):
+    if stage=='translate' and config.get('backend') in API_BACKENDS and config.get('output_mode','legacy') in ('structured','legacy'):
         notices.append('JSON 初譯只接受待譯行號。視容量附同場景前後各一段原文，僅供參照。')
     if stage=='translate' and any(e.get('ruby') for e in selected):
         notices.append('段落下方可核對原稿的讀音或著重號，中文譯文保留著重號。')
-        if config.get('backend') in ('chat','responses'):
+        if config.get('backend') in API_BACKENDS:
             notices.append('初譯連讀底字與前後文。一般日文讀音若無法精確對位，會保留整句譯文。其他格式只補譯受影響的行。')
     # Count each projected field once. Diagnostic UI, raw offsets and hashes
     # are not a proposal to send them to a model.

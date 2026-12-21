@@ -1,4 +1,5 @@
 """Reconcile an interrupted request without creating a new job or prompt."""
+from model_routes import API_BACKENDS
 import json
 import time
 import zlib
@@ -35,7 +36,7 @@ def _validate(store,row):
     snap=json.loads(row['snapshot'])
     scope=state.check(store,row['id'],snap)
     config=llama_draft.migrate_profile(json.loads(row['config']))
-    if config.get('backend') not in ('chat','responses'):
+    if config.get('backend') not in API_BACKENDS:
         raise Conflict('此類工作不使用本機 HTTP 回覆')
     unit=store.unit(row['unit'])
     return unit,snap,config,scope

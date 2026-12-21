@@ -50,7 +50,7 @@ def validate(kind,data):
    if 'base_url' in p:endpoint(p['base_url'])
    if 'draft_policy' in p:choice(p['draft_policy'],('reuse','reunderstand','retranslate'))
    if 'output_mode' in p:choice(p['output_mode'],('legacy','structured','plain','galtransl','sakura'))
-   if 'backend' in p:choice(p['backend'],('codex','chat','responses','convert','external','antigravity'))
+   if 'backend' in p:choice(p['backend'],(*model_routes.MODEL_BACKENDS,'convert'))
    # Provider catalogs own supported values; persistence only validates the shape.
    if 'reasoning_effort' in p and (not isinstance(p['reasoning_effort'],str) or not 1<=len(p['reasoning_effort'])<=100 or not p['reasoning_effort'].isascii() or any(not (c.isalnum() or c in '_-') for c in p['reasoning_effort'])):raise ValueError('思考程度設定格式無效')
    for k in ('model','task','conversion_policy','instruction_role','input_presentation'):

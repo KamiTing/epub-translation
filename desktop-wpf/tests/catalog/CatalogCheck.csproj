@@ -10,5 +10,9 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../LibraryCatalog.cs" Link="LibraryCatalog.cs" />
+    <Compile Include="../../Models/ModelRole.cs" Link="ModelRole.cs" />
+    <Compile Include="../../Models/ModelConnection.cs" Link="ModelConnection.cs" />
+    <Compile Include="../../OwnedJob.cs" Link="OwnedJob.cs" />
+    <Compile Include="../../Workflow/PlannedRoles.cs" Link="PlannedRoles.cs" />
   </ItemGroup>
 </Project>
