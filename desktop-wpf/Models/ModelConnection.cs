@@ -22,7 +22,7 @@ internal sealed class ModelConnection(CoreHost host)
     private static bool Flag(JsonElement obj, string key) =>
         obj.TryGetProperty(key, out var v) && v.ValueKind == JsonValueKind.True;
 
-    internal static CatalogModel[] ParseCatalog(ModelRole role, JsonElement result)
+    internal static CatalogModel[] ParseCatalog(ModelRole role, JsonElement result, string catalogKey = "")
     {
         if (role.Subscription && !Flag(result, "logged_in"))
             throw new InvalidOperationException("尚未確認登入。請確認已安裝官方 CLI，登入後再取得清單。");
@@ -31,6 +31,7 @@ internal sealed class ModelConnection(CoreHost host)
         {
             string id = Read(item, "id"), name = Read(item, "name");
             if (string.IsNullOrWhiteSpace(id) || !role.AllowedModel(id) ||
+                catalogKey.Length > 0 && id.Contains(catalogKey, StringComparison.Ordinal) ||
                 !role.Api && !role.Dedicated && !role.AllowedModel(name)) continue;
             if (role.Api || name.Length > 200 || name.Any(char.IsControl)) name = "";
             var levels = new List<string>();
@@ -51,9 +52,12 @@ internal sealed class ModelConnection(CoreHost host)
         if (role.Native && role.Secret.Length == 0)
             throw new InvalidOperationException("請先填入本角色的 API Key。");
         var body = role.Profile();
-        if (role.Api && role.Secret.Length > 0) body["api_key"] = role.Secret;
+        token.ThrowIfCancellationRequested();
+        bool useWindows = role.OfficialOpenAi && role.Secret.Length == 0;
+        var key = useWindows ? OpenAiTestCredential.Read() : role.Secret;
+        if (role.Api && key.Length > 0) body["api_key"] = key;
         var reply = await host.CallAsync("POST", "/models", body, token);
-        var list = ParseCatalog(role, reply);
+        var list = ParseCatalog(role, reply, key);
         string status = role.Dedicated ? Read(reply, "status") switch
         {
             "offline" => "本機服務未啟動。查詢不會載入模型。",
@@ -64,7 +68,7 @@ internal sealed class ModelConnection(CoreHost host)
         } : (role.Subscription ? "已登入。" : "") + $"此角色可選 {list.Length} 個模型。" +
             (role.Model.Length > 0 && !list.Any(m => m.Option.Id == role.Model)
                 ? role.Api ? "清單不含目前的模型 ID，已保留輸入值。" : "清單不含原選擇，請重新選取。" : "");
-        return (list, status);
+        return (list, useWindows ? "已使用 Windows 測試金鑰。" + status : status);
     }
 
     internal async Task<string[]> Test(ModelRole role, Action<string> report, CancellationToken token)

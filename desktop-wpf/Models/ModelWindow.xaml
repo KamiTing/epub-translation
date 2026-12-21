@@ -104,7 +104,7 @@
       <Grid.ColumnDefinitions><ColumnDefinition Width="198"/><ColumnDefinition/></Grid.ColumnDefinitions>
       <DockPanel Margin="0,0,14,0">
         <TextBlock DockPanel.Dock="Bottom" Margin="6,10" Style="{StaticResource Hint}"
-                   Text="訂閱登入由官方 CLI 管理。API Key 只保留到程式關閉，每個角色分開輸入。"/>
+                   Text="訂閱登入由官方 CLI 管理。手填金鑰與派送授權依角色設定，僅保留到關閉程式。"/>
         <ListBox x:Name="Roles" SelectionChanged="SwitchRole" Background="Transparent" BorderThickness="0"
                  ScrollViewer.HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch"
                  AutomationProperties.Name="模型角色">
@@ -157,6 +157,9 @@
                 </StackPanel>
                 <TextBlock x:Name="KeyLabel" Margin="0,10,0,5" Style="{StaticResource Hint}"/>
                 <PasswordBox x:Name="Secret" AutomationProperties.Name="API 金鑰" PasswordChanged="ChangeSecret" MaxLength="8192"/>
+                <CheckBox x:Name="AllowWindowsKey" Margin="0,8,0,0" Visibility="Collapsed"
+                          Checked="ChangeWindowsKey" Unchecked="ChangeWindowsKey"
+                          Content="本次允許派送使用 Windows 測試金鑰（可能計費）"/>
               </StackPanel>
               <TextBlock x:Name="Where" Style="{StaticResource Hint}" Margin="0,6,0,0"/>
               <TextBlock x:Name="Selection" TextWrapping="Wrap" Foreground="{StaticResource Mint}" Margin="0,6,0,12"/>

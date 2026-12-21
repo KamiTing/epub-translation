@@ -67,6 +67,8 @@ internal sealed class ModelRole
     internal string Model { get; private set; } = "";
     internal string Endpoint { get; private set; } = "";
     internal string Secret { get; set; } = "";
+    internal bool UseWindowsTestKey { get; set; }
+    internal bool OfficialOpenAi => OpenAiTestCredential.IsOfficial(Key, Endpoint, LocalOnly);
     internal string Effort { get; set; } = "auto";
     internal string Recheck { get; set; } = "";
     internal string Conversion { get; set; } = "taiwan_phrases";
@@ -106,21 +108,34 @@ internal sealed class ModelRole
 
     // The core removes task from persisted translation profiles. Every other
     // field, including protocol, output mode and role, is part of the identity.
-    internal void AddCredential(JsonObject keys, JsonNode? effective)
+    // A null destination validates a preview without fetching any credential.
+    // Return true only when this dispatch uses the Windows test key.
+    internal bool AddCredential(JsonObject? keys, JsonNode? effective)
     {
         var backend = effective?["backend"]?.ToString() ?? "";
-        if (!IsNative(backend) && backend is not ("chat" or "responses")) return;
+        if (!IsNative(backend) && backend is not ("chat" or "responses")) return false;
         var current = Profile();
         if (Id == "translation" && effective!["task"] == null) current.Remove("task");
         bool matches = Api && JsonNode.DeepEquals(current, effective);
-        if (IsNative(backend))
+        bool official = OpenAiTestCredential.IsOfficial(backend, effective!["base_url"]?.ToString() ?? "",
+            effective["local_only"]?.GetValue<bool>() ?? false);
+        if (IsNative(backend) || official)
         {
             if (!matches)
-                throw new InvalidOperationException($"請先將「{Title}」還原為預覽中的原工作設定，並重新輸入對應的 API Key。");
-            if (Secret.Length == 0)
+                throw new InvalidOperationException($"請先將「{Title}」還原為預覽中的原工作設定，再確認金鑰。");
+            if (official && Secret.Length == 0 && !UseWindowsTestKey)
+                throw new InvalidOperationException($"請在模型設定的「{Title}」填入 OpenAI API Key，或勾選允許派送使用 Windows 測試金鑰（可能計費），再重新預覽。");
+            if (IsNative(backend) && Secret.Length == 0)
                 throw new InvalidOperationException($"請在模型設定的「{Title}」填入 {Label}，再重新預覽。");
         }
-        if (matches && Secret.Length > 0) keys[Id] = Secret;
+        if (!matches) return false;
+        bool useWindows = official && UseWindowsTestKey && Secret.Length == 0;
+        if (keys != null)
+        {
+            if (useWindows) keys[Id] = OpenAiTestCredential.Read();
+            else if (Secret.Length > 0) keys[Id] = Secret;
+        }
+        return useWindows;
     }
 
     internal static void VerifySuggestion(JsonNode profile, JsonNode preview)
@@ -149,6 +164,7 @@ internal sealed class ModelRole
         Endpoint = endpoint;
         LocalOnly = local;
         Secret = "";
+        UseWindowsTestKey = false;
         if (Api) SelectModel("");
     }
 
@@ -156,7 +172,7 @@ internal sealed class ModelRole
     {
         if (Key is not ("chat" or "responses"))
             throw new InvalidOperationException("只有 OpenAI 相容服務能變更網址。");
-        ConnectTo("https://api.openai.com/v1", false);
+        ConnectTo(OpenAiTestCredential.BaseUrl, false);
     }
 
     internal void SelectModel(string id)

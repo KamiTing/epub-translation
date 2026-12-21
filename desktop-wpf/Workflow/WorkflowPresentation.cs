@@ -221,7 +221,13 @@ internal sealed partial class WorkflowPanel
         var plan = new Preview(action, spec, decision, origin, dispatch);
         if (dispatch && decision != null)
         {
-            try { KeysFor(plan); }
+            try
+            {
+                var windowsRoles = new System.Collections.Generic.List<string>();
+                PrepareCredentials(plan, null, windowsRoles);
+                if (windowsRoles.Count > 0)
+                    PlanCost.Text += "\n" + string.Join("、", windowsRoles) + "將使用 Windows 測試金鑰。";
+            }
             catch (InvalidOperationException ex)
             {
                 PlanCost.Text += "\n" + models.SafeMessage(ex.Message);

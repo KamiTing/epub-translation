@@ -60,7 +60,8 @@ internal sealed partial class SuggestionWindow : Window
                 Info.Text = "送出這個區塊的原文、現稿、選文、修正要求及適用的前文和詞條。" +
                     (ModelRole.MeteredApi(spec["profile"]) ? "API 可能按量計費，與訂閱分開。" : "可能使用訂閱或 API 額度。") +
                     "回覆後由你比較與採用。";
-                profiles.AddCredential(new JsonObject(), "understanding", spec["profile"]);
+                if (profiles.AddCredential(null, "understanding", spec["profile"]) != null)
+                    Info.Text += " 這次會使用 Windows 測試金鑰。";
                 Input.Visibility = SendSuggestion.Visibility = Visibility.Visible;
                 SendSuggestion.Content = "送出重譯";
                 RequestText.Focus();

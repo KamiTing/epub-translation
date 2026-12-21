@@ -39,8 +39,13 @@ internal sealed class ModelSettings
 
     internal JsonObject Profiles() => Export(roles);
 
-    internal void AddCredential(JsonObject keys, string role, JsonNode? effective) =>
-        roles.Single(r => r.Id == role).AddCredential(keys, effective);
+    // Previews pass null. Return only a source label for roles that would
+    // actually dispatch with the Windows test credential.
+    internal string? AddCredential(JsonObject? keys, string role, JsonNode? effective)
+    {
+        var selected = roles.Single(r => r.Id == role);
+        return selected.AddCredential(keys, effective) ? selected.Title : null;
+    }
 
     internal string SafeMessage(string message) =>
         roles.Any(r => r.ContainsSecret(message)) || ModelRole.LooksLikeSecret(message)
