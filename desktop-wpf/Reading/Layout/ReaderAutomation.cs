@@ -131,12 +131,16 @@ internal sealed partial class ReaderSurface
         private int[] Stops(TextUnit unit)
         {
             var s = Surface;
-            if (unit == TextUnit.Character) return s.boundaries;
+            // Only automation requests a document-wide array. Ordinary navigation
+            // and edits use the stops of the containing paragraph.
+            int[] Characters() => s.editingDocument
+                ? s.rows.SelectMany(r => r.Stops!.Select(i => r.Start + i)).ToArray() : s.boundaries;
+            if (unit == TextUnit.Character) return Characters();
             IEnumerable<int> stops = unit switch
             {
                 TextUnit.Paragraph => s.rows.Where(r => !r.Joined).Select(r => r.Start),
                 TextUnit.Line => s.bands.Where(b => b.Cells.Count > 0).Select(b => b.Start),
-                TextUnit.Word => s.boundaries.Where(i => i == 0 || i == text.Length ||
+                TextUnit.Word => Characters().Where(i => i == 0 || i == text.Length ||
                     !char.IsAsciiLetterOrDigit(text[i-1]) || !char.IsAsciiLetterOrDigit(text[i])),
                 _ => []
             };

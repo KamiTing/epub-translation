@@ -118,6 +118,18 @@ def _body(text):
     return text.replace('\n', '').replace(LINE, '')
 
 
+def _boundaries(text):
+    # LF、段內換行與 Tab 強制分開字素，兩側都可放游標。
+    start = 0
+    edges = [0]
+    for match in re.finditer(r'[\n\u2028\t]', text):
+        edges.extend(start+i for i in cluster_edges(text[start:match.start()]) if i)
+        start = match.end()
+        edges.append(start)
+    edges.extend(start+i for i in cluster_edges(text[start:]) if i)
+    return tuple(edges)
+
+
 def _reflow(selected, replacement, key, sources):
     """以不含換行的正文順序逐片沿用，只生成新換行。"""
     old = iter(p for p in selected if p.kind not in ('paragraph', 'line'))
@@ -175,15 +187,24 @@ class ReaderDocument:
 
     @cached_property
     def _edges(self):
-        # LF、段內換行與 Tab 強制分開字素，兩側都可放游標。
-        start = 0
-        edges = [0]
-        for match in re.finditer(r'[\n\u2028\t]', self.text):
-            edges.extend(start+i for i in cluster_edges(self.text[start:match.start()]) if i)
-            start = match.end()
-            edges.append(start)
-        edges.extend(start+i for i in cluster_edges(self.text[start:]) if i)
-        return tuple(edges)
+        return _boundaries(self.text)
+
+    def _index_after(self, after, a, b, value):
+        """整組連打只重新判定變動段落的字素。段界刪除時兩側一起重算。"""
+        delta = len(value) - (b-a)
+        lo = self.text.rfind('\n', 0, a) + 1
+        hi = self.text.find('\n', b)
+        if hi < 0:
+            hi = len(self.text)
+        local = _boundaries(after.text[lo:hi+delta])
+        edges = (self._edges[:bisect_left(self._edges, lo)] +
+                 tuple(lo+i for i in local) +
+                 tuple(i+delta for i in self._edges[bisect_left(self._edges, hi)+1:]))
+        extra = (self._utf16[:bisect_left(self._utf16, a)] +
+                 tuple(a+i for i, c in enumerate(value) if ord(c) > 0xffff) +
+                 tuple(i+delta for i in self._utf16[bisect_left(self._utf16, b):]))
+        # 與 cached_property 相同，僅預填新文件的位置索引。
+        after.__dict__.update(_edges=edges, _utf16=extra)
 
     def _edge(self, cp, affinity):
         """僅供新稿內部定位。外部輸入仍須通過嚴格的字素邊界檢查。"""
@@ -257,11 +278,12 @@ class ReaderDocument:
             sides = [p.sources for p in self._slice(a, b) if p.sources]
         if not sides:
             sides = [p.sources for p in neighbors if p.kind != 'object' and p.sources]
-            if len(neighbors) == 1 and neighbors[0].id.startswith('before:'):
-                # 自寫短文首尾空段只有一側段界，依該段界的左、右原段定位。
+            if len(neighbors) == 1 and neighbors[0].id.startswith(('before:', 'break:')):
+                # 自寫及匯入稿的首尾空段只有一側原始段界，依該段界的左、右原段定位。
                 return neighbors[0].sources[-1:] if prefix else neighbors[0].sources[:1]
-            if not neighbors and len(self.originals) == 1:
-                return (self.originals[0].source,)
+            if not neighbors:
+                # 全章清空後連段界都不再存在，重寫內容只能對應整組原段。
+                return tuple(o.source for o in self.originals)
             if len(sides) == 2:
                 common = tuple(s for s in sides[0] if s in sides[1])
                 if common:
@@ -297,7 +319,7 @@ class ReaderDocument:
                 item = replace(item, start=item.start + delta, end=item.end + delta)
             yield item
 
-    def replace(self, start, end, text):
+    def replace(self, start, end, text, *, operation=None):
         """一次套用已完成的輸入。傳回前後快照及原始選取方向，失敗不動現稿。"""
         a, b = sorted(map(self.to_codepoint, (start, end)))
         value = normalize(text)
@@ -313,7 +335,9 @@ class ReaderDocument:
         if not sources:
             sources = self._insertion_sources(a, b, prefix, suffix)
         layout = _body(old) == _body(value)
-        key = f'edit:{self.version+1}:{a}:{b}:{sha256(value.encode()).hexdigest()}'
+        # 同組連打可含數個操作，提交的版號只前進一次。
+        identity = self.version + 1 if operation is None else operation
+        key = f'edit:{identity}:{a}:{b}:{sha256(value.encode()).hexdigest()}'
         if layout:
             middle = _reflow(self._slice(a, b), value, key, sources)
         else:
@@ -322,6 +346,7 @@ class ReaderDocument:
         after = replace(self, pieces=prefix + tuple(middle) + suffix, protected=guard,
                         version=self.version+1, text_version=self.text_version+int(not layout),
                         layout_version=self.layout_version+int(changed_layout))
+        self._index_after(after, a, b, value)
         # 可以跨一般文字片段組字，不能把受保護物件併進新字素。
         for mark in guard:
             if (after._edge(mark.start, 'left') != mark.start or

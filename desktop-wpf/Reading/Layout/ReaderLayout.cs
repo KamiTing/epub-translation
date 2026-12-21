@@ -11,9 +11,10 @@ internal sealed partial class ReaderSurface
     // All pagination and hit testing use (along line, distance from first line).
     // A column uses the same coordinates as a horizontal line until final painting.
     private readonly record struct Cell(Cluster Glyph, double Along, double Advance);
-    private sealed record Band(Row Row, double Top, double Depth, double Em, List<Cell> Cells,
+    private sealed record Band(Row Row, double InitialTop, double Depth, double Em, List<Cell> Cells,
         string? Label = null, bool Warning = false, ReaderPicture? Picture = null, bool Trailing = false)
     {
+        public double Top { get; set; } = InitialTop;
         public double Bottom => Top + Depth;
         public int Start => Cells.Count == 0 ? Trailing ? Row.End : Row.Start : Cells[0].Glyph.Start;
         public int End => Cells.Count == 0 ? Start : Cells[^1].Glyph.End;
@@ -70,6 +71,7 @@ internal sealed partial class ReaderSurface
         bands.Clear();
         textLines.Clear();
         lineLength = Math.Max(em, Math.Min(AlongSize - Math.Min(AlongSize * .12, 70), em * 38));
+        if (editingDocument && AlongSize == 0) lineLength = em * 38;
         margin = Math.Max(0, (AlongSize - lineLength) / 2);
         double top = em;
         for (int index = 0; index < rows.Count; index++)
@@ -100,13 +102,8 @@ internal sealed partial class ReaderSurface
             if (last.Last) Pictures(last, last.Paragraph.After, true);
         }
 
-        scroll.ViewportSize = Viewport;
-        scroll.SmallChange = 1.72 * em;
-        scroll.LargeChange = Math.Max(em, Viewport - em * 2);
-        scroll.Maximum = Math.Max(0, top + .5 * em - Viewport);
-        scroll.Visibility = scroll.Maximum > 0 ? Visibility.Visible : Visibility.Hidden;
+        UpdateExtent(top);
         scroll.Value = anchor != null && Locate(anchor) is int offset ? Destination(offset) : 0;
-        paper.InvalidateVisual();
 
         void Label(Row row, string value, bool warning)
         {
@@ -128,7 +125,17 @@ internal sealed partial class ReaderSurface
         }
     }
 
-    private void Wrap(Row row, List<Cluster> clusters, double size, ref double top)
+    private void UpdateExtent(double top)
+    {
+        scroll.ViewportSize = Viewport;
+        scroll.SmallChange = 1.72 * em;
+        scroll.LargeChange = Math.Max(em, Viewport - em * 2);
+        scroll.Maximum = Math.Max(0, top + .5 * em - Viewport);
+        scroll.Visibility = scroll.Maximum > 0 ? Visibility.Visible : Visibility.Hidden;
+        paper.InvalidateVisual();
+    }
+
+    private void Wrap(Row row, List<Cluster> clusters, double size, ref double top, List<Band>? target = null)
     {
         int start = 0;
         do
@@ -161,9 +168,9 @@ internal sealed partial class ReaderSurface
                 cells.Add(new(glyph, extent, advance));
                 extent += advance;
             }
-            textLines.Add(bands.Count);
-            var owner = cells.Count == 0 ? row : RowAt(cells[0].Glyph.Start);
-            bands.Add(new(owner, top, size * 1.72, size, cells));
+            if (!editingDocument) textLines.Add(bands.Count);
+            var owner = editingDocument || cells.Count == 0 ? row : RowAt(cells[0].Glyph.Start);
+            (target ?? bands).Add(new(owner, top, size * 1.72, size, cells));
             top += size * 1.72;
             start = next;
         } while (start < clusters.Count);
@@ -216,17 +223,18 @@ internal sealed partial class ReaderSurface
 
     private int IndexFor(int offset)
     {
-        if (textLines.Count == 0) return -1;
+        int count = editingDocument ? bands.Count : textLines.Count;
+        if (count == 0) return -1;
         // Captions and standalone pictures share the row anchor. Searching their
         // offsets together with text would break sort order after long paragraphs.
-        int first = 0, last = textLines.Count;
+        int first = 0, last = count;
         while (last - first > 1)
         {
             int mid = (first + last) / 2;
-            if (bands[textLines[mid]].Start <= offset) first = mid;
+            if (bands[editingDocument ? mid : textLines[mid]].Start <= offset) first = mid;
             else last = mid;
         }
-        return textLines[first];
+        return editingDocument ? first : textLines[first];
     }
 
     private double Destination(int offset)

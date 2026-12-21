@@ -21,9 +21,12 @@ internal sealed partial class ReaderSurface
     // Global offsets refer exclusively to visible UTF-16 text. Layout objects have zero
     // length. A single LF separates paragraphs and the two sides of a parallel
     // view. Flowing translations retain separate rows for exact edit offsets.
-    private sealed record Row(ReaderParagraph Paragraph, bool Source, string Text, int Start,
+    private sealed record Row(ReaderParagraph Paragraph, bool Source, string Text, int InitialStart,
         string Caption, bool First, bool Last, bool Joined)
     {
+        // Editable chapter rows move as a unit, including all their laid-out glyphs.
+        public int Start { get; set; } = InitialStart;
+        public int[]? Stops { get; init; }
         public int End => Start + Text.Length;
         public ReaderAnchor Anchor(int start, int end) =>
             new(Paragraph.Id, Source, Math.Clamp(start - Start, 0, Text.Length),
@@ -35,9 +38,10 @@ internal sealed partial class ReaderSurface
     [Flags] private enum Face { Normal = 0, Bold = 1, Italic = 2, Underline = 4, Strike = 8, Compact = 16 }
     private sealed record Highlight(int Start, int End, Mark Kind);
     private sealed record Ruby(int Start, int End, string Reading, int[] Offsets);
-    private sealed record Cluster(int Start, string Text, Highlight? Hit = null, Face Face = Face.Normal,
-        Ruby? Ruby = null, ReaderPicture? Image = null, bool Break = false)
+    private sealed record Cluster(int Offset, string Text, Highlight? Hit = null, Face Face = Face.Normal,
+        Ruby? Ruby = null, ReaderPicture? Image = null, bool Break = false, Row? RelativeTo = null)
     {
+        public int Start => (RelativeTo?.Start ?? 0) + Offset;
         public int End => Start + Text.Length;
     }
 
@@ -198,11 +202,17 @@ internal sealed partial class ReaderSurface
 
     private int Snap(int offset, bool up = false)
     {
-        int index = Array.BinarySearch(boundaries, Math.Clamp(offset, 0, document.Length));
-        return boundaries[index >= 0 ? index : up ? ~index : ~index - 1];
+        offset = Math.Clamp(offset, 0, document.Length);
+        var row = editingDocument ? RowAt(offset) : null;
+        var stops = row?.Stops ?? boundaries;
+        int start = row?.Start ?? 0;
+        int index = Array.BinarySearch(stops, offset - start);
+        return start + stops[index >= 0 ? index : up ? ~index : ~index - 1];
     }
 
-    private Row RowAt(int offset)
+    private Row RowAt(int offset) => rows[RowIndex(offset)];
+
+    private int RowIndex(int offset)
     {
         int first = 0, last = rows.Count;
         while (last - first > 1)
@@ -211,6 +221,6 @@ internal sealed partial class ReaderSurface
             if (rows[mid].Start <= offset) first = mid;
             else last = mid;
         }
-        return rows[first];
+        return first;
     }
 }

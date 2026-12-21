@@ -1,0 +1,383 @@
+using System;
+using System.ComponentModel;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Threading;
+using Microsoft.Win32;
+
+namespace Workshop.Desktop;
+
+public partial class SessionApp : Application
+{
+    private async void Start(object sender, StartupEventArgs e)
+    {
+        if (e.Args is ["--check", var folder])
+        {
+            Shutdown(await SessionWindow.Check(Path.GetFullPath(folder)));
+            return;
+        }
+        try
+        {
+            string root = e.Args switch
+            {
+                [] => Path.Combine(AppContext.BaseDirectory, "workspace"),
+                ["--project", var prepared] when File.Exists(Path.Combine(prepared, "book.json"))
+                    => Path.GetFullPath(prepared),
+                _ => throw new ArgumentException("請指定已建立的試讀副本。")
+            };
+            var window = new SessionWindow(root);
+            MainWindow = window;
+            window.Closed += (_, _) => Shutdown();
+            window.Show();
+            await window.OpenBook();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(ex.Message, "無法開啟試讀本", MessageBoxButton.OK, MessageBoxImage.Error);
+            Shutdown(1);
+        }
+    }
+}
+
+internal partial class SessionWindow : Window
+{
+    private readonly SessionHost host;
+    private readonly EditQueue queue;
+    private readonly DispatcherTimer hide = new() { Interval = TimeSpan.FromSeconds(4) };
+    private Chapter[] chapters = [];
+    private bool vertical, busy = true, closing, closeRequested, saving;
+    private int size;
+    private Button? tool;
+    private string? exported;
+    private int ChapterIndex => queue.Chapter;
+    private int Version => queue.Version;
+
+    internal SessionWindow(string path, Func<SessionHost, object, Task<Receipt?>>? transport = null)
+    {
+        InitializeComponent();
+        host = new(path);
+        queue = new EditQueue(transport == null ? host.Call<Receipt?> : msg => transport(host, msg));
+        queue.Updated += OnSaveState;
+        Paper.Edited += edit =>
+        {
+            if (tool != null) Collapse();
+            queue.Edited(edit);
+        };
+        Paper.HistoryRequested += async undo => await Saved(() => Jump(undo ? "undo" : "redo"));
+        Paper.EditRejected += message => Say(message, true);
+        Paper.SelectionChanged += (_, _) =>
+        {
+            Dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
+            {
+                if (!busy && !Paper.IsComposing && !closing) queue.Moved(Paper.DocumentPosition);
+            });
+        };
+        Closing += OnClosing;
+        Closed += (_, _) => { hide.Stop(); host.Dispose(); };
+        PreviewKeyDown += Shortcuts;
+        Paper.PreviewMouseLeftButtonDown += (_, _) => { if (!Paper.IsComposing) queue.Pause(); };
+        hide.Tick += (_, _) =>
+        {
+            hide.Stop();
+            if (queue.Dirty || queue.Error != null) return;
+            if (tool == null && !Bar.IsMouseOver && !Bar.IsKeyboardFocusWithin) Bar.Opacity = 0;
+            Status.Text = "";
+            Folder.Visibility = Visibility.Collapsed;
+        };
+        PreviewMouseMove += (_, ev) =>
+        {
+            if (ev.GetPosition(Page).Y <= Bar.ActualHeight + 12) ShowTools();
+        };
+        Bar.GotKeyboardFocus += (_, _) => ShowTools();
+        State();
+    }
+
+    private void ShowTools()
+    {
+        Bar.Opacity = 1;
+        hide.Stop();
+        hide.Start();
+    }
+
+    internal async Task OpenBook()
+    {
+        Book book = await host.Call<Book>(new { op = "start" });
+        vertical = book.Vertical;
+        size = book.Size;
+        chapters = book.Chapters;
+        BookTitle.Text = book.Title;
+        Title = book.Title + "    ·    譯本工房  /  試讀副本";
+        ShowPage(book.Page);
+        busy = false;
+        State();
+        if (!queue.Recovery)
+            Say("直接選字即可修改，會自動存入試讀副本。移到上緣可顯示工具列。");
+        if (ShowActivated) Paper.FocusEditor();
+        ResumeClose();
+    }
+
+    private void ShowPage(Snapshot page)
+    {
+        Collapse();
+        Paper.SetEditableDocument(page.Text, vertical, size, page.Protections, page.Position.Position);
+        ChapterTitle.Text = chapters.Single(c => c.Index == page.Chapter).Title;
+        queue.Load(page);
+    }
+
+    private Task<Snapshot> ReadPage(int chapter) => host.Call<Snapshot>(new { op = "page", chapter });
+
+    private void Say(string message, bool warn = false)
+    {
+        Status.Text = message;
+        Status.Foreground = (Brush)FindResource(warn ? "Gold" : "Muted");
+        Folder.Visibility = Visibility.Collapsed;
+        hide.Stop();
+        if (!warn) hide.Start();
+    }
+
+    private void OnSaveState()
+    {
+        State();
+        if (queue.Dirty)
+        {
+            saving = true;
+            if (queue.Error == null) Say("正在儲存…");
+        }
+        else if (saving)
+        {
+            saving = false;
+            Say($"已存入副本　·　第 {Version} 版");
+        }
+    }
+
+    private static string DraftInfo(Change change)
+    {
+        if (change.Kind == "undo") return "上次操作為復原。";
+        if (change.Kind == "redo") return "上次操作為重做。";
+        if (change.Kind == "restore") return $"上次操作為還原第 {change.Target} 版。";
+        string text = string.Concat(change.Edits.Select(x => x.Replacement));
+        if (text == "\n") return "上次操作為換段。";
+        if (text == "\u2028") return "上次操作為段內換行。";
+        if (text.Length == 0) return "上次操作為刪除「" + Short(change.Edits[0].Old, 28) + "」。";
+        return "暫存文字「" + Short(text, 45) + "」。";
+    }
+
+    private void State()
+    {
+        bool locked = queue.Error != null || queue.NeedPage;
+        bool ready = !busy && !locked;
+        Bar.IsEnabled = Paper.IsEnabled = Drawer.IsEnabled = ready;
+        Warning.IsEnabled = !busy;
+        Undo.IsEnabled = queue.CanUndo || queue.Dirty;
+        Redo.IsEnabled = queue.CanRedo && !queue.Dirty;
+        Notice.Visibility = locked ? Visibility.Collapsed : Visibility.Visible;
+        Warning.Visibility = locked ? Visibility.Visible : Visibility.Collapsed;
+        if (locked)
+        {
+            Reason.Text = queue.Error ?? "修改已存入副本，請重新讀取現稿。";
+            if (queue.Recovery) Reason.Text += " " + DraftInfo(queue.First);
+            Retry.Content = queue.NeedPage ? "重新讀取" : queue.Unknown ? "查詢儲存結果" :
+                queue.Recovery ? "接回暫存" : "重試儲存";
+            Retry.IsEnabled = !queue.Recovery || queue.Unknown || queue.First.Expected == Version;
+            Discard.Visibility = queue.Unknown || queue.NeedPage ? Visibility.Collapsed : Visibility.Visible;
+            Discard.Content = queue.Recovery ? "捨棄暫存" : "放棄未存修改";
+            Backup.Visibility = queue.NeedPage ? Visibility.Collapsed : Visibility.Visible;
+        }
+    }
+
+    // Navigation, derived views and publication must cross the same save barrier.
+    private async Task Saved(Func<Task> action)
+    {
+        if (busy || queue.Error != null || queue.NeedPage) return;
+        if (Paper.IsComposing) { Say("請先選字或取消組字。", true); return; }
+        busy = true;
+        State();
+        try
+        {
+            await queue.Flush();
+            if (queue.Dirty) return;
+            await action();
+        }
+        catch (Exception e) { Say(e.Message, true); }
+        finally
+        {
+            busy = false;
+            if (!closing)
+            {
+                State();
+                if (tool == null && ShowActivated) Paper.FocusEditor();
+                ResumeClose();
+            }
+        }
+    }
+
+    private void ResumeClose()
+    {
+        if (!closeRequested) return;
+        closeRequested = false;
+        if (queue.Error == null && !queue.NeedPage) _ = Dispatcher.BeginInvoke(Close);
+    }
+
+    private Task SaveView() => host.Call<object?>(new { op = "position", chapter = ChapterIndex,
+        expected = Version, position = SavedPosition.From(Paper.DocumentPosition), size, vertical });
+
+    private async Task Navigate(int chapter)
+    {
+        await SaveView();
+        ShowPage(await ReadPage(chapter));
+        if (!queue.Recovery) await SaveView();
+    }
+
+    private async void OnClosing(object? sender, CancelEventArgs args)
+    {
+        if (closing) return;
+        args.Cancel = true;
+        if (busy) { closeRequested = true; return; }
+        if (queue.NeedPage && !queue.Dirty)
+        {
+            closing = true;
+            args.Cancel = false;
+            return;
+        }
+        if (queue.Error != null)
+        {
+            // A recovered, untouched draft is already durable. A live buffer is
+            // different: never close it on a failed save or an unknown receipt.
+            if (queue.Recovery && !queue.Unknown)
+            {
+                closing = true;
+                args.Cancel = false;
+            }
+            return;
+        }
+        await Saved(async () =>
+        {
+            try { await SaveView(); }
+            catch (Exception) when (ShowActivated)
+            {
+                if (MessageBox.Show(this, "最後的閱讀位置無法儲存。譯文已存入副本，仍要關閉嗎？",
+                    "閱讀位置未儲存", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No)
+                    != MessageBoxResult.Yes) return;
+            }
+            closing = true;
+            _ = Dispatcher.BeginInvoke(Close);
+        });
+    }
+
+    private void Shortcuts(object sender, KeyEventArgs e)
+    {
+        if (busy || Paper.IsComposing || e.Key == Key.ImeProcessed) return;
+        if (e.Key is Key.Left or Key.Right or Key.Up or Key.Down or Key.Home or Key.End)
+            queue.Pause();
+        if (e.Key == Key.Escape && tool != null) { Collapse(); Paper.FocusEditor(); e.Handled = true; }
+        if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control)
+        {
+            e.Handled = true;
+            Tool(Find, e);
+        }
+        if (e.Key == Key.Tab) ShowTools();
+    }
+
+    private void Collapse()
+    {
+        tool = null;
+        Drawer.Visibility = Visibility.Collapsed;
+        SearchBox.Visibility = Visibility.Collapsed;
+        Items.Children.Clear();
+    }
+
+    private void HideTool(object sender, RoutedEventArgs e) { Collapse(); Paper.FocusEditor(); }
+
+    private async Task Jump(string kind, int? target = null)
+    {
+        if ((kind == "undo" && !queue.CanUndo) || (kind == "redo" && !queue.CanRedo)) return;
+        await queue.Jump(kind, target, Paper.DocumentPosition);
+        if (queue.NeedPage) ShowPage(await ReadPage(ChapterIndex));
+    }
+
+    private async void History(object sender, RoutedEventArgs e) =>
+        await Saved(() => Jump(sender == Undo ? "undo" : "redo"));
+
+    private async void Resolve(object sender, RoutedEventArgs e)
+    {
+        if (busy || Paper.IsComposing) return;
+        busy = true;
+        Warning.IsEnabled = false;
+        try
+        {
+            if (!queue.NeedPage) await queue.Resolve();
+            if (queue.NeedPage) ShowPage(await ReadPage(ChapterIndex));
+        }
+        catch (Exception ex) { Reason.Text = ex.Message; return; }
+        finally { busy = false; Warning.IsEnabled = true; }
+        State();
+        if (ShowActivated) Paper.FocusEditor();
+        ResumeClose();
+    }
+
+    private async void Keep(object sender, RoutedEventArgs e)
+    {
+        if (busy || !queue.Dirty) return;
+        var dialog = new SaveFileDialog { FileName = "待確認的修改.txt", Filter = "純文字|*.txt", DefaultExt = ".txt" };
+        if (dialog.ShowDialog(this) != true) return;
+        if (!Path.GetExtension(dialog.FileName).Equals(".txt", StringComparison.OrdinalIgnoreCase))
+        {
+            Reason.Text = "請使用 .txt 副檔名另存文字。";
+            return;
+        }
+        busy = true;
+        Warning.IsEnabled = false;
+        try
+        {
+            string text = Paper.EditorText;
+            if (queue.Recovery)
+            {
+                try
+                {
+                    text = await host.Call<string>(new { op = "draft", chapter = ChapterIndex,
+                        command = queue.First.Command });
+                }
+                catch (InvalidDataException) when (queue.First.Edits.Length > 0)
+                {
+                    text = string.Join("\n\n",queue.First.Edits.Select(edit =>
+                        $"原選文\n{edit.Old}\n\n替換文字\n{edit.Replacement}"));
+                    await File.WriteAllTextAsync(dialog.FileName, text);
+                    Reason.Text = "無法還原整章。已另存原選文和替換文字，暫存仍保留。";
+                    return;
+                }
+            }
+            await File.WriteAllTextAsync(dialog.FileName, text.Replace('\u2028', '\n'));
+            Reason.Text = "已另存文字。存檔狀態仍需確認。";
+        }
+        catch (Exception ex) { Reason.Text = ex.Message; }
+        finally { busy = false; Warning.IsEnabled = true; }
+    }
+
+    private async void DiscardPending(object sender, RoutedEventArgs e)
+    {
+        if (busy || !queue.Dirty || queue.Unknown) return;
+        if (MessageBox.Show(this, "確定放棄未存的輸入，回到已儲存的現稿？", "捨棄修改",
+            MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+        busy = true;
+        Warning.IsEnabled = false;
+        try
+        {
+            var current = await ReadPage(ChapterIndex);
+            if (current.Pending.Any(p => p.Command == queue.First.Command))
+                current = await host.Call<Snapshot>(new { op = "discard", chapter = ChapterIndex,
+                    command = queue.First.Command, change = queue.LastStaged ?? queue.First });
+            saving = false;
+            queue.Discarded();
+            ShowPage(current);
+            Say("已回到儲存過的現稿。");
+        }
+        catch (Exception ex) { Reason.Text = ex.Message; return; }
+        finally { busy = false; Warning.IsEnabled = true; }
+        State();
+    }
+}

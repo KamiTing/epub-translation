@@ -155,7 +155,8 @@ internal sealed partial class ReaderSurface
                 };
                 if (background != null) dc.DrawRectangle(background, null, area);
                 var style = line.Em > em ? glyph.Face | Face.Bold : glyph.Face;
-                DrawText(dc, area, glyph.Text, size, foreground, style, vertical);
+                if (editingDocument && glyph.Text == "\uFFFC") DrawText(dc, area, "◇", size, Gold);
+                else DrawText(dc, area, glyph.Text, size, foreground, style, vertical);
                 if (composition != null && glyph.End > composition.Start && glyph.Start < compositionEnd)
                     dc.DrawRectangle(Mint, null, Bounds(cell.Along, top + size * 1.08, cell.Advance, 1.5));
                 if (style.HasFlag(Face.Underline) || style.HasFlag(Face.Strike))

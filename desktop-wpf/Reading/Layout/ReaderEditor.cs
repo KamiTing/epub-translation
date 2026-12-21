@@ -12,15 +12,24 @@ namespace Workshop.Desktop;
 // Half-open UTF-16 range in the previous revision. Both offsets after Replacement
 // refer to the new revision. LF separates paragraphs, U+2028 separates lines.
 internal sealed record ReaderEdit(int Start, int End, string Replacement, int Caret, int ReadingOffset,
-    string Kind = "replace");
+    string Kind = "replace")
+{
+    // Keep the serialized R01 handoff unchanged. R03 passes this metadata
+    // directly to the host that arbitrates grouping and durable history.
+    internal ReaderPosition Before { get; init; } = new(-1, -1, 0);
+    internal ReaderPosition After { get; init; } = new(-1, -1, 0);
+    internal string Old { get; init; } = "";
+}
 
 internal sealed partial class ReaderSurface
 {
-    // Short, synthetic plain text only. Never infer editable structure from SetPage.
-    private sealed record Snapshot(string Text, int Anchor, int Active, bool Upstream, double Scroll)
+    // Only the short R01 sample pushes snapshots into local history.
+    private sealed record Snapshot(string Text, int Anchor, int Active, bool Upstream, double Scroll,
+        int Leading = 0, double Relative = 0)
     {
         internal int Start => Math.Min(Anchor, Active);
         internal int End => Math.Max(Anchor, Active);
+        internal ReaderPosition Position => new(Anchor, Active, Leading, Relative);
     }
     private sealed record Change(Snapshot Before, Snapshot After, int Start, int End, string Replacement);
 
@@ -33,7 +42,7 @@ internal sealed partial class ReaderSurface
     internal int EditStart => composition?.Start ?? Low;
     internal int EditEnd => composition?.End ?? High;
     internal int EditCaret => composition?.Active ?? caret;
-    internal int ReadingOffset => LeadingBand?.Start ?? 0;
+    internal int ReadingOffset => pendingPosition?.ReadingOffset ?? composition?.Leading ?? LeadingBand?.Start ?? 0;
     internal int HitOffset(Point point) => Hit(TranslatePoint(point, paper), out _);
     internal Rect CaretBounds => CaretIndex is int i && i >= 0
         ? paper.TransformToAncestor(this).TransformBounds(CaretBox(bands[i])) : Rect.Empty;
@@ -60,14 +69,15 @@ internal sealed partial class ReaderSurface
         return Bounds(along, line.Top + line.Em * .57, 1.5, line.Em);
     }
 
-    private Snapshot Capture() => new(document, origin, caret, wrapEnd, Offset);
+    private Snapshot Capture() => new(document, origin, caret, wrapEnd, Offset, ReadingOffset,
+        LeadingBand is { } first && Viewport > 0 ? (first.Top - Offset) / Viewport : 0);
     private static string Normalize(string text) => text.Replace("\r\n", "\n").Replace('\r', '\n');
-    private static bool IsPlainText(string text)
+    private static bool IsPlainText(string text, bool allowObject = false)
     {
         for (int i = 0; i < text.Length; i++)
         {
             char c = text[i];
-            if (c is '\uFFFC' or '\u2029' || char.IsControl(c) && c is not ('\t' or '\r' or '\n'))
+            if (c == '\uFFFC' && !allowObject || c == '\u2029' || char.IsControl(c) && c is not ('\t' or '\r' or '\n'))
                 return false;
             if (!char.IsSurrogate(c)) continue;
             if (!char.IsSurrogatePair(text, i)) return false;
@@ -110,16 +120,21 @@ internal sealed partial class ReaderSurface
 
     // This same route lays out temporary IME text, but only a committed edit
     // publishes a replacement or updates history.
-    private void Display(Snapshot state)
+    private void Display(Snapshot state, int start = 0, int suffix = 0)
     {
         changing = true;
         try
         {
-            var paragraphs = state.Text.Split('\n').Select((line, index) =>
-                new ReaderParagraph(index.ToString(), "", line, default, default)).ToArray();
-            BuildText(paragraphs, ReaderView.Translation, [], []);
+            pendingPosition = null;
+            if (editingDocument) PatchDocument(state.Text, start, suffix);
+            else
+            {
+                var paragraphs = state.Text.Split('\n').Select((line, index) =>
+                    new ReaderParagraph(index.ToString(), "", line, default, default)).ToArray();
+                BuildText(paragraphs, ReaderView.Translation, [], []);
+                Paginate(null);
+            }
             SetRange(Snap(state.Anchor, true), Snap(state.Active, true), state.Upstream);
-            Paginate(null);
             scroll.Value = Math.Min(state.Scroll, scroll.Maximum);
             Reveal(caret);
         }
@@ -152,23 +167,50 @@ internal sealed partial class ReaderSurface
         PositionInput();
     }
 
-    internal void InsertText(string text)
+    internal void InsertText(string text) => InsertText(text, "typing");
+    internal void PasteText(string text) => InsertText(text, "paste");
+
+    private void InsertText(string text, string kind)
     {
         if (input != null && !IsComposing && caret >= 0)
-            Replace(Capture(), Low, High, Normalize(text));
+            Replace(Capture(), Low, High, Normalize(text), kind);
     }
 
-    private void Replace(Snapshot before, int start, int end, string replacement)
+    private void Replace(Snapshot before, int start, int end, string replacement, string kind = "typing")
     {
+        int suffix = before.Text.Length - end;
+        void Reject(string reason)
+        {
+            if (document != before.Text || origin != before.Anchor || caret != before.Active)
+                Display(before, start, suffix);
+            if (!editingDocument) return;
+            RejectedInput = replacement;
+            EditRejected?.Invoke(reason);
+        }
         if (!IsPlainText(replacement))
         {
-            if (document != before.Text || origin != before.Anchor || caret != before.Active) Display(before);
+            Reject("輸入含有保留物件、控制碼或不完整字元，請改用純文字。");
             return;
         }
         var next = string.Concat(before.Text.AsSpan(0, start), replacement, before.Text.AsSpan(end));
+        bool changed = next != before.Text;
+        if (editingDocument && changed && CheckProtection(before.Text, next, start, end) is { } reason)
+        {
+            Reject(reason);
+            return;
+        }
+        RejectedInput = null;
         int at = start + replacement.Length;
-        Display(new(next, at, at, false, before.Scroll));
-        if (next != before.Text)
+        Display(new(next, at, at, false, before.Scroll), start, suffix);
+        if (changed && editingDocument)
+        {
+            if (kind == "typing" && start != end) kind = "replace";
+            Edited?.Invoke(new(start, end, replacement, caret, ReadingOffset, kind)
+            {
+                Before = before.Position, After = DocumentPosition, Old = before.Text[start..end]
+            });
+        }
+        else if (changed)
         {
             undo.Push(new(before, Capture(), start, end, replacement));
             redo.Clear();
@@ -179,6 +221,11 @@ internal sealed partial class ReaderSurface
 
     private void Replay(bool reverse)
     {
+        if (editingDocument)
+        {
+            HistoryRequested?.Invoke(reverse);
+            return;
+        }
         if (!(reverse ? undo : redo).TryPop(out var change)) return;
         (reverse ? redo : undo).Push(change);
         int start = change.Start, end = change.End;
@@ -218,7 +265,7 @@ internal sealed partial class ReaderSurface
                     try
                     {
                         (copyTo ?? Clipboard.SetText)(SelectedText.Replace("\n", "\r\n"));
-                        if (key == Key.X) InsertText("");
+                        if (key == Key.X) InsertText("", "delete");
                     }
                     catch (ExternalException) { System.Media.SystemSounds.Beep.Play(); }
                 }
@@ -229,7 +276,7 @@ internal sealed partial class ReaderSurface
                     try
                     {
                         string text = Clipboard.GetText();
-                        if (text.Length > 0) InsertText(text);
+                        if (text.Length > 0) PasteText(text);
                     }
                     catch (ExternalException) { System.Media.SystemSounds.Beep.Play(); }
                 }
@@ -250,7 +297,7 @@ internal sealed partial class ReaderSurface
                 MoveScroll((key == Key.Down || key == (vertical ? Key.Left : Key.Right) ? 1 : -1) * scroll.SmallChange);
                 break;
             case Key.Enter when caret >= 0 && !ctrl:
-                InsertText(shift ? "\u2028" : "\n");
+                InsertText(shift ? "\u2028" : "\n", shift ? "line" : "paragraph");
                 break;
             case Key.Back or Key.Delete when caret >= 0 && !ctrl:
                 int start = Low, end = High;
@@ -259,7 +306,7 @@ internal sealed partial class ReaderSurface
                     if (key == Key.Back) start = Snap(start - 1);
                     else end = Snap(end + 1, true);
                 }
-                if (start != end) Replace(Capture(), start, end, "");
+                if (start != end) Replace(Capture(), start, end, "", "delete");
                 break;
             case Key.Home or Key.End or Key.Up or Key.Down or Key.Left or Key.Right when caret >= 0 && !ctrl:
                 MoveInsertion(key, shift);

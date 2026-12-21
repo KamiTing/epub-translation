@@ -9,6 +9,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Threading;
 
 namespace Workshop.Desktop;
 
@@ -31,6 +32,7 @@ internal sealed partial class ReaderSurface : UserControl
     private bool changing;
     private Point pressed;
     private int pressOffset;
+    private DispatcherTimer? dragTimer;
 
     internal event EventHandler? PositionChanged;
     internal event EventHandler? SelectionChanged;
@@ -103,6 +105,7 @@ internal sealed partial class ReaderSurface : UserControl
         scroll.ValueChanged += (_, _) =>
         {
             if (changing) return;
+            pendingPosition = null;
             if (input != null) OnEditorScroll();
             paper.InvalidateVisual();
             PositionChanged?.Invoke(this, EventArgs.Empty);
@@ -114,13 +117,18 @@ internal sealed partial class ReaderSurface : UserControl
             double oldOffset = Offset;
             int active = input == null ? Low : caret;
             int i = active < 0 ? -1 : IndexFor(active);
-            bool keepSelection = i >= 0 && bands[i].Bottom > Offset && bands[i].Top < Offset + scroll.ViewportSize;
+            bool keepSelection = i >= 0 && (editingDocument && scroll.ViewportSize == 0 ||
+                bands[i].Bottom > Offset && bands[i].Top < Offset + scroll.ViewportSize);
             changing = true;
             try
             {
                 Paginate(anchor);
-                RestoreLeadingBand(leading, oldOffset);
-                if (keepSelection && document.Length > 0) Reveal(active);
+                if (pendingPosition != null) ApplyPosition(pendingPosition);
+                else
+                {
+                    RestoreLeadingBand(leading, oldOffset);
+                    if (keepSelection && document.Length > 0) Reveal(active);
+                }
             }
             finally { changing = false; }
             PositionChanged?.Invoke(this, EventArgs.Empty);
@@ -128,6 +136,7 @@ internal sealed partial class ReaderSurface : UserControl
         paper.MouseLeftButtonDown += Press;
         paper.MouseMove += Drag;
         paper.MouseLeftButtonUp += Release;
+        paper.LostMouseCapture += (_, _) => dragTimer?.Stop();
         IsKeyboardFocusWithinChanged += (_, _) => paper.InvalidateVisual();
     }
 
@@ -210,6 +219,7 @@ internal sealed partial class ReaderSurface : UserControl
         caret = to;
         paper.InvalidateVisual();
         if (changing) return;
+        pendingPosition = null;
         if (input != null) UpdateInputFocus();
         SelectionChanged?.Invoke(this, EventArgs.Empty);
         Notify(AutomationEvents.TextPatternOnTextSelectionChanged);
@@ -300,7 +310,38 @@ internal sealed partial class ReaderSurface : UserControl
         var at = e.GetPosition(paper);
         if ((at - pressed).Length < 2) return;
         double across = vertical ? Viewport - at.X : at.Y;
+        if (editingDocument)
+        {
+            // Holding the pointer at the edge must keep extending a selection
+            // even after MouseMove stops. Release/capture loss ends the timer.
+            if (across < em * .5 || across > Viewport - em * .5)
+            {
+                if (dragTimer == null)
+                {
+                    dragTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(60) };
+                    dragTimer.Tick += ExtendDrag;
+                }
+                dragTimer.Start();
+            }
+            else dragTimer?.Stop();
+            SetRange(pressOffset, Hit(at, out _, out bool tail), tail);
+            return;
+        }
         if (across < 0 || across > Viewport) MoveScroll(across < 0 ? -em : em);
+        SetRange(pressOffset, Hit(at, out _, out bool upstream), upstream);
+    }
+
+    private void ExtendDrag(object? sender, EventArgs e)
+    {
+        var at = Mouse.GetPosition(paper);
+        double across = vertical ? Viewport - at.X : at.Y;
+        if (!editingDocument || !paper.IsMouseCaptured || Mouse.LeftButton != MouseButtonState.Pressed ||
+            IsComposing || (at - pressed).Length < 2 || across >= em * .5 && across <= Viewport - em * .5)
+        {
+            dragTimer?.Stop();
+            return;
+        }
+        MoveScroll(across < em * .5 ? -em : em);
         SetRange(pressOffset, Hit(at, out _, out bool upstream), upstream);
     }
 

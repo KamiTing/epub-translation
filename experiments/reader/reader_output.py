@@ -1,0 +1,220 @@
+"""R03 單章唯讀投影。呼叫端傳入同一筆已提交的 ReaderDocument。"""
+from copy import deepcopy
+from datetime import datetime, timezone
+from io import BytesIO
+import json
+import re
+from zipfile import ZipFile
+
+from lxml import etree as ET
+
+from context_positions import SearchView, search_view
+import epub
+from reader_document import LINE, OBJECT, normalize
+import standard_epub as standard
+from standard_epub import HTML, OPF, DC
+
+
+def workspace(doc):
+    """譯文為全章 UTF-16，原文為原段碼點。空段不以相鄰段界推定譯文。"""
+    originals = {o.source.block: o for o in doc.originals}
+    marks = iter(sorted(doc.protected, key=lambda m: m.start))
+    mark = next(marks, None)
+    rows = []
+    start = pos = 0
+    sources = {}
+
+    def finish():
+        nonlocal mark
+        guards = {}
+        while mark and mark.start < pos:
+            if start < mark.end:
+                guards[mark.kind] = None
+            mark = next(marks, None)
+        # 缺稿佔位可查回原段，但沒有可供比對的譯文。
+        count = sum(s['status'] != 'missing' for s in sources.values())
+        rows.append(dict(start=doc.to_utf16(start), end=doc.to_utf16(pos),
+                         text=doc.text[start:pos], sources=list(sources.values()),
+                         precision='group' if count > 1 else 'exact' if count else 'none',
+                         protected=list(guards)))
+        sources.clear()
+
+    for piece in doc.pieces:
+        if piece.kind == 'paragraph':
+            finish()
+            pos += 1
+            start = pos
+            continue
+        if piece.kind in ('text', 'object'):
+            for ref in piece.sources:
+                if ref in sources:
+                    continue
+                original = originals[ref.block]
+                sources[ref] = dict(block=ref.block, start=ref.start, end=ref.end,
+                                    version=ref.version, text=original.text[ref.start:ref.end],
+                                    status=original.status, protection=original.protection)
+        pos += len(piece.text)
+    finish()
+    return rows
+
+
+def _view(text):
+    # 和 ReaderDocument 一樣，段界、軟換行及 Tab 強制分開兩側字素。
+    chunks, owners = [], []
+    for run in re.finditer(r'[^\n\u2028\t]+', text):
+        part = search_view(run[0])
+        chunks.append(part.text)
+        offset = run.start()
+        owners.extend((a+offset, b+offset) for a, b in part.owners)
+    return SearchView(''.join(chunks), tuple(owners), len(text))
+
+
+def search(doc, query):
+    """搜尋工作稿。允許重疊，不拆開正規化後展開的單一字素。"""
+    key = _view(normalize(query)).text
+    if not key:
+        return []
+    view = _view(doc.text)
+    hits = []
+    offset = 0
+    while (index := view.text.find(key, offset)) >= 0:
+        offset = index + 1
+        try:
+            a, b = view.source(index, index+len(key))
+        except ValueError:
+            continue
+        hits.append(dict(start=doc.to_utf16(a), end=doc.to_utf16(b), text=doc.text[a:b]))
+    return hits
+
+
+def _visible(node):
+    chunks = [node.text or '']
+    for child in node:
+        tag = epub.local(child)
+        if tag == 'br':
+            chunks.append(LINE)
+        elif tag not in ('rt', 'rp'):
+            chunks.append(_visible(child))
+        chunks.append(child.tail or '')
+    return ''.join(chunks)
+
+
+def _inline(doc):
+    """只搬移可逐項核對的行內元素，不從舊選稿補入相鄰正文。"""
+    if any(o.status != 'selected' for o in doc.originals):
+        raise ValueError('本章含缺稿或局部稿，請先核對選稿再試閱')
+    blocked = list(dict.fromkeys(m.kind for m in doc.protected if m.kind in ('插圖', '連結', '註腳')))
+    if blocked:
+        raise ValueError('單章試閱無法核對' + '、'.join(blocked) + '的資源或目的地，已停止輸出')
+    if OBJECT in doc.text:
+        raise ValueError('單章試閱無法保留書內物件，已停止輸出')
+
+    # R02 由內而外記錄受保護區間。使用同樣順序核對，重複底字也不以尋字定位。
+    marks = iter(m for m in doc.protected if m.detail)
+    allowed = {'ruby', 'rb', 'rt', 'rp', 'b', 'i', 'em', 'strong', 'u', 's', 'sup', 'sub', 'br'}
+    for original in doc.originals:
+        mapping = json.loads(original.mapping)
+        if not mapping:
+            continue
+        unit = dict(mapping=mapping, source_text=original.raw_source)
+        root = epub.fragment_tree(unit, original.raw_target, False)
+        epub.check_content(root)
+        if any(not isinstance(node.tag, str) for node in root.iter()):
+            raise ValueError('單章試閱無法安全保留特殊標記')
+        for _, node in ET.iterwalk(root, events=('end',)):
+            if node is root:
+                continue
+            tag = epub.local(node)
+            if tag not in allowed or node.tag != HTML+tag or node.attrib:
+                raise ValueError('單章試閱無法安全保留行內格式或屬性，已停止輸出')
+            if tag in ('rt', 'rp', 'br'):
+                if (len(node) or tag == 'br' and node.text
+                        or tag != 'br' and node.getparent().tag != HTML+'ruby'):
+                    raise ValueError('單章試閱無法保留複雜注音或換行標記')
+                continue
+            mark = next(marks, None)
+            if not mark or mark.detail != tag or _visible(node) != doc.text[mark.start:mark.end]:
+                raise ValueError('行內格式與現稿位置不符，已停止試閱輸出')
+            if node.getparent() is root:
+                inline = deepcopy(node)
+                inline.tail = None
+                yield mark.start, mark.end, inline
+    if next(marks, None) is not None:
+        raise ValueError('現稿有無法核對的受保護標記，已停止試閱輸出')
+
+
+def _chapter(doc, title):
+    root, body = standard.xhtml(title, 'zh-Hant')
+    paragraph = ET.SubElement(body, HTML+'p')
+
+    def write(text):
+        nonlocal paragraph
+        for part in re.finditer(r'[^\n\u2028]+|[\n\u2028]', text):
+            if part[0] == '\n':
+                paragraph = ET.SubElement(body, HTML+'p')
+            elif part[0] == LINE:
+                ET.SubElement(paragraph, HTML+'br')
+            elif len(paragraph):
+                paragraph[-1].tail = part[0]
+            else:
+                paragraph.text = part[0]
+
+    cursor = 0
+    for start, end, node in _inline(doc):
+        write(doc.text[cursor:start])
+        paragraph.append(node)
+        cursor = end
+    write(doc.text[cursor:])
+    data = standard.xml_bytes(root)
+    # 核心的全文雜湊不區分段界，也會包含注音。再逐段對一次底字與換行。
+    if tuple(map(_visible, epub.xml(data).find(HTML+'body'))) != doc.paragraphs:
+        raise ValueError('單章試閱與工作稿文字或分段不一致')
+    return data, dict(output='chapter.xhtml', sha256=standard.body_hash(body),
+                      text_sha256=standard.exact_text_hash(body))
+
+
+def _package(title, identifier):
+    opf = '{'+OPF+'}'
+    dc = '{'+DC+'}'
+    root = ET.Element(opf+'package', nsmap={None: OPF, 'dc': DC},
+                      attrib={'version': '3.0', 'unique-identifier': 'preview-id'})
+    meta = ET.SubElement(root, opf+'metadata')
+    ET.SubElement(meta, dc+'identifier', id='preview-id').text = identifier
+    ET.SubElement(meta, dc+'title').text = title
+    ET.SubElement(meta, dc+'language').text = 'zh-Hant'
+    modified = ET.SubElement(meta, opf+'meta', property='dcterms:modified')
+    modified.text = datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+    manifest = ET.SubElement(root, opf+'manifest')
+    for name, path, mime in (('nav', 'nav.xhtml', 'application/xhtml+xml'),
+                             ('chapter', 'chapter.xhtml', 'application/xhtml+xml'),
+                             ('style', 'style.css', 'text/css')):
+        item = ET.SubElement(manifest, opf+'item', id=name, href=path, attrib={'media-type': mime})
+        if name == 'nav':
+            item.set('properties', 'nav')
+    ET.SubElement(ET.SubElement(root, opf+'spine'), opf+'itemref', idref='chapter')
+    return standard.xml_bytes(root)
+
+
+def preview_epub(doc, title='工作稿'):
+    """單章單語試閱。僅回傳已驗證的 EPUB 3 位元組，不建立成品或異動書庫。"""
+    label = f'{title}（單章試閱・第 {doc.version} 版）'
+    chapter, audit = _chapter(doc, label)
+    root, body = standard.xhtml(label, 'zh-Hant')
+    nav = ET.SubElement(body, HTML+'nav', attrib={'{'+standard.EPUB_NS+'}type': 'toc'})
+    row = ET.SubElement(ET.SubElement(nav, HTML+'ol'), HTML+'li')
+    ET.SubElement(row, HTML+'a', href='chapter.xhtml').text = label
+    container = (b'<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">'
+                 b'<rootfiles><rootfile full-path="EPUB/package.opf" media-type="application/oebps-package+xml"/>'
+                 b'</rootfiles></container>')
+    css = standard.LAYOUT_CSS + '\np { white-space: pre-wrap; min-height: 1.75em; }'
+    output = BytesIO()
+    with ZipFile(output, 'w') as archive:
+        archive.writestr('mimetype', b'application/epub+zip')
+        archive.writestr('META-INF/container.xml', container)
+        archive.writestr('EPUB/package.opf', _package(label, 'reader-preview-'+epub.digest(chapter)))
+        archive.writestr('EPUB/nav.xhtml', standard.xml_bytes(root))
+        archive.writestr('EPUB/style.css', css.encode())
+        archive.writestr('EPUB/chapter.xhtml', chapter)
+    data = output.getvalue()
+    standard.verify(data, [audit], {})
+    return data
