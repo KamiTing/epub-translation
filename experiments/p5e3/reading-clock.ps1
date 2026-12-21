@@ -2,6 +2,7 @@
 param(
     [ValidateRange(1,999999999)][int]$Session = 1,
     [ValidatePattern('^[0-9]{1,4}\.[0-9]{1,4}\.[0-9]{1,4}$')][string]$Version = '0.43.0',
+    [ValidateRange(0,999999999)][int]$ContinueFrom = 0,
     [switch]$SelfTest
 )
 
@@ -161,7 +162,8 @@ function Update-ClockView {
         $b.Content = $marks[$b.Tag] + "`n" + [int]$counts[$b.Tag]
     }
     $label = if ($running) { '本類累計' } else { '全場累計（含等待、休息）' }
-    $window.FindName('Status').Text = "場次 $Session　·　$label"
+    $nameLabel = if ($ContinueFrom) { "第 $ContinueFrom 場續讀" } else { "場次 $Session" }
+    $window.FindName('Status').Text = "$nameLabel　·　$label"
 }
 
 function Invoke-ClockCommand([string]$command) {

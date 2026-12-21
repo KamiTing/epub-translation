@@ -40,6 +40,7 @@ def finish(store,id):
             parsed=epub.parse(data,'source',spine_only='manuscript_sha256' in manifest)
             manifest['chapters']=parsed['chapters']
             resources=epub.container(data,lazy=True);chapter_units={c['id']:[] for c in parsed['chapters']}
+            joined=manifest.get('publication',{}).get('basis',{}).get('paragraph_joins') and not json.loads(r['options']).get('bilingual')
             for unit in parsed['units']:chapter_units[unit['chapter']].append(unit)
             manifest['illustrations']={str(c['id']):reader.standalone_images(data,c['path'],chapter_units[c['id']],resources) for c in parsed['chapters']}
             target=path(store,id);target.parent.mkdir(exist_ok=True);temporary=target.with_suffix('.pending')
@@ -50,6 +51,11 @@ def finish(store,id):
                 store.db.execute('DELETE FROM edition_units WHERE edition=?',(id,))
                 for u in parsed['units']:
                     item={'id':u['id'],'chapter':u['chapter'],'ordinal':u['ordinal'],'tag':u.get('tag','p'),'source':reader.fragment(u,u['source_text']),'translation':None,'selected':None,'source_hash':u['source_sha256'],'version':0}
+                    if joined:
+                        import joined_publication
+                        display=joined_publication.display(u)
+                        if display is not None:
+                            item['display']=display
                     store.db.execute('INSERT INTO edition_units VALUES(?,?,?,?,?)',(id,u['id'],u['chapter'],u['ordinal'],dumps(item)))
                 store.db.execute("UPDATE editions SET state='ready',manifest=?,error=NULL WHERE id=?",(dumps(manifest),id))
                 store.db.execute('DELETE FROM edition_payloads WHERE edition=?',(id,))
@@ -148,7 +154,10 @@ def verify_preview(current,body,draft):
         raise ValueError('譯文有缺口、暫譯或必要判定未完成，請先查看缺譯或建立試閱草稿')
     if not draft and checks.get('unchecked') and not gate['dependent'] and (
             not body.get('preview_revision') or body.get('acknowledge_saved') is not True):
-        raise ValueError('仍有語意未核對的選稿，請先檢視本次範圍並明確確認')
+        warning='仍有語意未核對的選稿，請先檢視本次範圍並明確確認'
+        if current.get('unresolved_links'):
+            warning+='。另有連結無法保留，請先檢查匯出摘要'
+        raise ValueError(warning)
     if gate['dependent']:
         if not draft:raise ValueError('仍有譯法等待身分或關係判定，請先確認受影響的段落或建立試閱草稿')
         if not body.get('preview_revision') or body.get('acknowledge_saved') is not True:

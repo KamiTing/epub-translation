@@ -186,6 +186,7 @@ internal sealed partial class ReaderWindow
         var mark = new ReadingMark(chapter,anchor["chapter_id"]!.ToString(),paragraph,0,false,start,end-start,
             receipt["selected"]!.ToString(),receipt["version"]!.GetValue<int>(),receipt["draft_version"]!.GetValue<int>());
         Changed = true;
+        SetJoinUndo(null);
         undo = reverse ? null : new UndoInfo(receipt["command_id"]!.ToString(),chapter,paragraph,anchor["unit_id"]!.ToString());
         ReaderUndo.Content = "復原此次訂正";
         ReaderUndo.Visibility = Visible(undo != null);

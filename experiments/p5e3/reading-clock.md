@@ -6,6 +6,8 @@
 
 從原始碼根目錄執行下列命令。請為每位讀者的每場活動分配不同的正整數，並填入實際受測的桌面版本。只用場次編號，不要用學號或其他身分資料。
 
+中途更新桌面版本時，舊版先停表，另用新的場次編號及實際版本。可加 `-ContinueFrom 1` 讓視窗顯示「第 1 場續讀」。兩份紀錄各自保存，統計時註明續讀關係。
+
 ```cmd
 powershell.exe -NoProfile -STA -ExecutionPolicy RemoteSigned -File ".\experiments\p5e3\reading-clock.ps1" -Session 1 -Version 0.43.0
 ```

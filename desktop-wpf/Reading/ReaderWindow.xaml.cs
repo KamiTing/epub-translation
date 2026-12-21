@@ -207,7 +207,7 @@ internal sealed partial class ReaderWindow : Window
                 Status: page.Illustrations.Length == 0 ? "本章沒有可顯示的文字或插圖" : "",
                 Before: Art(null, "before"), After: Art(null, "after"))];
         return page.Items.Select(r => new ReaderParagraph(r.Id,r.Source,r.Target,r.SourceNodes,r.TargetNodes,
-            r.Label,r.BlankLinesBefore,r.Tag,Art(r.Id,"before"),Art(r.Id,"after"))).ToArray();
+            r.Label,r.BlankLinesBefore,r.Tag,Art(r.Id,"before"),Art(r.Id,"after"),r.JoinPrevious)).ToArray();
     }
 
     private void Draw(ReaderAnchor? anchor)
@@ -256,11 +256,12 @@ internal sealed partial class ReaderWindow : Window
         Notice("");
         int next = page.Offset + page.Items.Length;
         if (forward && next < page.Total || !forward && page.Offset != 0)
-            await LoadPage(page.Chapter, forward ? next : Math.Max(0,page.Offset - 40), end: !forward);
+            await LoadPage(page.Chapter, forward ? next : page.PreviousOffset ?? Math.Max(0,page.Offset - 40), end: !forward);
         else
         {
             var chapter = toc.Chapters[chapterIndex + (forward ? 1 : -1)];
-            await LoadPage(chapter.Id, forward ? 0 : Math.Max(0,chapter.Total-1) / 40 * 40, end: !forward);
+            int last = Math.Max(0,chapter.Total-1);
+            await LoadPage(chapter.Id, forward ? 0 : edition ? last / 40 * 40 : last, end: !forward);
         }
     }
 

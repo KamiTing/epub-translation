@@ -16,8 +16,11 @@ internal sealed record ReaderToc(string Title, ReaderChapter[] Chapters, ReaderT
     bool Bilingual, string? Revision);
 internal sealed record ReaderLine(string Id, int Chapter, int Order, string Unit, int Version, int DraftVersion,
     string? Selected, string Status, string Reason, string Source, string? Target, JsonElement SourceNodes,
-    JsonElement TargetNodes, int BlankLinesBefore, string Tag, bool Editable, bool Locked)
+    JsonElement TargetNodes, int BlankLinesBefore, string Tag, bool Editable, bool Locked,
+    bool JoinPrevious = false, bool JoinNext = false, bool CanSplitPrevious = false, bool CanSplitNext = false)
 {
+    internal bool LinkedBefore => JoinPrevious || CanSplitPrevious;
+    internal bool LinkedAfter => JoinNext || CanSplitNext;
     internal string Label => Status switch
     {
         "partial" => "局部稿　·　尚未合成選稿",
@@ -27,7 +30,8 @@ internal sealed record ReaderLine(string Id, int Chapter, int Order, string Unit
     internal string Text(bool original) => original ? Source : Target ?? "";
 }
 internal sealed record ReaderArt(string? Anchor, string Placement, string Resource, string Alt);
-internal sealed record ReaderPage(int Chapter, int Offset, int Total, ReaderLine[] Items, ReaderArt[] Illustrations);
+internal sealed record ReaderPage(int Chapter, int Offset, int Total, ReaderLine[] Items, ReaderArt[] Illustrations,
+    string? JoinsRevision = null, int? PreviousOffset = null);
 internal sealed record SourceMatch(bool Available, bool Changed, string Reason, string Book, int Chapter,
     string Id, string Unit, int Version, string? Selected, string? Target);
 internal sealed record MissingLine(int Chapter, string? Id);
@@ -48,6 +52,7 @@ internal sealed class ReadingData(CoreHost host, string id, bool edition, Cancel
         if (anchor != null) query["anchor"] = anchor;
         var result = await Get<ReaderPage>(query);
         if (result.Chapter != chapter || result.Offset < 0 || result.Total < 0 ||
+            result.PreviousOffset is int previous && (previous < 0 || previous >= result.Offset) ||
             result.Items == null || result.Illustrations == null || result.Items.Length > 40 ||
             result.Items.Length + result.Offset > result.Total ||
             result.Total > 0 && result.Items.Length == 0 ||

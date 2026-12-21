@@ -133,7 +133,7 @@ internal sealed partial class ReaderSurface
             if (unit == TextUnit.Character) return s.boundaries;
             IEnumerable<int> stops = unit switch
             {
-                TextUnit.Paragraph => s.rows.Select(r => r.Start),
+                TextUnit.Paragraph => s.rows.Where(r => !r.Joined).Select(r => r.Start),
                 TextUnit.Line => s.bands.Where(b => b.Cells.Count > 0).Select(b => b.Start),
                 TextUnit.Word => s.boundaries.Where(i => i == 0 || i == text.Length ||
                     !char.IsAsciiLetterOrDigit(text[i-1]) || !char.IsAsciiLetterOrDigit(text[i])),
@@ -156,14 +156,14 @@ internal sealed partial class ReaderSurface
             end = UnitEnd(stops, i, unit);
         }
 
-        // Synthetic separators are useful for navigation and copy-all. Selecting
-        // a paragraph must stop before the separator, or editing is disabled as
-        // a cross-paragraph selection.
+        // A visible line or paragraph can contain several original rows. Only
+        // trim a synthetic separator, never the remainder of a joined line.
         private int UnitEnd(int[] stops, int index, TextUnit unit)
         {
             int limit = stops[Math.Min(index + 1, stops.Length - 1)];
-            if ((unit is TextUnit.Paragraph or TextUnit.Line) && Surface.rows.Count > 0)
-                return Math.Min(limit, Surface.RowAt(stops[index]).End);
+            if ((unit is TextUnit.Paragraph or TextUnit.Line) && limit > stops[index] &&
+                limit < text.Length && text[limit-1] == '\n' && Surface.RowAt(limit).Start == limit &&
+                !Surface.RowAt(limit).Joined) return limit-1;
             return limit;
         }
 

@@ -91,6 +91,10 @@
           <WrapPanel HorizontalAlignment="Center">
             <TextBlock x:Name="SelectionLabel" VerticalAlignment="Center" Foreground="{StaticResource Muted}" Margin="4,0,10,0"/>
             <Button x:Name="InspectText" Content="查原文" Click="Inspect" ToolTip="Ctrl＋K"/>
+            <Button x:Name="ReaderJoin" Content="合併段落" Click="PreviewJoin" Foreground="{StaticResource Mint}"
+                    ToolTip="將選到的完整段落接成一段，保留原文與選稿" Visibility="Collapsed"/>
+            <Button x:Name="ReaderSplit" Content="拆回原段" Click="PreviewJoin" Foreground="{StaticResource Mint}"
+                    ToolTip="還原這一組的分段及空行" Visibility="Collapsed"/>
             <Button x:Name="CorrectText" Content="手改" Click="Correct" Foreground="{StaticResource Mint}" ToolTip="F2"/>
             <Button x:Name="RewriteText" Content="局部重譯" Click="Rewrite"/>
             <Button x:Name="RenameText" Content="改稱呼" Click="Rename"/>
@@ -105,6 +109,8 @@
               <Button x:Name="ReaderStudio" Content="前往工作稿" Click="GoStudio"/>
               <Button x:Name="ReaderMissing" Content="找缺段" Click="Missing" ToolTip="找本章的下一個缺段（F8）"/>
               <Button x:Name="ReaderUndo" Content="復原此次訂正" Click="Undo" Visibility="Collapsed" Foreground="{StaticResource Mint}"/>
+              <Button x:Name="ReaderUndoJoin" Content="復原合併" Click="UndoJoin" Visibility="Collapsed"
+                      ToolTip="復原剛才的分段變更（Ctrl＋Z）" Foreground="{StaticResource Mint}"/>
               <Button x:Name="ReaderSuggestion" Click="ShowSuggestion" Visibility="Collapsed" Foreground="{StaticResource Mint}"/>
               <Button x:Name="Immersive" Content="沉浸閱讀" Click="ToggleImmersion" ToolTip="隱藏工具列，按 Esc 返回（F11）"/>
             </WrapPanel>
@@ -152,6 +158,8 @@
             <TextBlock x:Name="EditFeedback" TextWrapping="Wrap" Margin="0,10" Foreground="{StaticResource Gold}" AutomationProperties.LiveSetting="Polite"/>
             <WrapPanel>
               <Button x:Name="BeginEdit" Click="Correct" Content="手改選文" BorderBrush="{StaticResource Line}"/>
+              <Button x:Name="JoinConfirm" Content="確認合併" Click="ConfirmJoin" Visibility="Collapsed"
+                      Style="{StaticResource Primary}" Margin="0,0,8,0"/>
               <Button x:Name="ReaderSave" Content="儲存並回原句" Click="Save" Style="{StaticResource Primary}" Margin="0,0,8,0"/>
               <Button x:Name="ReaderCancel" Content="取消" Click="CloseSide"/>
               <Button x:Name="ReaderGoWork" Content="開啟工作稿這一段" Click="ConfirmSource" Style="{StaticResource Primary}"/>

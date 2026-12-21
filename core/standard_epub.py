@@ -190,7 +190,7 @@ def export(data, source, layout, title, edition_id):
         resources.close()
 
 
-def _export(resources, source, layout, title, edition_id, *, read_body=None, translations=None, supplements=()):
+def _export(resources, source, layout, title, edition_id, *, read_body=None, translations=None, supplements=(), joins=None):
     import formatter
     is_text = source.get('source_format')=='txt'
     chapters = {c['id']:c for c in source['chapters']}
@@ -470,6 +470,7 @@ def _export(resources, source, layout, title, edition_id, *, read_body=None, tra
         if translations is not None and path in translations:
             # Work from the sanitized tree so moved media and rewritten links stay local.
             selected=translations.pop(path)
+            joined_nodes={}
             titles=(_title_nodes(nodes,document_sections,set(d.get('heading_nodes',())),
                                  selected) if translated_only else {})
             _heading_targets(nodes,titles,{c['id']:c['node'] for c in document_sections},
@@ -506,6 +507,8 @@ def _export(resources, source, layout, title, edition_id, *, read_body=None, tra
                 if ''.join(node.itertext())!=epub.translation_text(selected_part,value):
                     raise epub.EpubError('成品正文與選稿不符')
                 epub.set_language(node,'zh-Hant',nested=True)
+                if joins and path in joins:
+                    joined_nodes[part['id']]=node
                 if index in titles and 'title' not in chapter_edits.get(titles[index],{}):
                     title_value=' '.join(text(node).split())
                     if title_value:
@@ -515,6 +518,9 @@ def _export(resources, source, layout, title, edition_id, *, read_body=None, tra
                 root.find(HTML+'head/'+HTML+'title').text=sections[first['id']]
                 if is_text and layout.get('clean_spacing') and path not in source.get('formatter',{}).get('verbatim',()):
                     trimmed=_tidy_txt(body)
+            if joins and path in joins:
+                import joined_publication
+                joined_publication.apply(body, joins.pop(path), joined_nodes)
             expected_hash=body_hash(body)
             if expected_text_hash:
                 expected_text_hash=exact_text_hash(body)
@@ -527,6 +533,8 @@ def _export(resources, source, layout, title, edition_id, *, read_body=None, tra
             source_audit[-1]['text_sha256']=expected_text_hash
             if trimmed:
                 source_audit[-1]['trimmed_blank_lines']=trimmed
+    if joins:
+        raise epub.EpubError('合併段落找不到可核對的選稿或來源文件，請檢查排版')
     if links.notes:
         root,body = xhtml('原書註腳','und')
         body.extend(links.notes.values())

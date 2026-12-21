@@ -18,7 +18,7 @@ def selected(store, book, scope=None):
 
 def plan(store, book, view, coverage, links, drafts, copies, running, scope=None):
     """Only selections, source/layout and decisions affecting the text can stale this preview."""
-    import series_art
+    import paragraph_joins, series_art
     info = scope.info if scope else manuscript.current(store, book)
     if info:
         scan, layout, version = info
@@ -34,6 +34,9 @@ def plan(store, book, view, coverage, links, drafts, copies, running, scope=None
         source['arrangement'] = fingerprint(source_coverage.legacy_layout(store, book))
     if scope:
         source['volume'] = scope.selection
+    joins = paragraph_joins.pairs(store, book, scope.chapters if scope else None)
+    if joins:
+        source['paragraph_joins'] = joins
     rows = selected(store, book, scope)
     blocked_units = {u for c in view['chapters'] for u in c.get('dependent_units', [])}
     unresolved = [i for i in view['issues'] if i['state'] in ('open','stale','warning')]

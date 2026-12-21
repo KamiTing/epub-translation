@@ -20,12 +20,14 @@ internal sealed partial class ReaderWindow
         {
             var item = new MenuItem { Header=b.Content, InputGestureText=shortcut };
             item.Click += (_,_) => b.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            menu.Opened += (_,_) => { item.IsEnabled = b.IsEnabled; };
+            menu.Opened += (_,_) => { item.IsEnabled = b.IsEnabled; item.Visibility = b.Visibility; };
             menu.Items.Add(item);
         }
         if (!edition)
         {
             Attach(InspectText,"Ctrl+K");
+            Attach(ReaderJoin,"");
+            Attach(ReaderSplit,"");
             Attach(CorrectText,"F2");
             Attach(RewriteText,"");
             Attach(RenameText,"");
@@ -51,9 +53,10 @@ internal sealed partial class ReaderWindow
         InspectText.IsEnabled = !edition && LineAt(Here) != null;
         InspectText.Visibility = CorrectText.Visibility = RenameText.Visibility = RewriteText.Visibility = Visible(!edition);
         ReaderCopy.IsEnabled = any;
-        SelectionLabel.Text = edition ? "唯讀成品" : Surface.CrossParagraph ? "跨段只可對照及複製" :
-            a?.IsSource == true ? "原文" : single ? r!.Locked ? "人工鎖定稿" : "已選取譯文" : "請至工作區處理";
-        SelectionBar.Visibility = Visible(any);
+        var grouping = UpdateJoinButtons();
+        SelectionLabel.Text = edition ? "唯讀成品" : grouping ?? (Surface.CrossParagraph ? "請在譯文模式合併段落" :
+            a?.IsSource == true ? "原文" : single ? r!.Locked ? "人工鎖定稿" : "已選取譯文" : "請至工作區處理");
+        SelectionBar.Visibility = Visible(any || ReaderSplit.Visibility == Visibility.Visible);
     }
 
     private void CopySelected(object sender, RoutedEventArgs e)
@@ -65,6 +68,8 @@ internal sealed partial class ReaderWindow
     private void ShowSide(string title, string first, string left, string second, string right, string context)
     {
         sideVersion++;
+        JoinConfirm.Visibility = Visibility.Collapsed;
+        joinPreview = null;
         OptionsCard.Visibility = Visibility.Collapsed;
         ViewArea.IsEnabled = RestoreChrome.IsEnabled = false;
         Shade.Visibility = Visibility.Visible;
@@ -84,6 +89,7 @@ internal sealed partial class ReaderWindow
     private void HideSide()
     {
         sideVersion++;
+        joinPreview = null;
         Shade.Visibility = Visibility.Collapsed;
         ViewArea.IsEnabled = RestoreChrome.IsEnabled = true;
         origin = null;
@@ -124,7 +130,8 @@ internal sealed partial class ReaderWindow
             int offset = at.Offset + index;
             if (offset < 0 || offset >= at.Total) return "";
             ReaderLine? row = index >= 0 && index < at.Items.Length ? at.Items[index] :
-                (await data.Get<ReaderPage>(new { action="page",chapter=at.Chapter,offset,limit=1 })).Items.SingleOrDefault();
+                (await data.Get<ReaderPage>(new { action="page",chapter=at.Chapter,offset,limit=1 }))
+                    .Items.SingleOrDefault(r => r.Order == offset+1);
             if (row?.Order != offset+1) return "";
             return row.Target ?? row.Source;
         }

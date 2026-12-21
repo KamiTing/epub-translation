@@ -1,4 +1,4 @@
-"""Read-only WPF projections. No reader state, markup, or writes to the library."""
+"""WPF reader projections and explicit, reversible work-copy layout changes."""
 import json
 
 import context_positions
@@ -6,8 +6,10 @@ import desktop_snapshot
 import editions
 import epub
 import hierarchy
+import joined_publication
 import manuscript
 import paragraph_drafts
+import paragraph_joins
 import progress_cache
 import publication_gate
 import reader
@@ -88,6 +90,25 @@ def _start(total, offset, limit, index):
     return offset if offset < total else max(0, total-1) // limit * limit
 
 
+def _window(rows, offset, limit, index):
+    # WPF paginates the translation in groups of at most 40 original rows.
+    # Neighbour lookups (limit=1) must still address a single original row.
+    if limit != 40 or not rows:
+        start = _start(len(rows), offset, limit, index)
+        return start, None, rows[start:start+limit]
+    requested = min(index if index is not None else offset, len(rows)-1)
+    start, previous = 0, None
+    while True:
+        end = min(start+limit, len(rows))
+        while end < len(rows) and rows[end]['can_split_previous']:
+            end -= 1
+            if end <= start:
+                raise Conflict('合併段落過長，請先拆回原段')
+        if requested < end:
+            return start, previous, rows[start:end]
+        previous, start = start, end
+
+
 def _work_page(store, bid, info, path, meta, body):
     chapter = meta['id']
     # Image-only chapters have no translation language or editable scope.
@@ -105,23 +126,19 @@ def _work_page(store, bid, info, path, meta, body):
         return dict(chapter=chapter, id=missing)
 
     limit = body.get('limit', 40)
-    offset = _start(len(rows), body.get('offset', 0), limit, index)
-    window = rows[offset:offset+limit]
     cards = {c['id']: c for c in view['units']}
     # Resolve illustrations against individual paragraph anchors, even in a
     # group whose first and last paragraphs are on different pages.
     ids = {p['block']: p['id'] for p in rows}
-    parts, targets = {}, {}
-    wanted = {p['unit'] for p in window}
+    parts, texts = {}, {}
     for raw in store.db.execute("""SELECT u.id,u.data,r.text FROM units u
             LEFT JOIN revisions r ON r.id=u.selected AND r.unit=u.id
             WHERE u.book=? AND u.chapter=? AND u.id NOT IN (SELECT member FROM unit_groups)
             ORDER BY u.ordinal""", (bid, chapter)):
         unit = json.loads(raw['data'])
         group = unit.get('parts') or [unit]
-        if raw['id'] in wanted and raw['text'] and cards[raw['id']]['selected_hash']:
-            for part, value in zip(group, segmentation.split_parts(unit, raw['text']), strict=True):
-                targets[paragraph_drafts.block_id(part)] = value
+        if raw['text'] and raw['id'] in cards and cards[raw['id']]['selected_hash']:
+            texts[raw['id']] = unit, raw['text']
         for part in group:
             key = paragraph_drafts.block_id(part)
             if key in ids:
@@ -129,6 +146,13 @@ def _work_page(store, bid, info, path, meta, body):
     anchors = [dict(part, id=ids[k]) for k, part in parts.items()]
     images = (manuscript.illustrations(info, meta, anchors) if info else
               reader.standalone_images(path.read_bytes(), meta['path'], anchors))
+    revision = paragraph_joins.decorate(store, bid, chapter, rows, images, rows=rows)
+    offset, previous, window = _window(rows, body.get('offset', 0), limit, index)
+    targets = {}
+    for key in {p['unit'] for p in window} & texts.keys():
+        unit, text = texts[key]
+        for part, value in zip(unit.get('parts') or [unit], segmentation.split_parts(unit, text), strict=True):
+            targets[paragraph_drafts.block_id(part)] = value
     items = []
     for p in window:
         key = p['block']
@@ -148,11 +172,14 @@ def _work_page(store, bid, info, path, meta, body):
                       '工作草稿尚未選用' if card['draft'] else '這一段尚未選稿')
         editable = bool(status == 'selected' and target == p['target'] and card['actions']['edit']['enabled'])
         items.append(dict(id=p['id'], unit=p['unit'], chapter=chapter, order=p['order'], tag=part['tag'],
+                          join_previous=p['join_previous'], join_next=p['join_next'],
+                          can_split_previous=p['can_split_previous'], can_split_next=p['can_split_next'],
                           selected=card['selected'], locked=card['locked'], version=card['version'],
                           draft_version=card['draft_version'], editable=editable, status=status, reason=reason,
                           source=p['source'], source_nodes=source_nodes, target=target, target_nodes=target_nodes,
                           blank_lines_before=part.get('blank_lines_before', int(bool(part.get('gap_before'))))))
     return dict(chapter=chapter, offset=offset, total=len(rows), items=items,
+                joins_revision=revision, previous_offset=previous,
                 illustrations=reader.image_window(images, items, offset))
 
 
@@ -175,12 +202,37 @@ def _edition_page(store, eid, body):
         subset = page['items'][start-base:stop-base]
         images.extend(reader.image_window(page['illustrations'], subset, start))
         for i, u in enumerate(subset, start+1):
+            display = u.get('display', u['source'])
             items.append(dict(id=u['id'], chapter=chapter, order=i, unit=u['id'], tag=u['tag'],
                               selected=None, version=0, draft_version=0, locked=True, editable=False,
                               status='edition', reason='', source='', source_nodes=[],
-                              target=_visible(u['source']), target_nodes=u['source'],
+                              target=_visible(display), target_nodes=display,
                               blank_lines_before=u.get('blank_lines_before', 0)))
     return dict(chapter=chapter, total=total, items=items, offset=offset, illustrations=images)
+
+
+def _frozen_rows(store, bid, numbers, lookup, bilingual):
+    for u in store.db.execute("""SELECT id,chapter,data FROM units WHERE book=?
+            AND chapter IN (SELECT value FROM json_each(?)) AND id NOT IN (SELECT member FROM unit_groups)
+            ORDER BY ordinal,id""", (bid, json.dumps(sorted(numbers)))):
+        old = lookup[u['id']]
+        unit = json.loads(u['data'])
+        parts = unit.get('parts') or [unit]
+        targets = [None]*len(parts)
+        if old['selected']:
+            rev = store.db.execute('SELECT text FROM revisions WHERE id=? AND unit=?',
+                                   (old['selected'], u['id'])).fetchone()
+            if not rev:
+                raise Conflict('找不到成品建立時的選稿')
+            epub.validate_text(unit, rev[0])
+            targets = segmentation.split_parts(unit, rev[0])
+        for part, target in zip(parts, targets, strict=True):
+            values = [part['source_text']] if not target or bilingual else []
+            if target:
+                values.append(target)
+            for text in values:
+                expected = context_positions.inline_text(text, part['mapping'])[0]
+                yield u['chapter'], old, paragraph_drafts.block_id(part), expected
 
 
 def _locate(store, row, manifest, options, chapter, anchor):
@@ -221,50 +273,58 @@ def _locate(store, row, manifest, options, chapter, anchor):
     published = iter(store.db.execute('SELECT id,data FROM edition_units WHERE edition=? AND chapter=? ORDER BY ordinal',
                                       (row['id'], chapter['id'])))
     match = None
-    for u in store.db.execute("""SELECT id,chapter,data FROM units WHERE book=?
-            AND chapter IN (SELECT value FROM json_each(?)) AND id NOT IN (SELECT member FROM unit_groups)
-            ORDER BY ordinal,id""", (bid, json.dumps(sorted(numbers)))):
-        old = lookup[u['id']]
-        unit = json.loads(u['data'])
-        parts = unit.get('parts') or [unit]
-        targets = [None]*len(parts)
-        if old['selected']:
-            rev = store.db.execute('SELECT text FROM revisions WHERE id=? AND unit=?',
-                                   (old['selected'], u['id'])).fetchone()
-            if not rev:
-                raise Conflict('找不到成品建立時的選稿')
-            epub.validate_text(unit, rev[0])
-            targets = segmentation.split_parts(unit, rev[0])
-        for part, target in zip(parts, targets, strict=True):
-            values = [part['source_text']] if not target or options.get('bilingual') else []
-            if target:
-                values.append(target)
-            for text in values:
-                item = next(published, None)
-                expected = context_positions.inline_text(text, part['mapping'])[0]
-                if not item or _visible(json.loads(item['data'])['source']) != expected:
-                    raise Conflict('成品與凍結稿的段落內容或順序不符')
-                if item['id'] == anchor:
-                    match = (u['chapter'], old, paragraph_drafts.block_id(part))
+    bilingual = options.get('bilingual')
+    edges = {tuple(e) for e in basis.get('paragraph_joins', []) if e[0] in numbers and not bilingual}
+    rows = _frozen_rows(store, bid, numbers, lookup, bilingual)
+    for group in joined_publication.grouped(rows, edges):
+        item = next(published, None)
+        expected = ''.join(r[3] for r in group)
+        if not item or _visible(json.loads(item['data'])['source']) != expected:
+            raise Conflict('成品與凍結稿的段落內容或順序不符')
+        if item['id'] == anchor:
+            match = group
     if not match or next(published, None):
         raise Conflict('無法核對成品段落位置')
-    number, old, block = match
+    number, old, block, _ = match[0]
     _, units, paragraphs = hierarchy.blocks(store, bid, number)
     unit = units[old['id']]
-    found = [(pid, b) for pid, b in paragraphs if b.block == block and b.unit == unit['id']]
-    if len(found) != 1:
+    # A published paragraph can cover several independently revised units.
+    # Compare the entire span and navigate back to its first stable anchor.
+    keys = [(r[2], r[1]['id']) for r in match]
+    wanted = set(keys)
+    found = [(pid, b) for pid, b in paragraphs if (b.block, b.unit) in wanted]
+    if [(b.block, b.unit) for _, b in found] != keys:
         raise Conflict('無法唯一核對來源段落')
     pid, part = found[0]
-    changed = old['version'] != unit['version'] or old['selected'] != unit['selected']
+    target = part.target
+    changed = any(r['version'] != units[r['id']]['version'] or r['selected'] != units[r['id']]['selected']
+                  for _, r, _, _ in match)
+    if not bilingual:
+        blocks = {r[2] for r in match}
+        live = set(paragraph_joins.pairs(store, bid, numbers))
+        differences = edges ^ live
+        changed |= any(c == number and (a in blocks or b in blocks) for c, a, b in differences)
+        if len(found) > 1:
+            text = []
+            for i, (_, member) in enumerate(found):
+                if i:
+                    prev = found[i-1][1]
+                    text[-1] = text[-1].rstrip('\r\n')
+                    if (number, prev.block, member.block) not in live:
+                        text.append('\n')
+                text.append(member.target or '（這段目前沒有選稿）')
+            target = ''.join(text)
     return dict(available=True, changed=changed, book=bid, chapter=number, id=pid, unit=unit['id'],
                 version=unit['version'], selected=unit['selected'], edition_version=old['version'],
-                target=part.target, reason='工作稿已變更，請先核對目前選稿' if changed else '')
+                target=target, reason='工作稿已變更，請先核對目前選稿' if changed else '')
 
 
 def handle(store, kind, rid, body):
     if kind not in ('books', 'editions') or not isinstance(rid, str) or not isinstance(body, dict):
         raise ValueError('閱讀請求無效')
     action = body.get('action')
+    if kind == 'books' and action in ('join', 'split'):
+        return paragraph_joins.change(store, rid, body)
     if action == 'toc':
         fields(body, ('action',))
     elif action == 'image':

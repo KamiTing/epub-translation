@@ -253,12 +253,14 @@ def replace_inner(node,unit,text):
     for c in list(node):node.remove(c)
     node.text=wrapper.text
     for c in list(wrapper):node.append(c)
-def export(data,units,selected,opf,bilingual=False,draft=False,*,layout=(None,None)):
-    import source_coverage
+def export(data,units,selected,opf,bilingual=False,draft=False,*,layout=(None,None),joins=()):
+    import joined_publication, source_coverage
     resources=container(data);docs={};verified_nodes={}
     check=source_coverage.legacy(resources,units,*layout)
     check.guard(draft)
     missing=check.missing()
+    runs=joined_publication.plan(units,joins)
+    joined_nodes={}
     # Expand translation context blocks back to the original XHTML nodes before writing.
     expanded=[];selections={}
     for unit in units:
@@ -294,8 +296,14 @@ def export(data,units,selected,opf,bilingual=False,draft=False,*,layout=(None,No
         else:
             replace_inner(node,unit,text);set_language(node,'zh-Hant',nested=True)
         actual=translation if bilingual else node
+        if path in runs:
+            joined_nodes[unit['id']]=actual
         verified_nodes.setdefault(path,[]).append((actual,translation_text(unit,text)))
     if missing and not draft:raise EpubError(f'還有 {len(missing)} 段未選稿；請完成或使用草稿匯出')
+    for path,groups in runs.items():
+        if path not in docs:
+            raise EpubError('合併段落找不到可核對的選稿，請檢查排版')
+        joined_publication.apply(docs[path],groups,joined_nodes)
     for path,tree in docs.items():
         if not missing and not bilingual:
             set_language(tree,'zh-Hant',nested=True)
