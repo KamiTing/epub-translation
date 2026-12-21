@@ -94,7 +94,7 @@ internal sealed partial class ReaderSurface
 
     private void Paint(DrawingContext dc)
     {
-        int caretIndex = caret >= 0 && caret == origin && IsKeyboardFocusWithin ? IndexFor(caret) : -1;
+        int caretIndex = caret >= 0 && caret == origin && IsKeyboardFocusWithin ? CaretIndex : -1;
         foreach (var line in VisibleBands())
         {
             double size = line.Em;
@@ -121,6 +121,17 @@ internal sealed partial class ReaderSurface
             }
             var cells = line.Cells;
             double top = line.Top + size * .57;
+            if (input != null && Low != High)
+            {
+                // A selected LF/line separator has no glyph, but must remain
+                // distinguishable from a zero-width insertion or a soft wrap.
+                int at = cells is [.., { Glyph.Break: true } tail] ? tail.Glyph.Start : line.End;
+                if (at >= Low && at < High && document[at] is '\n' or '\u2028')
+                {
+                    double extent = cells.Count == 0 ? 0 : cells[^1].Along + cells[^1].Advance;
+                    dc.DrawRectangle(Selected, null, Bounds(extent, top, size * .45, size * 1.1));
+                }
+            }
             for (int i = 0; i < cells.Count; i++)
             {
                 var cell = cells[i];
@@ -145,6 +156,8 @@ internal sealed partial class ReaderSurface
                 if (background != null) dc.DrawRectangle(background, null, area);
                 var style = line.Em > em ? glyph.Face | Face.Bold : glyph.Face;
                 DrawText(dc, area, glyph.Text, size, foreground, style, vertical);
+                if (composition != null && glyph.End > composition.Start && glyph.Start < compositionEnd)
+                    dc.DrawRectangle(Mint, null, Bounds(cell.Along, top + size * 1.08, cell.Advance, 1.5));
                 if (style.HasFlag(Face.Underline) || style.HasFlag(Face.Strike))
                     dc.DrawRectangle(foreground, null, Bounds(cell.Along, top + size *
                         (style.HasFlag(Face.Strike) ? .55 : 1.08), cell.Advance, 1));
@@ -153,13 +166,7 @@ internal sealed partial class ReaderSurface
             }
 
             if (caretIndex < 0 || !ReferenceEquals(line, bands[caretIndex])) continue;
-            double along = 0;
-            foreach (var cell in cells)
-            {
-                if (cell.Glyph.Start >= caret) break;
-                along = cell.Along + cell.Advance;
-            }
-            dc.DrawRectangle(Mint, null, Bounds(along, top, 1.5, size));
+            dc.DrawRectangle(Mint, null, CaretBox(line));
         }
     }
 

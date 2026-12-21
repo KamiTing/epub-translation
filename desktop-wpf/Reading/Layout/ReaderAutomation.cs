@@ -90,9 +90,10 @@ internal sealed partial class ReaderSurface
         }
 
         public object GetAttributeValue(int attributeId) => attributeId == TextPatternIdentifiers.IsReadOnlyAttribute.Id
-            ? true : AutomationElementIdentifiers.NotSupported;
+            ? Surface.input == null : AutomationElementIdentifiers.NotSupported;
         public ITextRangeProvider? FindAttribute(int attributeId, object value, bool backward) =>
-            attributeId == TextPatternIdentifiers.IsReadOnlyAttribute.Id && value is true ? Clone() : null;
+            attributeId == TextPatternIdentifiers.IsReadOnlyAttribute.Id && value is bool readOnly &&
+            readOnly == (Surface.input == null) ? Clone() : null;
         public IRawElementProviderSimple[] GetChildren() => [];
         public IRawElementProviderSimple GetEnclosingElement() => peer.Provider;
         public void Select() { if (Surface.rows.Count > 0) Surface.SetRange(start, end); }

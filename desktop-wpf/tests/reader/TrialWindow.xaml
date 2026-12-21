@@ -1,0 +1,61 @@
+<Window x:Class="Workshop.Desktop.TrialWindow" x:ClassModifier="internal"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="clr-namespace:Workshop.Desktop"
+    AutomationProperties.AutomationId="ReaderTrial" Title="譯本工房   ·   閱讀器試用" Icon="{StaticResource Mark}"
+    Width="1000" Height="780" MinWidth="610" MinHeight="410" WindowStartupLocation="CenterScreen"
+    Language="zh-TW" FontFamily="Segoe UI, Microsoft JhengHei UI" UseLayoutRounding="True"
+    Background="{StaticResource Canvas}" Foreground="{StaticResource Ink}">
+  <Window.Resources>
+    <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+      <Setter Property="Focusable" Value="False"/>
+      <Setter Property="Padding" Value="10,8"/>
+      <Setter Property="MinHeight" Value="36"/>
+      <Setter Property="MinWidth" Value="38"/>
+      <Style.Triggers>
+        <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".34"/></Trigger>
+        <Trigger Property="Tag" Value="active">
+          <Setter Property="Foreground" Value="{StaticResource Mint}"/>
+          <Setter Property="Background" Value="#203936"/>
+        </Trigger>
+      </Style.Triggers>
+    </Style>
+  </Window.Resources>
+  <Grid x:Name="Page" Background="{StaticResource Canvas}">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="*"/>
+      <RowDefinition Height="Auto"/>
+    </Grid.RowDefinitions>
+    <Border Padding="24,12" BorderThickness="0,0,0,1" BorderBrush="{StaticResource Line}">
+      <DockPanel>
+        <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
+          <Button x:Name="Undo" Click="History" ToolTip="復原（Ctrl＋Z）" AutomationProperties.Name="復原" IsEnabled="False">
+            <Path Style="{StaticResource Icon}" Margin="0" Data="M7 3 L2 8 L7 13 M2 8 H11 C16 8 17 11 16 15" />
+          </Button>
+          <Button x:Name="Redo" Click="History" ToolTip="重做（Ctrl＋Y）" AutomationProperties.Name="重做" IsEnabled="False">
+            <Path Style="{StaticResource Icon}" Margin="0" Data="M11 3 L16 8 L11 13 M16 8 H7 C2 8 1 11 2 15" />
+          </Button>
+          <Rectangle Width="1" Height="19" Margin="12,0" Fill="{StaticResource Line}"/>
+          <Button x:Name="Smaller" Click="ResizeText" ToolTip="縮小文字" AutomationProperties.Name="縮小文字">
+            <Path Style="{StaticResource Icon}" Margin="0" Data="M1 15 L6 3 L11 15 M3 10 H9 M12 7 H17" />
+          </Button>
+          <TextBlock x:Name="Points" MinWidth="24" VerticalAlignment="Center" TextAlignment="Center"
+                     Foreground="{StaticResource Muted}" FontSize="14" AutomationProperties.Name="字級"/>
+          <Button x:Name="Larger" Click="ResizeText" ToolTip="放大文字" AutomationProperties.Name="放大文字">
+            <Path Style="{StaticResource Icon}" Margin="0" Data="M1 15 L6 3 L11 15 M3 10 H9 M12 7 H17 M14.5 4.5 V9.5" />
+          </Button>
+          <Rectangle Width="1" Height="19" Margin="12,0" Fill="{StaticResource Line}"/>
+          <Button x:Name="Horizontal" Content="橫排" Click="ChangeDirection"/>
+          <Button x:Name="Vertical" Content="直排" Click="ChangeDirection" Margin="3,0,0,0"/>
+        </StackPanel>
+        <TextBlock VerticalAlignment="Center" FontSize="17" TextTrimming="CharacterEllipsis">
+          <Run FontWeight="SemiBold" Text="霧港來信"/><Run FontSize="14" Foreground="{StaticResource Muted}" Text="     /     第七章"/>
+        </TextBlock>
+      </DockPanel>
+    </Border>
+    <local:ReaderSurface Grid.Row="1" x:Name="Paper" Margin="14,12,8,8" FocusVisualStyle="{x:Null}"/>
+    <TextBlock Grid.Row="2" Foreground="{StaticResource Muted}" HorizontalAlignment="Center" FontSize="13"
+               Text="試讀樣稿　·　修改只留在這個視窗，關閉後還原" Margin="0,6,0,16"/>
+  </Grid>
+</Window>

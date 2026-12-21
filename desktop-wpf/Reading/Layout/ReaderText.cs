@@ -125,8 +125,11 @@ internal sealed partial class ReaderSurface
                 }
                 var glyph = row.Text[offset..next];
                 row.Clusters.Add(new(start, glyph, active, style, content.Readings.GetValueOrDefault(start),
-                    Break: glyph is "\n" or "\r\n" or "\r"));
+                    Break: glyph is "\n" or "\r\n" or "\r" || input != null && glyph == "\u2028"));
             }
+            // A trailing line break needs a reachable empty line at row.End.
+            if (input != null && row.Text.EndsWith('\u2028'))
+                row.Clusters.Add(new(row.End, "", Break: true));
         }
     }
 
