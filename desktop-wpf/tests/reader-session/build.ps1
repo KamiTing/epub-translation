@@ -15,7 +15,9 @@ $dir = (Resolve-Path -LiteralPath $Output).Path
 if ($LASTEXITCODE) { throw 'Could not copy core.' }
 $modules = New-Item -ItemType Directory -Path "$dir\engine\experiments\reader" -Force
 foreach ($file in 'reader_document','reader_document_sqlite','reader_history','reader_output','reader_sample','reader_session',
-                  'reader_impact','reader_lookup','reader_proposals','reader_revisions','reader_workflow') {
+                  'reader_impact','reader_lookup','reader_proposals','reader_revisions','reader_workflow',
+                  'reader_tools','reader_term_undo','reader_term_identity','reader_backup',
+                  'reader_publication','reader_publication_resources') {
     Copy-Item -LiteralPath "$root\experiments\reader\$file.py" -Destination $modules.FullName
 }
 [System.IO.File]::WriteAllText("$dir\python.path", $exe)

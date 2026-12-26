@@ -96,6 +96,7 @@ internal partial class SessionWindow
         lookupDelay.Stop();
         lookupCard.Visibility = Visibility.Collapsed;
         lookupCard.Child = null;
+        requestPreviewedSuggestion = null;
         excerpt = null;
         expanded = readingSource = false;
     }
@@ -128,7 +129,17 @@ internal partial class SessionWindow
             if (!readingSource) _ = ReadSource(excerpt is { More: true } && !expanded);
             return true;
         }
-        if (key is not (Key.LeftCtrl or Key.RightCtrl or Key.LeftShift or Key.RightShift))
+        if (HasSelection && modifiers == ModifierKeys.Alt)
+        {
+            if (key == Key.R) { _ = PreviewSuggestion(); return true; }
+            if (key == Key.T) { _ = Saved(Terms); return true; }
+            if (key == Key.Enter && lookupCard.IsVisible && requestPreviewedSuggestion is { } request)
+            {
+                request();
+                return true;
+            }
+        }
+        if (key is not (Key.LeftCtrl or Key.RightCtrl or Key.LeftShift or Key.RightShift or Key.LeftAlt or Key.RightAlt))
             HideLookup();
         return false; // Normal typing, Esc on the selection, and Ctrl+C go to ReaderSurface.
     }
@@ -154,6 +165,8 @@ internal partial class SessionWindow
         if (!HasSelection) return;
         var buttons = new StackPanel { Orientation = Orientation.Horizontal };
         buttons.Children.Add(LookupButton("查原文", "查本機原文（F8）", () => _ = ReadSource(false), true));
+        buttons.Children.Add(LookupButton("重譯", "先確認選文與使用範圍（Alt＋R）", () => _ = PreviewSuggestion()));
+        buttons.Children.Add(LookupButton("稱呼與術語", "修改這一處或檢查其他用法（Alt＋T）", () => _ = Saved(Terms)));
         buttons.Children.Add(LookupButton("複製", "複製選文（Ctrl＋C）", () => CopySelection()));
         buttons.Children.Add(LookupButton("✕", "關閉（Esc）", HideLookup));
         PlaceLookup(buttons, false);
@@ -240,8 +253,10 @@ internal partial class SessionWindow
         double left = area.Left - 8, right = width - area.Right;
         double above = area.Top - Bar.ActualHeight, below = height - area.Bottom;
         double side = Math.Max(left, right), room = Math.Max(above, below);
-        bool beside = side >= (source ? 290 : 210) && (vertical || room < (source ? 150 : 55));
         lookupCard.Child = content;
+        content.Measure(new Size(width, height));
+        bool beside = side >= (source ? 290 : content.DesiredSize.Width + 12)
+            && (vertical || room < (source ? 150 : 55));
         lookupCard.Width = source ? Math.Min(455, beside ? side : width - 8) : double.NaN;
         lookupCard.MaxHeight = source ? Math.Clamp(beside ? height - Bar.ActualHeight : room, 125, 310) : 55;
         lookupCard.Visibility = Visibility.Visible;

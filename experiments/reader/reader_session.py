@@ -17,9 +17,12 @@ from reader_document import load_chapter
 from reader_history import HistoryConflict, ReaderHistory
 from reader_impact import read_evidence
 from reader_lookup import lookup
-from reader_output import preview_epub, search, workspace
+from reader_output import search, workspace
+import reader_publication
+import reader_term_undo
 from reader_revisions import edit_document
-from reader_workflow import Workflow
+from reader_tools import TrialTools
+from reader_term_identity import import_identities
 
 
 def _write(path, data):
@@ -62,12 +65,18 @@ def prepare(path, source=None, book=None, chapters=None):
                     toc = {i: toc[i] for i in dict.fromkeys(chapters)}
         if not toc:
             raise ValueError('找不到章節。')
+        needs_resources = False
         with closing(ReaderHistory(work / 'reader.sqlite')) as h:
             for index in toc:
                 doc = load_chapter(source, book, index)
-                h.init(doc,read_evidence(source,doc))
+                needs_resources |= any(m.kind in ('插圖', '連結', '註腳') for m in doc.protected)
+                h.init(doc, read_evidence(source, doc))
+                import_identities(h, source, doc)
         info = dict(format='reader-r04', book=book, title=title,
                     chapters=[dict(index=i, title=t) for i, t in toc.items()])
+        # An excerpt must not silently copy other chapters into the trial workspace.
+        if needs_resources and not chapters:
+            info['publicationSource'] = reader_publication.freeze_source(source, book, work)
         _write(work / 'book.json', json.dumps(info, ensure_ascii=False).encode())
         work.rename(path)
 
@@ -158,13 +167,30 @@ class Session:
             h.discard_seen(*key, **r['change'])
             return self._page(i)
         expected = r['expected']
-        workflow = Workflow(h,*key)
+        workflow = TrialTools(h, *key)
+        if op == 'modelReply':
+            # 回覆屬於原請求，允許晚到；採用仍必須核對當前版本和暫存。
+            return workflow.receive_model(r['id'])
         if op == 'adopt':
             return workflow.adopt(r['id'], expected, r['command'], confirmed=r.get('confirmed', False))
         if op == 'coverage':
             return workflow.resolve_gap(expected, r['command'], r['id'], r['status'],
                                         reason=r['reason'], start=r.get('start'), end=r.get('end'))
         self._view(i, expected)
+        if op == 'modelPreview':
+            return workflow.model_preview(expected, r['start'], r['end'])
+        if op == 'modelRequest':
+            return workflow.model_request(expected, r['start'], r['end'], r['id'])
+        if op == 'termPreview':
+            return workflow.term_preview(expected, r['start'], r['end'], r.get('scope', 'here'))
+        if op == 'termOffer':
+            return workflow.term_offer(expected, r['start'], r['end'], r.get('scope', 'here'),
+                                       r['replacement'], r['selected'], r['id'])
+        if op == 'withdrawPreview':
+            return reader_term_undo.preview(workflow, expected, r['batch'])
+        if op == 'withdrawTerms':
+            return reader_term_undo.commit(workflow, expected, r['batch'], r['token'],
+                                           r['command'], r.get('confirmed', False))
         if op == 'resume':
             return workflow.resume(expected)
         if op == 'revision':
@@ -200,14 +226,21 @@ class Session:
             return workspace(doc)
         if op == 'search':
             return search(doc, r['query'])
-        if op == 'preview':
-            data = preview_epub(doc, self.info['title'] + '・' + self.toc[i])
-            folder = self.path / 'editions'
-            folder.mkdir(exist_ok=True)
-            dest = folder / f'第{i+1}章-第{expected}版-{uuid.uuid4().hex[:10]}.epub'
-            self._view(i, expected)
-            _write(dest, data)
-            return str(dest)
+        if op in ('publicationPreview', 'publicationExport', 'preview'):
+            if any(m.kind in ('插圖', '連結', '註腳') for m in doc.protected) and not self.info.get('publicationSource'):
+                raise ValueError('這份副本沒有完整的原書資源，無法確認圖文和連結。請以完整的隔離副本重新建立試讀本。')
+            resources = ((self.path / 'publication.epub', self.info['publicationSource'])
+                         if self.info.get('publicationSource') else None)
+            title = self.info['title'] + '・' + self.toc[i]
+            if op == 'publicationPreview':
+                return reader_publication.preview(h, *key, expected, title, r['bilingual'], resources)
+            if op == 'preview':
+                # Older single-language readers must pass through the same version and asset checks.
+                plan = reader_publication.preview(h, *key, expected, title, False, resources)
+                return reader_publication.export(h, *key, expected, title, self.path / 'editions',
+                                                 plan['token'], False, resources)
+            return reader_publication.export(h, *key, expected, title, self.path / 'editions',
+                                             r['token'], r['bilingual'], resources)
         raise ValueError('不支援的閱讀操作。')
 
 

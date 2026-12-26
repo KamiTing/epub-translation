@@ -1,8 +1,54 @@
-# 閱讀器 R01～R04 與 R05 唯讀工具｜邊讀邊改
+# 閱讀器 R01～R05 與 R06 單章試閱｜邊讀邊改
 
-2026-12-21 · [施工追蹤](../../施工追蹤.md) · [總設計](../../docs/plans/README.md) 第 1.4、2.5、8.5、10.5 節
+2026-12-26 · [施工追蹤](../../施工追蹤.md) · [總設計](../../docs/plans/README.md) 第 1.4、2.5、8.5、10.5 節
 
-**R04 已通過隔離驗收，R05 先完成唯讀查原文。** 原生 WPF 試讀器使用自寫的《霧港來信》，首次開啟會建立新的試讀存檔。這一版不轉換 R03 舊檔。正式桌面 0.43.1、核心 0.42.5 及正式書庫都維持原狀。
+**R05 已通過隔離驗收，R06 已能匯出單章試閱本、備份及還原。** 原生 WPF 試讀器第一次開啟會替自寫的《霧港來信》建立獨立存檔。正式桌面 0.45.1、核心 0.42.8 及正式書庫維持原狀。試讀器沒有連接翻譯服務。
+
+## R05　從第一章試用選取工具
+
+選好字就能直接打字，停一下才會出現工具。也能按右鍵或 Shift＋F10 叫出工具。查原文用 F8，複製用 Ctrl＋C，Esc 收起卡片。
+
+![選文保留在原處，工具列出現在下一行。](r05-selection.png)
+
+### 重譯時繼續閱讀
+
+1. 框選「老人舉起提燈。」含句號，按「重譯」或 Alt＋R。卡片會列出選文、日文、使用的上下文和服務。只有範例中能同時對上原文與譯文的幾處選文有固定回覆。另一個可試的句子是「風停了。」取消或改選不會建立請求。
+2. 按「取得試讀建議」或在卡片開啟時按 Alt＋Enter。可以往下讀、選別句、繼續改稿或從右下角取消。固定回覆延遲抵達，不移動選取、不改稿。關閉重開後可從「⋯ → 修訂與候選」找回。
+3. 按右下角的提示比較。舊字用金色，新字用綠色。按「回到閱讀」回到剛才讀的位置，也能採用、略過或在原句手改。若原句或借用的上下文已被改寫，只能比較，不能覆蓋新稿。無關的前文增刪可依原選文重新定位。
+
+![先看重譯的選文、日文與本機固定回覆說明。](r05-scope.png)
+
+![讀者主動選擇比較後才會定位原句。](r05-compare.png)
+
+### 只改這裡，或逐處選擇
+
+選第一句提燈的「老人」，按「稱呼與術語」或 Alt＋T，輸入「老船長」。預設只改這裡。若剛才採用過建議，可先復原再試。
+
+按「查看本章其他位置」後會看到三處「老人」。只有當前位置預先勾選。「老人一看就笑了。」是定案句，不能勾選。勾選「老人沒有回答。」再按「核對勾選的修改」，會列出兩處改動、一處保留。確認才整批寫入。**本章以外、系列規則和後續翻譯都不變。**
+
+![兩處會改，一處因定案保留。](r05-terms.png)
+
+立即按 Ctrl＋Z 可整批復原。例如第 1 版批次改名後又手改了別句，從「⋯ → 修改紀錄 → 查看第 1 版的稱呼修改」核對仍可撤回的地方和保留理由。已改過的稱呼或後來新增的同字都不會被反向取代。
+
+![讀者另外改過其中一處，這次只能撤回剩下的一處。](r05-withdraw.png)
+
+[人物判定](reader_term_identity.py)只讀來源副本的人工逐處紀錄。在同一份核對紀錄能辨認不同人物時會排除同名的另一人。原段、選稿、位置、表記或譯名無法唯一對應時，保留身分未確認。《霧港來信》沒有預填人物，另用自寫的同名案例驗證。
+
+## R06　單章試閱與副本還原
+
+按「⋯ → 匯出本章試閱 EPUB」，核對章名、版次和段數。預設單語，按「改為雙語對照」可預覽兩側段數。按下另存才寫入副本的 editions 目錄，每次都保留舊檔。若還有暫存、現稿已變或原書資源無法核對，先處理原因再預覽。
+
+![範例章把兩句合段，雙語預覽列出 45 段原文和 44 段現稿。](r06-export.png)
+
+- [單章輸出](reader_publication.py)依現稿分段，三段原文對兩段譯文時整組各列一次。[資源及錨點](reader_publication_resources.py)已驗同一張 PNG 在三處出現時的位置和檔案內容，另驗注音、單段註腳與章內連結。跨章、重複錨點、外部網址或不支援的資源會阻擋匯出。只匯入少數章節時不會暗中複製整本原書，缺少必要資源時無法輸出。
+- [舊庫與備份](reader_backup.py)僅供已關閉的隔離副本使用。舊工作稿只搬移能精確核對的書籤和續讀位置。備份及還原保留工作紀錄、暫存、原書資源和試閱成品，還原到新目錄，不覆蓋舊稿。
+- 目前仍須驗證正式整書出版、舊程式寫入與匯出限制、真人操作和自然初讀。舊程式仍能另行開啟原舊庫，請勿把試讀本當成正式庫的替代品。
+
+### 這批怎麼驗
+
+原生 WPF 驗收在隔離副本操作[重譯](../../desktop-wpf/tests/reader-session/SuggestionCheck.cs)、[稱呼](../../desktop-wpf/tests/reader-session/TermsCheck.cs)、[批次撤回](../../desktop-wpf/tests/reader-session/WithdrawalCheck.cs)和[出版](../../desktop-wpf/tests/reader-session/PublicationCheck.cs)的實際控制項。既有存檔與定案操作也驗過修改後的共用入口。用固定回覆測等待、取消、重開和過期，不推論模型速度、譯文品質或真人操作負擔。
+
+核心驗收涵蓋[候選與範圍](test_reader_tools.py)、[同名與別名](test_reader_term_identity.py)、[指定批次撤回](test_reader_term_undo.py)、[單雙語試閱](test_reader_publication.py)和[副本還原](test_reader_backup.py)。截圖均為合成資料。
 
 ## R04　改稿時，哪些判定仍然有效
 
@@ -28,13 +74,13 @@
 
 [判定與缺口](reader_impact.py)從已關閉的副本核對可沿用的舊紀錄，保留人工定案、機器裁決與審核或複查的區別。未確認、待採用及缺少可靠回執的項目不算通過。純原文理解和細粒度依賴用固定回執驗證，不從舊稿猜測。[候選範圍](reader_proposals.py)、[定案修訂](reader_revisions.py)和[續接判定](reader_workflow.py)共用[版本交易](reader_history.py)。每次讀取續接清單都依現稿重核，重開後不會自行派送工作。
 
-## R05　框選後在原處查日文
+### R04 並行驗收的原文查詢
 
 選取文字，稍停後按「查原文」，也可按右鍵或 F8。直接打字會收起工具。展開前後文、收起或按 Esc，保留閱讀位置與選取。跨段只知道整組對應時會明示「整組」。改選、輸入或換版後，晚到的查詢不能蓋回舊卡片。
 
 ![橫排跨段選文。原文卡片展開前後文，兩行譯文仍可見。](r05-lookup.png)
 
-[原文查詢](reader_lookup.py)與[選取工具](../../desktop-wpf/tests/reader-session/Lookup.cs)只讀本機。重譯、等候與比較、稱呼例外預覽和批次採用介面留給 R05 後半。這一批的模型結果和稱呼規則只用固定資料測試，沒有接上實際模型派送。正式書庫切換、完整出版及真人初讀留到 R06。
+[原文查詢](reader_lookup.py)與[選取工具](../../desktop-wpf/tests/reader-session/Lookup.cs)只讀本機。這一批先驗原文對照，重譯與稱呼的驗收結果見頁首。
 
 ### 本批驗收紀錄
 
@@ -79,12 +125,12 @@
 - [同版讀取](reader_output.py)供試讀器內的工作區對照、本章搜尋、單章試閱共用。正式翻譯工作區尚未切換。輸入未確認時不可把舊版當成現稿匯出。儲存失敗可重試或另存文字，結果未知只查原回執。磁碟無法寫入或程式在暫存落盤前中斷時，不能保證找回尚在記憶體的最後輸入。
 - 分批通過 [13 項儲存與保護案例](test_reader_history.py)及 [12 項輸出與定位案例](test_reader_output.py)。實測範圍止於隔離副本和自寫範例。未以自動化結果代替真人流暢度或正式版相容性驗收。
 
-## 重建目前的 R04 試讀器與 R05 唯讀工具
+## 重建目前的 R05 試讀器
 
 Windows x64，使用既有 .NET 10 SDK、Windows Desktop Runtime 和已具備工房核心相依套件的 Python。指定全新輸出目錄。建置只複製原始碼、相依版本清單和本機 Python 位置，試讀器仍需該環境。勿將本機建置目錄或試讀資料加入版本控制。
 
 ~~~powershell
-$trial = Join-Path $env:TEMP ('Reader-R04-' + [guid]::NewGuid().ToString('N'))
+$trial = Join-Path $env:TEMP ('Reader-R05-' + [guid]::NewGuid().ToString('N'))
 & .\desktop-wpf\tests\reader-session\build.ps1 -Output $trial -Python (Get-Command python.exe).Source
 $exe = Join-Path $trial '霧港來信・工作稿.exe'
 & $exe
@@ -99,6 +145,11 @@ if ($p.ExitCode -ne 0) { throw '存檔或查原文驗收失敗' }
 $review = Join-Path $trial 'check-review'
 $p = Start-Process -FilePath $exe -ArgumentList @('--check-review', ('"' + $review + '"')) -WindowStyle Hidden -PassThru -Wait
 if ($p.ExitCode -ne 0) { throw '定案或沿用驗收失敗' }
+# 依更動的功能選擇 suggestions、terms、withdrawal 或 publication
+$feature = 'suggestions'
+$case = Join-Path $trial ('check-' + $feature)
+$p = Start-Process -FilePath $exe -ArgumentList @("--check-$feature", ('"' + $case + '"')) -WindowStyle Hidden -PassThru -Wait
+if ($p.ExitCode -ne 0) { throw '選取工具或出版驗收失敗' }
 python -B experiments/reader/test_reader_workflow.py -v
 python -B experiments/reader/test_reader_impact.py -v
 python -B experiments/reader/test_reader_proposals.py -v
@@ -112,6 +163,15 @@ python -B experiments/reader/test_reader_output.py -v
 ~~~powershell
 python -B experiments/reader/reader_session.py $newProject --copy $closedCopy --book $bookId --chapters 0 1
 & $exe --project $newProject
+~~~
+
+要連同舊工作的書籤與續讀位置一起準備，改用以下命令。每一步的目的目錄都必須尚未存在，父目錄須已存在。先關閉使用該副本的程式。也可省略第一行，將既有試讀本路徑指定給 $trialBook 後直接備份。
+
+~~~powershell
+python -B experiments/reader/reader_backup.py prepare $closedCopy $trialBook --book $bookId
+python -B experiments/reader/reader_backup.py backup $trialBook $snapshot
+python -B experiments/reader/reader_backup.py restore $snapshot $restored
+& $exe --project $restored
 ~~~
 
 ---
