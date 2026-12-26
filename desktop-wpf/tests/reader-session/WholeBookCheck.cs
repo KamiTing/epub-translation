@@ -164,7 +164,7 @@ internal partial class SessionWindow
             if (upgraded == null)
             {
                 await Confirm(1);
-                await w.Click(w.Item("前往　第 2 章"));
+                await w.Click(w.Item("前往　" + w.chapters[1].Title));
                 await Confirm(2);
                 Require(w.HasLabel("未交接書庫") && !w.HasAction("匯出正式") &&
                     Directory.GetFiles(editions, "*.epub").Length == 2, "a trial can never register an edition");
@@ -176,7 +176,7 @@ internal partial class SessionWindow
                 Require(w.HasLabel("已定案 0／2"), "cancel is read only");
                 await Confirm(1);
                 Require(!w.HasAction("匯出正式") && !Directory.Exists(editions), "incomplete export");
-                await w.Click(w.Item("前往　第 2 章"));
+                await w.Click(w.Item("前往　" + w.chapters[1].Title));
                 Require(w.ChapterIndex == 1 && w.Version == 0, "chapter transition");
                 await Confirm(2);
                 w.Capture(Path.Combine(folder, "ready.png"));

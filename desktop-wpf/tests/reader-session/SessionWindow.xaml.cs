@@ -16,6 +16,11 @@ public partial class SessionApp : Application
 {
     private async void Start(object sender, StartupEventArgs e)
     {
+        if (e.Args is ["--check-chapters", var chapterFolder])
+        {
+            Shutdown(await SessionWindow.CheckChapterNames(Path.GetFullPath(chapterFolder)));
+            return;
+        }
         if (e.Args is ["--check", var folder])
         {
             Shutdown(await SessionWindow.Check(Path.GetFullPath(folder)));
@@ -97,6 +102,7 @@ internal partial class SessionWindow : Window
         host = new(project);
         queue = new EditQueue(transport == null ? host.Call<Receipt?> : msg => transport(host, msg));
         InitLookup();
+        Paper.PositionChanged += (_, _) => UpdateSectionEnd();
         Paper.RevisionRequested += BeginRevision;
         queue.Updated += OnSaveState;
         Paper.Edited += edit =>
@@ -166,6 +172,7 @@ internal partial class SessionWindow : Window
         Paper.SetEditableDocument(page.Text, vertical, size, page.Protections, page.Position.Position);
         ChapterTitle.Text = chapters.Single(c => c.Index == page.Chapter).Title;
         queue.Load(page);
+        UpdateSectionEnd();
         UpdateSuggestion();
     }
 
@@ -213,7 +220,8 @@ internal partial class SessionWindow : Window
         bool revising = draftEdit != null;
         bool ready = !busy && !locked && !revising;
         Bar.IsEnabled = Paper.IsEnabled = Drawer.IsEnabled = ready;
-        Suggestion.IsEnabled = ready;
+        Suggestion.IsEnabled = NextSection.IsEnabled = ready;
+        UpdateSectionEnd();
         RevisionStrip.Visibility = revising && !locked ? Visibility.Visible : Visibility.Collapsed;
         RevisionStrip.IsEnabled = !busy;
         Warning.IsEnabled = !busy;
@@ -277,6 +285,40 @@ internal partial class SessionWindow : Window
 
     private Task SaveView(ReaderPosition? position = null) => host.Call<object?>(new { op = "position", chapter = ChapterIndex,
         expected = Version, position = SavedPosition.From(position ?? Paper.DocumentPosition), size, vertical });
+
+    // The next entry follows the book order, even for repeated labels and
+    // excerpts whose internal indexes are not consecutive or do not start at 0.
+    private Chapter? NextEntry()
+    {
+        int i = Array.FindIndex(chapters, c => c.Index == ChapterIndex);
+        return i < 0 || i + 1 >= chapters.Length ? null : chapters[i + 1];
+    }
+
+    private void UpdateSectionEnd()
+    {
+        bool end = chapters.Length > 0 && Paper.AtEnd && Drawer.Visibility != Visibility.Visible;
+        var next = end ? NextEntry() : null;
+        NextSection.Visibility = next is null ? Visibility.Collapsed : Visibility.Visible;
+        SampleEnd.Visibility = end && next is null ? Visibility.Visible : Visibility.Collapsed;
+        if (next != null)
+        {
+            NextLabel.Text = $"下一章　{next.Title}　→";
+            NextSection.ToolTip = next.Title;
+            System.Windows.Automation.AutomationProperties.SetName(NextSection, NextLabel.Text);
+        }
+    }
+
+    private async void GoNextSection(object sender, RoutedEventArgs e)
+    {
+        if (!NextSection.IsVisible || NextEntry() is not { } next) return;
+        int from = ChapterIndex;
+        await Saved(async () =>
+        {
+            if (ChapterIndex != from || queue.Recovery) return;
+            await Navigate(next.Index);
+            ShowTools();
+        });
+    }
 
     private async Task Navigate(int chapter)
     {
@@ -357,6 +399,7 @@ internal partial class SessionWindow : Window
         UpdateSuggestion();
         tool = null;
         Drawer.Visibility = Visibility.Collapsed;
+        UpdateSectionEnd();
         SearchBox.Visibility = Visibility.Collapsed;
         Items.Children.Clear();
     }

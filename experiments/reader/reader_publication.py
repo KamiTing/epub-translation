@@ -170,7 +170,11 @@ def export(h, book, chapter, expected, title, folder, token, bilingual=False, re
     folder = Path(folder)
     folder.mkdir(exist_ok=True)
     mode = '雙語' if bilingual else '單語'
-    path = folder / f'第{chapter+1}章-第{expected}版-{mode}試閱-{uuid4().hex[:10]}.epub'
+    # Never let a title become a path. Internal chapter indexes do not name files.
+    unsafe = '<>:"/\\|?*'
+    label = ''.join(c if c.isprintable() and c not in unsafe else ' ' for c in title)
+    label = label.strip(' .')[-56:] or '未題名'
+    path = folder / f'試閱-{label}-第{expected}版-{mode}-{uuid4().hex[:10]}.epub'
     stream = NamedTemporaryFile(dir=folder, suffix='.tmp', delete=False)
     temp = Path(stream.name)
     try:

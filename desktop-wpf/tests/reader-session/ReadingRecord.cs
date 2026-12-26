@@ -155,6 +155,16 @@ internal partial class SessionWindow
         Panel("讀後紀錄");
         Say(entry.Title + "　·　計時已停止，紀錄尚未保存。");
         Label(entry.Title + $"　·　經過 {entry.Elapsed:0.##} 秒", "Mint", 16);
+        if (entry.Kind == "first-read" && entry.To is { } stop)
+        {
+            int at = Array.FindIndex(chapters, c => c.Index == stop.Chapter);
+            if (at >= 0)
+            {
+                Label($"計時結束時停在「{chapters[at].Title}」。");
+                if (at + 1 < chapters.Length)
+                    Label("本次試讀後面還有章節。只讀到這裡可選「部分完成」。", "Gold");
+            }
+        }
         var outcomes = new WrapPanel { Margin = new Thickness(6, 4, 0, 6) };
         foreach (var (key, title) in new[] { ("finished", "完成"), ("partial", "部分完成"), ("blocked", "受阻"),
             ("unknown", "不確定") })

@@ -88,7 +88,7 @@ internal partial class SessionWindow
         ActionRow(formal ? "回到整書試閱" : "出版檢查", () => WholeBook(bilingual, !formal),
             formal ? null : "核對每章的定案與匯出條件");
 
-        var located = plan.Chapters.SelectMany(c => c.Blockers.Select(b => $"第 {c.Index + 1} 章 · {b}"));
+        var located = plan.Chapters.SelectMany(c => c.Blockers.Select(b => $"{c.Title} · {b}"));
         foreach (string note in plan.Warnings.Distinct()) Label(note, "Gold");
         if (plan.CanExport)
             ActionRow(formal ? $"匯出正式{mode} EPUB" : $"另存整書{mode}試閱 EPUB",
@@ -106,7 +106,7 @@ internal partial class SessionWindow
         foreach (var c in plan.Chapters)
         {
             string progress = formal ? c.Finalized ? "　·　已定案" : "　·　待核對" : "";
-            string caption = (c.Index == chapter ? "目前　" : "前往　") + $"第 {c.Index + 1} 章　" + c.Title;
+            string caption = (c.Index == chapter ? "目前　" : "前往　") + c.Title;
             string detail = $"第 {c.Version} 版　·　{c.Paragraphs} 段譯文" + progress;
             if (c.Index == chapter) Label(caption + "\n" + detail, "Ink");
             else ActionRow(caption, async () =>

@@ -179,11 +179,13 @@ def _inspection(session, summary, base, formal, chapter):
                          finalized=finalized, canFinalize=not finalized and not reasons,
                          finalizeBlockers=reasons, blockers=blockers if formal else []))
     reasons = global_reasons if formal else []
+    def located(row, reason):
+        return f"{row['title']} · {reason}"
     if formal:
-        reasons.extend(f"第 {row['index']+1} 章 · {reason}" for row in rows for reason in row['blockers'])
+        reasons.extend(located(row, reason) for row in rows for reason in row['blockers'])
     warnings = list(summary['warnings'])
     if not formal:
-        warnings.extend(f"第 {row['index']+1} 章 · {reason}" for row in rows for reason in row['finalizeBlockers'])
+        warnings.extend(located(row, reason) for row in rows for reason in row['finalizeBlockers'])
     elif base and (base['publication']['text_pending'] or base['publication']['completeness']['unchecked']):
         warnings.append('本次核對只適用於出版，不會改寫原有審核、關係或翻譯定案。')
     # 定案前，確認只對剛才核對的章節有效。成品可從任一章查回。

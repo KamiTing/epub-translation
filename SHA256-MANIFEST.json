@@ -31,8 +31,8 @@
   },
   {
     "path": "README.md",
-    "bytes": 3306,
-    "sha256": "5d8c77bf9903b7e27bb8298ad2cc0257979d4073c512d70b196e9a58e618b499"
+    "bytes": 3532,
+    "sha256": "494ae01d33d7120e016f840442d77fb31bd38258bbb818a10f3ab5571011979f"
   },
   {
     "path": "RELEASE-CHECKLIST.md",
@@ -118,6 +118,11 @@
     "path": "core/catalog_discovery.py",
     "bytes": 2965,
     "sha256": "551d1a4597ddada9ec54aca9fc658ab12a07d06287c8755daf6616a6c7569712"
+  },
+  {
+    "path": "core/chapter_labels.py",
+    "bytes": 3297,
+    "sha256": "8c13743e2c87ade2b6ee0730c60df1c8606d4e60e5caabc594fc46ed4a61d85d"
   },
   {
     "path": "core/chapter_products.py",
@@ -636,8 +641,8 @@
   },
   {
     "path": "core/parallel_match.py",
-    "bytes": 6700,
-    "sha256": "6b970c7d4c251107e7b31c468fd174911105f0b6137e90fbd66c0fa98d5ee1b3"
+    "bytes": 7052,
+    "sha256": "7b66bde413970544475bd8361f653923db98c4bfd9a52edb38d32eb390f4b476"
   },
   {
     "path": "core/parallel_text.py",
@@ -876,8 +881,8 @@
   },
   {
     "path": "core/series_source.py",
-    "bytes": 24973,
-    "sha256": "1cc8ee1266317be8f07ce44cd4d2f16de6ef7e4b8890384165703cddb2fed93e"
+    "bytes": 25075,
+    "sha256": "11441dee78948800440d3406a625539e36d33c976f9993d74904b9ca3a9ebc11"
   },
   {
     "path": "core/series_workshop.py",
@@ -926,8 +931,8 @@
   },
   {
     "path": "core/standard_epub.py",
-    "bytes": 39791,
-    "sha256": "5f2d5f8ec421ef65bf2e020e7bb4308779acfb1bd5551c1422f2e0e9420e55a3"
+    "bytes": 39900,
+    "sha256": "70d4c5957bda5f65952bf8ccb9f3cfc8da4100558f7ae3583868cdfd888fc5c3"
   },
   {
     "path": "core/store.py",
@@ -981,8 +986,8 @@
   },
   {
     "path": "core/txt_source.py",
-    "bytes": 5414,
-    "sha256": "4f56ce15253ea666aebdc79b27751a4a94d18bd93eb782632f9ab091d90e0b26"
+    "bytes": 5469,
+    "sha256": "07f87649f506618fbfc1e68e0327df5a37871e1834ee763f027e421ce7171319"
   },
   {
     "path": "core/understanding.py",
@@ -1605,6 +1610,11 @@
     "sha256": "9701f904e24727ca9d45a9db8bd1d23968dbb5ac142f94ccc31261d29fdb39c6"
   },
   {
+    "path": "desktop-wpf/tests/reader-session/ChapterNameCheck.cs",
+    "bytes": 4073,
+    "sha256": "53c854d6ab1b20026df6d30465d459162b35e2bf1f571c27d2b825343efda829"
+  },
+  {
     "path": "desktop-wpf/tests/reader-session/EditQueue.cs",
     "bytes": 6719,
     "sha256": "b9d5770fa09a7148079a8b87711b7fd5ed8805ab8c8adcc2616531b18b1d27b4"
@@ -1631,8 +1641,8 @@
   },
   {
     "path": "desktop-wpf/tests/reader-session/ReadingRecord.cs",
-    "bytes": 12605,
-    "sha256": "630ab4d7bff42c254dec33a347c7a80d453569e1f55279be15e8f29d63b7b17e"
+    "bytes": 13058,
+    "sha256": "21fbde294b005aabcb7aa90bf7b446ec52176d26e8e2d4040c7928a11bb960cb"
   },
   {
     "path": "desktop-wpf/tests/reader-session/Review.cs",
@@ -1646,8 +1656,8 @@
   },
   {
     "path": "desktop-wpf/tests/reader-session/SessionCheck.cs",
-    "bytes": 12552,
-    "sha256": "7a0d16d2aec348d6829f5d5650cabc20b8cfa0a6a9449baf7f2b4f938a474e66"
+    "bytes": 12568,
+    "sha256": "01341102625120677da4910cb002a7aeb4ba595f6fcfb9712749fcfaab813848"
   },
   {
     "path": "desktop-wpf/tests/reader-session/SessionHost.cs",
@@ -1656,13 +1666,13 @@
   },
   {
     "path": "desktop-wpf/tests/reader-session/SessionWindow.xaml",
-    "bytes": 10211,
-    "sha256": "60d447e05be8e50b423a52df2c54fa2d353cc9d2b41698e06fcc865ac74ecae9"
+    "bytes": 10819,
+    "sha256": "4de78c81db44cd9b0752d0d3caba10900688172d28e4640fe885dc6e6deaa6ec"
   },
   {
     "path": "desktop-wpf/tests/reader-session/SessionWindow.xaml.cs",
-    "bytes": 17983,
-    "sha256": "58796f76236653191f44a483e194536505c7c22e0d320b5d53b280d7bad82082"
+    "bytes": 19708,
+    "sha256": "113a83e53d83c4c5ed65534a41f2b590f31571673ccfb922557b14a08d247ff8"
   },
   {
     "path": "desktop-wpf/tests/reader-session/SuggestionCheck.cs",
@@ -1686,18 +1696,18 @@
   },
   {
     "path": "desktop-wpf/tests/reader-session/Tools.cs",
-    "bytes": 14419,
-    "sha256": "1e0df4da404bfd5552ff0cdf023188070322ab8117aca817adec2fc9ef6981c7"
+    "bytes": 14707,
+    "sha256": "0901e4a7fe9ce00915b993c363034b7de20bbb9c338041437e7cbfd7ba2ad296"
   },
   {
     "path": "desktop-wpf/tests/reader-session/WholeBook.cs",
-    "bytes": 10811,
-    "sha256": "53d328bd1de30e26ca18683ee77e78c8a9049a85bb21ecf366ecb6afbd4670de"
+    "bytes": 10769,
+    "sha256": "5528ed75bb41a3085260975c4fc14ad456a394d86c4f585e7085a8a2e225eee2"
   },
   {
     "path": "desktop-wpf/tests/reader-session/WholeBookCheck.cs",
-    "bytes": 16611,
-    "sha256": "91576cb233732e7214c63bf58c2181d222040a6de0e6886f8540ed4f34d55544"
+    "bytes": 16637,
+    "sha256": "1c275b5b1545f1dabcb2f422d9a4ee32121052438d3efbfa386b12982f287f2c"
   },
   {
     "path": "desktop-wpf/tests/reader-session/WithdrawalCheck.cs",
