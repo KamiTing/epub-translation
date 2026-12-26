@@ -23,6 +23,11 @@ def setup(db):
         book TEXT REFERENCES books(id) ON DELETE CASCADE, command_id TEXT,
         intent TEXT NOT NULL, result TEXT NOT NULL, created REAL NOT NULL,
         PRIMARY KEY(book,command_id))""")
+    # Reverse rowid order per book serves recent undo receipts. Keep JSON
+    # functions in the query, not the schema: older SQLite rejects expression
+    # indexes on json_extract when the installed launcher sets trusted_schema=OFF.
+    db.execute("""CREATE INDEX IF NOT EXISTS desktop_book_receipts_v1
+        ON desktop_commands_v1(book)""")
     import paragraph_joins
     paragraph_joins.setup(db)
 

@@ -52,7 +52,8 @@ public partial class MainWindow
     {
         if (navigating || host == null || settings == null || !connected ||
             model.Selected is not { Project: true } row || editor != null) return;
-        navigating = true;
+        navigating = openingStudio = true;
+        SetReadingAvailability(false);
         try
         {
             var view = editor = new EditorPanel();
@@ -86,7 +87,11 @@ public partial class MainWindow
             }
             else ShowError("無法開啟工作區", "請重新啟動後核對工作稿及書庫版本。");
         }
-        finally { navigating = false; }
+        finally
+        {
+            navigating = openingStudio = false;
+            SetReadingAvailability(workflow?.Busy == true);
+        }
     }
 
     private void ForwardSelection(System.Text.Json.Nodes.JsonObject selection, int chapter, string language)

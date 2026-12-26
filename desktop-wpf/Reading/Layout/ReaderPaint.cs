@@ -177,8 +177,9 @@ internal sealed partial class ReaderSurface
         int last = first;
         while (last + 1 < cells.Count && ReferenceEquals(cells[last + 1].Glyph.Ruby, ruby)) last++;
         int ReadingOffset(int at) => (int)((long)(at - ruby.Start) * (ruby.Offsets.Length - 1) / (ruby.End - ruby.Start));
-        int begin = ReadingOffset(cells[first].Glyph.Start);
-        int end = ReadingOffset(Math.Min(ruby.End, cells[last].Glyph.End));
+        int basis = cells[first].Glyph.RelativeTo?.Start ?? 0;
+        int begin = ReadingOffset(cells[first].Glyph.Start - basis);
+        int end = ReadingOffset(Math.Min(ruby.End, cells[last].Glyph.End - basis));
         if (begin >= end) return;
         double width = cells[last].Along + cells[last].Advance - cells[first].Along;
         var advance = Math.Min(width / (end - begin), line.Em * .65);

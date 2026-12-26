@@ -27,6 +27,7 @@ public partial class MainWindow : Window
         model.PropertyChanged += (_, _) =>
         {
             if (contentsOwner != null && model.Selected != contentsOwner) CloseContents();
+            ShowReaderRecovery();
         };
         var work = SystemParameters.WorkArea;
         Height = Math.Min(Height, work.Height - 20);
@@ -116,7 +117,14 @@ public partial class MainWindow : Window
     {
         if (stopped) return;
         e.Cancel = true;
-        if (exiting || navigating) return;
+        if (exiting) return;
+        if (navigating)
+        {
+            // Finish reloading the edited manuscript, then run the normal
+            // unsaved-work and pause checks once, even for a very fast close.
+            if (returningFromReader) closeOnReturn = true;
+            return;
+        }
         if (connected && editor != null && !await MayLeaveAsync(true)) return;
         exiting = true;
         ReleaseStudio();

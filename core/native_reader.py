@@ -109,11 +109,12 @@ def _window(rows, offset, limit, index):
         previous, start = start, end
 
 
-def _work_page(store, bid, info, path, meta, body):
+def _work_page(store, bid, info, path, meta, body, *, view=None, whole=False):
     chapter = meta['id']
     # Image-only chapters have no translation language or editable scope.
-    view = (desktop_snapshot.snapshot(store, bid, dict(chapter=chapter, include_text=True))
-            if hierarchy.chapter_units(store, bid, chapter) else dict(paragraphs=[], units=[]))
+    if view is None:
+        view = (desktop_snapshot.snapshot(store, bid, dict(chapter=chapter, include_text=True))
+                if hierarchy.chapter_units(store, bid, chapter) else dict(paragraphs=[], units=[]))
     rows = view['paragraphs']
     anchor = body.get('anchor')
     index = next((i for i, p in enumerate(rows) if anchor in (p['id'], p['unit'])), None)
@@ -147,7 +148,9 @@ def _work_page(store, bid, info, path, meta, body):
     images = (manuscript.illustrations(info, meta, anchors) if info else
               reader.standalone_images(path.read_bytes(), meta['path'], anchors))
     revision = paragraph_joins.decorate(store, bid, chapter, rows, images, rows=rows)
-    offset, previous, window = _window(rows, body.get('offset', 0), limit, index)
+    # Only the in-process document editor may request the entire chapter.
+    # The regular page API remains bounded, also for read-only editions.
+    offset, previous, window = (0, None, rows) if whole else _window(rows, body.get('offset', 0), limit, index)
     targets = {}
     for key in {p['unit'] for p in window} & texts.keys():
         unit, text = texts[key]
@@ -323,6 +326,9 @@ def handle(store, kind, rid, body):
     if kind not in ('books', 'editions') or not isinstance(rid, str) or not isinstance(body, dict):
         raise ValueError('閱讀請求無效')
     action = body.get('action')
+    if kind == 'books' and action == 'document':
+        import native_document
+        return native_document.handle(store, rid, body)
     if kind == 'books' and action in ('join', 'split'):
         return paragraph_joins.change(store, rid, body)
     if action == 'toc':

@@ -250,6 +250,9 @@
                   </StackPanel>
                   <StackPanel Visibility="{Binding Project, Converter={StaticResource Visible}}">
                     <TextBlock Text="{Binding Verification}" Margin="0,8,0,0"/>
+                    <TextBlock x:Name="ReadingRecoveryNotice" Foreground="{StaticResource Gold}" Visibility="Collapsed"
+                               AutomationProperties.LiveSetting="Polite" Margin="0,8,0,0" TextWrapping="Wrap"
+                               Text="這本書還有未確認的修改。請開啟「試讀工作稿」核對，保存後再匯出。"/>
                     <TextBlock Text="選稿數只計入已有選稿的區塊，審核與定案另計。" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,6,0,0"/>
                     <WrapPanel Margin="0,16,0,0">
                       <Button x:Name="OpenStudio" Content="開啟翻譯工作區" Style="{StaticResource Primary}" Click="OpenProject"/>

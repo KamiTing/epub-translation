@@ -11,8 +11,8 @@
   },
   {
     "path": "CHANGELOG.md",
-    "bytes": 44309,
-    "sha256": "e5ca21a813a3d627e5c4a1111feb37726aa5412a4ba3b7999d94f76e5971c7ea"
+    "bytes": 45020,
+    "sha256": "709ace962cf1fcd616333bf90266283f870a1d7735745a533a2f2507e5eb8796"
   },
   {
     "path": "HISTORY-0.8.md",
@@ -26,18 +26,18 @@
   },
   {
     "path": "NATIVE-RELEASE.json",
-    "bytes": 558,
-    "sha256": "f18509eb6a80351c1f0de3701d9d464952e33d5a8c2b28d91492f3794e78fbcd"
+    "bytes": 560,
+    "sha256": "76b7d26f15887b438a47d6cbfc7901855a6ef119fa3e419bef78380536af0f7d"
   },
   {
     "path": "README.md",
-    "bytes": 3619,
-    "sha256": "950edcd1010bc1a7f70ad4b5ff2da8f3faa113e89e93e1b8853dc1932285de49"
+    "bytes": 3771,
+    "sha256": "3ff65bcb6080dc6e1da7ffb4be5b10109174eb8ec791139d032db7c7afae2251"
   },
   {
     "path": "RELEASE-CHECKLIST.md",
-    "bytes": 3316,
-    "sha256": "05f60caf7995d62df189754198b26b4260e356b94b9216098db4919559d069ea"
+    "bytes": 3716,
+    "sha256": "c9baf772140ef9c3e7aa7866d3f12f273e3c1e7ff3aec87383a9de98b51dfc76"
   },
   {
     "path": "REUSE-IMPLEMENTATION.md",
@@ -86,8 +86,8 @@
   },
   {
     "path": "core/antigravity.py",
-    "bytes": 9340,
-    "sha256": "ea5ff3f67ad120fb5d5cc37a3f01117b387fe1170b7c02ec53a33d33ecf647dd"
+    "bytes": 12535,
+    "sha256": "a728debbcaf72bf481fa6644cc5c4589c460c19719664c281275da41e4ef3b4d"
   },
   {
     "path": "core/audit_history.py",
@@ -96,8 +96,8 @@
   },
   {
     "path": "core/basalt_draft.py",
-    "bytes": 2530,
-    "sha256": "efe1481492bfd63646cba4ba18e5c2c56ed873c50c085a38826d7fa9ef9caf27"
+    "bytes": 2572,
+    "sha256": "c0f4a6dc54988a81f11ec87d183b52ea99b066b850c3a09e2579a95f68340f78"
   },
   {
     "path": "core/batch_rename.py",
@@ -236,8 +236,8 @@
   },
   {
     "path": "core/desktop_contract.py",
-    "bytes": 16941,
-    "sha256": "3a797a23b9992e7ceb63a78d0c68c4120dbd92bf7cdd7c8a25c6833423ad6e7c"
+    "bytes": 17287,
+    "sha256": "3218bd2a34e7a301cda8e49e72a0f26598f66833f435078d56063c3da339a163"
   },
   {
     "path": "core/desktop_correction.py",
@@ -251,8 +251,8 @@
   },
   {
     "path": "core/desktop_snapshot.py",
-    "bytes": 18804,
-    "sha256": "ce029f84737224fdd63092670af484f969a37a5ce7d4c627b3ff9141d7210800"
+    "bytes": 19020,
+    "sha256": "6b4369b45f614768db4321d092a93517043ef62b04ceb2f68e83e322dd7f5f1c"
   },
   {
     "path": "core/desktop_suggestion.py",
@@ -280,6 +280,11 @@
     "sha256": "5225589e7cb58fcd700b283ff1d1722cdcf9ae581fc6e6cbc7ed4c4e55a351be"
   },
   {
+    "path": "core/document_edits.py",
+    "bytes": 12433,
+    "sha256": "32cd300ecf3478c46f610a10a3d6a765fbb9a0141fb3cfc695d98b1f1e476056"
+  },
+  {
     "path": "core/draft_context.py",
     "bytes": 3257,
     "sha256": "acdf316213d6288ac92a3a7d929c169bb1175edc5e12fcd0fe99a4538f2eb674"
@@ -301,8 +306,8 @@
   },
   {
     "path": "core/editions.py",
-    "bytes": 20663,
-    "sha256": "0a4f784e43482b25d9b1a609ee03268db3106a520f93b31d292cbbabcf07990d"
+    "bytes": 20862,
+    "sha256": "3bbe0f0aeb7fcada6425bb0a2db5f6ac17bb529e6e507e433b365220c427846a"
   },
   {
     "path": "core/entity_contract_v2.py",
@@ -316,8 +321,8 @@
   },
   {
     "path": "core/epub.py",
-    "bytes": 19143,
-    "sha256": "c1daf05a6f18a25d29920bec2c9a97c9468f5e71b9ac5db7999380c6f5c5ddd1"
+    "bytes": 19622,
+    "sha256": "05443534d5fcdef16a279eb920fd5d36b72fad76a23c4895507f45dd7cff73a4"
   },
   {
     "path": "core/evidence_paging.py",
@@ -461,8 +466,8 @@
   },
   {
     "path": "core/llama_draft.py",
-    "bytes": 2583,
-    "sha256": "27e491f24647d0a1f597dc4cb500443b7f51505e48f08b8c255353afc3485de4"
+    "bytes": 2623,
+    "sha256": "7c70d874fdb3b814f803f5c5d38856b970345925d60217d94b81e4cb7f6b8506"
   },
   {
     "path": "core/local_repair.py",
@@ -471,8 +476,8 @@
   },
   {
     "path": "core/local_services.py",
-    "bytes": 13548,
-    "sha256": "6426905e15df155010155a3a592295adeb97089832a3500ce219d24b33c0318a"
+    "bytes": 13586,
+    "sha256": "44a2154e21003bb499313d5ed1a0a03e9607d9826c03e08ea21e0de9d07a99e9"
   },
   {
     "path": "core/machine_resolution.py",
@@ -550,6 +555,11 @@
     "sha256": "48d1c0f9dc4ca354ba378dd30d7a017d0f71294d65cfd8207ad8bbf945df96f6"
   },
   {
+    "path": "core/model_runtime.py",
+    "bytes": 697,
+    "sha256": "762b4896296ab7bdcd651057e1dc44cf0de5266c7a7313ef61bb6182f41c89ce"
+  },
+  {
     "path": "core/name_alignment.py",
     "bytes": 12586,
     "sha256": "ec795b3bcddf14fae3f12a701c967ad234fd774f48d6878267f1559a68fecd74"
@@ -575,6 +585,11 @@
     "sha256": "299936a55583f13f0d24fc9c6a06f34e37fe0310880722bf1bee27b9a9182568"
   },
   {
+    "path": "core/native_document.py",
+    "bytes": 13920,
+    "sha256": "e5a57b02302d9850bd196b9c3b24e15922ddf4ee10e13dbe28d03eaf9defaad9"
+  },
+  {
     "path": "core/native_issues.py",
     "bytes": 9755,
     "sha256": "190e4e82d15e255eb6f188d8a600935831e4711943cf21a14c95ecac612a16c1"
@@ -596,8 +611,8 @@
   },
   {
     "path": "core/native_reader.py",
-    "bytes": 19994,
-    "sha256": "7327ed3ada04b3350b502aa684b856c645b8b6c86d3164ee9d9a44a9cd167f4c"
+    "bytes": 20363,
+    "sha256": "ed152074d66d01446e2851f8e5a454abd6c1b9dfbf3948ab501221e53b36fb4a"
   },
   {
     "path": "core/native_review.py",
@@ -626,8 +641,8 @@
   },
   {
     "path": "core/page_capacity.py",
-    "bytes": 3841,
-    "sha256": "3cca717a1fcbacb72a9cf10312c407690cd3d711a28ca100ce79f500776ec203"
+    "bytes": 3885,
+    "sha256": "686d0450e9ea82e885eb02386d0300ac4d80b1993e0bd3abbeef1f6bd5eb2a96"
   },
   {
     "path": "core/paragraph_drafts.py",
@@ -636,8 +651,8 @@
   },
   {
     "path": "core/paragraph_joins.py",
-    "bytes": 9316,
-    "sha256": "cdcf74adcec9803156e90e6a08bb81efb45100dcea169a2a4d1dc79496588ccf"
+    "bytes": 10274,
+    "sha256": "138a9901a0e52686ca4dc2f9c004c98f2c8749bb46d71affa444c9893b700e11"
   },
   {
     "path": "core/parallel_match.py",
@@ -696,8 +711,8 @@
   },
   {
     "path": "core/providers.py",
-    "bytes": 23634,
-    "sha256": "1c6795bc8f1b3ddc2183ab262b6790807b2553618494381fa5b6895dd8d8a190"
+    "bytes": 23681,
+    "sha256": "864852eddd9aea25e0a9ed4d3376ab14bbf8a9f25cab40babcc81afcaab9c1b4"
   },
   {
     "path": "core/publication_gate.py",
@@ -891,8 +906,8 @@
   },
   {
     "path": "core/server.py",
-    "bytes": 116729,
-    "sha256": "cdbd43083a6939b3bcec98cfbfc03af6513ff592472b1b4b1b9eedc461d679c3"
+    "bytes": 116974,
+    "sha256": "421767078cb9ad0b9af1768533db88c8bfd44d67a43ff44310624a6c488f0299"
   },
   {
     "path": "core/session_schema.py",
@@ -1156,13 +1171,13 @@
   },
   {
     "path": "desktop-wpf/MainWindow.xaml",
-    "bytes": 28364,
-    "sha256": "7adaea72c5a64f26b08e6099407593ff0545b7dc133351da4dbb266c9170e491"
+    "bytes": 28731,
+    "sha256": "95feffa46722819f8436c8f2a0c8744119313c657e07b6a25d85ac95e6fda746"
   },
   {
     "path": "desktop-wpf/MainWindow.xaml.cs",
-    "bytes": 10437,
-    "sha256": "54465ab03a87a32f8858610ecbbbb23c9906b0967695763fd24e601df68a4835"
+    "bytes": 10734,
+    "sha256": "919d653d0d4ae82cb09d3a0bdd274582a962225af20dad60784fc94458d62817"
   },
   {
     "path": "desktop-wpf/Models/ModelConnection.cs",
@@ -1236,8 +1251,13 @@
   },
   {
     "path": "desktop-wpf/README.md",
-    "bytes": 26706,
-    "sha256": "a93b2e99d54f08dc049412a8ab537148e749bfa1e32cb8c7b794d7d40521c4c4"
+    "bytes": 27335,
+    "sha256": "538df27641ca3830ead645407a32e7af5f5c023647c5f7a83f9258866a5b1e5a"
+  },
+  {
+    "path": "desktop-wpf/ReaderRecovery.cs",
+    "bytes": 4849,
+    "sha256": "5421a287180fb154e89b7d82ee5179d9508aa3f1702700e66a9a96c0ef20a04e"
   },
   {
     "path": "desktop-wpf/Reading/Layout/ReaderAutomation.cs",
@@ -1246,83 +1266,98 @@
   },
   {
     "path": "desktop-wpf/Reading/Layout/ReaderComposition.cs",
-    "bytes": 7245,
-    "sha256": "622b23968f8cf815c1f189cce008d723824bfac93c4ba0cb934167a326c65135"
+    "bytes": 7436,
+    "sha256": "b1e558ba9d6061a77de2ead6ff10692f32882431ad63bda9b6bbef9209136ca9"
   },
   {
     "path": "desktop-wpf/Reading/Layout/ReaderDocument.cs",
-    "bytes": 11228,
-    "sha256": "f67dd07b288c2f99eca027c70d9c855524bbc4e9ba6c781d050f2e56c7f3195b"
+    "bytes": 15000,
+    "sha256": "9c922079d6b04424aaddf999f0bb0ccf187f6cef360d06b0dc21569a43c114c6"
   },
   {
     "path": "desktop-wpf/Reading/Layout/ReaderEditor.cs",
-    "bytes": 14552,
-    "sha256": "e8c3ae2b4e9ce0c9f7df0a321ce979bcbb6561a5cfcd8696f07195da2c296f24"
+    "bytes": 15265,
+    "sha256": "35d5a0da803b1095492f9c090dcd1f03aa51847fe4f20923bbf0d46f1401db6c"
   },
   {
     "path": "desktop-wpf/Reading/Layout/ReaderLayout.cs",
-    "bytes": 10924,
-    "sha256": "3df40aed122530cfbcd64c3e75e621e68447f898cc55dfb44c5e0af2af1d6f97"
+    "bytes": 11317,
+    "sha256": "79fea6462769ec4e5320b3abc1c52d088d6372d3c88d0c90f057137dab40bed3"
   },
   {
     "path": "desktop-wpf/Reading/Layout/ReaderPaint.cs",
-    "bytes": 9394,
-    "sha256": "1c041b60eeb830f505e613afcbeb41e37e80c0e8d2683b8db9b2205dadea6a70"
+    "bytes": 9473,
+    "sha256": "ff7d2e5656ce5cb2d9f2b0098f91ec7794bb16ae6327971840e5ca4452b33cb2"
   },
   {
     "path": "desktop-wpf/Reading/Layout/ReaderSurface.cs",
-    "bytes": 18419,
-    "sha256": "8d6f04f7e0c79f6225c4464242d6efa47b071c557b8d93f4dccd1af7741330be"
+    "bytes": 18561,
+    "sha256": "2599f7b60bbd58ca21f3a3e4d6e99f96a361308cf8428365d3ed702a30eaa11f"
   },
   {
     "path": "desktop-wpf/Reading/Layout/ReaderText.cs",
-    "bytes": 11131,
-    "sha256": "4a19112d78cf196a845793bfbd1f49e626f975fd63e4904d44923f72f48783ed"
+    "bytes": 13074,
+    "sha256": "d9c0ab09b72adc0a08e75997a2e70b791f7f2a55e3bbc5724d4367d97c0226d7"
   },
   {
     "path": "desktop-wpf/Reading/ReaderIntegration.cs",
-    "bytes": 6505,
-    "sha256": "30f9c4133f213c37fe949a5ed6cb2fed26eb0bdba95a9782428c2bb91069efc4"
+    "bytes": 7762,
+    "sha256": "74354d7af0068d01daabb9cb4ec4170819cab46862fbc3fd28025c60c134ec65"
   },
   {
     "path": "desktop-wpf/Reading/ReaderWindow.xaml",
-    "bytes": 14400,
-    "sha256": "3e446747573543a4aaec62754c64598ac34531dbbe52371218c4992200d220bc"
+    "bytes": 17040,
+    "sha256": "15abcac135b89ae48514c4b2a91f8be80696e44cf9628341417371693d32a471"
   },
   {
     "path": "desktop-wpf/Reading/ReaderWindow.xaml.cs",
-    "bytes": 16146,
-    "sha256": "b7e2d5625115815cb923843ee0c38d002570afcb1e591eee6dffde8a47005c79"
+    "bytes": 18794,
+    "sha256": "cd94a442ab0fa33a06e528878361bbd32682e8ae797ce02abc11675760aadd49"
   },
   {
     "path": "desktop-wpf/Reading/ReadingActions.cs",
-    "bytes": 9007,
-    "sha256": "56de4fb90c22b56f1421a912b04656c9bb6e2eb498b6ac005a6092724b81fa35"
+    "bytes": 9330,
+    "sha256": "5436bd819924879a669595437d76fc10c5df1b04fc7327fbe2cfdd8084d181de"
+  },
+  {
+    "path": "desktop-wpf/Reading/ReadingBuffer.cs",
+    "bytes": 12590,
+    "sha256": "4789e1efd076c973de4d0e5881dd93d98413447942c0037b99e6e17f2bb411ed"
   },
   {
     "path": "desktop-wpf/Reading/ReadingData.cs",
-    "bytes": 7712,
-    "sha256": "f396c6275bc86ac7858da30a8f1ac55f0fc8a4a842c25bb0c3944d286c4cd113"
+    "bytes": 9979,
+    "sha256": "95e4187fdc4a1853e4fe9471849c76d3449fe56fbe38760b38b64324af31f7d7"
+  },
+  {
+    "path": "desktop-wpf/Reading/ReadingDocument.cs",
+    "bytes": 4757,
+    "sha256": "80cb81167347329610d5ee99af4b59215da347488f595a477c3c4e566d51578b"
   },
   {
     "path": "desktop-wpf/Reading/ReadingEdits.cs",
-    "bytes": 9056,
-    "sha256": "c6cfdd485f17a024e73e8e4d517a98c76ccd108af182f989e31322c9f1618246"
+    "bytes": 9121,
+    "sha256": "1dc8a19a3812d44e1c36448b1ab308d6ebe67020390ed8597582238cc8b8d535"
   },
   {
     "path": "desktop-wpf/Reading/ReadingJoins.cs",
-    "bytes": 9116,
-    "sha256": "1a09f28ecd3c3034330de80742e14fcae76539d3a9241e120b18346f26567989"
+    "bytes": 9312,
+    "sha256": "7f66a3834bbb06f1cfc2e9590a6fd31dd40a8fb49ade4314b04cd7888d3089ab"
   },
   {
     "path": "desktop-wpf/Reading/ReadingNavigation.cs",
-    "bytes": 8074,
-    "sha256": "aa9c5b1045c681c537abaf1d5e5a3bc879c0844a884219a377f24d2750ecb3dd"
+    "bytes": 9000,
+    "sha256": "44e736b700f3821a77dc22318803c807b5c7e6ce56c8dbe293c232e51b3a4eae"
+  },
+  {
+    "path": "desktop-wpf/Reading/ReadingRecovery.cs",
+    "bytes": 9890,
+    "sha256": "75f44afdf9bcd15148bb40e634b2403957af6e5cc14387a5a2613b157636ee3c"
   },
   {
     "path": "desktop-wpf/Reading/ReadingTools.cs",
-    "bytes": 4366,
-    "sha256": "4fc0a4673e8fd80dab2817da27bb2975bd96088ab4538f3e078bea160c51d072"
+    "bytes": 4433,
+    "sha256": "98f3b95c7da0137c2699f9f4383807421b14cf6fed727e40ce07f85424cc1b77"
   },
   {
     "path": "desktop-wpf/Review/IssueRepair.cs",
@@ -1446,8 +1481,8 @@
   },
   {
     "path": "desktop-wpf/Studio.cs",
-    "bytes": 8378,
-    "sha256": "2cdd910320f3f3985c053cb6079b43efc0c71654423350341dcc7c32a7a6832f"
+    "bytes": 8537,
+    "sha256": "15554faf5add9d1785491f66dc9d593ba354cb3f6feb5a5d85ea25d225f1a2a0"
   },
   {
     "path": "desktop-wpf/StudioTools.cs",
@@ -1517,7 +1552,7 @@
   {
     "path": "desktop-wpf/Workshop.csproj",
     "bytes": 939,
-    "sha256": "a4c1950dc213f5c037cbd69201f980d3674dd6079f861ed29a85289970eb7716"
+    "sha256": "fca2945ae45f01fae68fd4ebdc28f3aeb0b194d203dd0749f38a78508394b1c5"
   },
   {
     "path": "desktop-wpf/app.manifest",
@@ -1526,8 +1561,8 @@
   },
   {
     "path": "desktop-wpf/build.ps1",
-    "bytes": 2902,
-    "sha256": "c28e3055ef55ae18a54d2ba140759ac4b8afcf5b060e25e8e8d12dc21c88a09e"
+    "bytes": 3107,
+    "sha256": "1b7440eb22e5ac74a74886224306099cc7f63e7c0125332ab50f6e90a6b4f639"
   },
   {
     "path": "desktop-wpf/install.ps1",
@@ -1591,8 +1626,8 @@
   },
   {
     "path": "desktop-wpf/tests/native-install.md",
-    "bytes": 6232,
-    "sha256": "a2dd748b842a9e3e1cf90434e3c10644bb55e7a3f97cfbb93908d38a51ab8a04"
+    "bytes": 6588,
+    "sha256": "751b207fec5316c2febc5b9322287659fc05d0a0252ee88061a09b8058c07501"
   },
   {
     "path": "desktop-wpf/tests/native-profiles/NativeProfiles.csproj",
@@ -1745,6 +1780,16 @@
     "sha256": "16c914474da5621d21d3bc53cdea9674bd9922b6f552d905eace4dc26299359e"
   },
   {
+    "path": "desktop-wpf/tests/reader-window/Program.cs",
+    "bytes": 14499,
+    "sha256": "2131455f0a7dd0142031e14baeddefe30849181ae258219f9f25ebdefa87b56c"
+  },
+  {
+    "path": "desktop-wpf/tests/reader-window/ReaderWindowCheck.csproj",
+    "bytes": 493,
+    "sha256": "fdaf71fca0c07bed5c804d7938b14ccbec242057469b64ee416f72242e1e0e74"
+  },
+  {
     "path": "desktop-wpf/tests/reader/App.xaml",
     "bytes": 519,
     "sha256": "a8475523b9d6919feaf94b27a71fad7109f66de4ed8dcbde4e8d0ba803283dce"
@@ -1780,6 +1825,11 @@
     "sha256": "b3a49d5c7c9d9e62cc2e20dd6a84eae018beb3153b6696d3573dcc32bffa326b"
   },
   {
+    "path": "desktop-wpf/tests/reader_upgrade.py",
+    "bytes": 11112,
+    "sha256": "f5721e987c3ed0d950636ec99f4aed075e7f5c2665b1376185269867aaf2b552"
+  },
+  {
     "path": "desktop-wpf/tests/reading.ps1",
     "bytes": 6341,
     "sha256": "c1b6559899f9e6e924b7d287c2a5573d9b7ef1ce09514299e2a7e06556478a2d"
@@ -1796,8 +1846,8 @@
   },
   {
     "path": "desktop-wpf/tools/library_handoff.py",
-    "bytes": 21120,
-    "sha256": "67a0d324d63ca552362f18b3f11de4dd2a810bfa440c7aad2472f483cc7ce6d3"
+    "bytes": 21480,
+    "sha256": "2789216fefbeece370266c25eae507151fcd7a7d6c106fd2c71e7e7573ff066d"
   },
   {
     "path": "desktop-wpf/tools/native_install.py",
@@ -2121,8 +2171,8 @@
   },
   {
     "path": "tests/test_antigravity.py",
-    "bytes": 1320,
-    "sha256": "5706e5ff19e8148ce62cc5b99b4249029b6c959e35ac28053786a5001bd42303"
+    "bytes": 6228,
+    "sha256": "8c56799dd45a54b152b8ed4860f078fcd86938739f3bab8db002ae708916e9de"
   },
   {
     "path": "tests/test_audit_history.py",
@@ -2335,6 +2385,11 @@
     "sha256": "cbbf005fd80622be90add5734fd01405f64e09ad3aca8a54f18e37ba08d853ed"
   },
   {
+    "path": "tests/test_integrated_reader.py",
+    "bytes": 8072,
+    "sha256": "3500acf602d77bf800e6c541ca3f50841284db9b775aa5e529128f25ce718f90"
+  },
+  {
     "path": "tests/test_integration_0271.py",
     "bytes": 22945,
     "sha256": "68c684388d107f85aa4a988f92e31b15c5a34702a9cf8a511281bec90390f5b0"
@@ -2458,6 +2513,11 @@
     "path": "tests/test_native_delivery.py",
     "bytes": 8163,
     "sha256": "bc183af3c029b040b99585f631249955fe352dc00b042756c5000b7a12ac8ba9"
+  },
+  {
+    "path": "tests/test_native_document.py",
+    "bytes": 18331,
+    "sha256": "3fea0c84843bc66ba8c581c3cb414da944b6f90112854ab847ba58172bf056f1"
   },
   {
     "path": "tests/test_native_issues.py",
@@ -2615,6 +2675,11 @@
     "sha256": "28968872ad9110d93e7fa79c7b9aac9bc7fd4f9da126ee2480956a18d0d89fd2"
   },
   {
+    "path": "tests/test_reader_suggestion_link.py",
+    "bytes": 7192,
+    "sha256": "5b9dc538ac243c9419c8735cb9ab00ae7c6399fae18da269edef174a1c61f0b3"
+  },
+  {
     "path": "tests/test_reasoning.py",
     "bytes": 1675,
     "sha256": "54b194962b574803dc1ef37712a6b0f172529e753b93a733c289925ed7798c88"
@@ -2656,8 +2721,8 @@
   },
   {
     "path": "tests/test_review_presentation.py",
-    "bytes": 12561,
-    "sha256": "d38da367f158fdbae8b14b151d2dfcf03868d48bd145125474b77b3ef4a573c9"
+    "bytes": 12825,
+    "sha256": "5dcd07d29369d2c27e059256e299306825d28733efd45ad42d9008e153fba75a"
   },
   {
     "path": "tests/test_review_state.py",

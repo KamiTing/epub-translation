@@ -16,9 +16,13 @@ internal sealed partial class ReaderSurface
     private bool editingDocument;
     private ReaderPosition? pendingPosition;
     private ReaderProtection[] protections = [];
+    private sealed record Decoration(int Start, int End, ReaderParagraph Paragraph, Fragment Markup);
+    private Decoration[] decorations = [];
+    private ILookup<char,(string Word, Mark Kind)>? vocabulary;
     private int rowSequence;
     internal event Action<bool>? HistoryRequested;
     internal event Action<string>? EditRejected;
+    internal Func<int, bool>? CanSplitAt { get; set; }
     internal event Action<ReaderEdit>? RevisionRequested;
     internal string? RejectedInput { get; private set; }
     internal ReaderPosition DocumentPosition => pendingPosition ?? (composition ?? Capture()).Position;
@@ -33,7 +37,8 @@ internal sealed partial class ReaderSurface
     // A version switch never publishes an edit or replaces the native input
     // control. The host supplies the protections and selection for that version.
     internal void SetEditableDocument(string text, bool vertical, double fontSize,
-        IEnumerable<ReaderProtection> protections, ReaderPosition? position = null)
+        IEnumerable<ReaderProtection> protections, ReaderPosition? position = null,
+        ReaderAppearance? appearance = null)
     {
         if (IsComposing) throw new InvalidOperationException("請先完成選字。");
         if (!IsPlainText(text, allowObject: true) || text.Contains('\r'))
@@ -50,16 +55,19 @@ internal sealed partial class ReaderSurface
         try
         {
             double size = Math.Clamp(fontSize, 10, 80);
-            bool rebuild = !editingDocument || this.vertical != vertical || size != em;
+            bool rebuild = !editingDocument || this.vertical != vertical || size != em ||
+                appearance != null || vocabulary != null;
             if (!editingDocument)
             {
                 if (input != null) DetachEditor();
                 AttachEditor();
                 editingDocument = true;
-                bitmaps.Clear();
-                images = new Dictionary<string, byte[]>();
                 boundaries = [0];
             }
+            if (!ReferenceEquals(images, appearance?.Images)) bitmaps.Clear();
+            images = appearance?.Images ?? new Dictionary<string, byte[]>();
+            decorations = appearance?.Decorations.Select(Decorate).ToArray() ?? [];
+            vocabulary = appearance == null ? null : Vocabulary(appearance.People, appearance.Terms);
             this.protections = guards.ToArray();
             RejectedInput = null;
             if (rebuild)
@@ -84,6 +92,13 @@ internal sealed partial class ReaderSurface
         finally { changing = false; }
         UpdateInputFocus();
         AnnounceEdit();
+    }
+
+    // A confirmed save can arrive during the next keystroke. The text itself,
+    // mouse capture, selection and TSF store are all owned by the live editor.
+    internal void ConfirmProtections(ReaderProtection[] guards)
+    {
+        if (editingDocument && !document.Contains('\uFFFC')) protections = guards;
     }
 
     internal void RestorePosition(ReaderPosition position)
@@ -129,24 +144,70 @@ internal sealed partial class ReaderSurface
         return stops;
     }
 
+    private static Decoration Decorate(ReaderDecoration d)
+    {
+        var p = d.Paragraph;
+        var part = new Fragment(0);
+        part.Read(p.Translation == null ? p.SourceNodes : p.TranslationNodes);
+        if (!part.Text.Equals(p.Translation ?? p.Source)) part = new Fragment(0);
+        return new(d.Start, d.End, p, part);
+    }
+
     private List<Row> DocumentRows(string content, int offset)
     {
         var result = new List<Row>();
+        int index = 0;
         foreach (string line in content.Split('\n'))
         {
             var stops = DocumentStops(line);
             var paragraph = new ReaderParagraph((rowSequence++).ToString(CultureInfo.InvariantCulture),
                 "", line, default, default);
-            var row = new Row(paragraph, false, line, offset, "", true, true, false) { Stops = stops };
-            for (int i = 1; i < stops.Length; i++)
+            Fragment? markup = null;
+            while (index < decorations.Length && decorations[index].End < offset) index++;
+            for (int i = index; i < decorations.Length && decorations[i].Start <= offset + line.Length; i++)
             {
-                int at = stops[i - 1];
-                string value = line[at..stops[i]];
-                row.Clusters.Add(new(at, value, Break: value == "\u2028", RelativeTo: row));
+                var d = decorations[i];
+                var p = d.Paragraph;
+                if (d.Start >= offset)
+                    paragraph = paragraph with { Tag = p.Tag, Before = p.Before is { Count: > 0 } ? p.Before : paragraph.Before,
+                        Status = p.Status.Length > 0 ? p.Status : paragraph.Status };
+                if (d.End <= offset + line.Length && p.After is { Count: > 0 })
+                    paragraph = paragraph with { After = p.After };
+                var part = d.Markup.Shift(d.Start - offset);
+                markup ??= new(0);
+                foreach (var pair in part.Styles) markup.Styles[pair.Key] = pair.Value;
+                foreach (var pair in part.Readings) markup.Readings[pair.Key] = pair.Value;
+                markup.Extras.AddRange(part.Extras.Where(c => c.Start >= 0 && c.Start <= line.Length));
             }
-            if (line.EndsWith('\u2028')) row.Clusters.Add(new(line.Length, "", Break: true, RelativeTo: row));
+            var row = new Row(paragraph, false, line, offset, "", true, true, false) { Stops = stops };
+            if (vocabulary != null) Populate(row, markup ?? new(0), stops, vocabulary);
+            else
+            {
+                for (int i = 1; i < stops.Length; i++)
+                {
+                    int at = stops[i - 1];
+                    string value = line[at..stops[i]];
+                    row.Clusters.Add(new(at, value, Break: value == "\u2028", RelativeTo: row));
+                }
+                if (line.EndsWith('\u2028')) row.Clusters.Add(new(line.Length, "", Break: true, RelativeTo: row));
+            }
             result.Add(row);
             offset += line.Length + 1;
+        }
+        return result;
+    }
+
+    private static Decoration[] MoveDecorations(Decoration[] original, int start, int end, int delta)
+    {
+        var result = new Decoration[original.Length];
+        for (int i = 0; i < original.Length; i++)
+        {
+            var d = original[i];
+            int a = d.Start <= start ? d.Start : d.Start >= end ? d.Start + delta : start;
+            int b = d.End < start ? d.End : d.End >= end ? d.End + delta : end + delta;
+            var markup = d.End < start || d.Start > end ? d.Markup :
+                d.Markup.Shift(d.Start - a, start - d.Start, end - d.Start, delta);
+            result[i] = d with { Start = a, End = Math.Max(a, b), Markup = markup };
         }
         return result;
     }
@@ -163,12 +224,13 @@ internal sealed partial class ReaderSurface
         var changed = DocumentRows(next[begin..end], begin);
         int from = IndexFor(begin);
         int to = last + 1 < rows.Count ? IndexFor(rows[last + 1].Start) : bands.Count;
+        while (from > 0 && ReferenceEquals(bands[from - 1].Row, rows[first])) from--;
+        while (to > 0 && last + 1 < rows.Count && ReferenceEquals(bands[to - 1].Row, rows[last + 1])) to--;
         double top = bands[from].Top;
         var replacement = new List<Band>();
         foreach (var row in changed)
         {
-            Wrap(row, row.Clusters, em, ref top, replacement);
-            top += em * .56;
+            LayoutRow(row, row, row.Clusters, ref top, replacement);
         }
         if (delta != 0)
             for (int i = last + 1; i < rows.Count; i++) rows[i].Start += delta;
@@ -183,7 +245,7 @@ internal sealed partial class ReaderSurface
         bands.RemoveRange(from, to - from);
         bands.InsertRange(from, replacement);
         document = next;
-        UpdateExtent(bands[^1].Bottom + em * .56);
+        UpdateExtent(bands[^1].Bottom + em * (bands[^1].Picture != null ? 1 : .56));
     }
 
     // Mirror R02's intersection and insertion rules. Recheck graphemes in
@@ -193,6 +255,7 @@ internal sealed partial class ReaderSurface
         revision = false;
         if (protections.Length == 0) return null;
         int delta = next.Length - previous.Length;
+        bool split = start == end && delta == 1 && next[start] == '\n' && CanSplitAt?.Invoke(start) == true;
         int left = start == 0 ? 0 : next.LastIndexOf('\n', start - 1) + 1;
         int right = next.IndexOf('\n', end + delta);
         if (right < 0) right = next.Length;
@@ -221,7 +284,9 @@ internal sealed partial class ReaderSurface
         bool blockedSeam = false;
         foreach (var p in protections)
         {
-            if (start < p.End && p.Start < end || p.Whole && start == end && p.Start <= start && start <= p.End)
+            bool splitEdge = split && (p.Start == start || p.End == start) && p.Kind is "定案稿" or "待核對定案稿";
+            if (!splitEdge && (start < p.End && p.Start < end ||
+                p.Whole && start == end && p.Start <= start && start <= p.End))
             {
                 if (RevisionRequested == null || p.Kind is not ("定案稿" or "待核對定案稿" or "定案接縫"))
                 {

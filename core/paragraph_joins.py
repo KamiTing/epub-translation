@@ -94,6 +94,20 @@ def _images(store, bid, meta, anchors):
     return reader.standalone_images(path.read_bytes(),meta['path'],anchors)
 
 
+def joinable(meta, part, block):
+    """One eligibility rule for the page action and direct document edits."""
+    return (part.get('tag') == 'p' and block.kind == 'paragraph' and block.alignment == 'block'
+            and prose(block.text) and prose(block.target) and part.get('resource')
+            and part['resource'] == meta.get('path') and part.get('parent_xpath')
+            and not any(re.search(r'<(?:[\w.-]+:)?(?:img|image|svg)\b', tag)
+                        for tag in part['mapping'].values()))
+
+
+def divided(left, right, block, placements, left_id, right_id):
+    return (block.gap or block.hard_break or left['parent_xpath'] != right['parent_xpath']
+            or _blocked(placements,left_id,right_id))
+
+
 def _boundaries(store, bid, chapter, paragraphs, *, joining):
     meta, units, blocks = context_positions.load(store,bid,chapter)
     section = volume_plan.anchor(meta)
@@ -115,8 +129,7 @@ def _boundaries(store, bid, chapter, paragraphs, *, joining):
             continue
         if not prose(b.text) or not prose(b.target):
             raise Conflict('不能跨越分隔線合併段落')
-        if (not part.get('resource') or part['resource'] != meta.get('path') or not part.get('parent_xpath')
-                or any(re.search(r'<(?:[\w.-]+:)?(?:img|image|svg)\b', tag) for tag in part['mapping'].values())):
+        if not joinable(meta,part,b):
             raise Conflict('無法確認正文位置或段內含有插圖')
     edges = [(chapter,a.block,b.block) for a,b in zip(selected,selected[1:])]
     # A moved illustration can invalidate a join. Let the user remove the old
@@ -126,8 +139,7 @@ def _boundaries(store, bid, chapter, paragraphs, *, joining):
     anchors = [dict(parts[b.block],id=pid) for b,pid in zip(blocks,ids)]
     placements = {(i['placement'],i['anchor']) for i in _images(store,bid,meta,anchors)}
     for i,(a,b) in enumerate(zip(selected,selected[1:])):
-        if (b.gap or b.hard_break or parts[a.block]['parent_xpath'] != parts[b.block]['parent_xpath']
-                or _blocked(placements,requested[i],requested[i+1])):
+        if divided(parts[a.block],parts[b.block],b,placements,requested[i],requested[i+1]):
             raise Conflict('段落之間有空行、插圖或排版分隔，請縮小範圍')
     return edges
 
@@ -143,6 +155,21 @@ def _check_size(current, edges):
             if count > MAX_GROUP:
                 raise Conflict('合併後的一組段落不可超過 40 段，請縮小範圍或先拆開原分組')
             node = neighbors[node]
+
+
+def save_edges(store, bid, chapter, command, *, added=(), removed=()):
+    """Persist an already checked delta inside the caller's writer transaction."""
+    if not store.db.in_transaction:
+        raise RuntimeError('段落排版必須與選稿、回執一併寫入')
+    if not (added or removed):
+        return
+    store.db.executemany("""DELETE FROM paragraph_joins_v1
+        WHERE book=? AND chapter=? AND left_block=? AND right_block=?""",
+        ((bid,chapter,a,b) for a,b in removed))
+    store.db.executemany('INSERT INTO paragraph_joins_v1 VALUES(?,?,?,?)',
+                         ((bid,chapter,a,b) for a,b in added))
+    store.db.execute("""INSERT INTO paragraph_join_versions_v1 VALUES(?,?,?)
+        ON CONFLICT(book,chapter) DO UPDATE SET generation=excluded.generation""",(bid,chapter,command))
 
 
 def change(store, bid, body):
@@ -171,15 +198,11 @@ def change(store, bid, body):
         current = set(pairs(store,bid,{chapter}))
         if action == 'join':
             _check_size(current,edges)
-            changes = [(bid,*edge) for edge in edges if edge not in current]
-            sql = 'INSERT INTO paragraph_joins_v1 VALUES(?,?,?,?)'
+            changes = [(a,b) for c,a,b in edges if (c,a,b) not in current]
+            save_edges(store,bid,chapter,command,added=changes)
         else:
-            changes = [(bid,*edge) for edge in edges if edge in current]
-            sql = 'DELETE FROM paragraph_joins_v1 WHERE book=? AND chapter=? AND left_block=? AND right_block=?'
-        if changes:
-            store.db.executemany(sql,changes)
-            store.db.execute("""INSERT INTO paragraph_join_versions_v1 VALUES(?,?,?)
-                ON CONFLICT(book,chapter) DO UPDATE SET generation=excluded.generation""",(bid,chapter,command))
+            changes = [(a,b) for c,a,b in edges if (c,a,b) in current]
+            save_edges(store,bid,chapter,command,removed=changes)
         result = dict(state='saved',action=action,chapter=chapter,paragraphs=[p['id'] for p in paragraphs],
                       joins_revision=_revision(store,bid,chapter),changed=len(changes))
         return _record(store,bid,command,intent,result)

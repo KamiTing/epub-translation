@@ -20,6 +20,11 @@ internal sealed partial class ReaderWindow
 
     private string? UpdateJoinButtons()
     {
+        if (Inline || document == null)
+        {
+            ReaderJoin.Visibility = ReaderSplit.Visibility = ReaderUndoJoin.Visibility = Visibility.Collapsed;
+            return null;
+        }
         ReaderUndoJoin.Visibility = Visible(joinUndo != null && state.View == ReaderView.Translation);
         string? message = GroupSelection(out var plan);
         bool merge = plan is { Join:true }, split = plan is { Join:false };

@@ -12,10 +12,12 @@ $env:DOTNET_CLI_HOME = $work
 $env:TEMP = $work
 $env:TMP = $work
 $package = Join-Path $work 'candidate'
-.\desktop-wpf\build.ps1 -Python $python -DotNet $dotnet -Core $homeFolder -Output $package -Version 0.46.0-rc.6
+.\desktop-wpf\build.ps1 -Python $python -DotNet $dotnet -Core $homeFolder -Output $package -Version 0.46.0-rc.7
 Get-Content -Raw -LiteralPath (Join-Path $package 'native.json') | ConvertFrom-Json |
     Select-Object desktop_version,desktop_sha256,core_version,core_build_id,api_version,library_version
 ```
+
+本機已有模型和 Antigravity CLI 時，可為建置命令加上 -RuntimeFrom 指向現有部署目錄。建置只引用其上層的本機推論目錄，並在找到對應檔案時複製本機 agy.exe。請保留該推論目錄。執行日誌及模型的工作目錄和核心程式分開存放。不要把本機組裝的發行包提交到儲存庫。
 
 組件版號來自編譯後的 DLL。native.json 記下桌面與核心識別、API 1、書庫 9 以及程式檔的 SHA-256。檔名以安裝位置為準，建置目錄的譯本工房.exe 裝入後改名 Workshop.exe。清單用於核對可信的本機建置，不能代替發行者簽章。請勿執行來路不明的套件或 python.path 指定的程式。
 

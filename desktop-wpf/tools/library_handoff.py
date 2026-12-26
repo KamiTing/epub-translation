@@ -339,6 +339,10 @@ def locked_transfer(core, source, destination, *, preview=False, stage=False):
         raise Refused(str(exc)) from None
     with owner, tempfile.TemporaryDirectory(prefix='.handoff-', dir=parent) as folder:
         _tree(source)
+        # A legacy reader cannot reconcile a pending edit with a command
+        # receipt. Do not hand off a library while local input is outstanding.
+        if any((source / 'desktop-reading').glob('work-*.reader-pending')):
+            raise Refused('閱讀器仍有尚未確認的修改，請先回到原書核對並保存或捨棄，再切換版本。')
         # Open only cold copies so SQLite cannot create a shared-memory file,
         # run recovery or checkpoint the original's last committed WAL pages.
         temp = Path(folder)

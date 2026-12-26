@@ -238,12 +238,14 @@ def _unit(store, u, view, parts, ledger, history, busy, pending, language, polic
     return card
 
 
-def snapshot(store, bid, body):
+def snapshot(store, bid, body, *, positions=None):
     if not isinstance(body,dict) or type(body.get('chapter')) is not int or set(body)-{'chapter','selection','run_id','include_text'}:
         raise ValueError('請指定一章與有效範圍')
     with progress_cache.snapshot(store):
         chapter = body['chapter']
-        section, units, blocks = hierarchy.blocks(store,bid,chapter)
+        # Only the in-process reader can supply positions pinned to this very
+        # transaction. Avoid decoding the chapter and its source ledger twice.
+        section, units, blocks = positions if positions is not None else hierarchy.blocks(store,bid,chapter)
         language, config, wanted, stage = _scope(store,bid,body,units,blocks)
         view = review_state.projection(store,bid)
         partial = {k:paragraph_drafts.current(store,u) for k,u in units.items()}
