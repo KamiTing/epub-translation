@@ -17,7 +17,9 @@ internal partial class ImportWindow : Window
 {
     private readonly CoreHost host;
     private string route = "", entry = "", requestKey = "", discardReason = "";
-    private bool text, busy, committing, discard, leave, uncertain, finished;
+    private bool text, staged, busy, committing, discard, leave, uncertain, finished;
+    private CleanupPlan? cleanup;
+    private string Format => text ? "TXT" : "EPUB";
     internal string BookId { get; private set; } = "";
 
     internal ImportWindow(CoreHost host)
@@ -115,6 +117,7 @@ internal partial class ImportWindow : Window
         ImportPublish.Visibility = Show(preview && !uncertain && !discard);
         ImportPublish.IsEnabled = !busy;
         ImportSeries.IsEnabled = !busy && requestKey == "";
+        ImportCleanup.IsEnabled = !busy && !uncertain && requestKey == "";
         ImportBack.Visibility = Show(preview && !busy && !uncertain && !discard);
         ImportCancel.Content = committing ? "正在儲存" : busy && discard ? "取消中…" : busy ? "取消匯入" : "取消";
         ImportCancel.IsEnabled = !committing && !(busy && discard);
@@ -151,9 +154,10 @@ internal partial class ImportWindow : Window
         {
             var path = ValidatePath(Input);
             text = path.EndsWith(".txt", StringComparison.OrdinalIgnoreCase);
-            string target = text ? "/imports/batches" : "/imports";
-            object body = text
-                ? new { paths = new[] { path }, encoding = Encodings.Children.OfType<RadioButton>().Single(b => b.IsChecked == true).Tag }
+            staged = text || sender == ImportEpubPreview;
+            string target = staged ? "/imports/batches" : "/imports";
+            object body = staged
+                ? new { paths = new[] { path }, encoding = text ? Encodings.Children.OfType<RadioButton>().Single(b => b.IsChecked == true).Tag : "auto" }
                 : new { path, language = SourceLanguage, grouping = ImportSource.IsChecked == true ? "source" : "context" };
             ImportStatus.Text = text ? "正在掃描 TXT…" : "正在檢查 EPUB…";
             // A lost response may still mean that the core accepted the file.
@@ -175,10 +179,10 @@ internal partial class ImportWindow : Window
         {
             if (!route.EndsWith("/" + Id(state), StringComparison.Ordinal)) throw new JsonException();
             string stage = Read(state, "stage");
-            var item = text ? OnlyEntry(state) : state;
+            var item = staged ? OnlyEntry(state) : state;
             switch (stage)
             {
-                case "completed" when !text:
+                case "completed" when !staged:
                     Complete(Id(state, "book"));
                     return;
                 case "cancelled":
@@ -188,12 +192,12 @@ internal partial class ImportWindow : Window
                 case "failed":
                     Reset("匯入失敗。" + Read(item, "error"));
                     return;
-                case "ready" when text:
+                case "ready" when staged:
                     if (Read(item, "stage") == "published") { Complete(Id(item, "book")); return; }
                     if (Read(item, "stage") == "failed")
                     {
                         discard = true;
-                        discardReason = "無法讀取 TXT。" + Read(item, "error") + " 請檢查檔案或改選編碼。";
+                        discardReason = $"無法讀取 {Format}。" + Read(item, "error") + (text ? " 請檢查檔案或改選編碼。" : "");
                     }
                     if (!discard)
                     {
@@ -246,14 +250,19 @@ internal partial class ImportWindow : Window
         }
         bool duplicate = row.TryGetProperty("duplicate", out var existing) && existing.ValueKind == JsonValueKind.Object;
         string label = SourceLanguage == "ja" ? "日文" : "簡體中文";
-        ImportSummary.Text = $"{Read(row, "title")}　·　{label}　·　{Read(row, "encoding")}　·　{chapters.GetArrayLength()} 章";
+        ImportPreviewTitle.Text = $"{Format} 匯入預覽";
+        var format = text ? Read(row, "encoding") : "連續上下文分組";
+        ImportSummary.Text = $"{Read(row, "title")}　·　{label}　·　{format}　·　{chapters.GetArrayLength()} 章　·　原檔節錄";
         ImportExcerpt.Text = sample;
         if (entry != current)
         {
+            cleanup = CleanupPlan.Read(detail);
             entry = current;
             var group = Read(row, "group");
             ImportSeries.Text = string.IsNullOrWhiteSpace(group) ? Read(row, "title") : group;
         }
+        ImportCleanup.Visibility = Show(cleanup?.HasChanges == true);
+        ImportCleanupSummary.Text = cleanup?.Summary ?? "";
         SeriesFields.Visibility = Show(!duplicate);
         Duplicate.Visibility = Show(duplicate);
         Duplicate.Text = $"書庫已有相同來源《{Read(existing, "title")}》。將保留既有內容與語言設定。";
@@ -262,7 +271,17 @@ internal partial class ImportWindow : Window
         Preview.Visibility = Visibility.Visible;
         ImportPane.ScrollToTop();
         ImportStatus.Text = requestKey != "" ? "尚未確認建立。重試會使用同一筆提交識別碼。" :
-            "請核對原文與語言。若出現亂碼，可回上一步改選編碼。";
+            "請核對原文與語言。" + (text ? "若出現亂碼，可回上一步改選編碼。" : "");
+    }
+
+    private void ReviewCleanup(object sender, RoutedEventArgs e)
+    {
+        if (busy || uncertain || requestKey != "" || cleanup == null || SeriesFields.Visibility != Visibility.Visible) return;
+        var dialog = new CleanupWindow(Path.GetFileName(Input), cleanup) { Owner = this };
+        if (dialog.ShowDialog() != true) return;
+        cleanup = dialog.Draft;
+        ImportCleanupSummary.Text = cleanup.Summary;
+        ImportStatus.Text = "清理設定已套用到預覽。上方仍顯示原檔節錄，確認匯入才建立新稿。";
     }
 
     private async void Publish(object sender, RoutedEventArgs e)
@@ -279,11 +298,16 @@ internal partial class ImportWindow : Window
             committing = true;
             Controls();
             ImportStatus.Text = "正在確認重複來源並儲存…";
+            var plan = cleanup ?? throw new JsonException();
             if (requestKey == "") requestKey = Guid.NewGuid().ToString("N");
             var body = new
             {
                 title, request_key = requestKey,
-                entries = new[] { new { id = entry, order = 1, kind = "main", duplicate = "skip", language = SourceLanguage } }
+                entries = new[] { new
+                {
+                    id = entry, order = 1, kind = "main", duplicate = "skip", language = SourceLanguage,
+                    clean_extras = plan.Extras, clean_spacing = plan.Spacing, keep_groups = plan.Kept
+                } }
             };
             var result = OnlyEntry(await Call(route + "/publish", body));
             if (Id(result) != entry) throw new JsonException();
@@ -316,6 +340,7 @@ internal partial class ImportWindow : Window
     private void Reset(string message)
     {
         route = entry = requestKey = discardReason = "";
+        cleanup = null;
         discard = uncertain = false;
         Preview.Visibility = Visibility.Collapsed;
         Setup.Visibility = Visibility.Visible;

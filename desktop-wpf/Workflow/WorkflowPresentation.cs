@@ -62,7 +62,49 @@ internal sealed partial class WorkflowPanel
         string checks = Flag(workflow, "audit")
             ? (recheck ? "啟用審核與複查" : "只啟用審核")
             : (recheck ? "只啟用複查" : "不做例行審核或複查");
-        return $"{choice}，{checks}。";
+        string rounds = human || !Flag(workflow,"audit") && !recheck ? "" :
+            $"每項最多修補 {Number(workflow,"max_repair_rounds")} 輪。";
+        return $"{choice}，{checks}。{rounds}";
+    }
+
+    private static string ResumePoint(JsonObject first)
+    {
+        var chapter = $"第 {Number(first,"chapter")+1} 章";
+        var info = first["window_progress"];
+        string stage = Text(first, "next_stage");
+        var label = stage == "understand" ? "長篇理解" : Stage(stage);
+        var next = Text(info, "expected");
+        var after = next.Length > 0 ? $"如需派送，下一步預計為{Stage(next)}。"
+            : stage == "understand" ? "本章未啟用例行審核與複查。"
+            : Flag(info, "may_expand") ? "依結果判斷是否擴大複查，尚未定案。"
+            : "整理後依本章結果與設定接續，尚未定案。";
+        return Text(info, "phase") switch
+        {
+            "local" => chapter + label + (Number(info,"source_windows") == 0 ? "沿用既有判定" : "回執已齊") +
+                "，先在本機整理。" + after,
+            "synthesis" => $"{chapter}的原文視窗已有回執，仍需模型整合長篇理解結果。",
+            "revalidate" => $"{chapter}有人工處理紀錄。先在本機確認可沿用範圍，再決定剩餘工作。",
+            "windows" => $"{chapter}{label}已保存 {Number(info,"saved_windows")}／{Number(info,"source_windows")} 個視窗，尚有 {Number(info,"remaining_windows")} 個待處理。",
+            _ => $"從{chapter}{Stage(Text(first,"next_stage"))}接續。"
+        };
+    }
+
+    private static string RepairImpact(JsonNode? preview)
+    {
+        var old = preview?["previous_workflow"];
+        var policy = preview?["workflow"];
+        var retry = !Flag(policy, "retry_unresolved") ? "關閉重試"
+            : Flag(old, "retry_unresolved") ? "沿用重試設定，不重複發起" : "只重試可處理的未解疑點";
+        var lines = Rows(preview?["chapters"]).SelectMany(c => Rows(c["repairs"]).Select(r =>
+        {
+            var action = Text(r, "action") switch
+            {
+                "retry" => "重試", "extend" => "追加", "continue" => "接續", _ => "保留結果"
+            };
+            return $"第 {Number(c,"chapter")+1} 章第 {Number(r,"ordinal")+1} 區塊　{action}，已用 {Number(r,"used")} 輪，尚可 {Number(r,"remaining")} 輪";
+        }));
+        return $"\n每項上限 {Number(old,"max_repair_rounds")} → {Number(policy,"max_repair_rounds")} 輪　·　{retry}\n" +
+            string.Join("\n", lines.DefaultIfEmpty("目前沒有可調整的修補紀錄。"));
     }
 
     private static string Describe(JsonNode? profiles, JsonNode? workflow, JsonNode? languages, bool pipeline)
@@ -162,6 +204,7 @@ internal sealed partial class WorkflowPanel
             (breeze || !local && (!pipeline || needed.Any));
         PlanTitle.Text = action switch
         {
+            "change_policy" when origin == PreviewRepair => "預覽修補變更　·　不派送模型",
             "cancel" => "結束原工作", "change_policy" => "預覽變更審查方式",
             "start" when origin == Resume => "依原設定補譯　·　只補未完成",
             "start" => pipeline ? "預覽完整流程" : "預覽只翻譯",
@@ -182,11 +225,12 @@ internal sealed partial class WorkflowPanel
             var impacts = Rows(preview?["chapters"]).Select(c => c["impact"]).ToList();
             PlanScope.Text += $"\n新增親閱 {impacts.Sum(i => Number(i,"new_personal"))} 區塊　·　" +
                 $"保留定案 {impacts.Sum(i => Number(i,"confirmed"))} 區塊";
+            if (origin == PreviewRepair) PlanScope.Text += RepairImpact(preview);
         }
         else if (action == "resume" && plans.Count > 0)
         {
             var first = plans.First();
-            PlanScope.Text += $"\n從第 {Number(first,"chapter")+1} 章{Stage(Text(first,"next_stage"))}接續。";
+            PlanScope.Text += "\n" + ResumePoint(first);
             if (plans.Any(p => p["draft_actions"] != null)) PlanScope.Text += "\n" + DraftCounts(preview);
         }
         PlanDetails.Text = cancel ? "保留已存譯稿與回執。結束後無法續跑原工作，可另選範圍與模型。"

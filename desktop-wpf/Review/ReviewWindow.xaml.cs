@@ -41,6 +41,8 @@ internal sealed partial class ReviewWindow : Window
 
     internal (int Chapter, string? Paragraph, string? Unit)? Destination { get; private set; }
     internal bool Changed { get; private set; }
+    internal ModelSettings? Profiles { get; init; }
+    internal bool RepairRequested { get; private set; }
     internal string InitialFilter { get; set; } = "all";
     private readonly CoreHost host;
     private readonly string bookId, initialUnit;
@@ -106,6 +108,22 @@ internal sealed partial class ReviewWindow : Window
     }
 
     private async void Refresh(object sender, RoutedEventArgs e) => await LoadPage(Current?.Row.Unit);
+
+    private async void InspectIssues(object sender, RoutedEventArgs e)
+    {
+        if (writing || pending != null || !Reload.IsEnabled) return;
+        var viewer = new IssueWindow(host, bookId, chapter, Current?.Row.Unit, Profiles,
+            (string)((Button)sender).Tag) { Owner = this };
+        viewer.ShowDialog();
+        Changed |= viewer.Changed;
+        RepairRequested |= viewer.RepairRequested;
+        if (viewer.Destination != null || viewer.Sent)
+        {
+            Destination = viewer.Destination;
+            Close();
+        }
+        else if (viewer.Changed) await LoadPage(Current?.Row.Unit);
+    }
 
     private async Task LoadPage(string? focus, string message = "")
     {

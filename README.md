@@ -1,10 +1,10 @@
-# 譯本工房 0.46.0-rc.2｜原生候選版
+# 譯本工房 0.46.0-rc.5｜原生候選版
 
 **這是 A、B、C 的整合候選版，供隔離驗收。** 正式版維持 0.45.1。請保留既有安裝與書庫。候選版啟動檔要求本版安裝工具產生的識別檔，直接覆蓋舊版啟動檔會無法啟動。請依[原生操作說明](desktop-wpf/README.md)獨立試用。
 
 [施工與驗收計畫](docs/plans/2026-12-26-native-only/README.md) · [施工追蹤](施工追蹤.md) · [無 Node 的必要驗收](tests/native-checks.md) · [安裝與回退演練](desktop-wpf/tests/native-install.md)
 
-以下兩份 VALIDATION.json 記錄前次正式交付。這次先驗草稿比較、模型設定與安裝回退，整合驗收及舊桌面封存另行追蹤。
+以下兩份 VALIDATION.json 記錄前次正式交付。[G1 驗收](docs/evaluations/2026-12-26-native-only/g1.md)涵蓋清理對照、來源授權、逐項疑點、上下文與續跑。舊桌面封存列在後續工作。
 
 [Windows 原生桌面 WPF-4 操作與建置](desktop-wpf/README.md) · [原生驗收](desktop-wpf/VALIDATION.json) · [核心驗收](VALIDATION.json)
 

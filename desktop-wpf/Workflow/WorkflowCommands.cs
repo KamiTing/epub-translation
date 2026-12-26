@@ -39,6 +39,7 @@ internal sealed partial class WorkflowPanel
                 ["review_mode"] = "human", ["adoption"] = manual ? "manual" : "automatic",
                 ["manual_scope"] = Every.IsChecked == true ? "all_units" : "changes_and_issues",
                 ["audit"] = checks, ["recheck"] = checks,
+                ["max_repair_rounds"] = Machine.IsChecked == true && NewSecondRound.IsChecked == true ? 2 : 1,
                 ["pause_at"] = StopAtDraft.IsChecked == true ? new JsonArray("draft") : new JsonArray()
             };
             result["review_mode"] = Machine.IsChecked == true ? "machine" : "human";
@@ -66,6 +67,8 @@ internal sealed partial class WorkflowPanel
 
     private async void ChangeClick(object sender, RoutedEventArgs e) => await PreviewAsync("change_policy", ChangePolicy);
 
+    private async void RepairClick(object sender, RoutedEventArgs e) => await PreviewAsync("change_policy", PreviewRepair);
+
     private async void FinishClick(object sender, RoutedEventArgs e) => await PreviewAsync("cancel", Finish);
 
     private bool Ready()
@@ -92,6 +95,14 @@ internal sealed partial class WorkflowPanel
             {
                 "start" when origin == Resume => work!["restart_spec"]!.DeepClone().AsObject(),
                 "start" => NewSpec(),
+                "change_policy" when origin == PreviewRepair => new JsonObject
+                {
+                    ["run"] = Text(work, "id"), ["repair_options"] = new JsonObject
+                    {
+                        ["max_repair_rounds"] = SecondRound.IsChecked == true ? 2 : 1,
+                        ["retry_unresolved"] = RetryUnresolved.IsChecked == true
+                    }
+                },
                 "change_policy" => new JsonObject
                 {
                     ["run"] = Text(work, "id"),
@@ -217,7 +228,7 @@ internal sealed partial class WorkflowPanel
         {
             case "accepted":
                 awaiting = null;
-                Note(Text(receipt, "action") == "change_policy" ? "已儲存審查方式，原工作仍暫停。" : "");
+                Note(Text(receipt, "action") == "change_policy" ? "已儲存設定，原工作仍暫停。" : "");
                 break;
             case "blocked":
                 awaiting = null;

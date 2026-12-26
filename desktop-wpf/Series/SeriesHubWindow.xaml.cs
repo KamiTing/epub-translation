@@ -92,7 +92,7 @@ internal sealed partial class SeriesHubWindow : Window
     {
         SeriesName.Text = g?.Title ?? (groups.Length == 0 ? "建立第一個系列" : "找不到符合的系列");
         OrganizeSeries.IsEnabled = g != null;
-        SeriesEvidence.IsEnabled = g is { Sources: > 0 };
+        SeriesSources.IsEnabled = SeriesEvidence.IsEnabled = g is { Sources: > 0 };
         var books = g?.Books.Select(b => new Volume(b)).ToArray() ?? [];
         SeriesBooks.ItemsSource = books;
         var key = LibraryItem.Key(SeriesFilter.Text);
@@ -115,6 +115,11 @@ internal sealed partial class SeriesHubWindow : Window
         var panel = new SeriesBatchWindow(host, g?.Id, g?.Title) { Owner = this };
         panel.ShowDialog();
         if (panel.Changed) await Refresh(panel.PublishedSeriesId ?? g?.Id);
+    }
+    private void Sources(object sender, RoutedEventArgs e)
+    {
+        if (SeriesList.SelectedItem is Group g)
+            new SeriesSourcesWindow(host, g.Id, g.Title) { Owner = this }.ShowDialog();
     }
     private async void Evidence(object sender, RoutedEventArgs e)
     {

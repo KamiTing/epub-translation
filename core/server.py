@@ -211,6 +211,11 @@ def context_preview(bid:str,body:dict):
     from context_preview import preview
     return preview(store,bid,body)
 
+@app.post('/books/{bid}/context-history')
+def context_history(bid:str,body:dict):
+    from desktop_context import history
+    return history(store,bid,body)
+
 @app.get('/books/{bid}/volumes/guidance')
 def volume_guidance(bid:str):
     import hierarchy_context

@@ -77,6 +77,32 @@ internal sealed partial class PublishWindow : Window
     private Task<JsonElement> InspectAsync(object query) =>
         host.CallAsync("POST", $"/books/{bookId}/native-publication", query, lifetime.Token);
 
+    private async void ShowCleanup(object sender, RoutedEventArgs e)
+    {
+        if (loading || writing || requestKey != null) return;
+        loading = true;
+        ReviewPane.IsEnabled = PublishCreate.IsEnabled = PublishAcknowledge.IsEnabled = false;
+        try
+        {
+            var data = await host.CallAsync("GET", $"/books/{bookId}/layout", null, lifetime.Token);
+            if (lifetime.IsCancellationRequested) return;
+            if (data.GetProperty("book").GetString() != bookId) throw new JsonException();
+            string file = $"{data.GetProperty("filename").GetString()}　·　整理版 {data.GetProperty("version").GetInt32()}";
+            new CleanupWindow(file, CleanupPlan.Read(data), readOnly: true) { Owner = this }.ShowDialog();
+        }
+        catch (Exception ex) when (!lifetime.IsCancellationRequested)
+        {
+            PublishStatus.Text = ex is InvalidOperationException or CoreHostException ? ex.Message : "無法讀取已保存的清理設定。";
+        }
+        catch (Exception) when (lifetime.IsCancellationRequested) { }
+        finally
+        {
+            loading = false;
+            ReviewPane.IsEnabled = PublishAcknowledge.IsEnabled = true;
+            UpdatePermission();
+        }
+    }
+
     private async Task PreviewAsync(object query)
     {
         if (loading || writing || requestKey != null) return;

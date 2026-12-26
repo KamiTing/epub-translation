@@ -16,9 +16,9 @@ internal sealed partial class CoreHost
     internal string LibraryRoot => libraryRoot;
     private const string Key = "[a-f0-9]{32}";
     private static readonly Regex ReadRoutes = new(
-        $@"\A/(?:library/series(?:/{Key}(?:/sources)?)?|codex/status|models/test/{Key}|books/{Key}/(?:hierarchy|desktop-work)|editions/{Key}/file|imports/(?:{Key}|batches/{Key}(?:/entries/{Key}(?:/paragraphs\?section={Key})?)?))\z");
+        $@"\A/(?:library/series(?:/{Key}(?:/sources)?)?|codex/status|models/test/{Key}|books/{Key}/(?:hierarchy|desktop-work|layout)|editions/{Key}/file|imports/(?:{Key}|batches/{Key}(?:/entries/{Key}(?:/paragraphs\?section={Key})?)?))\z");
     private static readonly Regex WriteRoutes = new(
-        $@"\A/(?:library/series/(?:new|{Key})/sources|library/series/{Key}/sources/(?:alignment|paragraphs|reference/(?:page|preview|start|runs|batches|items|detail|usage|lookup))|imports/batches/{Key}/entries/{Key}/source-preview|books/{Key}/native-lookup|models(?:/test(?:/{Key}/cancel)?)?|codex/login|imports(?:/{Key}/cancel|/batches(?:/{Key}/(?:publish|cancel))?)?|desktop/v1/books/{Key}/(?:snapshot|workflow|confirm|receipt|correction|draft|suggestion|events)|books/{Key}/(?:native-review|native-knowledge|native-publication|editions)|(?:books|editions)/{Key}/native-reader|books/{Key}/pipeline/{Key}/action|jobs/{Key}/action)\z");
+        $@"\A/(?:library/series/(?:new|{Key})/sources|library/series/{Key}/sources/(?:alignment|paragraphs|reference/(?:page|preview|start|runs|batches|items|detail|usage|lookup))|imports/batches/{Key}/entries/{Key}/source-preview|books/{Key}/native-lookup|models(?:/test(?:/{Key}/cancel)?)?|codex/login|imports(?:/{Key}/cancel|/batches(?:/{Key}/(?:publish|cancel))?)?|desktop/v1/books/{Key}/(?:snapshot|workflow|confirm|receipt|correction|draft|suggestion|events)|books/{Key}/(?:native-review|native-knowledge|native-publication|context-preview|analysis-preview|context-history|editions)|(?:books|editions)/{Key}/native-reader|books/{Key}/pipeline/{Key}/action|jobs/{Key}/action)\z");
 
     // POST requests are deliberately never retried. For ambiguous confirmations
     // the caller queries the durable command receipt using the original id.

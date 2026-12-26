@@ -26,7 +26,7 @@ internal sealed partial class EditorPanel
         // For units with no pending items the v1 snapshot omits this field.
         public DraftItem[] DraftItems { get; init; } = DraftItems ?? [];
     }
-    private sealed record Paragraph(string Id, string Unit, int Order, bool Saved, string Alignment,
+    private sealed record Paragraph(string Id, string Unit, string Block, int Order, bool Saved, string Alignment,
         string Source, string? Target, string? PartialText);
     private sealed record Counts(int Paragraphs, int SavedParagraphs, int Units, int SelectedUnits);
     private sealed record Page(string Book, int Chapter, string ChapterId, string? SourceLanguage,

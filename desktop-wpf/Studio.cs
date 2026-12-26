@@ -57,6 +57,7 @@ public partial class MainWindow
         {
             var view = editor = new EditorPanel();
             var panel = workflow = new WorkflowPanel();
+            view.ContextOwner = panel;
             WorkSlot.Child = panel;
             EditorSlot.Content = view;
             StudioTitle.Text = row.Title;

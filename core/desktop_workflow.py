@@ -189,6 +189,77 @@ def _new(store, bid, body, result):
     result['actions']['start'] = _action(body=command)
 
 
+def _analysis_progress(store, run, chapter, policy):
+    """Describe a frozen plan without calling next_task (which can append a level).
+
+    Source windows and model synthesis have different completion conditions.
+    A crash between recording a receipt and advancing the task is recoverable.
+    """
+    if not store.db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='analysis_plans'").fetchone():
+        return None
+    plan = store.db.execute("""SELECT p.id,w.data FROM analysis_plans p JOIN stage_window_plans w ON w.id=p.id
+        WHERE p.run=? AND p.chapter=? AND w.stage='understand'""", (run,chapter)).fetchone()
+    if not plan:
+        return None
+    meta = json.loads(plan['data'])
+    source = meta.get('source_ordinals', list(range(meta['windows'])))
+    rows = store.rows("""SELECT t.ordinal, t.state,
+        json_extract(t.snapshot,'$._analysis_fragment') IS NOT NULL AS fragment,
+        (json_extract(t.snapshot,'$._analysis_plan') IS NOT NULL
+            AND COALESCE(json_extract(t.snapshot,'$._analysis_node.final'),1)) AS final,
+        COALESCE(json_extract(t.result,'$.review_id'),
+            (SELECT json_extract(r.receipt,'$.review_id') FROM requests r
+             WHERE r.job=t.job AND r.receipt IS NOT NULL ORDER BY r.rowid DESC LIMIT 1)) AS receipt
+        FROM stage_tasks t WHERE t.plan=? AND t.snapshot IS NOT NULL AND t.state!='superseded'""",
+        (plan['id'],))
+    by_index = {r['ordinal']:r for r in rows}
+    if not source or any(i not in by_index for i in source):
+        return None
+    saved = sum(bool(by_index[i]['receipt']) for i in source)
+    left = len(source)-saved
+    progress = dict(source_windows=len(source), saved_windows=saved, remaining_windows=left)
+    if left:
+        return dict(progress, phase='windows', expected='understand')
+    # A single unfragmented window is the result. Multiple or split windows
+    # can require additional model calls even after the last source receipt.
+    single = len(source)==1 and not by_index[source[0]]['fragment']
+    if not single and not any(r['final'] and r['receipt'] for r in rows):
+        return dict(progress, phase='synthesis', expected='understand')
+    if any(not r['receipt'] for r in rows):
+        return None
+    following = next(iter(workflow_policy.requirements(policy)), None)
+    return dict(progress, phase='local', expected=following)
+
+
+def _check_progress(store, run, chapter, stage, policy):
+    """Match the exact review used by stage_windows.create without expanding it."""
+    if not store.db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='stage_window_plans'").fetchone():
+        return None
+    row = store.db.execute("""SELECT p.id, json_extract(p.data,'$.windows') AS total,
+            json_type(p.data,'$.coverage')='object' AS coverage
+        FROM stage_window_plans p JOIN pipeline_chapters c
+            ON (c.run,c.chapter,c.stage,c.review)=(p.run,p.chapter,p.stage,p.review)
+        WHERE p.run=? AND p.chapter=? AND p.stage=? ORDER BY p.rowid DESC LIMIT 1""",
+        (run,chapter,stage)).fetchone()
+    if not row:
+        return None
+    # A partial check receipt can still generate a follow-up for remaining_ids.
+    # Count it as unfinished until complete() materializes that next window.
+    tasks = store.rows("""SELECT state, CASE WHEN state='completed' THEN result IS NOT NULL
+        ELSE (SELECT json_extract(r.receipt,'$.coverage_complete')=1
+              FROM requests r JOIN pipeline_checks k ON k.request=r.id
+              WHERE r.job=t.job AND r.receipt IS NOT NULL ORDER BY r.rowid DESC LIMIT 1) END AS saved
+        FROM stage_tasks t WHERE plan=?""", (row['id'],))
+    if len(tasks) != row['total']:
+        return None
+    active = [t for t in tasks if t['state']!='superseded']
+    saved = sum(bool(t['saved']) for t in active)
+    remaining = len(active)-saved
+    return dict(phase='windows' if remaining else 'local', source_windows=len(active),
+                saved_windows=saved, remaining_windows=remaining, may_expand=bool(row['coverage']),
+                expected=stage if remaining else 'recheck' if stage=='audit' and policy['recheck'] else None)
+
+
 def _resume(store, run, saved, result):
     key = run['id']
     book_pipeline.validate_resume(store, key, saved)
@@ -210,6 +281,11 @@ def _resume(store, run, saved, result):
             targets.update(_targets(item))
             if stage == 'translate' and plan['drafts']['translate']:
                 item['next_stage'] = 'translate'
+            if stage == 'understand' and item['next_stage'] == stage and not preview['execution_plan']:
+                progress = (dict(phase='revalidate') if item['waiting_reasons'] or item['human_reused']
+                            else _analysis_progress(store, key, chapter, saved['workflow']))
+                if progress:
+                    item['window_progress'] = progress
         else:
             # An in-progress check resumes its own receipt windows. Re-planning
             # as a new chapter would falsely advertise a new translation.
@@ -217,6 +293,11 @@ def _resume(store, run, saved, result):
                                                            inputs=inputs.chapter(chapter))
             item = dict(chapter=chapter, next_stage=stage, waiting_reasons=waiting,
                         protected=list(settled), pending=[k for k in ids if k not in waiting and k not in settled])
+            if stage in ('audit','recheck') and not preview['execution_plan']:
+                progress = (dict(phase='revalidate') if waiting or settled
+                            else _check_progress(store, key, chapter, stage, saved['workflow']))
+                if progress:
+                    item['window_progress'] = progress
             if stage != 'apply':
                 targets.update(item['pending'])
         preview['execution_plan'].append(item)
@@ -226,9 +307,9 @@ def _resume(store, run, saved, result):
 
 
 def decide(store, bid, body):
-    """A run pins its own scope and profiles. Only review_mode requests a policy preview."""
+    """A paused run can preview a mode change or an explicit repair policy patch."""
     if not isinstance(body, dict) or set(body) - {'run','mode','scope','selection','chapters','profiles',
-                                                 'language_overrides','workflow','review_mode'}:
+                                                 'language_overrides','workflow','review_mode','repair_options'}:
         raise ValueError('工作預覽欄位無效')
     with progress_cache.snapshot(store):
         if not store.db.execute('SELECT 1 FROM books WHERE id=?', (bid,)).fetchone():
@@ -253,6 +334,16 @@ def decide(store, bid, body):
                 raise ValueError('模型設定無效')
             policy = workflow_policy.normalize(body.get('workflow', settings.get('workflow')))
         proposed = workflow_policy.switch(policy, body.get('review_mode', policy['review_mode']))
+        if 'repair_options' in body:
+            patch = body['repair_options']
+            if (not key or set(body) != {'run','repair_options'} or policy['review_mode']!='machine'
+                    or not workflow_policy.requirements(proposed)
+                    or not isinstance(patch, dict) or not patch
+                    or set(patch)-{'max_repair_rounds','retry_unresolved'}):
+                raise ValueError('請在已暫停的機器審查工作調整修補選項')
+            proposed = workflow_policy.normalize(dict(proposed, **patch))
+            if proposed == policy:
+                raise ValueError('修補設定沒有變更，不會重新嘗試')
         actions = dict(start=_action('接續工作不可另行啟動'), resume=_action('尚未指定可續跑工作'),
                        change_policy=_action('請指定暫停工作和新的審查方式'))
         result = dict(mode=mode, run=key, workflow=proposed, human_workflow=workflow_policy.switch(proposed,'human'),
