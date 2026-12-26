@@ -145,9 +145,17 @@ def _row(store, page, card, parts, issues, coverage, number, summary):
     elif application == '等待套用':
         application = '尚未套用，需先核對受驗稿'
     reason = card['actions']['confirm']['reason']
+    if card.get('draft_blocked') in ('pipeline_active','unresolved_request'):
+        reason = card['draft_blocked']
     actions = []
-    if (final and reason == 'finalized') or (card['finalization'] == 'stale' and not reason):
+    # A leftover working copy must not prevent the explicit, reasoned
+    # reopening of a decision. Reopening never resolves a draft.
+    if (card['finalization'] in ('finalized','stale') and
+            card.get('draft_blocked') in (None,'finalized','stale_finalization') and
+            reason in (None,'finalized','working_copy')):
         actions.append('reopen')
+    if reason == 'working_copy' and hold and card['draft_blocked'] in ('manual_hold','manual_reject'):
+        actions.append('release')
     if not reason:
         actions.append('finalize')
         if hold:
@@ -273,7 +281,8 @@ def handle(store, bid, body):
                         candidate=cid, previous=row['selected'], note=note, whole_unit_finalized=False))
         else:
             manual_review.save(store, key, dict(action=action, basis=row['basis'],
-                                                previous=row['previous'], note=note))
+                                                previous=row['previous'], note=note),
+                               release_over_draft=action=='release' and row['blocked']=='working_copy')
         return desktop_contract._record(store, bid, command, intent,
             dict(saved=True, state='saved', unit=key, action=action, preview_revision=row['revision'],
                  whole_unit_finalized=action == 'finalize', shared=False))

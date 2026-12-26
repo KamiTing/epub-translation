@@ -113,12 +113,12 @@ def discard(store,id,body):
         return dict(saved=True,version=_step(store,id,old['version']))
 
 
-def clear_saved(store,id,text):
+def clear_saved(store,id,text,*,preserve=False):
     """Called only inside the revision/selection transaction. Never commit here."""
     old=get(store,id)
     version=_step(store,id,old['version'])
     if old['data']:
-        if old['data']['text']==text:
+        if not preserve and old['data']['text']==text:
             store.db.execute('DELETE FROM workspace_drafts WHERE unit=?',(id,))
         else:
             store.db.execute('UPDATE workspace_drafts SET version=? WHERE unit=?',(version,id))
@@ -143,6 +143,18 @@ def copies(store,bid):
              FROM workspace_drafts d JOIN units u ON u.id=d.unit LEFT JOIN revisions r ON r.id=u.selected
              WHERE u.book=? AND (json_extract(d.data,'$.version')!=u.version OR json_extract(d.data,'$.text')=r.text)
              ORDER BY updated DESC''',(bid,bid))
+
+
+def chapter_items(store, bid, chapter):
+    """Every recoverable item, including fresh active drafts. Never expose text here."""
+    items = {}
+    for row in store.db.execute("""SELECT d.unit,'active' AS id,d.version,d.updated,0 AS kind
+            FROM workspace_drafts d JOIN units u ON d.unit=u.id WHERE u.book=? AND u.chapter=?
+        UNION ALL SELECT c.unit,c.id,c.version,c.updated,1
+            FROM draft_copies c JOIN units u ON c.unit=u.id WHERE u.book=? AND u.chapter=?
+        ORDER BY kind,updated DESC,id""", (bid,chapter,bid,chapter)):
+        items.setdefault(row['unit'],[]).append(dict(id=row['id'],version=row['version'],updated=row['updated']))
+    return items
 
 
 def comparison(store,id,key):

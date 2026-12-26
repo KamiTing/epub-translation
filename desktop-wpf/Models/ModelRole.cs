@@ -80,11 +80,15 @@ internal sealed class ModelRole
     internal static bool IsNative(string backend) => backend is "gemini" or "anthropic";
     internal bool Native => IsNative(Key);
     internal bool Api => Native || Key is "chat" or "responses";
-    internal string Label => Services[Key].Label;
+    internal bool NeedsSelection => Key.Length == 0;
+    internal string QwenWarning =>
+        $"Qwen4 僅供參考譯本提取。請為「{Title}」重選模型或還原預設。儲存前保留原檔。";
+    internal string Label => NeedsSelection ? "待重新選擇" : Services[Key].Label;
     internal string ShortSelection => Api || Subscription ? Model.Length == 0 ? Label + "（未選模型）"
         : Native ? Label + " · " + Model : Model : Label;
     internal string Destination => Key switch
     {
+        "" => QwenWarning,
         "convert" => "本機轉繁，無初譯模型。",
         "external" => "外部 MCP 手動領取，最多等候 20 分鐘。",
         "codex" or "antigravity" => "訂閱服務，登入會開啟系統瀏覽器。",
@@ -133,9 +137,9 @@ internal sealed class ModelRole
     {
         var backend = effective?["backend"]?.ToString() ?? "";
         if (!IsNative(backend) && backend is not ("chat" or "responses")) return false;
-        var current = Profile();
-        if (Id == "translation" && effective!["task"] == null) current.Remove("task");
-        bool matches = Api && JsonNode.DeepEquals(current, effective);
+        var current = Api ? Profile() : null;
+        if (Id == "translation" && effective!["task"] == null) current?.Remove("task");
+        bool matches = current != null && JsonNode.DeepEquals(current, effective);
         bool official = OpenAiTestCredential.IsOfficial(backend, effective!["base_url"]?.ToString() ?? "",
             effective["local_only"]?.GetValue<bool>() ?? false);
         if (IsNative(backend) || official)
@@ -214,13 +218,22 @@ internal sealed class ModelRole
 
     internal bool ContainsSecret(string value) => Secret.Length > 0 && value.Contains(Secret, StringComparison.Ordinal);
 
+    internal static bool IsQwen4(string id) =>
+        Regex.IsMatch(id, @"qwen[ ._-]*4", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+    internal void RejectSavedQwen4()
+    {
+        // No replacement model, destination or protocol until the user explicitly chooses.
+        Key = Model = Endpoint = Output = "";
+        LocalOnly = true;
+    }
+
     internal bool AllowedModel(string id)
     {
         if (id.Length > 500 || id.Any(char.IsControl)) return false;
         if (!Api && !Subscription) return id == Services[Key].Model;
         if (id.Length == 0) return true;
-        if (ContainsSecret(id) || LooksLikeSecret(id) ||
-            Regex.IsMatch(id, @"qwen[ ._-]*4", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)) return false;
+        if (ContainsSecret(id) || LooksLikeSecret(id) || IsQwen4(id)) return false;
         if (!Native) return true;
         var bare = Key == "gemini" && id.StartsWith("models/", StringComparison.Ordinal) ? id[7..] : id;
         return !bare.Contains("..", StringComparison.Ordinal) && Regex.IsMatch(bare, @"\A[A-Za-z0-9][A-Za-z0-9_.-]{0,127}\z");
@@ -230,6 +243,7 @@ internal sealed class ModelRole
 
     internal void Validate()
     {
+        if (NeedsSelection) throw new InvalidOperationException(QwenWarning);
         if (Api)
         {
             if (!AllowedModel(Model) || LooksLikeSecret(Endpoint) || ContainsSecret(Endpoint))

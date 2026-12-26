@@ -35,7 +35,7 @@ internal sealed partial class EditorPanel : UserControl, IDisposable
     internal event Action? Saved;
     internal bool Dirty => TargetText.Text != baseline || pendingCommand != null ||
                            (phrase != null && PhraseText.Text != phrase.Before);
-    internal bool Busy => moving || saving || prompting || composing || page == null;
+    internal bool Busy => moving || saving || prompting || composing || comparing || page == null;
     internal string UnsavedText => phrase == null ? TargetText.Text :
         baseline[..phrase.Start] + PhraseText.Text + baseline[(phrase.Start + phrase.Before.Length)..];
 
@@ -222,9 +222,11 @@ internal sealed partial class EditorPanel : UserControl, IDisposable
             }
             chapter.IsExpanded = true;
         }
+        var drafts = page.Units.Where(u => u.DraftItems.Length > 0).ToDictionary(u => u.Id,
+            u => u.DraftItems.Any(i => i.Active) ? "草稿" : "副本");
         foreach (var p in page.Paragraphs)
         {
-            var label = p.Alignment == "candidate" ? "待選" : p.Saved ? "已存" : "待補";
+            var label = drafts.GetValueOrDefault(p.Unit) ?? (p.Alignment == "candidate" ? "待選" : p.Saved ? "已存" : "待補");
             var node = leaves[p.Id];
             LabelNode(node, $"第 {p.Order} 段　{label}");
             node.ToolTip = p.Source.Length <= 80 ? p.Source : p.Source[..80] + "…";
@@ -294,7 +296,7 @@ internal sealed partial class EditorPanel : UserControl, IDisposable
         }
         if (moved) SelectLeaf(false);
         TargetHeading.Text = part.Target != null ? $"譯文 · 選稿第 {unit.Version} 版" +
-            (unit.Locked ? " · 已鎖定" : "") : part.PartialText != null ? "譯文 · 已存局部稿" :
+            (unit.Locked ? " · 不自動覆寫" : "") : part.PartialText != null ? "譯文 · 已存局部稿" :
             part.Saved ? "譯文 · 候選待選" : "譯文 · 待補";
         Placeholder.Text = part.Saved ? "此區塊有候選，仍需確認選稿。" : "選好範圍後，在翻譯面板預覽並開始翻譯。";
         ShowScope();
@@ -305,7 +307,7 @@ internal sealed partial class EditorPanel : UserControl, IDisposable
 
     private string CheckLabel()
     {
-        if (unit.Actions.Edit.Reason == "finalized") return "已人工定案 · 保護現稿";
+        if (unit.DraftBlocked == "finalized" || unit.Actions.Edit.Reason == "finalized") return "已人工定案 · 保護現稿";
         if (unit.Checked) return "同版模型檢查通過";
         if (page.SourceLanguage is "zh-Hans" or "zh-Hant") return "本機處理 · 模型未檢查";
         if (current.Target == null) return "尚無選稿 · 未檢查";

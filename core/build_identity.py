@@ -9,6 +9,9 @@ import tempfile
 
 
 CORE_VERSION = '0.42.8'
+REQUIRED_CORE = ('server.py', 'build_identity.py', 'core_startup.py', 'library_lock.py',
+                 'desktop_contract.py', 'store.py', 'migrations.py', 'openai_efforts.py',
+                 'desktop_drafts.py', 'drafts.py', 'desktop_snapshot.py', 'native_review.py', 'manual_review.py')
 
 
 def _digest(value):
@@ -22,14 +25,20 @@ def _component(root, paths):
 
 
 def _sources(root):
-    paths = [p for p in (root / 'core').iterdir() if p.suffix == '.py']
-    mapping = root / 'core' / 'openai_efforts.json'
-    if mapping.exists() or (root / 'core' / 'openai_efforts.py').exists():
-        paths.append(mapping)
-    for name in ('server.py', 'build_identity.py'):
-        if root / 'core' / name not in paths:
-            raise FileNotFoundError(root / 'core' / name)
-    return paths
+    folder = root / 'core'
+    for name in REQUIRED_CORE:
+        path = folder / name
+        if not path.is_file():
+            raise FileNotFoundError(path)
+        source = path.read_bytes()
+        if not source.strip():
+            raise ValueError(f'核心檔案是空的：{name}')
+        compile(source, str(path), 'exec', dont_inherit=True)
+    mapping = folder / 'openai_efforts.json'
+    catalog = json.loads(mapping.read_text(encoding='utf8'))
+    if not isinstance(catalog, dict) or not catalog:
+        raise ValueError('缺少有效的模型思考程度設定')
+    return [*folder.glob('*.py'), mapping]
 
 
 def _identity(components, desktop_version=None):
