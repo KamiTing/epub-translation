@@ -281,6 +281,10 @@ def build(store,bid,stamp=None):
                         current=c['_tc'].get(k)
                         if not current or k in proofs or k in adopted or final_states.get(k)=='finalized':continue
                         reuse=result.get('reuse_provenance',{}).get(k)
+                        if k in result.get('coverage_holds',{}) or (outcome.get('reason')=='possible_omission' and outcome.get('changed')):
+                            machine=result.get('workflow',{}).get('review_mode')=='machine'
+                            proofs[k]=dict(passed=None,application='保留現稿' if machine else '待確認',pending=not machine)
+                            continue
                         if reuse and not outcome:
                             if reuse.get('pending_candidate'):
                                 proofs[k]=dict(passed=None,application='等待套用',pending=True)
@@ -375,8 +379,12 @@ def build(store,bid,stamp=None):
                             spots=outcome.get('name_review',{}).get('positions',[])
                             locations='、'.join(f"{x['source']}（原文第 {x['start_cp']+1} 字）" for x in spots if x['state'] in ('pending','conflict'))
                             reason='\n'.join(dict.fromkeys(v for v in [outcome.get('detail'),locations,*reasons] if v))
+                        hold=result.get('coverage_holds',{}).get(id)
+                        if hold or outcome.get('reason')=='possible_omission':
+                            title='譯文完整性待核對'
+                            reason=raw=(hold or outcome).get('detail') or '請核對缺譯並確認現稿。'
                         add(['pipeline',p['run'],cid,'unit',id],cid,'translation',title,reason,
-                            id,e,candidates.get(id),stale=not valid,key_reason=raw)
+                            id,e,hold.get('candidate') if hold else candidates.get(id),stale=not valid,key_reason=raw)
                         if result.get('workflow',{}).get('adoption')=='manual' and result.get('workflow',{}).get('manual_scope')=='all_units':
                             issues[-1]['requires_unit_approval']=True
                             if issues[-1]['state'] in ('resolved','dismissed'):issues[-1]['state']='open'
@@ -641,7 +649,7 @@ def _preview(store,bid,body,scope_only,inputs):
         counts['processing']=sum(len(set(p['targets'])|set(p['drafts']['translate'])) for p in raw_plans.values())
         counts['carried_analysis']=sum(p['carried_analysis'] for p in plans.values())
         counts['pending_apply']=sum(p['pending_apply'] for p in plans.values())
-        counts['waiting']=sum(len(p['waiting']) for p in raw_plans.values())
+        counts['waiting']=sum(len(p['waiting'])+len(p['coverage_due']) for p in raw_plans.values())
         counts['reused']=counts['units']-counts['processing']-counts['waiting']
         counts['paragraphs']=sum(c['paragraphs'] for c in included)
         if chosen_scope:

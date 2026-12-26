@@ -1,8 +1,8 @@
 {
   "status": "delivered",
-  "core_build": "badf6116baee",
-  "legacy_build": "88fb218add48",
-  "legacy": "0.42.7",
+  "core_build": "759362754201",
+  "legacy_build": "2bb1b2c9ad2e",
+  "legacy": "0.42.8",
   "default_entry": "installed_native_wpf",
   "api": 1,
   "schema": 9,
@@ -17,7 +17,6 @@
   "translation_defaults_changed": false,
   "paid_translation_calls": 0,
   "local_draft_calls": 0,
-  "targeted_python_checks": 129,
   "full_regression": false,
   "prior_0431": {
     "stage": "WPF-4 / P5e-3 reader update",
@@ -891,18 +890,37 @@
       "The core is unchanged. No additional Python regression suite was run."
     ]
   },
-  "stage": "API-04",
+  "prior_0450": {
+    "stage": "API-04",
+    "desktop": "0.45.0",
+    "core": "0.42.7",
+    "date": "2026-12-26",
+    "operator": "Off-screen WPF dialog using isolated synthetic profiles and the installed Python engine",
+    "targeted_python_checks": 129,
+    "verification_scope": [
+      "OpenAI catalog, manual entry and role checks",
+      "Published dialog save and reopen, the four choices low / medium / high / max verified in the effective Responses payload",
+      "Chat and Responses simulated HTTP including lookup, budget, selection, replay and usage"
+    ],
+    "verification_limits": [
+      "擴測 202 項，33 項失敗（含子測試）。另取修改前核心 0.42.6 比對 66 項，同名失敗及次數一致。整書流程狀態與 Sakura 前章摘要案例留待排查。",
+      "No live credentials or model generation."
+    ]
+  },
+  "stage": "0.45.1 沿用與完整性",
   "date": "2026-12-26",
-  "desktop": "0.45.0",
-  "core": "0.42.7",
-  "operator": "Off-screen WPF dialog using isolated synthetic profiles and the installed Python engine",
+  "desktop": "0.45.1",
+  "core": "0.42.8",
+  "operator": "隔離書庫，透過 WPF 發行包內的核心驗證 workflow 與 confirm 指令。",
+  "targeted_python_checks": 89,
   "verification_scope": [
-    "OpenAI catalog, manual entry and role checks",
-    "Published dialog save and reopen, the four choices low / medium / high / max verified in the effective Responses payload",
-    "Chat and Responses simulated HTTP including lookup, budget, selection, replay and usage"
+    "兩次模型判定通過的候選稿仍須接受本機完整性檢查。重開同一工作範圍，保留現稿，不多派送。",
+    "人工例外、撤回、合法候選復原、局部重做、全自動警告及待確認統計。",
+    "原先 33 項失敗均已通過，包含四種審核與複查組合的子測試。",
+    "已安裝桌面版本及核心版本與驗收包一致。"
   ],
   "verification_limits": [
-    "擴測 202 項，33 項失敗（含子測試）。另取修改前核心 0.42.6 比對 66 項，同名失敗及次數一致。整書流程狀態與 Sakura 前章摘要案例留待排查。",
-    "No live credentials or model generation."
+    "只重驗相關案例，未重跑原有 202 項擴測或全部測試。",
+    "以合成資料和模擬模型回覆驗證，未使用金鑰、真實模型或正式書庫。發行包驗收經過桌面指令，未操作視窗。"
   ]
 }

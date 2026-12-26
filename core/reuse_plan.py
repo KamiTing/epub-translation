@@ -90,7 +90,8 @@ def _build(store,run,chapter,inputs):
                 draft_actions=draft_actions(store,inputs,spec,drafts,blocks),
                 waiting=waiting,awaiting_confirmation=[k for k in all_ids if k in waiting])
     plan['personal_due']=[k for k,v in plan['reused'].items() if v.get('personal_required')]
-    if (waiting or plan['personal_due']) and plan['next_stage']=='done' and not drafts['translate']:
+    plan['coverage_due']=[k for k,v in plan['reused'].items() if v.get('coverage_hold')]
+    if (waiting or plan['coverage_due'] or plan['personal_due']) and plan['next_stage']=='done' and not drafts['translate']:
         plan['next_stage']='await_human'
     plan['obligations']=work_obligations.plan_rows(store,plan,all_ids,workflow,inputs=inputs)
     return plan
@@ -128,7 +129,9 @@ def _checkpoint(store,run,chapter,plan,workflow,ids,spec,inputs):
         machine=machine_resolution.evidence(store,run['book'],chapter,workflow,inputs=inputs)
         try:
             chapter_review.verify(store,snap)
-            if set(chapter_review.units(snap))!=set(targets) or set(snap.get('_reused_units',{}))!=set(reused) or set(targets)&machine.keys():
+            old=snap.get('_reused_units',{})
+            if (set(chapter_review.units(snap))!=set(targets) or set(old)!=set(reused) or set(targets)&machine.keys()
+                    or any(old[k].get('coverage_hold')!=v.get('coverage_hold') for k,v in reused.items())):
                 artifact=checkpoint_artifacts.derive(store,row,targets,reused,inputs=inputs)
         except Conflict:
             try:artifact=checkpoint_artifacts.derive(store,row,targets,reused,inputs=inputs)
@@ -161,7 +164,8 @@ def public(plan):
             'draft_only_units':len(plan.get('draft_only',[])),'limited':plan.get('limited',False),
             'draft_actions':plan['draft_actions'],
             'translated_paragraphs':sum(len(parts) for k in ('new','redo') for parts in plan['draft_actions'][k].values()),
-            'processing_units':len(plan['targets']),'reused_units':len(plan['reused']),
+            'coverage_due':plan['coverage_due'],
+            'processing_units':len(plan['targets']),'reused_units':len(plan['reused'])-len(plan['coverage_due']),
             'human_reused':sum(e.get('completion_basis','').startswith(('human_','reviewed_with_')) for e in plan['reused'].values()),
             'pending_apply':sum(bool(e.get('pending_candidate')) for e in plan['reused'].values()),
             'checkpoint':{k:v for k,v in plan['checkpoint'].items() if k!='artifact'} if plan['checkpoint'] else None,'drafts':plan['drafts']}

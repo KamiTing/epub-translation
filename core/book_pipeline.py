@@ -263,7 +263,7 @@ def disabled_check_has_finding(store,run,row,policy,unit_id,target,snapshot):
     return False
 
 
-def unit_outcome(store,run,row,snap,data,id,*,waivers=None):
+def unit_outcome(store,run,row,snap,data,id,*,waivers=None,coverage=None):
     from reuse_evidence import fingerprint
     import finalization,name_consistency
     policy=workflow_policy.normalize(json.loads(run['config']).get('workflow'))
@@ -300,7 +300,8 @@ def unit_outcome(store,run,row,snap,data,id,*,waivers=None):
     if position and not protected:
         outcome=dict(can_apply=False,reason='position_required',detail=position['instruction'],evidence=position['evidence'])
     import name_policy
-    return name_policy.protect(snap,id,target,outcome,checks),target
+    retained=bool(coverage and not c and coverage.retained(u,target))
+    return name_policy.protect(snap,id,target,outcome,checks,retained=retained),target
 
 
 def apply_result(store,run,row,*,before_graph=False):
@@ -314,6 +315,8 @@ def apply_result(store,run,row,*,before_graph=False):
         resolved=machine_resolution.results(store,run,row) if policy['review_mode']=='machine' else {}
         import check_coverage
         waivers=check_coverage.validate(store,row,policy)
+        from translation_coverage import AdoptionGuard
+        coverage=AdoptionGuard(store,run['book'],row['chapter'])
         graph,held,conflict,approved,judged=chapter_products.select_graph(store,run,row,data,policy,resolved)
         links=product_links.blocked(data.get('text_dependencies',[]),approved)
         applied=[];pending=[];locked=[];outcomes={};warnings=[]
@@ -329,7 +332,7 @@ def apply_result(store,run,row,*,before_graph=False):
             warnings=[w for w in previous['machine_warnings'] if w['unit_id'] in retained]
         for id,draft in chapter_review.units(snap).items():
             if id in retained:continue
-            u=store.unit(id);outcome,target=unit_outcome(store,run,row,snap,data,id,waivers=waivers)
+            u=store.unit(id);outcome,target=unit_outcome(store,run,row,snap,data,id,waivers=waivers,coverage=coverage)
             resolution=resolved.get(id) if outcome['reason'] not in ('position_required','name_policy_missing') else None
             if outcome['reason']=='write_protected':
                 locked.append(id);outcomes[id]=outcome;continue
@@ -342,15 +345,16 @@ def apply_result(store,run,row,*,before_graph=False):
                     if name_consistency.check(store,u,target):raise Conflict('自動處理後稱呼規則已改變，未套用')
                     outcome={'can_apply':True,'reason':'machine_resolved','decision_source':'machine','detail':resolution['reason']}
                     import name_policy
-                    outcome=name_policy.protect(snap,id,target,outcome,resolution.get('checks'))
+                    outcome=name_policy.protect(snap,id,target,outcome,resolution.get('checks'),
+                                                retained=coverage.retained(u,target))
                 else:
                     warnings.append({'unit_id':id,'reason':resolution.get('reason','仍有疑點')})
             if id in links:
                 outcome=dict(outcome,can_apply=False,reason='await_claim',checks_reason=outcome['reason'],
                     dependencies=links[id],detail='譯法依賴尚未核准的身分或關係，已保留現稿。')
-            from translation_coverage import kana
-            if outcome['can_apply'] and any(kana(target)):
-                outcome=dict(outcome,can_apply=False,reason='possible_omission',detail='譯文仍有日文，保留原稿待核對。')
+            if outcome['can_apply']:
+                detail=coverage.block(u,target,candidate=target!=draft['editable_translation'])
+                if detail:outcome=dict(outcome,can_apply=False,reason='possible_omission',detail=detail)
             outcome['coverage_target']=epub.digest(target.encode())
             outcome['changed']=target!=draft['editable_translation']
             outcomes[id]=outcome
@@ -385,6 +389,7 @@ def apply_result(store,run,row,*,before_graph=False):
         holds=claim_guard.graph_holds(data)
         if holds:result.setdefault('relationship_warnings',{}).update(holds)
         reused=snap.get('_reused_units',{})
+        review_reuse.check_texts(store,reused,coverage)
         warnings.extend({'unit_id':id,'reason':v['warning']} for id,v in reused.items() if v.get('warning'))
         pending.extend(w['unit_id'] for w in warnings if w['unit_id'] not in pending)
         result.update(reused_units=list(reused),reuse_provenance=reused)
@@ -718,6 +723,7 @@ def change_policy(store,id,body,apply=False):
                 # Keep applied revisions, checks and the historical memory receipt intact.
                 current=json.loads(row['result'])
                 old_pending=set(current.get('pending_units',[]))-set(current.get('personal_only',[]))
+                old_pending.difference_update(current.pop('coverage_holds',{}))
                 old_pending.difference_update(k for k,v in plan['reused'].items()
                                               if v.get('completion_basis')=='human_verified')
                 held=plan['waiting']
@@ -729,6 +735,7 @@ def change_policy(store,id,body,apply=False):
                 current['personal_only']=[key for key in due if key not in old_pending]
                 current['personal_review']=due
                 current['pending_units']=list(dict.fromkeys([k for k in current.get('pending_units',[]) if k in old_pending]+due))
+                work_obligations.retain_coverage(current,plan['reused'],new['workflow'])
                 current['workflow']=new['workflow']
                 current['review_mode']=new['workflow']['review_mode']
                 state=('needs_attention' if held or current['pending_units'] or current.get('locked')

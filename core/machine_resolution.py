@@ -261,9 +261,11 @@ def process(store,run,row,profiles,execute,stopped):
             snap['_fact_source_basis']={u['unit_id']:{k:u[k] for k in ('revision','version')} for c in snap['draft_chapters']+snap.get('readonly_context',[]) for u in c['units'] if 'revision' in u and 'version' in u}
         import check_coverage
         waivers=check_coverage.validate(store,row,policy)
+        from translation_coverage import AdoptionGuard
+        coverage=AdoptionGuard(store,run['book'],row['chapter'])
         targets=[]
         for id in (() if previous else chapter_review.units(snap)):
-            outcome,target=flow.unit_outcome(store,run,row,snap,data,id,waivers=waivers)
+            outcome,target=flow.unit_outcome(store,run,row,snap,data,id,waivers=waivers,coverage=coverage)
             if not outcome['can_apply'] and not outcome.get('name_pending') and outcome['reason'] not in (
                     'write_protected','position_required','name_policy_missing','name_unverified'):
                 targets.append((id,outcome,target))

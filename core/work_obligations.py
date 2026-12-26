@@ -258,17 +258,18 @@ def plan_rows(store, plan, ids, policy, *, inputs=None):
                           policy['review_mode']=='machine' and checks else 'apply')
         elif key in processing:
             action = plan['next_stage']
-        elif previous and previous.get('personal_required'):
+        elif previous and (previous.get('coverage_hold') or previous.get('personal_required')):
             action='await_human'
         elif previous and previous.get('pending_candidate'):
             action = 'apply'
         else:
             action = 'reuse'
         basis = {k: unit[k] for k in ('source_sha256', 'selected', 'version', 'locked')}
+        hold=(previous or {}).get('coverage_hold')
         rows.append(dict(unit=key, basis=basis, next_action=action,
-                         reason=wait['reason'] if wait else (previous or {}).get('completion_basis', action),
+                         reason=wait['reason'] if wait else 'possible_omission' if hold else (previous or {}).get('completion_basis', action),
                          required=checks, not_required=(['recheck'] if waived else []), blocks=plan['blocks'].get(key, []),
-                         checked=checked, protected=bool(wait or unit['locked'] or
+                         checked=checked, protected=bool(wait or hold or unit['locked'] or
                              (previous or {}).get('completion_basis')=='human_verified'),
                          receipt=origin.get('review') or (previous or {}).get('from_run') or
                              (checkpoint or {}).get('review'),
@@ -301,6 +302,20 @@ def _claims(result, required, votes, review):
     return rows
 
 
+def retain_coverage(result, reused, policy):
+    """Receipts save model work, but a local veto still needs an explicit disposition."""
+    holds={k:v['coverage_hold'] for k,v in reused.items() if v.get('coverage_hold')}
+    if not holds:return
+    result['coverage_holds']=holds
+    pending=result['pending_units']
+    known=set(pending)
+    pending.extend(k for k in holds if k not in known)
+    if policy['review_mode']=='machine':
+        warnings=result.setdefault('machine_warnings',[])
+        known={w['unit_id'] for w in warnings}
+        warnings.extend(dict(unit_id=k,reason=v['detail']) for k,v in holds.items() if k not in known)
+
+
 def attach(store, run, row, result):
     """Write a local summary alongside the actual receipts in the same transaction."""
     row = dict(row)
@@ -318,12 +333,13 @@ def attach(store, run, row, result):
         raise Conflict('處理清單尚有缺項，未將整章標為完成')
     result['awaiting_confirmation'] = [key for key in ids if key in waiting]
     result['waiting_reasons'] = waiting
+    retain_coverage(result,reused,policy)
     import manual_review
     if not local and manual_review.every(policy):
         personal=[key for key in ids if key not in partial and reused.get(key,{}).get('completion_basis')!='human_verified']
         result['personal_review']=personal
         result['personal_only']=[k for k in personal if k not in waiting and
-            ((k in reused and not reused[k].get('warning')) or
+            ((k in reused and not reused[k].get('warning') and not reused[k].get('coverage_hold')) or
              (outcomes.get(k,{}).get('reason')=='await_human' and not outcomes[k].get('changed')))]
         pending=result.setdefault('pending_units',[])
         known=set(pending)|set(waiting)

@@ -166,6 +166,53 @@ def decisions_for(store,bid,cid):
         result.setdefault((r['unit'],r['basis']),{})[r['spot']]=r
     return result
 
+class AdoptionGuard:
+    """Check the proposed text independently of model votes. One chapter per transaction."""
+    def __init__(self, store, book, chapter):
+        self.store = store
+        self.decisions = decisions_for(store, book, chapter)
+        self.decided = {key for key, _ in self.decisions}
+        self.selected = {}
+
+    def _current(self, unit, text):
+        # Exceptions belong to the exact selected revision, occurrence rules and language.
+        key = unit['id']
+        if key not in self.decided or not unit['selected']:
+            return None
+        cache_key = (key, unit['selected'], unit['version'], text)
+        if cache_key not in self.selected:
+            import chapter_routes, name_rules, person_search
+            store, book, chapter = self.store, unit['book'], unit['chapter']
+            row = store.db.execute('SELECT text FROM revisions WHERE id=? AND unit=?',
+                                   (unit['selected'], key)).fetchone()
+            if not row or row[0] != text:
+                return None
+            choices = person_search.chapter_choices(store, book, chapter, {key:unit})
+            rules = name_rules.effective(store, book, [dict(unit, unit_id=key)], matching_only=True)
+            route = chapter_routes._index(store, book).get(chapter, {})
+            language = chapter_routes._saved(store, book).get(str(chapter),
+                        route.get('detected') or route.get('declared'))
+            self.selected[cache_key] = inspect(unit, text, store.terms(book), choices.get(key, []),
+                                                rules, language, self.decisions)
+        return self.selected[cache_key]
+
+    def retained(self, unit, text):
+        current = self._current(unit, text)
+        return bool(current and current['translation_complete'] and
+                    any(f['kind']=='kana' and f['action']=='allow' for f in current['findings']))
+
+    def block(self, unit, text, *, candidate=False):
+        # An unselected candidate cannot borrow an exception from another revision.
+        current = None if candidate else self._current(unit, text)
+        checked = current or inspect(unit, text)
+        if checked['translation_complete']:
+            return None
+        subject = '候選稿' if candidate else '目前譯稿'
+        if any(f['kind']=='kana' and f['action']!='allow' for f in checked['findings']):
+            return subject + '仍有未核准的日文，已保留現稿，請核對原文。'
+        return subject + '有缺譯或格式問題，已保留現稿，請核對原文。'
+
+
 def rollup(rows,proofs):
     values={}
     for key,raw in rows.items():
