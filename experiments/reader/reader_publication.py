@@ -1,4 +1,4 @@
-"""R06 隔離副本的單章試閱。匯出不簽發定案，也不寫入正式成品庫。"""
+"""R06 隔離副本的單章試閱，以及與整書共用的對照、章節排版和回讀。"""
 from dataclasses import asdict
 import os
 from pathlib import Path
@@ -93,6 +93,11 @@ def _alignment(doc):
 def _chapter(doc, label, bilingual, source):
     rows, groups = _alignment(doc)
     resources = Resources(doc, rows, source)
+    return _render_chapter(doc, label, bilingual, groups, resources)
+
+
+def _render_chapter(doc, label, bilingual, groups, resources):
+    """整書要先完成全書定位，才可依同一份工作稿建立兩側的連結。"""
     targets = ET.Element(HTML+'div')
     _paragraphs(doc, targets, resources.inline(doc))
     targets = list(targets)
@@ -109,12 +114,13 @@ def _chapter(doc, label, bilingual, source):
         if bilingual:
             pair.extend(originals[j] for j in left)
         pair.extend(targets[j] for j in right)
+    resources.wrap_notes(body, originals, targets)
     data = standard.xml_bytes(root)
     saved = epub.xml(data).find(HTML+'body')
     if (tuple(map(_visible, saved.findall('.//{*}p[@class="translation"]'))) != doc.paragraphs
             or list(map(_visible, saved.findall('.//{*}p[@class="source"]'))) != list(map(_visible, originals))):
-        raise ValueError('試閱與原譯文文字或分段不一致')
-    return data, resources, dict(output='chapter.xhtml', sha256=standard.body_hash(body),
+        raise ValueError('輸出與原譯文文字或分段不一致')
+    return data, resources, dict(output=resources.output, sha256=standard.body_hash(body),
                                  text_sha256=standard.exact_text_hash(body))
 
 

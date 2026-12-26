@@ -17,7 +17,8 @@ $modules = New-Item -ItemType Directory -Path "$dir\engine\experiments\reader" -
 foreach ($file in 'reader_document','reader_document_sqlite','reader_history','reader_output','reader_sample','reader_session',
                   'reader_impact','reader_lookup','reader_proposals','reader_revisions','reader_workflow',
                   'reader_tools','reader_term_undo','reader_term_identity','reader_backup',
-                  'reader_publication','reader_publication_resources') {
+                  'reader_publication','reader_publication_resources','reader_whole_publication',
+                  'reader_whole_resources','reader_release','reader_handoff','reader_handoff_files') {
     Copy-Item -LiteralPath "$root\experiments\reader\$file.py" -Destination $modules.FullName
 }
 [System.IO.File]::WriteAllText("$dir\python.path", $exe)
