@@ -116,6 +116,11 @@
               </DockPanel>
               <TextBlock x:Name="RangeText" Style="{StaticResource Note}"/>
               <StackPanel x:Name="Fields">
+                <DockPanel Margin="0,9,0,0">
+                  <Button x:Name="BatchCleanup" Content="查看清理對照" Style="{StaticResource Outline}"
+                          Foreground="{StaticResource Mint}" VerticalAlignment="Center" Click="ReviewCleanup"/>
+                  <TextBlock x:Name="BatchCleanupSummary" Style="{StaticResource Note}" VerticalAlignment="Center"/>
+                </DockPanel>
                 <Grid>
                   <Grid.ColumnDefinitions><ColumnDefinition Width="3*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="2*"/></Grid.ColumnDefinitions>
                   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>

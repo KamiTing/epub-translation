@@ -198,10 +198,12 @@ public partial class MainWindow
             }
             else
             {
-                var dialog = new ReviewWindow(host!,book,a.Chapter,a.Unit) { Owner = this, InitialFilter = mode };
+                var dialog = new ReviewWindow(host!,book,a.Chapter,a.Unit)
+                    { Owner = this, InitialFilter = mode, Profiles = settings };
                 dialog.ShowDialog();
                 changed = dialog.Changed;
                 go = dialog.Destination;
+                if (dialog.RepairRequested) await ReadSuggestionAsync();
             }
             if (!connected || view != editor) return;
             if (changed)

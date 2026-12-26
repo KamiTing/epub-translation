@@ -57,6 +57,7 @@
         <TextBlock x:Name="SeriesName" DockPanel.Dock="Top" FontWeight="SemiBold" TextWrapping="Wrap" FontSize="20"/>
         <WrapPanel DockPanel.Dock="Top" Margin="0,12,0,24">
           <Button x:Name="OrganizeSeries" Content="批次整理" Click="Batch" Margin="0,0,8,0"/>
+          <Button x:Name="SeriesSources" Content="來源與授權" Click="Sources" Margin="0,0,8,0"/>
           <Button x:Name="SeriesEvidence" Content="配對與稱呼" Click="Evidence"/>
         </WrapPanel>
         <TextBlock DockPanel.Dock="Top" Style="{StaticResource Meta}" Text="各卷工作稿" Margin="0,0,0,7"/>

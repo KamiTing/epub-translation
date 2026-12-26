@@ -170,6 +170,9 @@
                      Foreground="{StaticResource Muted}" TextWrapping="Wrap"/>
         </StackPanel>
         <DockPanel Grid.Row="3" Margin="0,13,0,7">
+          <Button x:Name="ContextPreview" DockPanel.Dock="Right" Content="檢視模型上下文"
+                  Click="PreviewContext" Foreground="{StaticResource Mint}" Padding="10,2"
+                  ToolTip="比較各階段預計提供的內容，或檢視已保存的長篇輸入"/>
           <TextBlock x:Name="SourceHeading" Text="原文" FontWeight="SemiBold"/>
           <TextBlock x:Name="ContextHeading" Text=" · 整段對照" FontWeight="SemiBold" Foreground="{StaticResource Mint}"
                      Visibility="{Binding Visibility, ElementName=ContextSource}"/>

@@ -47,6 +47,9 @@
     <DockPanel>
       <Button DockPanel.Dock="Right" Content="關閉" AutomationProperties.Name="關閉待辦" Click="CloseReview"/>
       <Button DockPanel.Dock="Right" Content="重新載入" AutomationProperties.Name="重新載入待辦" Click="Refresh" x:Name="Reload"/>
+      <Button DockPanel.Dock="Right" Content="人物分批與反證" Tag="graphs" AutomationProperties.AutomationId="ReviewGraphs" Click="InspectIssues"/>
+      <Button DockPanel.Dock="Right" Content="逐項疑點" Tag="all" Foreground="{StaticResource Mint}"
+              AutomationProperties.AutomationId="ReviewIssues" Click="InspectIssues"/>
       <TextBlock x:Name="Heading" Style="{StaticResource Heading}" FontSize="23" VerticalAlignment="Center"/>
     </DockPanel>
     <StackPanel Grid.Row="1" Margin="0,6,0,12">

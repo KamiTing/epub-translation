@@ -233,6 +233,9 @@ def handle(store, bid, body):
     if not isinstance(body, dict) or type(body.get('chapter')) is not int or body['chapter'] < 0:
         raise ValueError('請指定有效章節')
     chapter = body['chapter']
+    if 'view' in body or body.get('action') == 'issue':
+        import native_issues
+        return native_issues.handle(store, bid, body)
     if 'action' not in body:
         desktop_contract.fields(body, ('chapter',), ('summary_only',))
         summary = body.get('summary_only', False)

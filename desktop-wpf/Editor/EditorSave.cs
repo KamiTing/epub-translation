@@ -56,6 +56,7 @@ internal sealed partial class EditorPanel
         Placeholder.Visibility = TargetText.Text.Length == 0 && !Dirty ? Visibility.Visible : Visibility.Collapsed;
         CompareDrafts.Visibility = unit?.DraftItems.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         CompareDrafts.IsEnabled = !Busy && !Dirty && !stale && phrase == null;
+        ContextPreview.IsEnabled = unit != null && !Busy && !Dirty && !stale && !composing && phrase == null;
         if (CompareDrafts.Visibility == Visibility.Visible)
             CompareDrafts.Content = unit!.DraftItems[0].Active
                 ? $"比較草稿 · {unit.DraftItems.Length} 份" : $"查看晚到副本 · {unit.DraftItems.Length} 份";

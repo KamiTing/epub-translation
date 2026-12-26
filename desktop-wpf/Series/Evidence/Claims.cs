@@ -47,8 +47,8 @@ internal sealed partial class SeriesEvidenceWindow
         ClaimCount.Text = Position(inventory);
         Fill(Claims, A(inventory, "items").Select(row => new Choice(S(row, "id"),
             $"{Status(S(row, "state"))} · 第 {N(row, "revision")} 版　{S(row, "label")}\n" +
-            (S(row, "state") == "inactive" ? S(row, "issue") : Form(Field(row, "item"))), row)), id);
-        Notice.Text = Claims.Items.Count == 0 ? "此範圍沒有候選。可改查其他狀態或重新提取不同段落。" : "選擇一項後，按「核對出處」查看引句、身分與授權。";
+                (S(row, "state") == "inactive" ? S(row, "issue") + " · " + S(row, "id")[..8] : Form(Field(row, "item"))), row)), id);
+        Notice.Text = Claims.Items.Count == 0 ? "此範圍沒有候選。可改查其他狀態或重新提取不同段落。" : "選一項核對出處。已失效項目只能查看歷史引用。";
     }
     private void ClaimChanged(object sender, SelectionChangedEventArgs e) => ResetDetail();
     private void ResetDetail()
@@ -56,7 +56,8 @@ internal sealed partial class SeriesEvidenceWindow
         Details.Visibility = Visibility.Collapsed;
         detail = default;
         ClaimTitle.Text = Claims.SelectedItem is Choice c ? c.Caption : "";
-        InspectClaim.IsEnabled = Claims.SelectedItem is Choice r && S(r.Data, "state") != "inactive";
+        InspectClaim.IsEnabled = Claims.SelectedItem is Choice;
+        InspectClaim.Content = Claims.SelectedItem is Choice r && S(r.Data, "state") == "inactive" ? "歷史引用" : "核對出處";
         DetailsScroll.ScrollToHome();
     }
     private async void Inspect(object sender, RoutedEventArgs e) => await Run(LoadDetail);
@@ -64,6 +65,19 @@ internal sealed partial class SeriesEvidenceWindow
     {
         ResetDetail();
         var row = Pick(Claims).Data;
+        if (S(row, "state") == "inactive")
+        {
+            // A receipt identifies the work and the affected paragraph. Do not
+            // request excerpts, identities or quotes under an expired grant.
+            Proof.Clear();
+            Proof.Visibility = Approval.Visibility = Approved.Visibility = Visibility.Collapsed;
+            Flags.Text = S(row, "issue");
+            await ShowUsage(row);
+            History.Visibility = Details.Visibility = Visibility.Visible;
+            Notice.Text = "只顯示歷史引用，不能再讀取本項的來源或新增授權。";
+            return;
+        }
+        Proof.Visibility = Visibility.Visible;
         detail = await Reference("detail", Pin(row));
         if (S(Field(detail, "claim"), "id") != S(row, "id") || N(Field(detail, "claim"), "revision") != N(row, "revision"))
             throw new InvalidOperationException("候選版本不符，請重新查詢。");

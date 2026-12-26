@@ -16,6 +16,7 @@ internal sealed partial class SuggestionWindow : Window
     private JsonObject? data;
     private bool sending;
     internal JsonObject? Applied { get; private set; }
+    internal string? IssuePosition { get; init; }
 
     internal SuggestionWindow(CoreHost service, string id, ModelSettings settings, JsonObject? selection, JsonObject? result)
     {
@@ -25,7 +26,8 @@ internal sealed partial class SuggestionWindow : Window
         spec = selection;
         data = result;
         InitializeComponent();
-        Height = Math.Min(Height, SystemParameters.WorkArea.Height - 20);
+        Height = Math.Min(selection?["issue"] != null || result?["issue"] != null ? 730 : Height,
+                          SystemParameters.WorkArea.Height - 20);
         Closing += (_, e) => e.Cancel = sending;
     }
 
@@ -62,9 +64,26 @@ internal sealed partial class SuggestionWindow : Window
                     "回覆後由你比較與採用。";
                 if (profiles.AddCredential(null, "understanding", spec["profile"]) != null)
                     Info.Text += " 這次會使用 Windows 測試金鑰。";
-                Input.Visibility = SendSuggestion.Visibility = Visibility.Visible;
-                SendSuggestion.Content = "送出重譯";
-                RequestText.Focus();
+                if (spec["issue"] != null)
+                {
+                    if (!JsonNode.DeepEquals(spec["issue"],data["issue"]?["pin"]) ||
+                        !JsonNode.DeepEquals(spec["selected"],data["selected"]) ||
+                        !JsonNode.DeepEquals(spec["version"],data["version"]) ||
+                        !JsonNode.DeepEquals(spec["range_utf16"],data["range_utf16"]) ||
+                        !JsonNode.DeepEquals(spec["paragraph_id"],data["paragraph_id"]))
+                        throw new InvalidOperationException("預覽的疑點或選文位置不符，請重新選取。");
+                    Heading.Text = "核對指定疑點與修正位置";
+                    ShowIssue(data);
+                    LeaveSuggestion.Content = "返回選取位置";
+                    SendSuggestion.Content = "只送出本項修補";
+                }
+                else
+                {
+                    Input.Visibility = Visibility.Visible;
+                    SendSuggestion.Content = "送出重譯";
+                    RequestText.Focus();
+                }
+                SendSuggestion.Visibility = Visibility.Visible;
                 return;
             }
             var state = data!["state"]!.ToString();
@@ -76,6 +95,7 @@ internal sealed partial class SuggestionWindow : Window
                 _ => "未收到可用的重譯結果"
             };
             Model.Text = $"第 {data["chapter"]!.GetValue<int>() + 1} 章　·　{data["model"]}　·　派送 {data["dispatches"]} 次　·　Token {data["tokens"]?.ToString() ?? "未知"}";
+            ShowIssue(data);
             if (data["before"] == null) Comparison.Visibility = Visibility.Collapsed;
             Before.Text = data["before"]?.ToString();
             After.Text = data["after"]?.ToString();
@@ -88,6 +108,18 @@ internal sealed partial class SuggestionWindow : Window
             SendSuggestion.Visibility = state == "ready" ? Visibility.Visible : Visibility.Collapsed;
         }
         catch (Exception ex) { Feedback.Text = profiles.SafeMessage(ex.Message); }
+    }
+
+    private void ShowIssue(JsonObject value)
+    {
+        if (value["issue"] is not JsonObject issue) return;
+        var pin = issue["pin"]!;
+        IssueScope.Text = $"第 {value["chapter"]!.GetValue<int>()+1} 章　·　第 {value["version"]} 版　·　{issue["title"]}\n" +
+            (IssuePosition != null ? IssuePosition + "\n" : "") +
+            $"修正要求　{issue["instruction"]}\n原證　{issue["evidence"]}\n" +
+            $"疑點　{pin["id"]}\n依據　{pin["basis"]}\n判定版本　{pin["decision_version"]?.ToString() ?? "尚無"}\n" +
+            "只替換指定位置，不會自動關閉疑點或將區塊定案。";
+        IssueScope.Visibility = Visibility.Visible;
     }
 
     private async Task<JsonObject> PlanAsync()
@@ -113,7 +145,7 @@ internal sealed partial class SuggestionWindow : Window
                 var keys = new JsonObject();
                 if (spec != null)
                 {
-                    if (RequestText.Text != spec["instruction"]!.ToString())
+                    if (spec["issue"] == null && RequestText.Text != spec["instruction"]!.ToString())
                     {
                         spec["instruction"] = RequestText.Text;
                         data = await PlanAsync();
@@ -137,7 +169,10 @@ internal sealed partial class SuggestionWindow : Window
                     if (receipt["state"]?.ToString() is not ("accepted" or "saved")) throw;
                 }
                 if (receipt["command_id"]?.ToString() != command ||
-                    receipt["state"]?.ToString() != (action == "suggest" ? "accepted" : "saved"))
+                    receipt["state"]?.ToString() != (action == "suggest" ? "accepted" : "saved") ||
+                    receipt["preview_revision"]?.ToString() != data["preview_revision"]?.ToString() ||
+                    data["issue"] != null && !JsonNode.DeepEquals(data["issue"]!["pin"],
+                        action == "suggest" ? receipt["issue"]?["pin"] : receipt["issue"]))
                     throw new InvalidOperationException("請先查詢原回執，避免重複操作。");
                 if (action == "adopt") Applied = receipt;
             }

@@ -29,6 +29,7 @@ internal sealed partial class WorkflowPanel : UserControl, IDisposable
     private string? awaiting;
     private int revision;
     private Preview? proposed;
+    private string repairRevision = "";
 
     internal event Action? StateChanged;
     internal event Action<bool>? BusyChanged;
@@ -139,6 +140,16 @@ internal sealed partial class WorkflowPanel : UserControl, IDisposable
         Show(Pause, known && Running);
         Show(Resume, ready && resume);
         Show(ChangePolicy, ready && paused && PipelineRun && !IsChinese(work?["config"]?["chapter_languages"]));
+        var savedPolicy = work?["config"]?["workflow"];
+        Show(RepairSettings, ChangePolicy.Visibility == Visibility.Visible &&
+            Text(savedPolicy, "review_mode") == "machine" && (Flag(savedPolicy, "audit") || Flag(savedPolicy, "recheck")));
+        var repairKey = Text(work, "id") + "/" + savedPolicy?.ToJsonString();
+        if (repairRevision != repairKey)
+        {
+            repairRevision = repairKey;
+            SecondRound.IsChecked = Number(savedPolicy, "max_repair_rounds") == 2;
+            RetryUnresolved.IsChecked = Flag(savedPolicy, "retry_unresolved");
+        }
         Show(Finish, ready && paused);
         Resume.Content = State == "interrupted" ? "依原設定預覽補譯" : "依原設定預覽續跑";
         ChangePolicy.Content = Text(work?["config"]?["workflow"], "review_mode") == "machine"
@@ -157,8 +168,9 @@ internal sealed partial class WorkflowPanel : UserControl, IDisposable
         Show(Review, Pipeline.IsChecked == true);
         Show(HumanScope, Human.IsChecked == true);
         Show(StopAtDraft, Human.IsChecked == true);
+        Show(NewSecondRound, Machine.IsChecked == true && !LocalChapter);
         PolicyHint.Text = LocalChapter ? "中文在本機處理，不做例行審核或複查。"
-            : Machine.IsChecked == true ? "日文啟用審核、複查與自動採用，疑點最多修正 1 輪。"
+            : Machine.IsChecked == true ? $"日文啟用審核、複查與自動採用，疑點最多修正 {(NewSecondRound.IsChecked == true ? 2 : 1)} 輪。"
             : Every.IsChecked == true ? "人工精譯不做例行審核與複查，每段由你確認。"
             : "日文啟用審核與複查，保留人工定案。";
         ModelHint.Text = LocalChapter ? Conversion(models.Profiles()["translation"], CurrentLanguage)
