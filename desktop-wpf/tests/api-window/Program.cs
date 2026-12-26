@@ -37,7 +37,7 @@ internal static class Program
         var settings = assembly.GetType("Workshop.Desktop.ModelSettings",true)!;
         var dialog = assembly.GetType("Workshop.Desktop.ModelWindow",true)!;
         const string fake = "fictional-entry-test";
-        for (int run=0; run<2; run++)
+        for (int run=0; run<4; run++)
         {
             var owner = Activator.CreateInstance(settings,Instance,null,[null,folder],null)!;
             var roles = settings.GetField("roles",Instance)!.GetValue(owner)!;
@@ -61,7 +61,47 @@ internal static class Program
             {
                 try
                 {
-                    if (run == 0)
+                    if (run >= 2)
+                    {
+                        var effort = Find<ComboBox>("Effort");
+                        var recheck = Find<ComboBox>("Recheck");
+                        string[] levels = ["low", "medium", "high"];
+                        for (int i=0;i<3;i++)
+                        {
+                            list.SelectedIndex=i;
+                            if(run==2)
+                            {
+                                service.SelectedValue="responses";
+                                var custom=Find<StackPanel>("CustomAddress");
+                                LogicalTreeHelper.GetChildren(custom).OfType<Panel>()
+                                    .SelectMany(p=>p.Children.OfType<Button>()).Single()
+                                    .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                                id.Text="gpt-unknown";
+                                Check(effort.Items.Count==1, "unknown model guessed levels");
+                                id.Text=i==1 ? "gpt-6.3-astra" : "gpt-6-luna";
+                                effort.SelectedValue=levels[i];
+                                if (i==1) recheck.SelectedValue="max";
+                            }
+                            Check(effort.Items.Count==(i==1 ? 6 : 7) && (string)effort.SelectedValue==levels[i], "stage effort");
+                            if (i==1) Check((string)recheck.SelectedValue=="max", "independent recheck");
+                        }
+                        list.SelectedIndex=1;
+                        window.UpdateLayout();
+                        Find<ScrollViewer>("Pane").ScrollToVerticalOffset(350);
+                        window.UpdateLayout();
+                        var surface=(FrameworkElement)VisualTreeHelper.GetChild(window,0);
+                        var frame = new RenderTargetBitmap((int)surface.ActualWidth,(int)surface.ActualHeight,96,96,PixelFormats.Pbgra32);
+                        var canvas = new DrawingVisual();
+                        using (var dc = canvas.RenderOpen())
+                            dc.DrawRectangle(new VisualBrush(surface),null,new Rect(surface.RenderSize));
+                        frame.Render(canvas);
+                        var png = new PngBitmapEncoder();
+                        png.Frames.Add(BitmapFrame.Create(frame));
+                        using (var stream=File.Create(Path.Combine(folder,"efforts.png"))) png.Save(stream);
+                        if (run==2) Find<Button>("Save").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                        else window.Close();
+                    }
+                    else if (run == 0)
                     {
                         service.SelectedValue = "responses";
                         Check(local.IsChecked == true && allowWindows.Visibility == Visibility.Collapsed, "default loopback");

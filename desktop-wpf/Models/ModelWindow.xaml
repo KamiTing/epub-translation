@@ -191,7 +191,7 @@
               </StackPanel>
               <UniformGrid Rows="1" x:Name="Thinking">
                 <StackPanel Margin="0,0,6,0">
-                  <TextBlock Text="思考程度" Style="{StaticResource Field}"/>
+                  <TextBlock x:Name="EffortLabel" Text="思考程度" Style="{StaticResource Field}"/>
                   <ComboBox x:Name="Effort" AutomationProperties.Name="思考程度" SelectionChanged="SwitchEffort"/>
                 </StackPanel>
                 <StackPanel x:Name="CheckFields" Margin="6,0,0,0">
@@ -199,6 +199,8 @@
                   <ComboBox x:Name="Recheck" AutomationProperties.Name="複查思考程度" SelectionChanged="SwitchEffort"/>
                 </StackPanel>
               </UniformGrid>
+              <TextBlock x:Name="EffortHint" Style="{StaticResource Hint}" Margin="0,6,0,0"
+                         Visibility="Collapsed" AutomationProperties.LiveSetting="Polite"/>
               <StackPanel x:Name="ConvertFields">
                 <TextBlock Text="繁中轉換" Style="{StaticResource Field}"/>
                 <ComboBox x:Name="Conversion" AutomationProperties.Name="繁中轉換" SelectionChanged="SwitchConversion"/>

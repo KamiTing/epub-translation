@@ -95,7 +95,8 @@ internal partial class ModelWindow : Window
         ConvertFields.Visibility = Show(r.Id == "translation");
         Conversion.SelectedValue = r.Conversion;
         CheckFields.Visibility = Show(r.Id == "understanding");
-        Thinking.Visibility = Show(r.Subscription || r.Id == "reference");
+        EffortLabel.Text = r.Id == "understanding" ? "長篇理解思考程度" : "思考程度";
+        AutomationProperties.SetName(Effort, EffortLabel.Text);
         ModelPicker.Visibility = Show(r.Api || r.Subscription);
         Connect.Visibility = Show(r.Dedicated || r.Api || r.Subscription);
         Connect.Content = r.Dedicated ? "查詢運行狀態" : "取得模型清單";
@@ -146,13 +147,24 @@ internal partial class ModelWindow : Window
         Available.SelectedValue = State.Catalog.Length > 0 ? r.Model : "";
         Available.IsEnabled = State.Catalog.Length > 0;
         var current = State.Catalog.FirstOrDefault(m => m.Option.Id == r.Model);
-        string[] levels = r.Id == "reference" ? State.Verified : current?.Levels ?? [];
-        SetLevels(Effort, levels, r.Effort, current?.Default ?? "", false);
-        SetLevels(Recheck, levels, r.Recheck, current?.Default ?? "", true);
+        bool official = r.OfficialOpenAi;
+        Thinking.Visibility = Show(official || r.Subscription || r.Id == "reference");
+        string[] levels = r.Id == "reference" ? State.Verified : current?.Levels ?? r.OpenAiLevels(r.Model);
+        SetLevels(Effort, levels, r.Effort, current?.Default ?? "", false, official);
+        SetLevels(Recheck, levels, r.Recheck, current?.Default ?? "", true, official);
+        EffortHint.Visibility = Show(official);
+        if (official)
+        {
+            EffortHint.Text = r.Model.Length == 0 ? "請選取或輸入模型 ID，以便依 OpenAI 官方規格顯示可用檔位。"
+                : levels.Length == 0 ? "依 OpenAI 官方規格，尚無法確認此模型支援的檔位，僅使用自動。"
+                : "依模型 ID 與 OpenAI 官方規格列出可用檔位。自動會省略思考程度，採用模型預設。";
+            if (r.Id == "understanding")
+                EffortHint.Text += "複查共用長篇理解模型。選「同長篇理解」會跟隨左側設定，選「自動」則採用模型預設。";
+        }
         painting = false;
     }
 
-    private static void SetLevels(ComboBox box, string[] levels, string value, string auto, bool recheck)
+    private static void SetLevels(ComboBox box, string[] levels, string value, string auto, bool recheck, bool official)
     {
         var options = new List<ModelOption>();
         if (recheck) options.Add(new("", "同長篇理解"));
@@ -171,7 +183,7 @@ internal partial class ModelWindow : Window
         if (unverified) options.Add(new(value, value + "（未確認）"));
         box.ItemsSource = options;
         box.SelectedValue = value;
-        box.IsEnabled = levels.Length > 0 || unverified || recheck && value.Length > 0;
+        box.IsEnabled = levels.Length > 0 || unverified || recheck && (official || value.Length > 0);
     }
 
     private void SwitchRole(object sender, SelectionChangedEventArgs e)

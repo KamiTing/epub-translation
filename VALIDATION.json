@@ -1,50 +1,47 @@
 {
-  "version": "0.42.6",
+  "version": "0.42.7",
   "components": {
-    "core": "27f869200493d3dbda2249170b7a863ea09d7ec7353f171cfe13b323427efddf",
+    "core": "badf6116baee510e1e4c0f0400d04936f40d77f779db2109bc53092322d70833",
     "desktop": "6734ae149df88142843dd389cb3ce8bdb6bd661e94d0d161a3b2a28bf84e146b",
     "ui": "0e1819e5ab1042fbba56117939bb37bde046f9b0cef44150eb661f21c60ae7f8"
   },
-  "build_id": "e3f9557520349a23e10c51465418f0daca9965a0e98917e3f79bb1b1fbc379f3",
-  "desktop_version": "0.42.6",
-  "core_version": "0.42.6",
-  "core_build_id": "27f869200493d3dbda2249170b7a863ea09d7ec7353f171cfe13b323427efddf",
-  "date": "2026-12-21",
-  "previous_version": "0.42.5",
-  "scope": "Core 0.42.6 / API-01. WPF 0.44.1 的 API-02 只修改桌面，保留本核心先前的驗收紀錄。",
+  "build_id": "88fb218add48a89b9a45edf0207d206ed47bc0a07f3adacc132764f35390a23c",
+  "desktop_version": "0.42.7",
+  "core_version": "0.42.7",
+  "core_build_id": "badf6116baee510e1e4c0f0400d04936f40d77f779db2109bc53092322d70833",
+  "date": "2026-12-26",
+  "previous_version": "0.42.6",
+  "scope": "API-04 官方 OpenAI 文字模型的四階段思考程度",
   "api_version": 1,
   "library_version": 9,
   "standalone": {
-    "version": "0.42.6",
+    "version": "0.42.7",
     "components": {
-      "core": "27f869200493d3dbda2249170b7a863ea09d7ec7353f171cfe13b323427efddf"
+      "core": "badf6116baee510e1e4c0f0400d04936f40d77f779db2109bc53092322d70833"
     },
-    "build_id": "25e85d97556669541857be96b8c70cdf077612f46826d4459dbfbb009b3139c8",
+    "build_id": "0cd6647947789a6436310f1ac026143b83ed782c8ebe01528cd30e978b435dd0",
     "desktop_version": null,
-    "core_version": "0.42.6",
-    "core_build_id": "27f869200493d3dbda2249170b7a863ea09d7ec7353f171cfe13b323427efddf"
+    "core_version": "0.42.7",
+    "core_build_id": "badf6116baee510e1e4c0f0400d04936f40d77f779db2109bc53092322d70833"
   },
   "checks": {
-    "passed": 25,
-    "python": 25,
-    "skipped": 0,
+    "passed": 129,
+    "python": 129,
     "remaining_failures": 0,
     "full_regression": false,
-    "python_selected": [
-      "test_native_api",
-      "test_native_routes",
-      "test_native_delivery",
-      "test_reliable_dispatch.Recovery.test_success_after_durable_reply_no_reprompt_no_double_usage",
-      "test_chapter_review.ChapterReviewTests.test_api_both_backends_lookup_loop_usage_and_no_private_source_leak"
-    ],
-    "execution": "只計 23 項原生 API 測試及 2 項指定的既有相容性與復原案例，按範圍分批執行。"
+    "scope": "targeted",
+    "expanded": {
+      "tests": 202,
+      "failures_including_subtests": 33,
+      "baseline_failures": 33
+    }
   },
-  "wpf_desktop": "0.44.1",
+  "wpf_desktop": "0.45.0",
   "windows_automation": true,
   "paid_translation_calls": 0,
   "local_draft_calls": 0,
   "limitations": [
-    "核心的 25 項測試使用模擬回覆與合成文字。",
-    "WPF 0.44.1 另做一次實際的 OpenAI 清單查詢，沒有推論或正式資料。見 desktop-wpf/VALIDATION.json。"
+    "擴測 202 項，33 項失敗（含子測試）。另取修改前核心 0.42.6 比對 66 項，同名失敗及次數一致。整書流程狀態與 Sakura 前章摘要案例留待排查。",
+    "兩種 API 以模擬 HTTP 回覆驗證，未進行真實推論。"
   ]
 }

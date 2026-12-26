@@ -13,11 +13,13 @@ def setup(store):
 def fits(snapshot,config):
     def fits_wire(payload):
         from model_routes import NATIVE_BACKENDS
-        if config.get('backend') in NATIVE_BACKENDS:
+        import openai_efforts
+        if config.get('backend') in NATIVE_BACKENDS or openai_efforts.official(config):
             from output_adapter import constrain
             from providers import wire_request
             constrain(payload,config,{'task':'review_chapters'})
-            _,payload=wire_request(config,'chat/completions',payload)
+            route='responses' if config['backend']=='responses' else 'chat/completions'
+            _,payload=wire_request(config,route,payload)
         return context_plan.size(payload)<=context_plan.budgets(config)['effective_input_budget_tokens']
 
     human=snapshot.get('human_checked_context')

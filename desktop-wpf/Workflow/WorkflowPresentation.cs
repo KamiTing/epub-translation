@@ -43,16 +43,13 @@ internal sealed partial class WorkflowPanel
             _ => "本機 OpenCC 轉繁，模型派送 0 次。"
         };
 
-    private static string RoleName(string title, JsonNode? profile)
+    private static string RoleName(string title, JsonNode? profile, bool includeRecheck = false)
     {
         var model = Text(profile, "model");
         var backend = Text(profile, "backend");
         var service = ModelRole.DestinationLabel(backend, Text(profile, "base_url"));
-        var effort = Text(profile, "reasoning_effort");
-        var recheck = Text(profile, "recheck_effort");
         return $"{title}　{(model == "" ? "尚未選擇模型" : model)} {service}".TrimEnd() +
-            (effort is not ("" or "auto") ? $" · {effort}" : "") +
-            (recheck.Length > 0 && title.Contains("複查") ? $" · 複查 {recheck}" : "");
+            ModelRole.EffortSummary(profile, includeRecheck);
     }
 
     private static string PolicyName(JsonNode? workflow)
@@ -87,7 +84,8 @@ internal sealed partial class WorkflowPanel
             if (pipeline)
             {
                 rows.Add(PolicyName(workflow));
-                rows.Add(RoleName(Flag(workflow, "recheck") ? "理解／複查" : "理解", profiles?["understanding"]));
+                bool recheck = Flag(workflow, "recheck");
+                rows.Add(RoleName(recheck ? "長篇理解／複查" : "長篇理解", profiles?["understanding"], recheck));
                 if (Flag(workflow, "audit")) rows.Add(RoleName("審核", profiles?["audit"] ?? profiles?["understanding"]));
             }
             if (Text(draft, "conversion_policy") is "breeze" or "breeze_mixed" &&

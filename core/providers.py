@@ -25,7 +25,8 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 def wire_request(config,path,payload):
     """Map the internal message format before measuring, logging or sealing the request."""
     if config.get('backend') not in NATIVE_BACKENDS:
-        return path,payload
+        import openai_efforts
+        return path,openai_efforts.apply(config,path,payload)
     import native_api
     if path!='chat/completions':
         raise ProviderError('原生 API 不可搭配其他專用轉接。')
@@ -98,7 +99,7 @@ def api_call(base,path,payload=None,key='',local_only=False,timeout=180,dispatch
         elif callable(dispatch):dispatch('returned',attempt)
 
     import model_reports
-    http_start=model_reports.start_http(payload)
+    http_start=model_reports.start_http(payload,path)
     try:
         with urllib.request.build_opener(NoRedirect(),urllib.request.ProxyHandler({})).open(request,timeout=timeout) as response:
             if http_start is not None and hasattr(response,'fp') and hasattr(response,'getheader'):
@@ -139,7 +140,7 @@ def api_call(base,path,payload=None,key='',local_only=False,timeout=180,dispatch
             reject('invalid_envelope')
             raise ProviderError('原生 API 沒有回傳可驗證的文字，已保留原稿。') from None
     elif native is None and isinstance(value,dict):
-        model_reports.reported(value.get('reasoning_effort'))
+        model_reports.reported(model_reports.http_effort(value,path))
     if journal:
         return require_complete_input(journal.receive(attempt,path,value,key))
     if callable(dispatch):dispatch('returned',attempt)

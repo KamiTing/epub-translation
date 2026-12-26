@@ -70,13 +70,13 @@ def project(route,reply,key):
                      message=dict(content=_content(message.get('content')),refusal=bool(message.get('refusal'))))],
                      usage=_measure(reply.get('usage')))
     elif route=='responses':
+        from output_adapter import response_content
         content=[]
-        for message in reply['output']:
-            for item in message.get('content',[]):
-                if item.get('type')=='output_text':
-                    content.append(dict(type='output_text',text=_content(item['text'])))
-                elif item.get('type')=='refusal':
-                    content.append(dict(type='refusal'))
+        for item in response_content(reply['output']):
+            if item.get('type')=='output_text':
+                content.append(dict(type='output_text',text=_content(item['text'])))
+            elif item.get('type')=='refusal':
+                content.append(dict(type='refusal'))
         reason=(reply.get('incomplete_details') or {}).get('reason')
         result.update(output=[dict(content=content)],status=_enum(reply.get('status')),
                       incomplete_details=dict(reason=_enum(reason)),usage=_measure(reply.get('usage')))

@@ -34,7 +34,8 @@ internal sealed class ModelConnection(CoreHost host)
                 catalogKey.Length > 0 && id.Contains(catalogKey, StringComparison.Ordinal) ||
                 !role.Api && !role.Dedicated && !role.AllowedModel(name)) continue;
             if (role.Api || name.Length > 200 || name.Any(char.IsControl)) name = "";
-            var levels = new List<string>();
+            // The OpenAI model list provides IDs, not a reliable effort capability list.
+            var levels = new List<string>(role.OpenAiLevels(id));
             if (role.Subscription && item.TryGetProperty("efforts", out var options) && options.ValueKind == JsonValueKind.Array)
                 foreach (var level in options.EnumerateArray())
                 {

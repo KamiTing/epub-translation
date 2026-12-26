@@ -69,6 +69,7 @@ internal sealed class ModelRole
     internal string Secret { get; set; } = "";
     internal bool UseWindowsTestKey { get; set; }
     internal bool OfficialOpenAi => OpenAiTestCredential.IsOfficial(Key, Endpoint, LocalOnly);
+    internal string[] OpenAiLevels(string model) => OfficialOpenAi ? OpenAiEfforts.Levels(model, Key) : [];
     internal string Effort { get; set; } = "auto";
     internal string Recheck { get; set; } = "";
     internal string Conversion { get; set; } = "taiwan_phrases";
@@ -105,6 +106,24 @@ internal sealed class ModelRole
     internal static bool MeteredApi(JsonNode? profile) =>
         profile?["backend"]?.ToString() is "gemini" or "anthropic" or "chat" or "responses" &&
         profile["local_only"]?.GetValue<bool>() != true;
+
+    internal static string EffortSummary(JsonNode? profile, bool includeRecheck = false)
+    {
+        if (profile == null) return "";
+        var effort = profile["reasoning_effort"]?.ToString() ?? "auto";
+        var recheck = profile["recheck_effort"]?.ToString() ?? "";
+        if (OpenAiTestCredential.IsOfficial(profile["backend"]?.ToString() ?? "",
+                profile["base_url"]?.ToString() ?? "", profile["local_only"]?.GetValue<bool>() ?? false))
+        {
+            static string Label(string value) => value == "auto" ? "自動" : value;
+            var summary = " · 思考 " + Label(effort);
+            if (includeRecheck) summary += " · 複查 " +
+                (recheck.Length == 0 ? $"同長篇理解（{Label(effort)}）" : Label(recheck));
+            return summary;
+        }
+        return (effort is not ("" or "auto") ? $" · {effort}" : "") +
+            (includeRecheck && recheck.Length > 0 ? $" · 複查 {recheck}" : "");
+    }
 
     // The core removes task from persisted translation profiles. Every other
     // field, including protocol, output mode and role, is part of the identity.
@@ -165,6 +184,7 @@ internal sealed class ModelRole
         LocalOnly = local;
         Secret = "";
         UseWindowsTestKey = false;
+        ResetEfforts();
         if (Api) SelectModel("");
     }
 
@@ -178,7 +198,13 @@ internal sealed class ModelRole
     internal void SelectModel(string id)
     {
         if (!AllowedModel(id)) throw new InvalidOperationException("請確認模型 ID，金鑰只能填在 API Key 欄位。");
+        if (id == Model) return;
         Model = id;
+        ResetEfforts();
+    }
+
+    private void ResetEfforts()
+    {
         Effort = "auto";
         Recheck = "";
     }
@@ -222,8 +248,11 @@ internal sealed class ModelRole
         }
         if (Conversion is not ("taiwan_phrases" or "glyphs" or "breeze" or "breeze_mixed"))
             throw new InvalidOperationException("請確認轉繁設定。");
-        if (!ValidLevel(Effort) || !Subscription && Effort != "auto" && !(Key == "basalt" && Effort is "on" or "off")
-            || Recheck.Length > 0 && (Id != "understanding" || !Subscription || !ValidLevel(Recheck)))
+        var levels = OpenAiLevels(Model);
+        bool AllowedEffort(string value) => value == "auto" || Subscription && ValidLevel(value) ||
+            Key == "basalt" && value is "on" or "off" || levels.Contains(value);
+        if (!AllowedEffort(Effort) || Recheck.Length > 0 &&
+            (Id != "understanding" || !(Subscription || OfficialOpenAi) || !AllowedEffort(Recheck)))
             throw new InvalidOperationException("請重新選擇此模型的思考程度。");
     }
 

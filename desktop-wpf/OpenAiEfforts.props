@@ -1,0 +1,9 @@
+<Project>
+  <PropertyGroup>
+    <EffortFile>$(MSBuildThisFileDirectory)../core/openai_efforts.json</EffortFile>
+    <EffortFile Condition="!Exists('$(EffortFile)')">$(MSBuildThisFileDirectory)../demo/core/openai_efforts.json</EffortFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="$(EffortFile)" LogicalName="Workshop.OpenAiEfforts.json" />
+  </ItemGroup>
+</Project>

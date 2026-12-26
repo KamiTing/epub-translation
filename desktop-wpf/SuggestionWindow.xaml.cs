@@ -55,7 +55,7 @@ internal sealed partial class SuggestionWindow : Window
                 if (!IsLoaded) return;
                 var backend = data["backend"]!.ToString();
                 var service = ModelRole.DestinationLabel(backend, data["endpoint"]!.ToString());
-                string effort = ModelRole.IsNative(backend) ? "" : $"　·　{data["effort"]}";
+                string effort = ModelRole.EffortSummary(spec["profile"]);
                 Model.Text = $"長篇理解模型　{data["model"]}{effort}\n{service}";
                 Info.Text = "送出這個區塊的原文、現稿、選文、修正要求及適用的前文和詞條。" +
                     (ModelRole.MeteredApi(spec["profile"]) ? "API 可能按量計費，與訂閱分開。" : "可能使用訂閱或 API 額度。") +
