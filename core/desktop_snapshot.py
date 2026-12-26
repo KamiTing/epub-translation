@@ -72,7 +72,9 @@ def _scope(store, bid, body, units, blocks):
 def _history(store, bid, chapter, units, run_id):
     """A pinned run may never claim an unrelated run's votes."""
     result = {}
-    rows = store.db.execute("""SELECT p.run,p.chapter,p.review,p.audit,p.recheck
+    rows = store.db.execute("""SELECT p.run,p.chapter,p.review,p.audit,p.recheck,
+            json_extract(b.config,'$.workflow') AS workflow,
+            json_extract(p.result,'$.unit_outcomes') AS outcomes
         FROM pipeline_chapters p JOIN book_pipelines b ON b.id=p.run
         WHERE b.book=? AND p.chapter=? AND (p.audit IS NOT NULL OR p.recheck IS NOT NULL)
         AND (? IS NULL OR p.run=?) ORDER BY b.created DESC,b.rowid DESC""", (bid,chapter,run_id,run_id))
@@ -92,7 +94,7 @@ def _history(store, bid, chapter, units, run_id):
             # (including a carried or reconciled window), never today's draft.
             detail = dict(row)
             detail[stage] = saved
-            packet, archive, carried = audit_history._snapshot(store, detail, stage)
+            packet, archive, carried, _ = audit_history._snapshot(store, detail, stage)
             cache = {}
             for key, vote in votes.items():
                 u = units[key]
@@ -114,7 +116,15 @@ def _history(store, bid, chapter, units, run_id):
                 pair[key][stage] = dict(run_id=row['run'], review=row['review'], carried=carried,
                                         target_hash=target_hash, target_version=vote.get('target_version'),
                                         target_kind=kind, verdict=vote['verdict'], matches_selected=same)
-        result.update(pair)
+        if pair:
+            # Each unit may come from a different partial job. The ledger
+            # predicts a future run and must not redefine a saved verdict.
+            required = workflow_policy.requirements(json.loads(row['workflow'] or '{}'))
+            outcomes = json.loads(row['outcomes'] or '{}')
+            for key, votes in pair.items():
+                votes['required'] = required
+                votes['awaiting'] = outcomes.get(key, {}).get('reason') == 'await_human'
+            result.update(pair)
     return result
 
 
@@ -177,7 +187,9 @@ def _unit(store, u, view, parts, ledger, history, busy, pending, language, polic
     manual = bool(author and author[0] in ('人工','人工批次修改'))
     hold = manual_review.decision(store,u)
     # A pending verdict, a missing target and an explicit negative vote are distinct.
-    required = ledger['required'] if ledger else list(workflow_policy.requirements(policy))
+    required = history.get('required')
+    if required is None:
+        required = ledger['required'] if ledger else workflow_policy.requirements(policy)
     checks = {}
     for stage in ('audit','recheck'):
         vote = history.get(stage)
@@ -196,9 +208,16 @@ def _unit(store, u, view, parts, ledger, history, busy, pending, language, polic
         due = stage in required and language not in chapter_routes.LOCAL
         checks[stage] = dict(required=due, state=state if due else 'not_required', evidence=vote)
     # Same-text votes alone never imply currently valid source/context dependencies.
-    checked = bool(selected and coverage.get('application') and coverage['semantic_verified'] is True
-                   and any(c['required'] for c in checks.values())
-                   and all(c['state']=='approved' for c in checks.values() if c['required']))
+    approved = bool(selected and any(c['required'] for c in checks.values())
+                    and all(c['state']=='approved' for c in checks.values() if c['required']))
+    checked = bool(approved and coverage.get('application') and coverage['semantic_verified'] is True)
+    # A matching model verdict can be shown while the human decision is
+    # pending. This never grants semantic verification or reuse permission.
+    awaiting = (approved and history.get('awaiting') and coverage.get('requires_human')
+                and coverage.get('application') == '待確認' and coverage['semantic_verified'] is None
+                and coverage['translation_complete'] and not coverage.get('needs_check')
+                and coverage.get('terminology_resolved') is not False and not hold
+                and final == 'none' and not working and not draft_items)
     unavailable = ('outside_scope' if not active else 'pipeline_active' if busy else
                    'working_copy' if working else 'unresolved_request' if key in pending else None)
     protection = ('finalized' if final=='finalized' else 'stale_finalization' if final=='stale'
@@ -232,6 +251,8 @@ def _unit(store, u, view, parts, ledger, history, busy, pending, language, polic
                 draft_version=draft['version'], draft=working, finalization=final,
                 verification_basis=view['_unit_basis'][key], checks=checks, checked=checked,
                 plan=ledger, actions=actions)
+    if awaiting:
+        card['pending_approval'] = True
     # Leave v1 snapshots unchanged when there is nothing to recover.
     if draft_items:
         card.update(draft_items=draft_items,draft_blocked=draft_blocked)

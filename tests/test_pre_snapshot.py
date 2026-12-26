@@ -74,11 +74,12 @@ def save_parts(store, positions):
         store.db.execute('UPDATE requests SET receipt=? WHERE id=?',(dumps(receipt),request))
 
 
-def reviewed_pair(s):
+def reviewed_pair(s, workflow=None):
     """Issue real target stamps for a rejected candidate and the retained selection."""
     import book_pipeline
     import chapter_review
     import check_targets
+    import workflow_policy
     bid, chapter, ids, pick = create_example(s,language='ja',heading=True)
     key = hierarchy.paragraphs(s,bid,0)['items'][1]['unit']
     for row in s.units(bid,0)['items']:
@@ -90,13 +91,16 @@ def reviewed_pair(s):
     snap = chapter_review.prepare(s,bid,[0],80000,[],'combined')
     data = dict(candidates=[dict(unit_id=key,text=proposal)],
                 entity_graph=dict(entities=[],aliases=[],relations=[]),issues=[])
-    run = dict(id='r',book=bid,config=dumps(dict(translation={},chapter_languages={'0':'ja'})))
+    config = dict(translation={},chapter_languages={'0':'ja'})
+    if workflow is not None:
+        config['workflow'] = workflow
+    run = dict(id='r',book=bid,config=dumps(config))
     audit = None
     with s.db:
         s.db.execute("INSERT INTO book_pipelines VALUES('r',?,?,'completed',1,NULL)", (bid,run['config']))
         s.db.execute("INSERT INTO chapter_reviews VALUES('review',?,NULL,?,?,NULL,1)", (bid,dumps(snap),dumps(data)))
         s.db.execute("INSERT INTO pipeline_chapters(run,chapter,review) VALUES('r',0,'review')")
-        for stage in ('audit','recheck'):
+        for stage in workflow_policy.requirements(workflow):
             packet = check_targets.build(s,'review',snap,data,stage,audit,[])
             decisions = [dict(id=i['id'],target_version=i['target_version'],reason='核對',
                               verdict='rejected' if i['unit_id']==key else 'approved',

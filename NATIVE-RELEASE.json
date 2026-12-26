@@ -1,15 +1,15 @@
 {
   "status": "isolated_candidate",
   "date": "2026-12-26",
-  "desktop_version": "0.46.0-rc.7",
-  "desktop_sha256": "8c02664268b67264f492f5302cae2b94945c4087a747cb9cd5c1bf50621e3fa5",
+  "desktop_version": "0.46.0-rc.8",
+  "desktop_sha256": "ae46fbc0170e522e6e9cb856c99ff6978b844baa801c2245ebd769e5c0300131",
   "core_version": "0.42.8",
-  "core_build_id": "9c2b8a2c71a1baac156c4d2172784f5e0d3f898136465a0a120c5d8e048d5cdd",
+  "core_build_id": "788fff16636c3bb95e2bff746e813387f55f26fce208f2003e8420e5c88d8710",
   "api_version": 1,
   "library_version": 9,
   "native_rollback": "0.45.1",
   "entry": "啟動譯本工房.cmd",
-  "source_base": "0b269b1c41132d6bf26de0c6fee88ad8cd0a6540",
+  "source_base": "31db51647dcd376be1692048ab0fa76d45196973",
   "sealed_files": 205,
   "evidence": "docs/evaluations/2026-12-26-native-only/rc7.md"
 }

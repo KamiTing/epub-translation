@@ -1,6 +1,6 @@
 # 譯本工房 Windows 原生桌面
 
-**0.46.0-rc.7 · 隔離候選版**　使用 Windows x64 原生控制項與本機 Python 核心 0.42.8。可以選一段先試譯，在試讀中直接訂正，再決定如何補譯及匯出。
+**0.46.0-rc.8 · 隔離候選版**　使用 Windows x64 原生控制項與本機 Python 核心 0.42.8。可以選一段先試譯，在試讀中直接訂正，再決定如何補譯及匯出。
 
 **沿用已完成**　工房會先在本機核對現稿及待套用的歷史候選稿。若候選稿有未核准的日文、缺譯或格式問題，保留現稿。人工模式會列為待確認，全自動模式會保留警告。僅因這項檢查而暫留的段落不會再呼叫模型。
 
@@ -17,7 +17,7 @@ $folder = Join-Path $env:TEMP ("chapter-check-" + [guid]::NewGuid())
 $python = (Get-Command python).Source
 $pwsh = (Get-Command pwsh).Source
 & $python -B tests/test_chapter_display.py --prepare-window $folder
-& $pwsh -NoProfile -File desktop-wpf/build.ps1 -Python $python -Core $PWD.Path -Output "$folder\app" -Version 0.46.0-rc.7
+& $pwsh -NoProfile -File desktop-wpf/build.ps1 -Python $python -Core $PWD.Path -Output "$folder\app" -Version 0.46.0-rc.8
 & $python -I -B -X utf8 desktop-wpf/tests/private_desktop.py -- $pwsh -NoProfile -File "$PWD\desktop-wpf\tests\native_window.ps1" -Folder $folder -Action Chapters
 ~~~
 

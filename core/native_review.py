@@ -27,7 +27,7 @@ def _history(store, bid, chapter):
     for row in rows:
         for k in ('audit', 'recheck', 'result'):
             row[k] = json.loads(row[k]) if row[k] else {}
-        audit_history.enrich(store, row)
+        audit_history.enrich(store, row, include_times=True)
         base = dict(run=row['run'], created=row['created'])
         for key, prior in row['result'].get('reuse_provenance', {}).items():
             records[key].append(dict(base, stage='reuse', origin=prior.get('from_run'),
@@ -37,7 +37,8 @@ def _history(store, bid, chapter):
                 if not vote['id'].startswith('unit:'):
                     continue
                 comp = vote['comparison']
-                records[vote['id'][5:]].append(dict(base, stage=stage, verdict=vote['verdict'],
+                records[vote['id'][5:]].append(dict(run=row['run'], created=comp.get('checked_at'),
+                    stage=stage, verdict=vote['verdict'],
                     reason=vote.get('reason'), quote=(vote.get('evidence') or {}).get('quote'),
                     target=vote.get('target_version'), carried=comp.get('carried', False),
                     kind=comp.get('target_kind'), adoption=comp.get('adoption'),
@@ -55,7 +56,7 @@ def _history(store, bid, chapter):
         records[data['unit']].append(dict(stage='human', created=row['created'], verdict='adopt',
                                           reason=data.get('note'), target=data['candidate']))
     for entries in records.values():
-        entries.sort(key=lambda x: x['created'], reverse=True)
+        entries.sort(key=lambda x: (x['created'] is not None, x['created']), reverse=True)
     return records
 
 
@@ -181,6 +182,7 @@ def _row(store, page, card, parts, issues, coverage, number, summary):
                 candidate=candidate, proposed=audit_history.visible(proposed[0]) if proposed else None,
                 revision=revision, actions=actions, blocked=reason, issues=notes, checked=card['checked'],
                 audit=checks['audit']['state'], recheck=checks['recheck']['state'],
+                pending_approval=bool(pending and card.get('pending_approval')),
                 application=application, receipt=plan.get('receipt'))
 
 

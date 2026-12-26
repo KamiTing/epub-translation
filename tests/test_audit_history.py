@@ -20,5 +20,12 @@ class HistoryTests(unittest.TestCase):
   store,detail,_=self.setup_history();detail['audit']['decisions'][0]['reason']='另一份判斷';self.assertFalse(enrich(store,detail)['audit']['decisions'][0]['comparison']['available'])
  def test_recheck_can_revert_to_original(self):
   store,detail,snap=self.setup_history('舊譯文');detail['recheck']=detail.pop('audit');c=enrich(store,detail)['recheck']['decisions'][0]['comparison'];self.assertFalse(c['changed'])
+ def test_fragment_time_requires_every_matching_part(self):
+  from audit_history import _decision_times
+  a,b=[dict(id='part:'+key,target_version=key,verdict='approved') for key in ('a','b')]
+  detail=dict(audit=dict(decisions=[dict(id='unit:u',fragment_decisions=[a,b])]))
+  rows=[dict(data=json.dumps(dict(decisions=[vote])),created=t) for vote,t in ((a,400),(b,300))]
+  self.assertEqual(_decision_times(None,detail,'audit',rows,None)['unit:u'],400)
+  self.assertIsNone(_decision_times(None,detail,'audit',rows[:1],None)['unit:u'])
 
 if __name__=='__main__':unittest.main()
