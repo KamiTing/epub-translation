@@ -88,7 +88,7 @@ internal partial class SessionWindow
         ActionRow(formal ? "回到整書試閱" : "出版檢查", () => WholeBook(bilingual, !formal),
             formal ? null : "核對每章的定案與匯出條件");
 
-        var located = plan.Chapters.SelectMany(c => c.Blockers.Select(b => $"{c.Title} · {b}"));
+        var located = plan.Chapters.SelectMany(c => c.Blockers.Select(b => $"{labels.Get(c.Index)} · {b}"));
         foreach (string note in plan.Warnings.Distinct()) Label(note, "Gold");
         if (plan.CanExport)
             ActionRow(formal ? $"匯出正式{mode} EPUB" : $"另存整書{mode}試閱 EPUB",
@@ -100,13 +100,13 @@ internal partial class SessionWindow
         if (formal && !current.Finalized)
         {
             if (current.CanFinalize && current.FinalizeBlockers.Length == 0)
-                ActionRow($"核對本章並定案　·　第 {expected} 版", () => CheckChapter(plan, current), current.Title, true);
+                ActionRow($"核對本章並定案　·　第 {expected} 版", () => CheckChapter(plan, current), labels.Get(current.Index), true);
         }
         Label("各章現稿", "Mint", 15);
         foreach (var c in plan.Chapters)
         {
             string progress = formal ? c.Finalized ? "　·　已定案" : "　·　待核對" : "";
-            string caption = (c.Index == chapter ? "目前　" : "前往　") + c.Title;
+            string caption = (c.Index == chapter ? "目前　" : "前往　") + labels.Get(c.Index);
             string detail = $"第 {c.Version} 版　·　{c.Paragraphs} 段譯文" + progress;
             if (c.Index == chapter) Label(caption + "\n" + detail, "Ink");
             else ActionRow(caption, async () =>
@@ -146,7 +146,7 @@ internal partial class SessionWindow
         if (rows.Length != current.Paragraphs || string.Join("\n", rows.Select(r => r.Text)) != Paper.EditorText)
             throw new InvalidDataException("本章對照與現稿不符，請重新核對全書。");
         Panel("核對本章");
-        Label($"{current.Title}　·　第 {expected} 版", "Mint", 17);
+        Label($"{labels.Get(current.Index)}　·　第 {expected} 版", "Mint", 17);
         Label($"原文 {current.Originals} 段，現稿 {current.Paragraphs} 段。改動文字後，這次定案會失效。", "Ink");
         ActionRow("返回出版檢查", () => WholeBook(plan.Bilingual, true));
         foreach (var row in rows)

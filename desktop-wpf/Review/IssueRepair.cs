@@ -22,7 +22,7 @@ internal sealed partial class IssueWindow
     {
         if (current is not { } d || part.Target == null) return;
         repairPart = part;
-        RepairScope.Text = $"第 {d.Chapter+1} 章　第 {part.Order} 段　第 {d.Version} 版　·　{d.Reason}";
+        RepairScope.Text = $"{labels.Get(d.Chapter)}　第 {part.Order} 段　第 {d.Version} 版　·　{d.Reason}";
         RepairSource.Text = part.Target;
         RepairQuote.Clear();
         FindMatches();
@@ -101,7 +101,7 @@ internal sealed partial class IssueWindow
                 ["profile"] = profiles.Profiles()["understanding"]!.DeepClone()
             };
             RepairRequested = true;
-            var preview = new SuggestionWindow(host,book,profiles,spec,null)
+            var preview = new SuggestionWindow(host,book,profiles,spec,null,labels)
             {
                 Owner = this, IssuePosition = $"第 {part.Order} 段　·　{RepairPosition.Text}\n{m.Context}"
             };

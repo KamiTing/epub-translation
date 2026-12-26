@@ -37,8 +37,8 @@ internal sealed partial class EditorPanel
         comparing = draftWaiting = true;
         Editing.Visibility = Visibility.Collapsed;
         DraftPanel.Visibility = Visibility.Visible;
-        DraftScope.Text = $"第 {page.Chapter + 1} 章 · 區塊 {Array.IndexOf(page.Units, unit) + 1}　" +
-            $"比較整個區塊，共 {page.Paragraphs.Count(p => p.Unit == unit.Id)} 段。";
+        ChapterHeading.Set(DraftScope, DraftDetail, Labels, page.Chapter,
+            $"區塊 {Array.IndexOf(page.Units, unit) + 1}　比較整個區塊，共 {page.Paragraphs.Count(p => p.Unit == unit.Id)} 段。");
         DraftCurrentHeading.Text = unit.Selected == null ? "尚無完整選稿" : $"現稿 · 第 {unit.Version} 版";
         DraftItems.ItemsSource = unit.DraftItems;
         DraftItems.SelectedIndex = 0;

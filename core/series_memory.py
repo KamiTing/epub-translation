@@ -3,6 +3,7 @@ import json
 import re
 import time
 
+import chapter_labels
 import reference_scope as witness
 import source_catalog as catalog
 from series_workshop import check_fields, identifier, name
@@ -327,6 +328,7 @@ def _access(store,series,record,cache):
 
 def _binding_labels(store,series):
     result={}
+    works={}
     for b in store.rows('''SELECT b.id,b.revision,b.claim,b.claim_revision,b.rule,b.rule_revision,b.book,d.data,
         EXISTS(SELECT 1 FROM reference_examples q WHERE q.binding=b.id AND q.series=b.series
                AND q.revision=b.revision) AS include_example
@@ -337,9 +339,15 @@ def _binding_labels(store,series):
         ''',(series,)):
         info=json.loads(b.pop('data'))
         def name(p):
-            return f"第 {p['order'][0]+1} 章第 {p['paragraph']} 段第 {p['offset']+1} 字"
+            title=labels.get(p['order'][0], '章名未載入')
+            return f"「{title}」第 {p['paragraph']} 段第 {p['offset']+1} 字"
         try:
-            if catalog.work(store,series,b['book'])['version']!=info['target']['version']:
+            if b['book'] not in works:
+                work=catalog.work(store,series,b['book'])
+                sections=sorted(work['sections'],key=lambda s:s['contents_position'])
+                works[b['book']]=(work['version'],chapter_labels.captions((s['number'],s['title']) for s in sections))
+            version,labels=works[b['book']]
+            if version!=info['target']['version']:
                 continue
         except ValueError:
             continue

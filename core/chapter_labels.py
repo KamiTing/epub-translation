@@ -1,5 +1,7 @@
 """A chapter marker is author text. It is never a sort key or a chapter ID."""
+from collections import Counter
 from dataclasses import dataclass
+import json
 import re
 import unicodedata
 
@@ -85,3 +87,50 @@ def translated(source, target):
     if not name:
         return source.strip()
     return original.prefix + name
+
+
+def captions(entries):
+    """Local UI only. Use the book's order, including gaps in its numeric IDs."""
+    ordered = [(index, (title or '').strip() or '未題名') for index, title in entries]
+    counts = Counter(title for _, title in ordered)
+    result = {}
+    for position, (index, title) in enumerate(ordered, 1):
+        if index in result:
+            raise ValueError('同一份目錄的章節識別碼重複，請重新開啟書目。')
+        if counts[title] > 1:
+            title += f'（同名章節　·　目錄位置 {position}）'
+        elif title == '未題名':
+            title += f'（目錄位置 {position}）'
+        result[index] = title
+    return result
+
+
+def for_book(store, book):
+    row = store.db.execute('SELECT chapters FROM books WHERE id=?', (book,)).fetchone()
+    if not row:
+        return {}
+    # A user can reorder volumes and put non-adjacent chapters in one volume.
+    # Count positions in the order shown by hierarchy.tree(), not in ID order.
+    import volume_plan
+    chapters = json.loads(row[0])
+    by_id = {c['id']: c.get('title') for c in chapters}
+    plan = volume_plan.view(store, book, chapters=chapters, include_signals=False)
+    return captions((i, by_id[i]) for v in plan for i in v['chapters'])
+
+
+def quoted(store, book, index):
+    if not book:
+        return '本章'
+    title = for_book(store, book).get(index)
+    return f'「{title}」' if title else '章名未載入'
+
+
+def pause_caption(store, book, message):
+    # Legacy generated text only. Never search/replace numbers in author text,
+    # remote errors, or the stored job. Current labels are always quoted.
+    match = re.fullmatch(r'(已處理)?第 ([1-9][0-9]{0,7}) 章'
+                         r'(初稿已備妥，確認後可繼續長篇理解。|有稱呼衝突，請先檢查名詞對應表。|'
+                         r'有待釐清的身分或稱呼，確認後再核對。|所選段落，確認後再接續下一章。)', message)
+    if not match:
+        return message
+    return (match[1] or '') + quoted(store, book, int(match[2]) - 1) + match[3]

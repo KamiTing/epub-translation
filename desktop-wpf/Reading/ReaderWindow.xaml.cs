@@ -29,6 +29,7 @@ internal sealed partial class ReaderWindow : Window
     private readonly DispatcherTimer idle = new() { Interval = TimeSpan.FromMilliseconds(950) };
     private ReadingState state = new();
     private ReaderToc? toc;
+    private ChapterLabels labels = ChapterLabels.Empty;
     private ReaderPage? page;
     private ReaderParagraph[] paragraphs = [];
     private Dictionary<string,byte[]> pictures = new();
@@ -37,6 +38,7 @@ internal sealed partial class ReaderWindow : Window
     private ReaderChapter Chapter => toc!.Chapters[chapterIndex];
     private ReaderAnchor? Here => Surface.SelectionVisible ? Surface.SelectionStart : Surface.Position;
     private ReaderLine? LineAt(ReaderAnchor? anchor) => page?.Items.FirstOrDefault(i => i.Id == anchor?.Id);
+    internal ReaderChapter? StartChapter { get; init; }
     internal ReadingTarget? Destination { get; private set; }
     internal bool Changed { get; private set; }
     internal bool SentSuggestion { get; private set; }
@@ -95,8 +97,15 @@ internal sealed partial class ReaderWindow : Window
         {
             await ReloadToc();
             if (shut) return;
-            var resume = initial == null ? state.Position : null;
-            var chapter = initial?.Chapter ?? resume?.Chapter ?? toc!.Chapters[0].Id;
+            if (StartChapter is { } selected && (initial != null || string.IsNullOrWhiteSpace(selected.ChapterId) ||
+                !toc!.Chapters.Any(c => c.Id == selected.Id && c.ChapterId == selected.ChapterId)))
+            {
+                Contents.Visibility = Visibility.Visible;
+                SwitchList(ChapterTab, e);
+                throw new InvalidDataException("指定的章節已變更，請從目錄重新選擇。");
+            }
+            var resume = initial == null && StartChapter == null ? state.Position : null;
+            var chapter = StartChapter?.Id ?? initial?.Chapter ?? resume?.Chapter ?? toc!.Chapters[0].Id;
             var start = initial == null ? resume?.Anchor :
                 new ReaderAnchor(initial.Id, false, initial.Start ?? 0, initial.Length);
             if (resume != null && !toc!.Chapters.Any(c => c.Id == chapter && c.ChapterId == resume.ChapterId))
@@ -123,6 +132,7 @@ internal sealed partial class ReaderWindow : Window
             result.Chapters.Select(c => c.Id).Distinct().Count() != result.Chapters.Length)
             throw new InvalidDataException("目錄中沒有可開啟的章節。");
         toc = result;
+        labels = ChapterLabels.From(toc.Chapters.Select(c => (c.Id, c.Title)));
         ReaderTitle.Text = (edition ? (toc.Draft ? "唯讀試閱稿" : "唯讀成品") +
             (toc.Bilingual ? " · 雙語" : "") : "工作稿") + "　／　" + toc.Title;
         MarkInfo.Text = (edition ? "匯出時的詞條" : "本書詞條") + "　·　" +
@@ -170,7 +180,7 @@ internal sealed partial class ReaderWindow : Window
             page = packet;
             pictures = images;
             paragraphs = Prepare(packet);
-            ChapterName.Text = Chapter.Title;
+            ChapterName.ToolTip = ChapterName.Text = labels.Get(Chapter.Id);
             foreach (var pair in chapterButtons)
                 pair.Value.Row.Foreground = ColorOf(pair.Key == chapter ? "Mint" : "Muted");
             var item = chapterButtons[chapter];

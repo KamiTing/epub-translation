@@ -34,7 +34,7 @@ internal sealed partial class ReaderWindow
                     Foreground = ColorOf("Ink"), IsExpanded = true };
                 ReaderTree.Items.Add(volume);
             }
-            var jump = ListButton(ch.Title, "ReaderChapter" + ch.Id);
+            var jump = ListButton(labels.Get(ch.Id), "ReaderChapter" + ch.Id);
             jump.Click += async (_,_) => { Notice(""); await LoadPage(ch.Id); };
             chapterButtons.Add(ch.Id,(volume,jump));
             volume.Items.Add(jump);
@@ -107,7 +107,7 @@ internal sealed partial class ReaderWindow
         foreach (var m in state.Marks)
         {
             var ch = toc!.Chapters.FirstOrDefault(c => c.Id == m.Chapter && c.ChapterId == m.ChapterId);
-            string text = ch?.Title ?? "原章已變更";
+            string text = ch == null ? "原章已變更" : labels.Get(ch.Id);
             if (m.Id != "image-only") text += $"\n第 {m.Order} 段" + (m.Start > 0 ? $" · 位置 {m.Start+1}" : "");
             var pair = new DockPanel();
             var jump = ListButton(text,"ReaderMark" + Marks.Children.Count);

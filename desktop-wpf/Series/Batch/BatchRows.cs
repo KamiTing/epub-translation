@@ -49,6 +49,7 @@ internal sealed partial class SeriesBatchWindow
     private void ReadExisting(JsonElement catalog)
     {
         if (Id(catalog, "series") != target) throw new JsonException();
+        var labels = SeriesChapters.From(catalog);
         foreach (var source in catalog.GetProperty("sources").EnumerateArray().Where(s => Flag(s, "enabled")))
         foreach (var area in source.GetProperty("areas").EnumerateArray())
         {
@@ -61,7 +62,7 @@ internal sealed partial class SeriesBatchWindow
                 Kind = Text(area, "kind"), Number = area.GetProperty("volume").ToString(),
                 Role = Array.IndexOf(Roles, Text(area, "role")), Lang = LanguageIndex(area),
                 Read = Flag(area, "read"), Trust = Flag(area, "trusted"), Cite = Flag(area, "cite"), Send = Flag(area, "send"),
-                Info = $"{Text(area, "first_title")} ～ {Text(area, "last_title")}"
+                Info = labels.SourceRange(Id(source, "source"), Id(area, "first"), Id(area, "last"))
             });
         }
     }
@@ -113,13 +114,15 @@ internal sealed partial class SeriesBatchWindow
         var sections = preview.GetProperty("sections").EnumerateArray().ToArray();
         var areas = preview.GetProperty("areas");
         var indices = sections.Select((s, i) => (Key: Id(s), i)).ToDictionary(p => p.Key, p => p.i);
+        var labels = ChapterLabels.From(sections.Select((s, i) => (i, Text(s, "title"))));
         foreach (var area in areas.EnumerateArray())
         {
             string first = Id(area, "first"), last = Id(area, "last");
             var part = sections[indices[first]..(indices[last] + 1)];
             var usable = part.Where(s => !Flag(s, "placeholder") && s.GetProperty("blocks").GetInt32() > 0 &&
                 Text(s, "role") is not ("illustration" or "publication" or "contents")).ToArray();
-            string info = $"{part.Length} 節　{Text(part[0], "title")}" + (first == last ? "" : " ～ " + Text(part[^1], "title"));
+            string info = $"{part.Length} 節　{labels.Get(indices[first])}" +
+                (first == last ? "" : " ～ " + labels.Get(indices[last]));
             info += $"　保留 {part.Sum(s => s.GetProperty("blocks").GetInt32())} 個非空區塊";
             yield return new(area, part.Select(s => Id(s)).ToArray(), usable.Length == 0 ? "" : Id(usable[0]), info);
         }

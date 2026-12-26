@@ -393,7 +393,10 @@ class WindowAccess(unittest.TestCase):
         data=dict(overview='全文',chapters=[dict(chapter=0,summary='上一章的摘要')],relationships=[],uncertainties=[])
         self.store.db.execute("INSERT INTO understandings(id,book,chapters,data,source_hashes) VALUES('a',?,'[0]',?,'{}')",(self.book,dumps(data)))
         self.store.db.execute("INSERT INTO understanding_context VALUES(?,0,'a')",(self.book,))
-        self.assertTrue(any(e['target']=='上一章的摘要' for e in self.request(chapter=1,unit=self.other['id'])['evidence']))
+        import chapter_labels
+        evidence = self.request(chapter=1,unit=self.other['id'])['evidence']
+        self.assertEqual([e['location'] for e in evidence if e['target']=='上一章的摘要'],
+                         [chapter_labels.for_book(self.store,self.book)[0]])
         self.store.db.execute("UPDATE understandings SET chapters='[0,1]',data='invalid-json'")
         self.assertFalse(understanding.approved_context(self.store,self.book,access=access.scope(self.store,self.book,[1])))
         self.assertNotIn('上一章的摘要',dumps(self.request(chapter=1,unit=self.other['id'])))

@@ -4,7 +4,7 @@
 
 **D 版供隔離驗收。** 目前正式版仍為 0.45.1。請保留原安裝和書庫。不要用本分支的啟動檔單獨覆蓋舊安裝。
 
-**R06 分支說明。** 本分支在 D 版之上驗證[獨立試讀器](experiments/reader/README.md)與章名處理。根目錄的 NATIVE-RELEASE.json 僅記錄 D 版候選包，不能用於驗證或安裝這份試讀器。
+**R06 分支說明。** 本分支在 D 版之上驗證[獨立試讀器](experiments/reader/README.md)與[全程式共用章標](desktop-wpf/README.md)。後者的原生隔離版為 0.46.0-chapters.1。根目錄的 NATIVE-RELEASE.json 僅記錄 D 版候選包，兩個 R06 版本都不可用它驗證或安裝。
 
 ## 第一次使用
 

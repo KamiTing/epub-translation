@@ -19,7 +19,7 @@ internal sealed partial class ReaderWindow
         try
         {
             var box = new KnowledgeWindow(host,id,row.Chapter,row.Id,row.Unit,
-                row.Target!.Substring(a.Start,a.Length),a.Start,a.Length) { Owner=this };
+                row.Target!.Substring(a.Start,a.Length),a.Start,a.Length,labels) { Owner=this };
             box.ShowDialog();
             if (box.Changed)
             {
@@ -101,7 +101,7 @@ internal sealed partial class ReaderWindow
                 spec["instruction"]="";
             }
             suggestions.Stop();
-            var box = new SuggestionWindow(host,id,profiles,spec,existing ? suggestion : null) { Owner=this };
+            var box = new SuggestionWindow(host,id,profiles,spec,existing ? suggestion : null,labels) { Owner=this };
             box.ShowDialog();
             SentSuggestion = true;
             if (box.Applied is {} receipt) await Applied(receipt,false);

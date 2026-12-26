@@ -88,6 +88,7 @@ internal partial class SessionWindow : Window
     private readonly EditQueue queue;
     private readonly DispatcherTimer hide = new() { Interval = TimeSpan.FromSeconds(4) };
     private Chapter[] chapters = [];
+    private ChapterLabels labels = ChapterLabels.Empty;
     private bool vertical, busy = true, closing, closeRequested, saving;
     private int size;
     private Button? tool;
@@ -152,6 +153,7 @@ internal partial class SessionWindow : Window
         vertical = book.Vertical;
         size = book.Size;
         chapters = book.Chapters;
+        labels = ChapterLabels.From(chapters.Select(c => (c.Index, c.Title)));
         BookTitle.Text = book.Title;
         Title = book.Title + "    ·    譯本工房  /  試讀副本";
         ShowPage(book.Page);
@@ -170,7 +172,8 @@ internal partial class SessionWindow : Window
     {
         Collapse();
         Paper.SetEditableDocument(page.Text, vertical, size, page.Protections, page.Position.Position);
-        ChapterTitle.Text = chapters.Single(c => c.Index == page.Chapter).Title;
+        if (!chapters.Any(c => c.Index == page.Chapter)) throw new InvalidDataException("找不到這一章。");
+        ChapterTitle.Text = labels.Get(page.Chapter);
         queue.Load(page);
         UpdateSectionEnd();
         UpdateSuggestion();
@@ -302,8 +305,8 @@ internal partial class SessionWindow : Window
         SampleEnd.Visibility = end && next is null ? Visibility.Visible : Visibility.Collapsed;
         if (next != null)
         {
-            NextLabel.Text = $"下一章　{next.Title}　→";
-            NextSection.ToolTip = next.Title;
+            NextLabel.Text = $"下一章　{labels.Get(next.Index)}　→";
+            NextSection.ToolTip = labels.Get(next.Index);
             System.Windows.Automation.AutomationProperties.SetName(NextSection, NextLabel.Text);
         }
     }

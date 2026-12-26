@@ -24,6 +24,10 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         DataContext = model;
+        model.PropertyChanged += (_, _) =>
+        {
+            if (contentsOwner != null && model.Selected != contentsOwner) CloseContents();
+        };
         var work = SystemParameters.WorkArea;
         Height = Math.Min(Height, work.Height - 20);
         Width = Math.Min(Width, work.Width - 20);
@@ -226,6 +230,13 @@ public partial class MainWindow : Window
             return;
         }
         if (!Workspace.IsVisible) return;
+        if (e.Key == Key.Escape && contentsOwner != null)
+        {
+            if (ShelfQuery.Text.Length > 0) { ShelfQuery.Clear(); ShelfQuery.Focus(); }
+            else { CloseContents(); ShelfToggle.Focus(); }
+            e.Handled = true;
+            return;
+        }
         if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control)
         {
             if (model.Detail) model.BackToSearch();

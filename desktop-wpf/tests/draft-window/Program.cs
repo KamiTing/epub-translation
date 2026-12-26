@@ -161,7 +161,7 @@ internal static class Program
     {
         var editor = (UserControl)New("EditorPanel");
         var window = Hidden(new Window { Width=810,Height=620,Content=editor,FontFamily=new FontFamily("Microsoft JhengHei UI") });
-        await Call(editor,"BindAsync",host,test.Book);
+        await Call(editor,"BindAsync",host,test.Book,null);
         window.UpdateLayout();
         return window;
     }

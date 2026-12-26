@@ -9,6 +9,7 @@ from dataclasses import replace
 import json
 from urllib.parse import urlsplit
 
+import chapter_labels
 import context_access as access
 import context_boundaries as boundaries
 import context_plan
@@ -150,14 +151,16 @@ def entry(span, stage, *, readonly=False, later=False):
     return item
 
 
-def evidence(store,book,scope,units,targets,terms,rules,stage):
+def evidence(store,book,scope,units,targets,terms,rules,stage,*,display_sources=None):
     """Only matching approved spellings. No global aliases or free-form notes."""
     result = []
     seen = set()
-    def add(kind,original,target,location,required=True):
+    def add(kind,original,target,location,required=True,chapter=None):
         key = (kind,original,target,location)
         if key not in seen:
             result.append(dict(kind=kind,source=original,target=target,location=location,required=required))
+            if chapter is not None and display_sources is not None:
+                display_sources[location] = chapter
             seen.add(key)
     for span in targets:
         text = span.text
@@ -190,7 +193,7 @@ def evidence(store,book,scope,units,targets,terms,rules,stage):
         from understanding import approved_context
         previous = approved_context(store,book,access=scope)
         for chapter,summary in access.approved_summaries(previous,scope).items():
-            add('前情參考','核准章摘',summary['chapter_summary'],'第 %d 章'%(chapter+1),False)
+            add('前情參考','核准章摘',summary['chapter_summary'],'第 %d 章'%(chapter+1),False,chapter)
     if stage!='translate' and scope['before'] and store.db.execute(
             'SELECT 1 FROM pipeline_memory WHERE book=? AND chapter<? LIMIT 1',(book,scope['before'])).fetchone():
         from book_pipeline import memory
@@ -200,7 +203,7 @@ def evidence(store,book,scope,units,targets,terms,rules,stage):
             for entity in item['graph'].get('entities',[]):
                 name = entity.get('canonical_source')
                 if name and name in source and entity.get('target'):
-                    add('前章機器核對，僅供參考',name,entity['target'],'第 %d 章'%(item['chapter']+1),False)
+                    add('前章機器核對，僅供參考',name,entity['target'],'第 %d 章'%(item['chapter']+1),False,item['chapter'])
                     if sum(not e['required'] for e in result)>=2:
                         break
             if sum(not e['required'] for e in result)>=2:
@@ -362,7 +365,10 @@ def _render(store,book,chapter,units,blocks,scope,request,config,stage):
     focus = spans[ids[0]]
     targets = region(spans,ids)
     by_id = {u['id']:u for u in units}
-    evidence_rows = evidence(store,book,scope,by_id,targets,terms,rules,stage)
+    # Keep the legacy location byte cost and lookup binding. Resolve the
+    # user-facing caption only after the packet and plan ID are final.
+    display_sources = {}
+    evidence_rows = evidence(store,book,scope,by_id,targets,terms,rules,stage,display_sources=display_sources)
     import reference_examples
     target_units=[by_id[k] for k in dict.fromkeys(span.block.unit for span in targets)]
     references=reference_examples.preview(store,book,target_units,scope['language'],config,stage,
@@ -485,13 +491,18 @@ def _render(store,book,chapter,units,blocks,scope,request,config,stage):
     selection=[knowledge_route.route(stage,'mapping',hit=r.get('required',False)) for r in evidence_rows]
     selection.extend(('lookup','context') for _ in lookups)
     selection.extend(('forbidden','scope') for _ in blocked)
+    visible_evidence = first['evidence']
+    if display_sources:
+        titles = chapter_labels.for_book(store,book)
+        visible_evidence = [dict(e, location=titles.get(display_sources[e['location']], '章名未載入'))
+                            if e['location'] in display_sources else e for e in visible_evidence]
     return dict(hierarchy=permissions,retrieval=knowledge_route.summary(selection),
                 references=references if series else None,version='window_preview.v1',plan_id=position_hash,stage=stage,where=where,
                 series=series[0] if series else None,volume=volume,chapter=chapter['id'],
                 language=scope['language'],role=STAGES[stage][0],decision=decision,
                 destination=provider,model=config.get('model',''),budget=costs,
                 targets=selected,proposable=refs,readonly=[v for _,v in sorted(nearby)],
-                evidence=first['evidence'],lookups=[v for _,v in sorted(lookups)],
+                evidence=visible_evidence,lookups=[v for _,v in sorted(lookups)],
                 notices=notices,blocked=list(dict.fromkeys(blocked)),
                 restriction='僅限本書及本場景，後文只讀原文。已知揭露點、他章原文、未存稿、未授權對照本皆排除。')
 

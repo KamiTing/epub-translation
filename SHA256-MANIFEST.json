@@ -31,8 +31,8 @@
   },
   {
     "path": "README.md",
-    "bytes": 3532,
-    "sha256": "494ae01d33d7120e016f840442d77fb31bd38258bbb818a10f3ab5571011979f"
+    "bytes": 3619,
+    "sha256": "950edcd1010bc1a7f70ad4b5ff2da8f3faa113e89e93e1b8853dc1932285de49"
   },
   {
     "path": "RELEASE-CHECKLIST.md",
@@ -106,8 +106,8 @@
   },
   {
     "path": "core/book_pipeline.py",
-    "bytes": 59739,
-    "sha256": "079ebea0192ccba467e6621cc55039a2d7b9165f0e9fd76a531dd69bdf408136"
+    "bytes": 59833,
+    "sha256": "05d93153a41df5a2dba9e106b48014fdf2503cc230f0dd7a9643d15d3a28a9e6"
   },
   {
     "path": "core/build_identity.py",
@@ -121,8 +121,8 @@
   },
   {
     "path": "core/chapter_labels.py",
-    "bytes": 3297,
-    "sha256": "8c13743e2c87ade2b6ee0730c60df1c8606d4e60e5caabc594fc46ed4a61d85d"
+    "bytes": 5443,
+    "sha256": "dc3046fd733a19bcc2c519700e12e5d9413789a3a7d26c22803021142d923e66"
   },
   {
     "path": "core/chapter_products.py",
@@ -136,8 +136,8 @@
   },
   {
     "path": "core/chapter_routes.py",
-    "bytes": 12062,
-    "sha256": "93ad5588b83770a3d14c8f6cde5307fb7e12f4977c4d7dbf77539f3bb2e0563f"
+    "bytes": 12130,
+    "sha256": "ef1b53242b94cfdf830f1a31d7907a4fda2868ea0d22669c861d5ccf815aab40"
   },
   {
     "path": "core/check_coverage.py",
@@ -221,8 +221,8 @@
   },
   {
     "path": "core/context_preview.py",
-    "bytes": 30244,
-    "sha256": "99d0b42d00e216f52dc5bc34de72dbe3f69b41169c79451a0c6d8abc44dd3e15"
+    "bytes": 30970,
+    "sha256": "9dea379915d5a3114a2a93e42dcb19bc065e23365395d7ef10459f9751eb6a17"
   },
   {
     "path": "core/core_startup.py",
@@ -261,8 +261,8 @@
   },
   {
     "path": "core/desktop_work.py",
-    "bytes": 7149,
-    "sha256": "00242a644927f6fbea3679a413c890cf8e196b2308125e35faa019dabb9ce1d0"
+    "bytes": 7369,
+    "sha256": "0467645d614e86bd9c5cd187e7e88570b4de8b57ab29efb87958cace3c02beac"
   },
   {
     "path": "core/desktop_workflow.py",
@@ -486,8 +486,8 @@
   },
   {
     "path": "core/manual_review.py",
-    "bytes": 8760,
-    "sha256": "06a80d93e95f9779d0e7ff584f463dd0790f3f112e9d0d742f7bba8d2dc5360f"
+    "bytes": 8909,
+    "sha256": "d5ab4cfa85fa3aac7b53526256316f1d26e83a13f66afe135b57e90413294f88"
   },
   {
     "path": "core/manuscript.py",
@@ -516,8 +516,8 @@
   },
   {
     "path": "core/memory_events.py",
-    "bytes": 5198,
-    "sha256": "2401ecabc609ca78374a5821942d5f2300a3a23408a288be3e7384c6401fa0c1"
+    "bytes": 5218,
+    "sha256": "d618c57993044ec45cebb16a83531f89fb3e59f70b2b4763071a509fef9b069c"
   },
   {
     "path": "core/memory_pages.py",
@@ -581,8 +581,8 @@
   },
   {
     "path": "core/native_knowledge.py",
-    "bytes": 12643,
-    "sha256": "6f0cb7bb74da59abcccdedfc6af6392eae921d8e3f154cfd9dd9f07f4f670494"
+    "bytes": 12842,
+    "sha256": "15672a404b106e41f86697441f210b220e5ef79395d2a656e5e45af2bbccad01"
   },
   {
     "path": "core/native_lookup.py",
@@ -756,8 +756,8 @@
   },
   {
     "path": "core/reference_scope.py",
-    "bytes": 14001,
-    "sha256": "102b89560bdc99508ab5024aa3724a291440b9c2d7b4e61e394d117fc3de0ff9"
+    "bytes": 14019,
+    "sha256": "719057f6e4cc44d2b26c9261ad15d02a4c580c00c0b04e5160e6ba49e83fcff9"
   },
   {
     "path": "core/repair_policy.py",
@@ -876,8 +876,8 @@
   },
   {
     "path": "core/series_memory.py",
-    "bytes": 22382,
-    "sha256": "ab92a5088822995d6ce74a7c61cbacc08ad04328e65f99b884c0f37015215fdb"
+    "bytes": 22774,
+    "sha256": "d43676c1828d4df05854f297d0f2c06237a3f1842d8d935f008de2e3c3b24fd9"
   },
   {
     "path": "core/series_source.py",
@@ -901,8 +901,8 @@
   },
   {
     "path": "core/source_catalog.py",
-    "bytes": 27369,
-    "sha256": "a7745951bda3270f11b0bf867c726c9de9e878f0d54c740aee32fa801c7e6e9f"
+    "bytes": 27466,
+    "sha256": "4026c15bf66b28392ac84f1bc7c98c0967606bf35ef06a92979219e5517682e6"
   },
   {
     "path": "core/source_coverage.py",
@@ -1006,8 +1006,8 @@
   },
   {
     "path": "core/volume_plan.py",
-    "bytes": 17478,
-    "sha256": "4438097127031a6df8ab3840b5376990477d47bfed9501cf85c1009373e56d07"
+    "bytes": 17472,
+    "sha256": "e6435c8ea7c3c5569562e2f45022f78528a6840ade9a9e08864b5a94be87d9a2"
   },
   {
     "path": "core/volume_publication.py",
@@ -1040,6 +1040,11 @@
     "sha256": "49d6a77e995b3abff15925de9f7dde1a0d10ceebbf18cdd236119ff316a8ab8c"
   },
   {
+    "path": "desktop-wpf/ChapterLabels.cs",
+    "bytes": 1931,
+    "sha256": "631b6476e1102b013064f5165a4d055f60e8e323d0250600c63af56c0858287b"
+  },
+  {
     "path": "desktop-wpf/CoreApi.cs",
     "bytes": 4153,
     "sha256": "09ae4233a5e7dd3838f89837a3c4127c19d9e4eebb2d889d08397ac44acd4ad4"
@@ -1050,9 +1055,14 @@
     "sha256": "acbae12198a6fda67e6ee164443b5f90cc4e0449f71db5b006757560ce0262f7"
   },
   {
+    "path": "desktop-wpf/Editor/ChapterHeading.cs",
+    "bytes": 795,
+    "sha256": "3cc81cf6f40f6587744b8ca3e3e65a77d030f511e109a846aa40bce74ad99695"
+  },
+  {
     "path": "desktop-wpf/Editor/EditorDrafts.cs",
-    "bytes": 11237,
-    "sha256": "14ed066a42b780b225b912ce6b95226869adbe57e071c1e8634a6b88665dd586"
+    "bytes": 11250,
+    "sha256": "eee0faa091e85d38b9af1ab8bb1ec744f40326a16894f02d8774b09b7f8746ac"
   },
   {
     "path": "desktop-wpf/Editor/EditorPage.cs",
@@ -1061,13 +1071,13 @@
   },
   {
     "path": "desktop-wpf/Editor/EditorPanel.xaml",
-    "bytes": 22325,
-    "sha256": "dd692bd56dce475ce5d24f4d6da6a6db8911a8d0075cb2aaac030487b655dff0"
+    "bytes": 22631,
+    "sha256": "8c39579870085b67d832d1307cab367d11780e660059fff5350c1e95ad0413c5"
   },
   {
     "path": "desktop-wpf/Editor/EditorPanel.xaml.cs",
-    "bytes": 20307,
-    "sha256": "1a77f7e990008399eea1c7e75b4ba317b007eb448122273d546c45fd42c71ac4"
+    "bytes": 22133,
+    "sha256": "289a5a26d12601b8f677383e5a9a48ca84f3eeb8c40217ef971e2758952aa8d5"
   },
   {
     "path": "desktop-wpf/Editor/EditorPhrase.cs",
@@ -1111,23 +1121,23 @@
   },
   {
     "path": "desktop-wpf/Import/ImportWindow.xaml.cs",
-    "bytes": 17791,
-    "sha256": "ee7c13d956d5a8250d0fece05ca5627b70a4fcd996f4d0d2c0210d85f7cf18d9"
+    "bytes": 17975,
+    "sha256": "c740f8fc7f1f1f829641308177273c7fe502a42c0f66d1845e1cbd80b92b5a29"
   },
   {
     "path": "desktop-wpf/Knowledge/Glossary.cs",
-    "bytes": 11909,
-    "sha256": "3001c4ec4988c351f991ca79e96cf30b4c7f4bf9f8d35688c010d19076c91893"
+    "bytes": 12055,
+    "sha256": "3513af7b9fa7cdf1c23374d60add8b0425b76abb0157ebc0810ab6930000cf58"
   },
   {
     "path": "desktop-wpf/Knowledge/KnowledgeWindow.xaml",
-    "bytes": 19349,
-    "sha256": "c9ae5005e1dad06eed6c5b827da30f2e85a4e7074b30ad4f3bcb6296663fe796"
+    "bytes": 19631,
+    "sha256": "a8aab9c1d47a6f2eb45fb0ab4a094b7d1770ab2f8259b945b219bda05a137590"
   },
   {
     "path": "desktop-wpf/Knowledge/KnowledgeWindow.xaml.cs",
-    "bytes": 15441,
-    "sha256": "7d036bdfc6ad2f572d8640dac1251650d4ed12ace177e3e4e6b5532b867b1409"
+    "bytes": 15637,
+    "sha256": "689b270d63edbe65e966438395a43dbc02d2e6f2a1338d0b37109415c06a1365"
   },
   {
     "path": "desktop-wpf/LibraryCatalog.cs",
@@ -1135,19 +1145,24 @@
     "sha256": "1024400a53cd45fe36c925f3804bfbcfd016042ae1684d9f41b16f2ccaec95f2"
   },
   {
+    "path": "desktop-wpf/LibraryContents.cs",
+    "bytes": 4599,
+    "sha256": "91c951c5484fa767734a8f404219c388f5d4bffd8b78b9072e3f16ad51078e66"
+  },
+  {
     "path": "desktop-wpf/LibraryViewModel.cs",
-    "bytes": 7915,
-    "sha256": "dab19e1fd7181cf98fcbb686e1802210c512294d585de3f850842e3a44b41516"
+    "bytes": 7974,
+    "sha256": "36091f06bf301d9c765c72e25e952fab2a2433a8869a4cc9412369b28d412164"
   },
   {
     "path": "desktop-wpf/MainWindow.xaml",
-    "bytes": 24074,
-    "sha256": "1aa8fef76ae4d48263b5444c1aaaa65ca4da0b95b9ed51aa5639fc498f02d9e4"
+    "bytes": 28364,
+    "sha256": "7adaea72c5a64f26b08e6099407593ff0545b7dc133351da4dbb266c9170e491"
   },
   {
     "path": "desktop-wpf/MainWindow.xaml.cs",
-    "bytes": 10007,
-    "sha256": "e2c2a27dcb7e4aa1f6a1ab4a8b91869114c12ab0f4eac72ea27f67dc1e3afcb6"
+    "bytes": 10437,
+    "sha256": "54465ab03a87a32f8858610ecbbbb23c9906b0967695763fd24e601df68a4835"
   },
   {
     "path": "desktop-wpf/Models/ModelConnection.cs",
@@ -1216,13 +1231,13 @@
   },
   {
     "path": "desktop-wpf/Publishing/PublishWindow.xaml.cs",
-    "bytes": 15154,
-    "sha256": "36aaee9f7186e1a643161f26960df58a46440069d72d134f037baa45762e31f1"
+    "bytes": 15571,
+    "sha256": "ca39a986f5c236a797671815767bf849ff63b2ee324191fd9f606ab4cdc51bf9"
   },
   {
     "path": "desktop-wpf/README.md",
-    "bytes": 25574,
-    "sha256": "0ce4ae26389709cb4a354c0774b8692586c7b870374e2afbc95e4397ae970f3d"
+    "bytes": 26706,
+    "sha256": "a93b2e99d54f08dc049412a8ab537148e749bfa1e32cb8c7b794d7d40521c4c4"
   },
   {
     "path": "desktop-wpf/Reading/Layout/ReaderAutomation.cs",
@@ -1266,8 +1281,8 @@
   },
   {
     "path": "desktop-wpf/Reading/ReaderIntegration.cs",
-    "bytes": 6429,
-    "sha256": "7c01286d917a73a3b43f6b929161fcc4cad4ada0c771d736da6e796bd7b9605c"
+    "bytes": 6505,
+    "sha256": "30f9c4133f213c37fe949a5ed6cb2fed26eb0bdba95a9782428c2bb91069efc4"
   },
   {
     "path": "desktop-wpf/Reading/ReaderWindow.xaml",
@@ -1276,13 +1291,13 @@
   },
   {
     "path": "desktop-wpf/Reading/ReaderWindow.xaml.cs",
-    "bytes": 15427,
-    "sha256": "c201b1a9c1c36b0ff6c0f8eac128b2f9aac095212b80fb0e2bfa099cfafcf2a5"
+    "bytes": 16146,
+    "sha256": "b7e2d5625115815cb923843ee0c38d002570afcb1e591eee6dffde8a47005c79"
   },
   {
     "path": "desktop-wpf/Reading/ReadingActions.cs",
-    "bytes": 8976,
-    "sha256": "162158d85bfca1d387363ffd6d217f9899d7979c35d000a31691f46a06dd4f46"
+    "bytes": 9007,
+    "sha256": "56de4fb90c22b56f1421a912b04656c9bb6e2eb498b6ac005a6092724b81fa35"
   },
   {
     "path": "desktop-wpf/Reading/ReadingData.cs",
@@ -1301,38 +1316,38 @@
   },
   {
     "path": "desktop-wpf/Reading/ReadingNavigation.cs",
-    "bytes": 8045,
-    "sha256": "cf16b65b59acd5e29d496c5b9e9a4441b0c6af23efe12eab9b05d691c8a22097"
+    "bytes": 8074,
+    "sha256": "aa9c5b1045c681c537abaf1d5e5a3bc879c0844a884219a377f24d2750ecb3dd"
   },
   {
     "path": "desktop-wpf/Reading/ReadingTools.cs",
-    "bytes": 4352,
-    "sha256": "ed7cba4166833c3a7646462cd4ee2041afbc1c741352960e24ac0d1f5a13f5ff"
+    "bytes": 4366,
+    "sha256": "4fc0a4673e8fd80dab2817da27bb2975bd96088ab4538f3e078bea160c51d072"
   },
   {
     "path": "desktop-wpf/Review/IssueRepair.cs",
-    "bytes": 4846,
-    "sha256": "b7b144b7e8cfe37cbf9256251d023cafbe8a2a89d09ebba8057d89ae8f29a752"
+    "bytes": 4855,
+    "sha256": "aeae571364e9e40e35688cf9538f8b354795adde5c635ad3cdfa04146164302a"
   },
   {
     "path": "desktop-wpf/Review/IssueWindow.xaml",
-    "bytes": 9714,
-    "sha256": "681e18e6013780980e52dc278b9c04e282543a4bc69a696213ccde522790ecba"
+    "bytes": 10036,
+    "sha256": "0bf24c71a641304480825d4da16564bf3b8ae062b859875a4594ab0eaea1d7f3"
   },
   {
     "path": "desktop-wpf/Review/IssueWindow.xaml.cs",
-    "bytes": 17960,
-    "sha256": "31c4cb4ee18d39b95f5e3281d9e38bccd75d00b33a4ecd62d0a5281d4654a04e"
+    "bytes": 18281,
+    "sha256": "edee614411737a51f538d723da57e28f3444946fa2a94e17782c925b6c223e8b"
   },
   {
     "path": "desktop-wpf/Review/ReviewWindow.xaml",
-    "bytes": 9687,
-    "sha256": "c9bbf8cce532c1a83f736b9009e156a72c48961b5ffef2a53fd13ad7d0c43593"
+    "bytes": 9963,
+    "sha256": "5a954a8506262645586d96e3ef0bae3344aa1c6855e50b0c710ce1faa6287158"
   },
   {
     "path": "desktop-wpf/Review/ReviewWindow.xaml.cs",
-    "bytes": 28566,
-    "sha256": "2cd1d00569e71b28bf5621f958d8464588007c44c74fd1af7aee70cae2c52952"
+    "bytes": 28668,
+    "sha256": "a929a86f62fcc9c08bcc2c77f785693a6a265042464353d0c376ee522a0f8580"
   },
   {
     "path": "desktop-wpf/Series/Batch/BatchPublication.cs",
@@ -1341,8 +1356,8 @@
   },
   {
     "path": "desktop-wpf/Series/Batch/BatchRows.cs",
-    "bytes": 15809,
-    "sha256": "9cba7ac5c34b3ceb34cc30316a0c7a3c10bf32bb5b18c244af3f4f34891b8db6"
+    "bytes": 15989,
+    "sha256": "a1bf0ef69038c65cf2b7f1bfb3a3042c005c3633916b422d35898821f0665e82"
   },
   {
     "path": "desktop-wpf/Series/Batch/SeriesBatchWindow.xaml",
@@ -1356,43 +1371,48 @@
   },
   {
     "path": "desktop-wpf/Series/Evidence/Alignment.cs",
-    "bytes": 7559,
-    "sha256": "ebddfadb9851ef7a5d02ebf56b755ba9f777efbf4247119a5da4f94642d24755"
+    "bytes": 8166,
+    "sha256": "348e15559a1f2aad04f501593eacdddc18a4fa46186b18b1e033b65dd4010fe3"
   },
   {
     "path": "desktop-wpf/Series/Evidence/CitationRange.cs",
-    "bytes": 6409,
-    "sha256": "d74115ba92e20266d2f8c5ac51b4c7ed7de0dee9094e409c5913888fb2488ba8"
+    "bytes": 6369,
+    "sha256": "2ea25d27cd9ffdc12c233f4de816e651ad1c9ba15bfba628d4a9b155dd372060"
   },
   {
     "path": "desktop-wpf/Series/Evidence/Claims.cs",
-    "bytes": 12211,
-    "sha256": "70e471bbe189b8db64d29486299b7bcf874a0ca36917ee62760e2f4ed2a2b77b"
+    "bytes": 12257,
+    "sha256": "995231d4101a15ff0d5a2b74ee2cabb462babc651b9f230385bdfb3510796cef"
   },
   {
     "path": "desktop-wpf/Series/Evidence/Extraction.cs",
-    "bytes": 7481,
-    "sha256": "eadcb47cfb4793e96bdd2a1fe56194190d32af326e56f80bb89433fedc2f3589"
+    "bytes": 7500,
+    "sha256": "d9f33d2b3a3df44347acd48443b31823b01b857219ffd81053f5ace9f89b6928"
   },
   {
     "path": "desktop-wpf/Series/Evidence/SeriesEvidenceWindow.xaml",
-    "bytes": 26880,
-    "sha256": "f932fc3e3a18b89c71a469da45d0faccc86dfdb4b695d8586ffaba33e65dceac"
+    "bytes": 27874,
+    "sha256": "c04b73861cd6158946ea0ee67f9471fe8fec71c7214207db918798bcf360819a"
   },
   {
     "path": "desktop-wpf/Series/Evidence/SeriesEvidenceWindow.xaml.cs",
-    "bytes": 10500,
-    "sha256": "09fea1fa0ac25e83a477bc9616c00107b3dfa30c0f759a6482c9e68d81de284e"
+    "bytes": 11681,
+    "sha256": "0ad9a544d3ecea86705a1ea0ffe4dc099b120b6c04defaefe86a8ddad4647fdd"
   },
   {
     "path": "desktop-wpf/Series/Lookup/SeriesLookupWindow.xaml",
-    "bytes": 8554,
-    "sha256": "a9ecc132ace603afdc2861f82bf4de9e087d19f8e07035d47df4c288b99dead5"
+    "bytes": 8583,
+    "sha256": "dcdd9008757047547114dd6c88e519485951ed2f3bd09c8d1093ef328426ecc9"
   },
   {
     "path": "desktop-wpf/Series/Lookup/SeriesLookupWindow.xaml.cs",
-    "bytes": 11125,
-    "sha256": "27610479f8d32ebc5ff258189af91bfa6c8a131046f580a79010f6af807289ce"
+    "bytes": 11693,
+    "sha256": "50e7c4f6b92c078b30d4dea3a4caecc6eb90f014fe268ed0e4bfc13412f014f0"
+  },
+  {
+    "path": "desktop-wpf/Series/SeriesChapters.cs",
+    "bytes": 2923,
+    "sha256": "88d0ab6d80ddfeac38bf9352da7e654940baf00388d5b3b3e6b6cc925a7cff99"
   },
   {
     "path": "desktop-wpf/Series/SeriesFields.xaml",
@@ -1406,13 +1426,13 @@
   },
   {
     "path": "desktop-wpf/Series/SeriesHubWindow.xaml.cs",
-    "bytes": 6933,
-    "sha256": "b1ec156ca0bc0ad1dfab30156095930a5eaef3f470ca02255d478aefba2a4def"
+    "bytes": 7737,
+    "sha256": "8b7d1fc4872c7bef3b0b99caac2922f20cbd0f1added5d0a67b1d029327ab5c9"
   },
   {
     "path": "desktop-wpf/Series/SeriesIntegration.cs",
-    "bytes": 1878,
-    "sha256": "077abc4359f9063bbe499cc379ec2382c652fcd15439460c6b15063ff9d5cf1a"
+    "bytes": 1905,
+    "sha256": "e02c206526b9d6ae8ef7f50ff43e6851eb79d9ce171a37f0ac6dd14a6dde9060"
   },
   {
     "path": "desktop-wpf/Series/SeriesSourcesWindow.xaml",
@@ -1421,18 +1441,18 @@
   },
   {
     "path": "desktop-wpf/Series/SeriesSourcesWindow.xaml.cs",
-    "bytes": 13656,
-    "sha256": "7d4c12411e3213b5ca596142729cc9d9f434ab9ddd6bf7e3d784debc91fd3050"
+    "bytes": 14091,
+    "sha256": "f11c862e13af0f913564987776c4fdb927656ea6b0bd175d5272674533a1f693"
   },
   {
     "path": "desktop-wpf/Studio.cs",
-    "bytes": 7762,
-    "sha256": "6e4c042489dcbddde05eda4ab8c142be14e612b6665cfe274160fbede5829680"
+    "bytes": 8378,
+    "sha256": "2cdd910320f3f3985c053cb6079b43efc0c71654423350341dcc7c32a7a6832f"
   },
   {
     "path": "desktop-wpf/StudioTools.cs",
-    "bytes": 10819,
-    "sha256": "7b3bfdfe33944a7c631d63cbc23ad5d5051d502b65decb2b6cf3a66e8d833b72"
+    "bytes": 10905,
+    "sha256": "d027b138623a60eb15b981d91caa91184a95ac09a5a46ba2995d1196ce4313e3"
   },
   {
     "path": "desktop-wpf/SuggestionWindow.xaml",
@@ -1441,8 +1461,8 @@
   },
   {
     "path": "desktop-wpf/SuggestionWindow.xaml.cs",
-    "bytes": 9880,
-    "sha256": "72982d86b521d7c276d2bdf11306f37d1e674282123a7c8f9db59c6251d6bb1c"
+    "bytes": 10046,
+    "sha256": "e39cb0dadced002a171d8c4781b630a1e5d66cda5c9ee3461daceaf78cfbb9cf"
   },
   {
     "path": "desktop-wpf/Theme.xaml",
@@ -1461,13 +1481,13 @@
   },
   {
     "path": "desktop-wpf/Workflow/ContextWindow.xaml",
-    "bytes": 3620,
-    "sha256": "f699f1997778582e7ad955ef0e5d466b08d32a14117c3b76b146f0b650e96e8f"
+    "bytes": 3840,
+    "sha256": "404908b8b083dbe1e8eda96c84166be3baf8119f2e787291734dc80e415870b1"
   },
   {
     "path": "desktop-wpf/Workflow/ContextWindow.xaml.cs",
-    "bytes": 7914,
-    "sha256": "8925eb0b69c263766a744877f1ef0031250fe40c2dd866f1987e2312ec96af12"
+    "bytes": 7975,
+    "sha256": "1e8fc8c261f01f844d6cb17b8a24f173505a71ad5beaa5a2add24b902b7ee81e"
   },
   {
     "path": "desktop-wpf/Workflow/PlannedRoles.cs",
@@ -1481,18 +1501,18 @@
   },
   {
     "path": "desktop-wpf/Workflow/WorkflowPanel.xaml",
-    "bytes": 8003,
-    "sha256": "3c4c2c1f8e26fa5ed5a8f186186caee47ecd6f4e1a0f12bb0e989c23397c8e2b"
+    "bytes": 8015,
+    "sha256": "18fc4efd1b4089d64ff3d0dddeba53ac04439288d40e1afdf968dfaf618cd20d"
   },
   {
     "path": "desktop-wpf/Workflow/WorkflowPanel.xaml.cs",
-    "bytes": 13343,
-    "sha256": "29b8a1e7d5f4536899e131e7dd83cb07b0040ea2166cb0585f0eb244b6ddb051"
+    "bytes": 13873,
+    "sha256": "a342f5c4bad3bab591b2884093644ccbcf8108086f922eaf399f53800cd1f29d"
   },
   {
     "path": "desktop-wpf/Workflow/WorkflowPresentation.cs",
-    "bytes": 16834,
-    "sha256": "fe3afbbf0387eadb41885e910afa1a9a348b5b3094b78cbf0bfe3eea3389dde6"
+    "bytes": 18002,
+    "sha256": "08135ccd13db2682c7ab839288df8a4db6afc22b07ef408491f8635165f268f0"
   },
   {
     "path": "desktop-wpf/Workshop.csproj",
@@ -1540,14 +1560,19 @@
     "sha256": "397fcf12fdf3836a89bd7b576a8eb981ad1a02e7b74399ec274c721ab932d2c7"
   },
   {
+    "path": "desktop-wpf/tests/chapter_window.ps1",
+    "bytes": 4822,
+    "sha256": "b89f77b76b22c364e35250a8d579fd7f4438007de0f9c21d250e9ad2eb1cbdf6"
+  },
+  {
     "path": "desktop-wpf/tests/draft-window/DraftWindowCheck.csproj",
     "bytes": 493,
     "sha256": "fdaf71fca0c07bed5c804d7938b14ccbec242057469b64ee416f72242e1e0e74"
   },
   {
     "path": "desktop-wpf/tests/draft-window/Program.cs",
-    "bytes": 15629,
-    "sha256": "daba2b97860204be11d75a06db7045df2e2c2bcf5a493e39b2f2006e219c3974"
+    "bytes": 15634,
+    "sha256": "4cde0a4b63a016ecb27413ea7aa6d9e84f66febc85cb65a6231a7a80edac45d0"
   },
   {
     "path": "desktop-wpf/tests/draft-window/verify.py",
@@ -1581,8 +1606,8 @@
   },
   {
     "path": "desktop-wpf/tests/native_window.ps1",
-    "bytes": 8037,
-    "sha256": "b0c31317071889e15bbf18829fc155f19dacc166103dc4f746450e47844df577"
+    "bytes": 8583,
+    "sha256": "13aea84a5cc22240d8e95348f3a0952b5068cc5c5bf6057e54b8a74bb7076305"
   },
   {
     "path": "desktop-wpf/tests/openai/OpenAiCheck.csproj",
@@ -1636,13 +1661,13 @@
   },
   {
     "path": "desktop-wpf/tests/reader-session/ReaderSession.csproj",
-    "bytes": 954,
-    "sha256": "d87696fdb76565f29951780a7ae191cb9154c98c0c282d5ad156f0a002ea9f9b"
+    "bytes": 1027,
+    "sha256": "a5217880e572a8d13f981fc97c37c85e1e72310f8f2a415244cb2c9b9dcf206f"
   },
   {
     "path": "desktop-wpf/tests/reader-session/ReadingRecord.cs",
-    "bytes": 13058,
-    "sha256": "21fbde294b005aabcb7aa90bf7b446ec52176d26e8e2d4040c7928a11bb960cb"
+    "bytes": 13064,
+    "sha256": "c4fb71e2341607cc752f3ede9b388244853dba39f8a678087d6b2dc25eeeb41c"
   },
   {
     "path": "desktop-wpf/tests/reader-session/Review.cs",
@@ -1671,8 +1696,8 @@
   },
   {
     "path": "desktop-wpf/tests/reader-session/SessionWindow.xaml.cs",
-    "bytes": 19708,
-    "sha256": "113a83e53d83c4c5ed65534a41f2b590f31571673ccfb922557b14a08d247ff8"
+    "bytes": 19954,
+    "sha256": "3c2111f59336464385712407311a29c08db9382f5abc1f0a37ec09247995a231"
   },
   {
     "path": "desktop-wpf/tests/reader-session/SuggestionCheck.cs",
@@ -1696,13 +1721,13 @@
   },
   {
     "path": "desktop-wpf/tests/reader-session/Tools.cs",
-    "bytes": 14707,
-    "sha256": "0901e4a7fe9ce00915b993c363034b7de20bbb9c338041437e7cbfd7ba2ad296"
+    "bytes": 14493,
+    "sha256": "bd5beb5f8708971ca2b9c1da41b32c48be34ed4a53b2069687db5e8afcdf45f1"
   },
   {
     "path": "desktop-wpf/tests/reader-session/WholeBook.cs",
-    "bytes": 10769,
-    "sha256": "5528ed75bb41a3085260975c4fc14ad456a394d86c4f585e7085a8a2e225eee2"
+    "bytes": 10817,
+    "sha256": "1d1d53be4a57a49cbcd9d1f9383af3b0fe15685ec136f4b565b59b965774de4b"
   },
   {
     "path": "desktop-wpf/tests/reader-session/WholeBookCheck.cs",
@@ -2120,6 +2145,11 @@
     "sha256": "51dc63d04b1552fe07e904ac7f85d1db738b1187f1d1197ab517ecad8c97b296"
   },
   {
+    "path": "tests/test_chapter_display.py",
+    "bytes": 5900,
+    "sha256": "53013d486328a2aa749699b196676c0123dc59c6aed7001ef638d0e7eb219c06"
+  },
+  {
     "path": "tests/test_chapter_products.py",
     "bytes": 23326,
     "sha256": "882f3bd2b89fb1414274004df972df4d2588f275734a963acdebc10d30e3c700"
@@ -2171,8 +2201,8 @@
   },
   {
     "path": "tests/test_context_windows.py",
-    "bytes": 25506,
-    "sha256": "e480cca2023cf6fa626ee76de9b2b0e1a9c0d1f6d6f5374ef961f71c307ea456"
+    "bytes": 25656,
+    "sha256": "6bd78e5250d72e7914affbe7df958948942e730e675de8080180893a8b9c2bc1"
   },
   {
     "path": "tests/test_core.py",

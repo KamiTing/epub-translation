@@ -1,7 +1,7 @@
-# Only invoked by installation.py with private_desktop.py and synthetic copies.
+# Use private_desktop.py and a synthetic installation or test_chapter_display fixture.
 param(
     [Parameter(Mandatory)][string]$Folder,
-    [Parameter(Mandatory)][ValidateSet('Home','Write','Read','Resume','Empty')][string]$Action
+    [Parameter(Mandatory)][ValidateSet('Home','Write','Read','Resume','Empty','Chapters')][string]$Action
 )
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
@@ -78,13 +78,24 @@ function Get-ValueControl([string]$Id) {
     (Wait-Control $Id).GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern)
 }
 $exe = Join-Path $Folder '.runtime\wpf\Workshop.exe'
-$entry = Join-Path $Folder '啟動譯本工房.cmd'
-$reply = (& $entry | Out-String)
-if ($LASTEXITCODE -or $reply -notmatch 'Workshop.exe --installed PID=(\d+)') { throw "Launch failed. $reply" }
-$process = Get-Process -Id ([int]$Matches[1])
+if ($Action -eq 'Chapters') {
+    $exe = Join-Path $Folder 'app\譯本工房.exe'
+    $shelf = Join-Path $Folder 'library'
+    if ([IO.File]::ReadAllText((Join-Path $shelf '.wpf-preview')) -cne 'wpf-preview-v1') { throw 'Isolated fixture only' }
+    $process = Start-Process -FilePath $exe -ArgumentList @('--library', ('"' + $shelf + '"')) -WindowStyle Hidden -PassThru
+} else {
+    $entry = Join-Path $Folder '啟動譯本工房.cmd'
+    $reply = (& $entry | Out-String)
+    if ($LASTEXITCODE -or $reply -notmatch 'Workshop.exe --installed PID=(\d+)') { throw "Launch failed. $reply" }
+    $process = Get-Process -Id ([int]$Matches[1])
+}
 if ($process.Path -ne $exe) { throw 'Unexpected image.' }
 try {
     [void](Wait-Control Home)
+    if ($Action -eq 'Chapters') {
+        . (Join-Path $PSScriptRoot 'chapter_window.ps1')
+        return
+    }
     [void](Wait-Control ContextLabel { param($Item) $Item.Current.Name -eq '正式書庫' })
     if ($process.Modules.ModuleName -match '^(?:electron|node|libcef|chrome|webview2loader)\.') {
         throw 'Unexpected browser module.'
@@ -138,7 +149,7 @@ try {
         Invoke-Control Resume
         [void](Wait-Control PlanTitle { param($Item) $Item.Current.Name -match '依原設定續跑' })
         $scope = (Wait-Control PlanScope).Current.Name
-        if ($scope -notmatch '從第 1 章初譯接續' -or $scope -notmatch '已存 3／4 段' -or
+        if ($scope -notmatch '從「月光信差」的初譯階段接續' -or $scope -notmatch '已存 3／4 段' -or
             $scope -notmatch '待補 1 段' -or $scope -notmatch '派送 1 次') { throw 'Wrong resume scope.' }
         Write-Output "Resume preview $scope"
         Invoke-Control Back

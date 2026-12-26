@@ -27,7 +27,8 @@ public partial class MainWindow
         if (!ToolReady() || model.Selected is not { } row || editor == null || host == null) return;
         var here = editor.Anchor;
         var panel = new SeriesLookupWindow(host, row.Book.Id, row.Title,
-            here.Chapter < 0 ? null : here.Chapter, here.Paragraph == "" ? null : here.Paragraph) { Owner = this };
+            here.Chapter < 0 ? null : here.Chapter, here.Paragraph == "" ? null : here.Paragraph,
+            editor.Labels) { Owner = this };
         panel.ShowDialog();
         if (panel.Destination is { } point && ToolReady()) await GoToResult(point);
     }

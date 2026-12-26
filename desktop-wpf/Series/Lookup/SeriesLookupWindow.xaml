@@ -115,7 +115,7 @@
           <ListBox.ItemTemplate>
             <DataTemplate>
               <StackPanel>
-                <TextBlock Text="{Binding Location}" Foreground="{StaticResource Mint}" TextTrimming="CharacterEllipsis" FontSize="14"/>
+                <TextBlock Text="{Binding Location}" ToolTip="{Binding Location}" Foreground="{StaticResource Mint}" TextTrimming="CharacterEllipsis" FontSize="14"/>
                 <TextBlock Text="{Binding Snippet}" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
                            MaxHeight="46" Margin="0,5,0,0" LineHeight="22"/>
               </StackPanel>

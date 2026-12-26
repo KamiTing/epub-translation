@@ -14,6 +14,7 @@ import sqlite3
 from tempfile import NamedTemporaryFile
 import time
 
+import chapter_labels
 import editions
 import publication_gate
 import reader_impact
@@ -179,8 +180,9 @@ def _inspection(session, summary, base, formal, chapter):
                          finalized=finalized, canFinalize=not finalized and not reasons,
                          finalizeBlockers=reasons, blockers=blockers if formal else []))
     reasons = global_reasons if formal else []
+    labels = chapter_labels.captions((r['index'], r['title']) for r in rows)
     def located(row, reason):
-        return f"{row['title']} · {reason}"
+        return f"{labels[row['index']]} · {reason}"
     if formal:
         reasons.extend(located(row, reason) for row in rows for reason in row['blockers'])
     warnings = list(summary['warnings'])

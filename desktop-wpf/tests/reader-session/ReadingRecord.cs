@@ -160,7 +160,7 @@ internal partial class SessionWindow
             int at = Array.FindIndex(chapters, c => c.Index == stop.Chapter);
             if (at >= 0)
             {
-                Label($"計時結束時停在「{chapters[at].Title}」。");
+                Label($"計時結束時停在「{labels.Get(stop.Chapter)}」。");
                 if (at + 1 < chapters.Length)
                     Label("本次試讀後面還有章節。只讀到這裡可選「部分完成」。", "Gold");
             }

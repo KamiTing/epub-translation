@@ -8,6 +8,7 @@ from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED, ZIP_STORED
 
 from lxml import etree as ET
 
+import chapter_labels
 import epub
 from reader_history import HistoryConflict, _json, _snapshot
 import reader_impact
@@ -42,12 +43,13 @@ def _check(h, book, chapters):
     if [c['index'] for c in chapters] != [r['chapter'] for r in rows]:
         raise HistoryConflict('整書章節缺漏、重複或順序已改變，請重新核對完整副本。')
     result = []
+    labels = chapter_labels.captions((c['index'], c['title']) for c in chapters)
     for c, row in zip(chapters, rows, strict=True):
         index, version = row['chapter'], row['version']
         if c.get('version', version) != version:
-            raise HistoryConflict(f'「{c["title"]}」已有新版，請重新預覽整書。')
+            raise HistoryConflict(f'「{labels[index]}」已有新版，請重新預覽整書。')
         if h.recover(book, index):
-            raise HistoryConflict(f'「{c["title"]}」仍有暫存，請先處理再預覽整書。')
+            raise HistoryConflict(f'「{labels[index]}」仍有暫存，請先處理再預覽整書。')
         result.append(dict(index=index, title=c['title'], version=version))
     return result
 
@@ -66,21 +68,22 @@ def _freeze(h, book, chapters):
     modified = 0
     with h._transaction():
         rows = _check(h, book, chapters)
+        labels = chapter_labels.captions((c['index'], c['title']) for c in rows)
         for number, row in enumerate(rows, 1):
             index, version = row['index'], row['version']
             doc = h._load(book, index, version)
             if not doc.originals:
-                raise ValueError(f'「{row["title"]}」沒有可核對的原段，已停止整書輸出。')
+                raise ValueError(f'「{labels[index]}」沒有可核對的原段，已停止整書輸出。')
             receipt = json.loads(h._event(book, index, version)['receipt'])
             modified = max(modified, receipt['created'])
             state = h._impact(doc)
             plan = reader_impact.plan(doc, state)
             if any(item['status'] == 'missing' for item in plan['gaps']):
-                warnings.append(f'「{row["title"]}」有刪除可能缺譯，請核對原文。')
+                warnings.append(f'「{labels[index]}」有刪除可能缺譯，請核對原文。')
             if plan['groups']:
-                warnings.append(f'「{row["title"]}」有跨段改寫，請整組核對。')
+                warnings.append(f'「{labels[index]}」有跨段改寫，請整組核對。')
             if any(item['status'] != 'reuse' for item in plan['checks']):
-                warnings.append(f'「{row["title"]}」有舊判定待核對。')
+                warnings.append(f'「{labels[index]}」有舊判定待核對。')
             row.update(originals=len(doc.originals), paragraphs=len(doc.paragraphs),
                        textVersion=doc.text_version, layoutVersion=doc.layout_version,
                        output=f'chapter-{number:04}.xhtml')
