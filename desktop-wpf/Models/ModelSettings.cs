@@ -52,7 +52,8 @@ internal sealed class ModelSettings
             ? "無法完成操作，請檢查模型設定與連線。" : message;
 
     internal string Summary => warning.Length > 0 ? warning :
-        string.Join("　·　", roles.Select(r => $"{r.Title} {r.ShortSelection}"));
+        string.Join("　·　", roles.Select(r => $"{r.Title} {r.ShortSelection}" +
+            (r.OfficialOpenAi ? ModelRole.EffortSummary(r.Profile(), r.Id == "understanding") : "")));
 
     internal bool Edit(Window owner)
     {

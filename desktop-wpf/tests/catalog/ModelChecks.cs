@@ -115,9 +115,87 @@ internal static partial class Program
             role.ConnectTo("https://custom.invalid/v1", false);
             Check(role.Secret == "" && role.Model == "", "仍可改用自訂服務，清除原金鑰和模型");
         }
-        Check(OpenAiTestCredential.Reads == 0, "原生與本機流程不應讀取 Windows 測試金鑰");
+        CheckOpenAiEfforts();
+        Check(OpenAiTestCredential.Reads == 0, "查詢檔位、原生與本機流程不應讀取 Windows 測試金鑰");
         await CheckOpenAiTestKey();
         CheckPlannedRoles();
+    }
+
+    private static void CheckOpenAiEfforts()
+    {
+        var reply = JsonSerializer.SerializeToElement(new
+        {
+            models = new[] { new { id = "gpt-5.2", efforts = new[] { "invented" }, default_effort = "invented" },
+                             new { id = "unknown-id", efforts = new[] { "high" }, default_effort = "high" } }
+        });
+        foreach (var service in new[] { "chat", "responses" })
+        foreach (var role in ModelRole.Defaults().Take(3))
+        {
+            role.Use(service);
+            role.UseOpenAiAddress();
+            var list = ModelConnection.ParseCatalog(role, reply);
+            var levels = role.OpenAiLevels("gpt-5.2");
+            Check(levels.Contains("high") && levels.Contains("low") && !levels.Contains("auto") &&
+                !levels.Contains("invented") && list[0].Levels.SequenceEqual(levels) &&
+                list[1].Levels.Length == 0 && list.All(m => m.Default == ""),
+                "手動模型與清單應共用官方檔位規格，忽略回傳的未驗證檔位");
+            role.SelectModel(list[0].Option.Id);
+            role.Effort = role.Id switch { "translation" => "low", "understanding" => "high", _ => "medium" };
+            var profile = role.Profile();
+            Check(profile["reasoning_effort"]!.ToString() == role.Effort &&
+                !profile.ContainsKey("recheck_effort"), "每個角色獨立設定，複查預設沿用長篇理解");
+            role.SelectModel("gpt-5.2");
+            Check(JsonNode.DeepEquals(role.Profile(), profile), "重選同模型不得清除思考程度");
+            var restored = role.Copy();
+            restored.Restore(JsonSerializer.SerializeToElement(profile));
+            Check(JsonNode.DeepEquals(restored.Profile(), profile), "重新開啟仍保留官方 API 思考程度");
+            role.UseWindowsTestKey = true;
+            var mismatch = profile.DeepClone();
+            mismatch["reasoning_effort"] = "auto";
+            Refuses(() => role.AddCredential(new(), mismatch));
+            role.Recheck = "low";
+            if (role.Id == "understanding")
+            {
+                Check(ModelRole.EffortSummary(profile, true).Contains("同長篇理解（high）"), "預覽顯示沿用的檔位");
+                foreach (var level in new[] { "low", "auto" })
+                {
+                    role.Recheck = level;
+                    role.SelectModel(role.Model);
+                    var independent = role.Profile();
+                    restored.Restore(JsonSerializer.SerializeToElement(independent));
+                    Check(restored.Recheck == level && restored.Effort == "high" && !restored.UseWindowsTestKey &&
+                        ModelRole.EffortSummary(independent, true).Contains(level == "auto" ? "複查 自動" : "複查 low"),
+                        "複查另選檔位或自動應保留，不影響長篇理解");
+                    Refuses(() => role.AddCredential(new(), profile));
+                    var preview = new JsonObject { ["model"] = role.Model, ["backend"] = service,
+                        ["endpoint"] = role.Endpoint, ["effort"] = "high" };
+                    ModelRole.VerifySuggestion(independent, preview);
+                    preview["effort"] = level;
+                    Refuses(() => ModelRole.VerifySuggestion(independent, preview));
+                }
+                role.Recheck = "invented";
+            }
+            Refuses(() => role.Profile());
+            role.SelectModel("unknown-id");
+            Check(role.Effort == "auto" && role.Recheck == "" && ModelRole.EffortSummary(role.Profile()).Contains("自動"),
+                "切換未知模型只使用自動");
+            if (role.Id == "understanding")
+            {
+                role.Recheck = "auto";
+                role.Validate();
+                role.Recheck = "high";
+                Refuses(() => role.Profile());
+                role.Recheck = "";
+            }
+            role.Effort = "high";
+            Refuses(() => role.Profile());
+            role.ConnectTo("https://custom.invalid/v1", false);
+            role.SelectModel("gpt-5.2");
+            Check(ModelConnection.ParseCatalog(role, reply).All(m => m.Levels.Length == 0),
+                "相容端點不套用官方規格");
+            role.Effort = "high";
+            Refuses(() => role.Profile());
+        }
     }
 
     private static async Task CheckOpenAiTestKey()

@@ -11,8 +11,10 @@
   <ItemGroup>
     <Compile Include="../../LibraryCatalog.cs" Link="LibraryCatalog.cs" />
     <Compile Include="../../Models/ModelRole.cs" Link="ModelRole.cs" />
+    <Compile Include="../../Models/OpenAiEfforts.cs" Link="OpenAiEfforts.cs" />
     <Compile Include="../../Models/ModelConnection.cs" Link="ModelConnection.cs" />
     <Compile Include="../../OwnedJob.cs" Link="OwnedJob.cs" />
     <Compile Include="../../Workflow/PlannedRoles.cs" Link="PlannedRoles.cs" />
   </ItemGroup>
+  <Import Project="../../OpenAiEfforts.props" />
 </Project>

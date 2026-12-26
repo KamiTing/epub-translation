@@ -32,13 +32,20 @@ def constrain(payload,config,assignment):
     else:payload['response_format']={'type':'json_schema','json_schema':{k:v for k,v in fmt.items() if k!='type'}} if spec else fmt
     return payload
 
+def response_content(output):
+    """Reasoning items may omit content, set it to null, or contain private text."""
+    for item in output:
+        if item.get('type')!='reasoning':
+            yield from item.get('content',[])
+
 def response_text(response,backend):
     from providers import ProviderError
     if backend=='responses':
         if response.get('status') not in ('completed',None):raise ProviderError('模型輸出未完成或被截斷，原稿已保留，請縮小區塊')
-        if any(c.get('type')=='refusal' for i in response.get('output',[]) for c in i.get('content',[])):
+        content=list(response_content(response.get('output',[])))
+        if any(c.get('type')=='refusal' for c in content):
             raise ProviderError('模型拒絕此請求，原稿已保留')
-        text=''.join(c.get('text','') for i in response.get('output',[]) for c in i.get('content',[]) if c.get('type')=='output_text')
+        text=''.join(c.get('text','') for c in content if c.get('type')=='output_text')
     else:
         choices=response.get('choices') or []
         if not choices:raise ProviderError('模型服務沒有回傳候選；原稿已保留')

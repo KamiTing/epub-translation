@@ -82,11 +82,18 @@ def reported(effort):
         evaluate(pair[0])
 
 
-def start_http(payload):
+def http_effort(value,path):
+    reasoning=value.get('reasoning')
+    if path=='responses' and isinstance(reasoning,dict) and 'effort' in reasoning:
+        return level(reasoning['effort'])
+    return level(value.get('reasoning_effort'))
+
+
+def start_http(payload,path=None):
     if not _current.get() or not isinstance(payload,dict):
         return None
     thinking = payload.get('enable_thinking',payload.get('think'))
-    sent(('on' if thinking else 'off') if isinstance(thinking,bool) else payload.get('reasoning_effort'))
+    sent(('on' if thinking else 'off') if isinstance(thinking,bool) else http_effort(payload,path))
     return time.perf_counter()
 
 

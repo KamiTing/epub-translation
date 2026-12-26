@@ -3,6 +3,7 @@ import re
 from urllib.parse import urlsplit
 
 import native_api
+import openai_efforts
 
 ROLES = ('translation', 'understanding', 'audit', 'reference')
 PROTOCOLS = {
@@ -98,6 +99,13 @@ def validate(role, config, *, job=False):
     backend = config.get('backend')
     mode = config.get('output_mode', 'legacy')
     explicit = any(k in config for k in FIELDS[:4]) or 'service_kind' in config
+    # Older profiles may not carry protocol metadata. Validate official
+    # settings on these too, before creating a job or accepting a resume.
+    official = openai_efforts.official(config)
+    if official:
+        openai_efforts.validate(config)
+    if (official or explicit) and role != 'understanding' and 'recheck_effort' in config:
+        raise ValueError('複查推理設定僅屬於長篇理解。')
     # Native APIs have no untagged historical snapshots. Always verify the
     # role and wire contract, including before a key is available.
     if not explicit and role != 'reference' and backend not in NATIVE_BACKENDS:
@@ -143,12 +151,10 @@ def validate(role, config, *, job=False):
     if role == 'reference' and (transport != 'basalt_chat' or config.get('model') != 'qwen4-mtp:128k'
             or config.get('api_key') or config.get('reasoning_effort', 'auto') not in ('auto','off','on')):
         raise ValueError('參考譯本提取僅支援本機 Basalt Qwen4 結構化輸出。')
-    if role != 'understanding' and 'recheck_effort' in config:
-        raise ValueError('複查推理設定僅屬於長篇理解。')
     for k in ('reasoning_effort','recheck_effort'):
         if k in config and (not isinstance(config[k], str) or not EFFORT.fullmatch(config[k])):
             raise ValueError('思考程度設定格式無效。')
-        if role != 'reference' and backend not in ('codex','antigravity') and config.get(k, 'auto') != 'auto':
+        if not official and role != 'reference' and backend not in ('codex','antigravity') and config.get(k, 'auto') != 'auto':
             raise ValueError('目前服務沒有可驗證的推理強度，請改用自動。')
 
 

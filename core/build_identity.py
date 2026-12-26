@@ -8,7 +8,7 @@ import shutil
 import tempfile
 
 
-CORE_VERSION = '0.42.6'
+CORE_VERSION = '0.42.7'
 
 
 def _digest(value):
@@ -23,6 +23,9 @@ def _component(root, paths):
 
 def _sources(root):
     paths = [p for p in (root / 'core').iterdir() if p.suffix == '.py']
+    mapping = root / 'core' / 'openai_efforts.json'
+    if mapping.exists() or (root / 'core' / 'openai_efforts.py').exists():
+        paths.append(mapping)
     for name in ('server.py', 'build_identity.py'):
         if root / 'core' / name not in paths:
             raise FileNotFoundError(root / 'core' / name)

@@ -1,12 +1,8 @@
 {
-  "stage": "API-02",
-  "date": "2026-12-21",
   "status": "delivered",
-  "desktop": "0.44.1",
-  "core": "0.42.6",
-  "core_build": "27f869200493",
-  "legacy_build": "e3f955752034",
-  "legacy": "0.42.6",
+  "core_build": "badf6116baee",
+  "legacy_build": "88fb218add48",
+  "legacy": "0.42.7",
   "default_entry": "installed_native_wpf",
   "api": 1,
   "schema": 9,
@@ -14,7 +10,6 @@
   "runtime": "WindowsDesktop 10.0.10 x64 (system)",
   "packaging": "framework_dependent_offline_no_nuget_packages",
   "engine": "Python 3.11",
-  "operator": "Off-screen published WPF model dialog, synthetic role tests and one live catalog request using an isolated empty library.",
   "human_usability": null,
   "production_db_opened_in_place": false,
   "production_launcher_switched": false,
@@ -22,18 +17,8 @@
   "translation_defaults_changed": false,
   "paid_translation_calls": 0,
   "local_draft_calls": 0,
-  "targeted_python_checks": 0,
+  "targeted_python_checks": 129,
   "full_regression": false,
-  "verification_scope": [
-    "Windows release build and model role checks with a synthetic credential",
-    "Changing services, URLs or manually entering a key clears dispatch consent. No credential lookup during preview.",
-    "Published settings dialog with per-role permission, save and restart without permission",
-    "One authenticated GET /v1/models using Windows Credential Manager and the installed engine. Neither user content nor model identifiers are included in this report."
-  ],
-  "verification_limits": [
-    "Only catalog access was confirmed online. No inference permissions, usage costs or model quality were tested.",
-    "The core is unchanged. No additional Python regression suite was run."
-  ],
   "prior_0431": {
     "stage": "WPF-4 / P5e-3 reader update",
     "date": "2026-12-21",
@@ -862,14 +847,6 @@
       }
     }
   },
-  "openai_connection": {
-    "catalog_ok": true,
-    "requests": 1,
-    "generation_requests": 0,
-    "source": "windows_generic",
-    "key_recorded": false,
-    "production_data": false
-  },
   "prior_0440": {
     "stage": "API-01",
     "date": "2026-12-21",
@@ -888,5 +865,44 @@
     "verification_limits": [
       "No live API account or model requests. The isolated reading prototype was not connected."
     ]
-  }
+  },
+  "prior_0441": {
+    "stage": "API-02",
+    "desktop": "0.44.1",
+    "core": "0.42.6",
+    "date": "2026-12-21",
+    "openai_connection": {
+      "catalog_ok": true,
+      "requests": 1,
+      "generation_requests": 0,
+      "source": "windows_generic",
+      "key_recorded": false,
+      "production_data": false
+    },
+    "operator": "Off-screen published WPF model dialog, synthetic role tests and one live catalog request using an isolated empty library.",
+    "verification_scope": [
+      "Windows release build and model role checks with a synthetic credential",
+      "Changing services, URLs or manually entering a key clears dispatch consent. No credential lookup during preview.",
+      "Published settings dialog with per-role permission, save and restart without permission",
+      "One authenticated GET /v1/models using Windows Credential Manager and the installed engine. Neither user content nor model identifiers are included in this report."
+    ],
+    "verification_limits": [
+      "Only catalog access was confirmed online. No inference permissions, usage costs or model quality were tested.",
+      "The core is unchanged. No additional Python regression suite was run."
+    ]
+  },
+  "stage": "API-04",
+  "date": "2026-12-26",
+  "desktop": "0.45.0",
+  "core": "0.42.7",
+  "operator": "Off-screen WPF dialog using isolated synthetic profiles and the installed Python engine",
+  "verification_scope": [
+    "OpenAI catalog, manual entry and role checks",
+    "Published dialog save and reopen, the four choices low / medium / high / max verified in the effective Responses payload",
+    "Chat and Responses simulated HTTP including lookup, budget, selection, replay and usage"
+  ],
+  "verification_limits": [
+    "擴測 202 項，33 項失敗（含子測試）。另取修改前核心 0.42.6 比對 66 項，同名失敗及次數一致。整書流程狀態與 Sakura 前章摘要案例留待排查。",
+    "No live credentials or model generation."
+  ]
 }

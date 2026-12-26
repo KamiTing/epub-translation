@@ -6,8 +6,8 @@
   },
   {
     "path": "CHANGELOG.md",
-    "bytes": 42946,
-    "sha256": "169a575193b6e95242c09ad9e6b6d9d6519681d2ce72aae3330f3f9320196cde"
+    "bytes": 43260,
+    "sha256": "1180de55f81a9cd5128503891e6a640f37792c9231210a03c88c6ec47e8d7973"
   },
   {
     "path": "HISTORY-0.8.md",
@@ -16,13 +16,13 @@
   },
   {
     "path": "README.md",
-    "bytes": 56200,
-    "sha256": "250ad2122651c04331b336c4bf9f685bab23661f69f0436df023ace66639c72a"
+    "bytes": 56384,
+    "sha256": "38463a990b8c061e4b9d029da9c29ba496516b2b0933c029dcf930febd5088f1"
   },
   {
     "path": "RELEASE-CHECKLIST.md",
-    "bytes": 23948,
-    "sha256": "5c8f762e69b20655c2f3c9f35129dfa0d0bab45e5dfb4e6e8311c5d79c30ef78"
+    "bytes": 24221,
+    "sha256": "ed2cd851d99dd784ea80e08738a991bf559207564de43b76935e105a9676bc6d"
   },
   {
     "path": "REUSE-IMPLEMENTATION.md",
@@ -36,8 +36,8 @@
   },
   {
     "path": "VALIDATION.json",
-    "bytes": 2039,
-    "sha256": "d55ebebe17beb7632e1c5291924fb205954ebcf329a79265f6d2182d1f61d260"
+    "bytes": 1737,
+    "sha256": "ba98aa22b71e148e9a7a3e977f9a5ce81d45d2019a79f1fb2bbbe67927c7de8a"
   },
   {
     "path": "WORKFLOW-VALIDATION.md",
@@ -96,8 +96,8 @@
   },
   {
     "path": "core/build_identity.py",
-    "bytes": 3810,
-    "sha256": "deaca434ed6537f8b9951adedacca9f538b9da63b42cb60310da269665e539c2"
+    "bytes": 3967,
+    "sha256": "b95a7b0df78389b54382dc9964ab21e10d1aa146a85545f32ae9d1f6473ceea5"
   },
   {
     "path": "core/catalog_discovery.py",
@@ -261,8 +261,8 @@
   },
   {
     "path": "core/draft_wire.py",
-    "bytes": 16760,
-    "sha256": "d63d6823e236e5ffd0ba808f113acf02822d74f0236b133667fbf0b7a7fdbded"
+    "bytes": 16839,
+    "sha256": "b6817483874ca8f33369db08bdb9741ba78ba35f230ed4cf3765d7cb60906d0b"
   },
   {
     "path": "core/drafts.py",
@@ -362,7 +362,7 @@
   {
     "path": "core/http_dispatch.py",
     "bytes": 15619,
-    "sha256": "97d1d5c95a8baec2bcebd62df503bd201bb1aa432969b49887d94bf10ae23f66"
+    "sha256": "63d2c4dcf3df04c3989be84314b95edbaedd9165882d6831786de41c4bb1e4fa"
   },
   {
     "path": "core/http_work.py",
@@ -511,13 +511,13 @@
   },
   {
     "path": "core/model_reports.py",
-    "bytes": 5669,
-    "sha256": "54f61094e2973e65d2b79b634da83a60c31e0bf4d83cfb795d4dd25e70318e2c"
+    "bytes": 5914,
+    "sha256": "c5471fd8442f9165c02d8dbf5d5b0b1f0ad0512215f16d8e56e2d36f084a86fb"
   },
   {
     "path": "core/model_routes.py",
-    "bytes": 8771,
-    "sha256": "531a46a2ee4a99ca1abe6755e23ab7dd55d35e050be28ca7d29d8aaeb073012e"
+    "bytes": 9087,
+    "sha256": "48d1c0f9dc4ca354ba378dd30d7a017d0f71294d65cfd8207ad8bbf945df96f6"
   },
   {
     "path": "core/name_alignment.py",
@@ -575,9 +575,19 @@
     "sha256": "e16146f9e074ea412fe5712d2b9f74541b60174ea5b39c2072e3b944641bffe4"
   },
   {
+    "path": "core/openai_efforts.json",
+    "bytes": 2648,
+    "sha256": "9c749143506441797816c899aa59ee6a269dac76e5cc15a441c5bf6cd2a79c09"
+  },
+  {
+    "path": "core/openai_efforts.py",
+    "bytes": 2119,
+    "sha256": "06d18b9ec183c405c43c216723d712e3b1bf80cbedbaf3d7eafb01ae5d19c722"
+  },
+  {
     "path": "core/output_adapter.py",
-    "bytes": 13186,
-    "sha256": "74b769bb4c0fc38f4c3176422bd802e064ac2b0ee1fee96e1e814ef36dd999f2"
+    "bytes": 13393,
+    "sha256": "14361c66aff3cb70544b10f700c3d29e97be024049ae2550646f5f8f67a49367"
   },
   {
     "path": "core/page_capacity.py",
@@ -651,8 +661,8 @@
   },
   {
     "path": "core/providers.py",
-    "bytes": 23556,
-    "sha256": "46e0a03b64c2efaf274ffa867b78f7dc017b8dff1d0fe5b80714b04f6fbeb1fa"
+    "bytes": 23634,
+    "sha256": "1c6795bc8f1b3ddc2183ab262b6790807b2553618494381fa5b6895dd8d8a190"
   },
   {
     "path": "core/publication_gate.py",
@@ -881,8 +891,8 @@
   },
   {
     "path": "core/stage_windows.py",
-    "bytes": 23360,
-    "sha256": "c66b1ea0ebd4dd5bae19d6b13683cfbc7a8145c53117ab62437969116d8c5f71"
+    "bytes": 23500,
+    "sha256": "675032def90a9f3152bd5367ffde291fa262c04d495f9ec7708663e190d61790"
   },
   {
     "path": "core/standard_epub.py",
@@ -1067,12 +1077,12 @@
   {
     "path": "package-lock.json",
     "bytes": 16094,
-    "sha256": "56aa3c1b7363d8cef5bf72aea2ab6ca8a1ec8aa7cd827d0c0ba5764ae11b706d"
+    "sha256": "92c003c9288302205e3e8869dea67df635be9236fc703672df7da983ce88266f"
   },
   {
     "path": "package.json",
     "bytes": 410,
-    "sha256": "178b6ad62090846a218c21348007b458ab9062fa88cf1f78d378f1e9604d2c96"
+    "sha256": "99c64497cfee4cfd16a2d6d1572a25025aae124c17550172dee7f3a9fdde85b9"
   },
   {
     "path": "requirements.lock.txt",
@@ -1683,6 +1693,11 @@
     "path": "tests/test_occurrence_wire.py",
     "bytes": 7011,
     "sha256": "7720bf11f7db2060b6cdee359542ece1f1c41c9de5f5b4a1c6d78360cebd1526"
+  },
+  {
+    "path": "tests/test_openai_delivery.py",
+    "bytes": 8754,
+    "sha256": "55e235dc38e987da879297a4c48502b4bab5ce11f55790f208a7e28cf1072dae"
   },
   {
     "path": "tests/test_output_adapter.py",

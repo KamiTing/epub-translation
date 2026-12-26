@@ -13,4 +13,6 @@
     <Compile Include="../../CoreHost.cs;../../CoreApi.cs;../../OwnedJob.cs" />
     <Compile Include="../../Models/ModelRole.cs;../../Models/ModelConnection.cs;../../Models/OpenAiTestCredential.cs" />
   </ItemGroup>
+  <ItemGroup><Compile Include="../../Models/OpenAiEfforts.cs" /></ItemGroup>
+  <Import Project="../../OpenAiEfforts.props" />
 </Project>

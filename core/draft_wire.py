@@ -184,9 +184,9 @@ def _response(reply,backend,ollama):
     if backend=='responses':
         if (reply.get('status')=='incomplete' and
                 (reply.get('incomplete_details') or {}).get('reason')=='max_output_tokens'):
-            return ''.join(c.get('text','') for m in reply.get('output',[]) for c in m.get('content',[])
+            return ''.join(c.get('text','') for c in output_adapter.response_content(reply.get('output',[]))
                            if c.get('type')=='output_text'),True
-        if reply.get('status')!='completed' or any(c.get('type')=='refusal' for m in reply.get('output',[]) for c in m.get('content',[])):
+        if reply.get('status')!='completed' or any(c.get('type')=='refusal' for c in output_adapter.response_content(reply.get('output',[]))):
             raise InputBlocked('模型未完成或拒絕回覆。')
     else:
         choices=reply.get('choices') or []
@@ -214,7 +214,8 @@ def translate(config,assignment,system,lines,call,token_pattern):
 
     def size(body):
         from providers import wire_request
-        return context_plan.size(wire_request(config,'chat/completions',body)[1])
+        route='responses' if config['backend']=='responses' else 'chat/completions'
+        return context_plan.size(wire_request(config,route,body)[1])
 
     def fits(body):
         if ollama and len(dump(body['messages']).encode())>6800:
