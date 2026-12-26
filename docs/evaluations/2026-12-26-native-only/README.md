@@ -9,7 +9,7 @@
 | 範圍 | 實際情形 | 建議 |
 |---|---|---|
 | 已安裝的正式版 | [啟動檔](../../../啟動譯本工房.cmd)找到安裝標記後開啟 Workshop.exe。[CoreHost](../../../desktop-wpf/CoreHost.cs) 直接啟動 Python，經本機 API 讀寫書庫。[建置腳本](../../../desktop-wpf/build.ps1)只匯出純核心。 | 保留現有 C#、Python、SQLite。移除 JS 無須改動翻譯流程或書庫格式。 |
-| 舊安裝與回退 | 缺安裝標記時會走 Electron。[啟動Demo](../../../啟動Demo.cmd) 也直接開舊版。若只有標記而主程式損壞，目前沒有自動復原。 | 新安裝明確檢查原生套件，檔案不全時提供修復說明。舊入口暫時單獨保留，直到有可用的原生回退方案。 |
+| 舊安裝與回退 | 缺安裝標記時會走 Electron。[啟動Demo](https://github.com/KamiTing/epub-translation/blob/b94ee9c1586c97ebfcad5f669c066460efadb6bf/%E5%95%9F%E5%8B%95Demo.cmd) 也直接開舊版。若只有標記而主程式損壞，目前沒有自動復原。 | 新安裝明確檢查原生套件，檔案不全時提供修復說明。舊入口暫時單獨保留，直到有可用的原生回退方案。 |
 | 舊桌面 | 本機 7 個 CJS、61 個 JSX、16 個 MJS，合計 84 個來源檔，未計產生的 bundle。主程序、視窗、選檔及登入多已有原生對應。 | 按操作核對仍需保留的功能，避免把整套 React 再移植一次。 |
 | 測試與交付 | 本機另有 60 個 CJS、12 個 MJS 測試或輔助檔。[建置識別](../../../core/build_identity.py)遇到 package.json、desktop、ui 任一項就會按完整舊桌面核對，原生宿主另用純核心識別。 | 分離兩種交付清單。舊桌面若只刪一部分，預設識別與部分測試仍會失敗。同步調整驗收腳本、說明、雜湊與套件清單。 |
 
@@ -25,7 +25,7 @@
 | 一份暫存、一份晚到副本 | 停用 | 停用 | 兩項原因均為 `working_copy` |
 | 測試程式經 Python 核心採用暫存後重開 | 可用 | 可用 | 過期捨棄被拒絕，修訂數增加一，另一份副本原文保留 |
 
-[快照](../../../core/desktop_snapshot.py)會保護已有暫存的單元。[原生編輯器](../../../desktop-wpf/Editor/EditorSave.cs)會顯示提示，[原生 API](../../../desktop-wpf/CoreApi.cs)未提供與舊版[草稿比較](../../../ui/DraftRecovery.jsx)相當的讀取及處置操作。第三列用[現有核心](../../../core/drafts.py)驗證可行性，WPF 尚未接上。沒有檢查個人書庫是否存在此情形。
+[快照](../../../core/desktop_snapshot.py)會保護已有暫存的單元。[原生編輯器](../../../desktop-wpf/Editor/EditorSave.cs)會顯示提示，[原生 API](../../../desktop-wpf/CoreApi.cs)未提供與舊版[草稿比較](https://github.com/KamiTing/epub-translation/blob/b94ee9c1586c97ebfcad5f669c066460efadb6bf/ui/DraftRecovery.jsx)相當的讀取及處置操作。第三列用[現有核心](../../../core/drafts.py)驗證可行性，WPF 尚未接上。沒有檢查個人書庫是否存在此情形。
 
 [原有交接範圍](../../plans/README.md)允許略過舊介面暫存與偏好。Electron 的 localStorage 暫存可以維持原狀，但 SQLite 的 `workspace_drafts` 會直接影響目前的編輯權限。只剩 `draft_copies` 時，本例可以手改，仍應提供找回副本的方法。勿將兩者與已保存的局部譯稿 `paragraph_drafts` 一併清除。
 
