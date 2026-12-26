@@ -54,4 +54,4 @@
 
 - Windows Python 3.11 的 91 個測試模組合計 868 項通過，Node 14 組通過。正式目錄另跑新增 24 項及三條桌面測試。未重跑其他平台或外部閱讀器。
 - 在有既有執行環境的測試副本使用 [雙查對照](../../../tests/reuse_acceptance.py)、[跨版接續](../../../tests/reuse_upgrade.py)、[局部沿用](../../../tests/test_work_obligations.py)與[量測工具測試](../../../tests/test_validation_evidence.py)。第二個腳本需要可信任的舊版程式目錄。
-- 桌面驗收使用 [單卷](../../../tests/ui_obligations_031.cjs)、[待確認導覽](../../../tests/ui_waiting_031.cjs)及[審核紀錄](../../../tests/ui_independent_checks_029.cjs)。實際工作稿、測試書庫、盲評對照金鑰、截圖及執行環境留在本機。
+- 桌面驗收使用 [單卷](https://github.com/KamiTing/epub-translation/blob/b94ee9c1586c97ebfcad5f669c066460efadb6bf/tests/ui_obligations_031.cjs)、[待確認導覽](https://github.com/KamiTing/epub-translation/blob/b94ee9c1586c97ebfcad5f669c066460efadb6bf/tests/ui_waiting_031.cjs)及[審核紀錄](https://github.com/KamiTing/epub-translation/blob/b94ee9c1586c97ebfcad5f669c066460efadb6bf/tests/ui_independent_checks_029.cjs)。實際工作稿、測試書庫、盲評對照金鑰、截圖及執行環境留在本機。
