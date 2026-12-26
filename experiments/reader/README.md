@@ -1,6 +1,6 @@
 # 閱讀器 R01～R05 與 R06 單章試閱｜邊讀邊改
 
-**後續進度**　[整書出版、書庫交接、跨介面章標與章末導覽](https://github.com/KamiTing/epub-translation/tree/0b269b1c41132d6bf26de0c6fee88ad8cd0a6540/experiments/reader)在 D 版的獨立分支驗收。此處保留先前版本供比較。正式入口未切換。
+**最新進度**　[原生整合候選版 0.46.0-rc.7](https://github.com/KamiTing/epub-translation/tree/564aa67ab934bd78b22cb3b1d8dbaf9d53a710f5/desktop-wpf)可從書庫及工作區直接改稿。[整合驗收](../../docs/evaluations/2026-12-26-native-only/rc7.md) · [獨立試讀器](https://github.com/KamiTing/epub-translation/tree/564aa67ab934bd78b22cb3b1d8dbaf9d53a710f5/experiments/reader)。此處保留先前版本，正式入口未切換。
 
 2026-12-26 · [施工追蹤](../../施工追蹤.md) · [總設計](../../docs/plans/README.md) 第 1.4、2.5、8.5、10.5 節
 
