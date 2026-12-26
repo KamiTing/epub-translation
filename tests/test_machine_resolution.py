@@ -76,7 +76,7 @@ class MachineResolutionTests(unittest.TestCase):
   units=self.store.units(self.bid,self.chapters[0])['items']
   for u in units:
    text=self.store.db.execute('SELECT text FROM revisions WHERE id=?',(u['selected'],)).fetchone()[0]
-   self.assertEqual(text,'局修：'+u['source_text']);self.assertEqual(finalization.status(self.store,u)['state'],'none')
+   self.assertEqual(text,'局修：'+fixtures.fixture_translation(u['source_text']));self.assertEqual(finalization.status(self.store,u)['state'],'none')
   self.assertEqual(len(self.steps),4*len(units))
   self.assertTrue(all(model==('long' if phase=='repair' else 'judge') for phase,_,model in self.steps if phase!='verify'))
   self.assertEqual({model for phase,_,model in self.steps if phase=='verify'},{'long','judge'})
@@ -98,7 +98,7 @@ class MachineResolutionTests(unittest.TestCase):
   self.configure();self.bad_patch=True;result=self.run_one()
   self.assertEqual(result['state'],'completed_with_warnings',result.get('error'))
   for u in self.store.units(self.bid,self.chapters[0])['items']:
-   self.assertEqual(self.store.db.execute('SELECT text FROM revisions WHERE id=?',(u['selected'],)).fetchone()[0],'初稿：'+u['source_text'])
+   self.assertEqual(self.store.db.execute('SELECT text FROM revisions WHERE id=?',(u['selected'],)).fetchone()[0],'初稿：'+fixtures.fixture_translation(u['source_text']))
   self.assertFalse(any(p=='verify' for p,_,_ in self.steps))
  def test_verification_failure_has_fixed_budget(self):
   self.configure(verdict='rejected');self.profiles['workflow']['max_repair_rounds']=2

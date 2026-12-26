@@ -148,7 +148,7 @@ def receipt(snapshot, uid):
                 target_hash=item['target_hash'])
 
 
-def protect(snapshot, uid, target, outcome, checks=None):
+def protect(snapshot, uid, target, outcome, checks=None, *, retained=False):
     basis = policy(snapshot).get(uid)
     if not basis or outcome['reason'] == 'write_protected':
         return outcome
@@ -162,10 +162,10 @@ def protect(snapshot, uid, target, outcome, checks=None):
     if any(r['state']=='occurrence' and r['match']!='literal' for r in audit['positions']):
         return dict(outcome, can_apply=False, reason='name_unverified', name_review=audit,
                     detail='逐處指定的譯名未對回該處受驗稿，請核對稱呼。')
-    if audit['residual_kana'] and unresolved:
+    if audit['residual_kana'] and unresolved and not retained:
         return dict(outcome,can_apply=False,reason='possible_omission',name_pending=True,name_review=audit,
                     detail='未定稱呼或正文仍有日文，請補譯或核准逐處例外。')
-    if audit['residual_kana']:
+    if audit['residual_kana'] and not retained:
         return dict(outcome, can_apply=False, reason='possible_omission', name_review=audit,
                     detail='稱呼以外仍有日文，請檢查正文漏譯。')
     if not unresolved:

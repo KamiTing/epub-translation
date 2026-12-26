@@ -6,6 +6,34 @@ from store import dumps,Conflict
 def basis(store,id):
     return {k:store.unit(id)[k] for k in ('id','selected','version','source_sha256')}
 
+def _hold(entry, detail, candidate=None):
+    # Keep the receipt, never grant a write or claim the text has passed.
+    entry.pop('pending_candidate',None)
+    entry['coverage_hold']={'detail':detail,'candidate':candidate}
+
+
+def check_texts(store, entries, guard, *, inputs=None):
+    """Check historical candidates and unchanged drafts, including old checkpoints."""
+    for key,entry in entries.items():
+        if entry['completion_basis']=='human_verified' or entry.get('warning'):
+            continue
+        held=entry.get('coverage_hold',{})
+        candidate=entry.get('pending_candidate') or held.get('candidate')
+        if held and candidate:
+            continue  # A saved veto is never a grant to select that candidate.
+        unit=inputs.units[key] if inputs else store.unit(key)
+        if inputs and not candidate:
+            text=inputs.texts[key]
+        else:
+            row=store.db.execute('SELECT text FROM revisions WHERE id=? AND unit=?',
+                                 (candidate or unit['selected'],key)).fetchone()
+            if not row:raise Conflict('找不到原受驗版本，請重新確認選稿')
+            text=row[0]
+        detail=guard.block(unit,text,candidate=bool(candidate))
+        if detail:_hold(entry,detail,candidate)
+        else:entry.pop('coverage_hold',None)
+
+
 def prepare(store,run,chapter,*,inputs=None):
     if json.loads(run['config'])['translation'].get('draft_policy','reuse')!='reuse':return {}
     from human_reuse import human_evidence
@@ -105,6 +133,8 @@ def prepare(store,run,chapter,*,inputs=None):
             term_basis=glossary_dependencies.projection(terms,[snap['_sources'][id]['text']])
             reused[id]={'basis':basis(store,id),'term_basis':term_basis,'occurrence_choices':[r for r in snap.get('_occurrence_choices',[]) if r['unit_id']==id],'from_run':row['run'],'completion_basis':outcome['reason'],**({'pending_candidate':pending_candidate} if pending_candidate else {})}
             if waiver:reused[id]['waiver']=waiver
+    from translation_coverage import AdoptionGuard
+    check_texts(store,reused,AdoptionGuard(store,run['book'],chapter),inputs=inputs)
     if manual_review.every(policy):
         for value in reused.values():
             if value['completion_basis']!='human_verified':value['personal_required']=True
@@ -113,7 +143,9 @@ def prepare(store,run,chapter,*,inputs=None):
 def apply_prepared(store,reused):
     """Explicit application step, separate from the read-only reuse plan."""
     import copy
+    from translation_coverage import AdoptionGuard
     result=copy.deepcopy(reused)
+    guards={}
     with store.atomic_write():
         verify(store,{'_reused_units':result})
         for id,entry in result.items():
@@ -132,6 +164,12 @@ def apply_prepared(store,reused):
                     (entry['from_run'],id,candidate)).fetchone()
             if not origin:
                 raise Conflict('歷史候選已被改動或駁回，沒有套用')
+            key=(u['book'],u['chapter'])
+            if key not in guards:guards[key]=AdoptionGuard(store,*key)
+            detail=guards[key].block(u,revision['text'],candidate=True)
+            if detail or entry.get('coverage_hold'):
+                if detail:_hold(entry,detail,candidate)
+                continue
             import chapter_products
             if id in chapter_products.holds(store,dict(book=u['book']),u['chapter'],None,[id]):
                 raise Conflict('這段的身分或關係尚待確認，已保留現稿')
@@ -234,6 +272,8 @@ def held(store,run,chapter,*,except_runs=()):
 def finish(store,run,row,reused):
     verify(store,{'_reused_units':reused})
     import work_obligations,chapter_products
+    from translation_coverage import AdoptionGuard
+    check_texts(store,reused,AdoptionGuard(store,run['book'],row['chapter']))
     _,holds,_=work_obligations.scope(store,run,row['chapter'])
     carry=chapter_products.inherit(store,run,row,reused,holds)
     sources={w['from_run'] for w in holds.values() if w['reason']=='claim_dependency'}
@@ -298,6 +338,7 @@ def finish(store,run,row,reused):
         for field in ('human','adjudicated'):
             if field in previous['products']['memory']:
                 product['memory'][field]=previous['products']['memory'][field]
-    state='needs_attention' if waiting or result.get('personal_review') else 'completed_with_warnings' if policy['review_mode']=='machine' and (pending or warnings) else 'needs_attention' if pending or warnings else 'completed'
+    issues=pending or result['pending_units']
+    state='needs_attention' if waiting or result.get('personal_review') else 'completed_with_warnings' if policy['review_mode']=='machine' and issues else 'needs_attention' if issues else 'completed'
     store.db.execute("UPDATE pipeline_chapters SET stage='done',state=?,result=?,review=?,error=NULL WHERE run=? AND chapter=?",(state,dumps(result),inherited_review,run['id'],row['chapter']))
     store.event('pipeline.chapter_reused',{'run':run['id'],'chapter':row['chapter'],**result})

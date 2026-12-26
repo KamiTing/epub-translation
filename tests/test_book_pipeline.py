@@ -3,7 +3,7 @@ from unittest.mock import patch
 ROOT=pathlib.Path(__file__).resolve().parent.parent;sys.path.insert(0,str(ROOT/'core'))
 import server,book_pipeline as flow,chapter_review as review,review_provider,understanding
 from store import Store,dumps,Conflict
-from understanding_fixture import fixture
+from understanding_fixture import fixture,fixture_translation
 
 class PipelineTests(unittest.TestCase):
  def setUp(self):
@@ -591,7 +591,7 @@ class PipelineTests(unittest.TestCase):
  def initial(self,config,snap):
   self.calls.append(('translate',snap['unit_id']));config['_usage_callback']({'input_tokens':15,'output_tokens':10})
   if self.fail_once:self.fail_once=False;raise ValueError('測試中斷')
-  return dumps({'text':'初稿：'+snap['source_text']})
+  return dumps({'text':'初稿：'+fixture_translation(snap['source_text'])})
  def model(self,base,route,payload,*args,**kwargs):
   snap=json.loads(payload['messages'][-1]['content'].rsplit('\n',1)[-1]);stage=snap.get('check_stage','understand');self.calls.append((stage,None));drafts=review.units(snap)
   if stage=='understand':
@@ -653,7 +653,7 @@ class PipelineTests(unittest.TestCase):
       for page in range(snap['draft_pages']):server.mcp_call({'name':'epub_get_review_text','arguments':{'request_id':rid,'page':page}},request)
       saved=json.loads(self.store.db.execute('SELECT snapshot FROM requests WHERE id=?',(rid,)).fetchone()[0])
       text=self.model('','',{'messages':[{'content':dumps(review.public(saved))}]})['choices'][0]['message']['content']
-     else:text=dumps({'text':'初稿：'+snap['source_text']})
+     else:text=dumps({'text':'初稿：'+fixture_translation(snap['source_text'])})
      server.mcp_call({'name':'epub_submit_candidates','arguments':{'request_id':rid,'text':text}},request)
      seen.add(rid)
     time.sleep(.05)
@@ -738,7 +738,10 @@ class PipelineTests(unittest.TestCase):
   flow.action(self.store,id,'cancel');self.calls.clear()
   with patch.object(review_provider,'api_call',side_effect=AssertionError('不應再呼叫模型')):
    result=self.wait(self.launch([self.chapters[0]]))
-  self.assertIn(result['state'],('completed','completed_with_issues'));self.assertEqual(self.calls,[])
+  state=result['chapters'][0]['result']
+  self.assertFalse(state['pending_units'])
+  self.assertEqual(result['state'],'completed_with_issues' if state['pending_relationships'] else 'completed')
+  self.assertEqual(self.calls,[])
   candidate=self.store.db.execute('SELECT candidate FROM review_findings WHERE candidate IS NOT NULL').fetchone()[0]
   self.assertIsNotNone(self.store.db.execute('SELECT id FROM units WHERE selected=?',(candidate,)).fetchone())
  def test_legacy_check_identity_reconstructed_only_from_saved_request(self):

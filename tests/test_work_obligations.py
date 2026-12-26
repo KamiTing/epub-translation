@@ -22,7 +22,11 @@ from store import Conflict, Store, dumps
 
 
 class Obligations(unittest.TestCase):
-    initial = suite.PipelineTests.initial
+    def initial(self, config, snap):
+        reply = json.loads(suite.PipelineTests.initial(self, config, snap))
+        reply['text'] = '初稿：' + self.translations[snap['source_text']]
+        return dumps(reply)
+
     answer = suite.PipelineTests.model
     wait = suite.PipelineTests.wait
     tearDown = suite.PipelineTests.tearDown
@@ -31,6 +35,8 @@ class Obligations(unittest.TestCase):
         suite.PipelineTests.setUp(self)
         raw = ['ルナは夜明け前に戻った。', '北風が吹き始めた。', '古い橋を渡り、丘に着いた。',
                '赤い花が三つ咲いていた。', '手紙を届けに行った。', 'ルナは先に帰った。']
+        self.translations = dict(zip(raw, ['露娜在黎明前回來了。', '北風開始吹了。', '過了古橋，來到山丘上。',
+                                           '三朵紅花盛開了。', '去送信了。', '露娜先回去了。'], strict=True))
         self.bid = self.store.import_book(sample('</p><p>'.join(raw), JA), 'ja', 'source')
         self.ids = [u['id'] for u in self.store.units(self.bid, 0)['items']]
         self.assertEqual(len(self.ids), len(raw))
@@ -372,7 +378,7 @@ class Obligations(unittest.TestCase):
 
     def test_added_name_rechecks_just_the_two_matching_units(self):
         self.execute()
-        self.store.save_term(self.bid,dict(source='ルナ',target='ルナ',kind='人物'))
+        self.store.save_term(self.bid,dict(source='ルナ',target='露娜',kind='人物'))
         self.assertEqual(self.preview()['counts']['processing'],2)
         self.assertEqual(self.execute()['state'],'completed')
         self.assertEqual(self.inputs,[(s,[self.ids[0],self.ids[5]]) for s in ('understand','audit','recheck')])

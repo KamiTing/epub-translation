@@ -8,7 +8,7 @@ import shutil
 import tempfile
 
 
-CORE_VERSION = '0.42.7'
+CORE_VERSION = '0.42.8'
 
 
 def _digest(value):

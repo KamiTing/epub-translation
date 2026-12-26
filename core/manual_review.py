@@ -54,7 +54,7 @@ def impact(plan,previous,policy):
     rows=plan['obligations']['rows']
     confirmed={r['unit'] for r in rows if r['reason']=='human_verified'}
     eligible={r['unit'] for r in rows}-confirmed-set(plan['draft_only'])
-    waiting=set(plan['waiting'])
+    waiting=set(plan['waiting']) | set(plan.get('coverage_due',()))
     todo=eligible if every(policy) else set()
     changes=plan.get('repair_changes',[])
     attempts={v['unit'] for v in changes}
@@ -65,9 +65,10 @@ def impact(plan,previous,policy):
     if policy['review_mode']=='machine' and workflow_policy.requirements(policy):
         extra+=len(target-attempts)*cap
     reasons=sorted({v['reason'] for v in plan['waiting'].values()})
+    if plan.get('coverage_due'):reasons.append('possible_omission')
     return dict(confirmed=len(confirmed),personal=len(todo),new_personal=len(todo) if not every(previous) else 0,
                 held=len(waiting),held_reasons=reasons,protected=sum(r['protected'] for r in rows),
-                usable=len(plan['reused']),draft_targets=len(plan['drafts']['translate']),
+                usable=len(plan['reused'])-len(plan.get('coverage_due',())),draft_targets=len(plan['drafts']['translate']),
                 check_stages=plan['long_calls'],resolution_upper_bound=extra,
                 conditional=bool(extra),pending_apply=sum(bool(v.get('pending_candidate')) for v in plan['reused'].values()))
 

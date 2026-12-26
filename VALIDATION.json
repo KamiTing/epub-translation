@@ -1,47 +1,57 @@
 {
-  "version": "0.42.7",
+  "version": "0.42.8",
   "components": {
-    "core": "badf6116baee510e1e4c0f0400d04936f40d77f779db2109bc53092322d70833",
+    "core": "75936275420119303ffeeba759d108c5841d159fda41e79bca4ce44a56e498aa",
     "desktop": "6734ae149df88142843dd389cb3ce8bdb6bd661e94d0d161a3b2a28bf84e146b",
     "ui": "0e1819e5ab1042fbba56117939bb37bde046f9b0cef44150eb661f21c60ae7f8"
   },
-  "build_id": "88fb218add48a89b9a45edf0207d206ed47bc0a07f3adacc132764f35390a23c",
-  "desktop_version": "0.42.7",
-  "core_version": "0.42.7",
-  "core_build_id": "badf6116baee510e1e4c0f0400d04936f40d77f779db2109bc53092322d70833",
+  "build_id": "2bb1b2c9ad2e69988e10fca7f0a61a752806dd97b98ea1ac9aebb7306c53f52b",
+  "desktop_version": "0.42.8",
+  "core_version": "0.42.8",
+  "core_build_id": "75936275420119303ffeeba759d108c5841d159fda41e79bca4ce44a56e498aa",
   "date": "2026-12-26",
-  "previous_version": "0.42.6",
-  "scope": "API-04 官方 OpenAI 文字模型的四階段思考程度",
+  "previous_version": "0.42.7",
+  "scope": "已審核稿沿用與完整性檢查、合成初譯和摘要隔離測試",
   "api_version": 1,
   "library_version": 9,
   "standalone": {
-    "version": "0.42.7",
+    "version": "0.42.8",
     "components": {
-      "core": "badf6116baee510e1e4c0f0400d04936f40d77f779db2109bc53092322d70833"
+      "core": "75936275420119303ffeeba759d108c5841d159fda41e79bca4ce44a56e498aa"
     },
-    "build_id": "0cd6647947789a6436310f1ac026143b83ed782c8ebe01528cd30e978b435dd0",
+    "build_id": "c7fc8aecfb5dd0548274777a9a12d45c6ed0da2aad3345f3ec525bac0e6dc456",
     "desktop_version": null,
-    "core_version": "0.42.7",
-    "core_build_id": "badf6116baee510e1e4c0f0400d04936f40d77f779db2109bc53092322d70833"
+    "core_version": "0.42.8",
+    "core_build_id": "75936275420119303ffeeba759d108c5841d159fda41e79bca4ce44a56e498aa"
   },
   "checks": {
-    "passed": 129,
-    "python": 129,
+    "passed": 89,
+    "python": 89,
     "remaining_failures": 0,
     "full_regression": false,
     "scope": "targeted",
-    "expanded": {
-      "tests": 202,
-      "failures_including_subtests": 33,
-      "baseline_failures": 33
+    "count_unit": "unique_test_methods",
+    "prior_failures_including_subtests": {
+      "pipeline": 32,
+      "summary_isolation": 1,
+      "remaining": 0
+    },
+    "packaged_desktop_commands": {
+      "isolated": true,
+      "initial_version": 1,
+      "after_reuse_version": 1,
+      "additional_requests": 0,
+      "pending_apply": 0,
+      "waiting": 1,
+      "model_passed": false
     }
   },
-  "wpf_desktop": "0.45.0",
-  "windows_automation": true,
+  "wpf_desktop": "0.45.1",
+  "windows_automation": false,
   "paid_translation_calls": 0,
   "local_draft_calls": 0,
   "limitations": [
-    "擴測 202 項，33 項失敗（含子測試）。另取修改前核心 0.42.6 比對 66 項，同名失敗及次數一致。整書流程狀態與 Sakura 前章摘要案例留待排查。",
-    "兩種 API 以模擬 HTTP 回覆驗證，未進行真實推論。"
+    "只重驗相關案例，未重跑原有 202 項擴測或全部測試。",
+    "以合成資料和模擬模型回覆驗證，未使用金鑰、真實模型或正式書庫。發行包驗收經過桌面指令，未操作視窗。"
   ]
 }

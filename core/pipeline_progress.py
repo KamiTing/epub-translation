@@ -17,7 +17,7 @@ def describe(store,chapter):
     failed={id for id in failed if id[5:] not in resolved}
     scope=chapter.get('review_scope') or {}
     out={'review_mode':policy['review_mode'],'machine_warnings':len(result.get('machine_warnings',[])),'check_count':len(required),'adoption':policy['adoption'],'human_reused':sum(v.get('completion_basis') in ('human_verified','reviewed_with_human_dispositions') for v in result.get('reuse_provenance',{}).values()),'applied':len(set(result.get('applied',[]))),
-         'reused':len(set(result.get('reused_units',[]))) if result else scope.get('reused',0),
+         'reused':len(set(result.get('reused_units',[]))-set(result.get('coverage_holds',{}))) if result else scope.get('reused',0),
          'not_passed':len(failed),'waiting_apply':0,'protected':len(set(result.get('locked',[]))),
          'pending_units':len(set(result.get('pending_units',[]))),
          'awaiting_confirmation':len(result.get('awaiting_confirmation',[])),
@@ -27,7 +27,7 @@ def describe(store,chapter):
     if result.get('products'):
         out['products']=chapter_products.status(result)
         out['pending_relationships']=out['products']['pending']
-    out['unchanged_passed']=len(passed-candidates)
+    out['unchanged_passed']=len(passed-candidates-set(result.get('pending_units',[])))
     import stage_windows
     windows=stage_windows.progress(store,chapter.get('run'),chapter.get('chapter'),chapter.get('stage'))
     if windows:out['windows']=windows

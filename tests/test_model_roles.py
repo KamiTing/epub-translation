@@ -255,13 +255,21 @@ class Roles(unittest.TestCase):
         following=s.unit(s.units(bid,1)['items'][0]['id'])
         only_second=lambda:context_access.scope(s,bid,[1])
         ctx={0:{'chapter_summary':'僅留本機的摘要','scope_chapters':[0]}}
-        draft=dict(self.profiles['translation'],language='ja',chapter_contexts=ctx)
+        # Use a channel that can receive a summary to exercise both sides of the privacy gate.
+        draft=tagged('translation','chat','local-structured',output_mode='structured',
+                     local_only=True,base_url='http://127.0.0.1:1234/v1')
+        draft.update(language='ja',chapter_contexts=ctx)
+        sakura=dict(self.profiles['translation'],language='ja',chapter_contexts=ctx)
         # Even before selecting a route, uncertain chapters stay private.
         self.assertFalse(context_access.allowed(only_second(),0))
         self.assertNotIn('previous_chapter_summary',server.assignment('x',0,following,draft,[]))
         with chapter_routes.preview_scope(bid,{'0':'ja'}):
             self.assertTrue(context_access.allowed(only_second(),0))
             self.assertIn('previous_chapter_summary',server.assignment('x',0,following,draft,[]))
+            scoped=server.assignment('x',0,following,sakura,[])
+            self.assertNotIn('previous_chapter_summary',scoped)
+            self.assertNotIn('human_checked_context',scoped)
+            self.assertNotIn(ctx[0]['chapter_summary'],json.dumps(scoped,ensure_ascii=False))
         with self.assertRaisesRegex(ValueError,'指定語言'):
             server.pipeline_preview(bid,dict(scope='book',profiles=self.profiles))
         with chapter_routes.preview_scope(bid,{'0':'zh-Hant','1':'ja'}):
@@ -272,9 +280,10 @@ class Roles(unittest.TestCase):
         self.assertFalse(s.rows('SELECT * FROM local_chapter_routes'))
         self.assertEqual(self.join(server.pipeline_start(bid,dict(body,preview_revision=preview['preview_revision']))['id']),'completed')
         self.assertFalse(context_access.allowed(only_second(),0))
-        outbound=server.assignment('x',0,following,draft,[])
-        self.assertNotIn('previous_chapter_summary',outbound)
-        self.assertNotIn(TRAD,json.dumps(outbound,ensure_ascii=False))
+        for profile in (draft,sakura):
+            outbound=server.assignment('x',0,following,profile,[])
+            self.assertNotIn('previous_chapter_summary',outbound)
+            self.assertNotIn(TRAD,json.dumps(outbound,ensure_ascii=False))
         with self.assertRaises(Conflict):
             context_access.require(only_second(),[{'chapter':0}])
         self.assertFalse(server.jobs())
