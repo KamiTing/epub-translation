@@ -339,17 +339,10 @@ internal sealed partial class EditorPanel : UserControl, IDisposable
     private string CheckLabel()
     {
         if (unit.DraftBlocked == "finalized" || unit.Actions.Edit.Reason == "finalized") return "已人工定案 · 保護現稿";
-        if (unit.Checked) return "同版模型檢查通過";
         if (page.SourceLanguage is "zh-Hans" or "zh-Hant") return "本機處理 · 模型未檢查";
         if (current.Target == null) return "尚無選稿 · 未檢查";
-        string[] states = [unit.Checks.Audit.State, unit.Checks.Recheck.State];
-        if (states.Contains("rejected")) return "模型檢查未通過";
-        if (states.Contains("different_target")) return "舊版檢查不適用";
-        if (states.Contains("carried_unverified")) return "沿用依據待核對";
-        if (states.All(s => s == "not_required")) return "模型檢查不適用";
-        if (states.Any(s => s is "missing_evidence" or "approved"))
-            return "檢查依據待核對";
-        return "模型尚未檢查";
+        return ReviewLabels.Stages(unit.Checks.Audit.State, unit.Checks.Recheck.State,
+            unit.Checked, unit.PendingApproval);
     }
 
     private void ShowScope()

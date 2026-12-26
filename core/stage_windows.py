@@ -235,13 +235,17 @@ def expand(store,pid,config):
 
 def completed_input(store,run,chapter,stage,result):
     """Find the full immutable input only for a matching reconciled outcome."""
-    if not store.db.execute("SELECT 1 FROM sqlite_master WHERE name='check_window_inputs'").fetchone():return None
+    return completed_plan(store,run,chapter,stage,result)[0]
+
+def completed_plan(store,run,chapter,stage,result):
+    """Keep the plan identity so history can trace retained votes to receipts."""
+    if not store.db.execute("SELECT 1 FROM sqlite_master WHERE name='check_window_inputs'").fetchone():return None,None
     rows=store.db.execute('SELECT p.id,i.snapshot FROM stage_window_plans p JOIN check_window_inputs i ON i.plan=p.id WHERE p.run=? AND p.chapter=? AND p.stage=? ORDER BY p.rowid DESC',(run,chapter,stage))
     for pid,raw in rows:
         try:outcome=merged(store,pid)
         except InputBlocked:continue
-        if outcome==result:return json.loads(raw)
-    return None
+        if outcome==result:return json.loads(raw),pid
+    return None,None
 
 def verify(store,pid):
     row=store.db.execute('SELECT data FROM stage_window_plans WHERE id=?',(pid,)).fetchone()

@@ -21,7 +21,7 @@ internal sealed partial class EditorPanel
     private sealed record Checks(Check Audit, Check Recheck);
     private sealed record Unit(string Id, string? Selected, int Version, int DraftVersion,
         bool Locked, bool Checked, Actions Actions, Checks Checks, string SourceSha256,
-        DraftItem[] DraftItems, string? DraftBlocked)
+        DraftItem[] DraftItems, string? DraftBlocked, bool PendingApproval)
     {
         // For units with no pending items the v1 snapshot omits this field.
         public DraftItem[] DraftItems { get; init; } = DraftItems ?? [];

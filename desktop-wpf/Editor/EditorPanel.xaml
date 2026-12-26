@@ -180,7 +180,7 @@
           <TextBlock x:Name="ContextHeading" Text=" · 整段對照" FontWeight="SemiBold" Foreground="{StaticResource Mint}"
                      Visibility="{Binding Visibility, ElementName=ContextSource}"/>
           <TextBlock x:Name="CheckStatus" AutomationProperties.AutomationId="CheckStatus"
-                     Style="{StaticResource Meta}" TextAlignment="Right"/>
+                     Style="{StaticResource Meta}" TextAlignment="Right" TextWrapping="Wrap"/>
         </DockPanel>
         <Grid Grid.Row="4">
           <TextBox x:Name="SourceText" AutomationProperties.Name="原文" AutomationProperties.AutomationId="SourceText"

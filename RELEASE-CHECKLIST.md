@@ -1,6 +1,6 @@
 # 譯本工房原生交付檢查
 
-本頁適用於原生整合候選版 0.46.0-rc.7。[本輪結果](docs/evaluations/2026-12-26-native-only/rc7.md) · [D 基準](docs/evaluations/2026-12-26-native-only/d.md) · [G1 整合基準](docs/evaluations/2026-12-26-native-only/g1.md) · [舊版歷次檢查](https://github.com/KamiTing/epub-translation/blob/b94ee9c1586c97ebfcad5f669c066460efadb6bf/RELEASE-CHECKLIST.md)
+本頁適用於原生整合候選版 0.46.0-rc.8。[本輪結果](docs/evaluations/2026-12-26-native-only/rc7.md) · [D 基準](docs/evaluations/2026-12-26-native-only/d.md) · [G1 整合基準](docs/evaluations/2026-12-26-native-only/g1.md) · [舊版歷次檢查](https://github.com/KamiTing/epub-translation/blob/b94ee9c1586c97ebfcad5f669c066460efadb6bf/RELEASE-CHECKLIST.md)
 
 ## 交付前
 
