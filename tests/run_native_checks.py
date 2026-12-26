@@ -56,21 +56,26 @@ def clean_environment(work, dotnet):
 
 def clean_tree(root):
     forbidden = {'.js','.jsx','.mjs','.cjs','.ts','.tsx'}
-    names = {'node_modules','package.json','package-lock.json','node.exe','npm.cmd','electron.exe','esbuild.exe'}
+    names = {'node_modules','package.json','package-lock.json','node.exe','npm.cmd','npx.cmd',
+             'electron.exe','esbuild.exe'}
     matches = [str(p) for p in root.rglob('*') if p.suffix.lower() in forbidden or p.name.lower() in names]
     require(not matches, str(matches))
 
 
-def copy_source(root, target):
+def copy_source(root, target, *, previous=False):
     (target/'core').mkdir(parents=True)
     (target/'tests').mkdir()
     for file in [*(root/'core').glob('*.py'), root/'core/openai_efforts.json', root/'requirements.lock.txt']:
         shutil.copyfile(file, target/file.relative_to(root))
-    for file in (root/'tests').glob('*.py'):
-        if file.name not in {'legacy_core_startup.py','legacy_profile_roundtrip.py'}:
+    if previous:
+        # reuse_upgrade only needs these fixtures to create the paused work on the old core.
+        for name in ('test_book_pipeline.py','test_model_roles.py','understanding_fixture.py','test_core.py'):
+            shutil.copyfile(root/'tests'/name, target/'tests'/name)
+    else:
+        for file in (root/'tests').glob('*.py'):
             shutil.copyfile(file, target/'tests'/file.name)
-    for folder in ('fixtures','tests/fixtures'):
-        shutil.copytree(root/folder, target/folder)
+        for folder in ('fixtures','tests/fixtures'):
+            shutil.copytree(root/folder, target/folder)
     clean_tree(target)
 
 
@@ -97,7 +102,7 @@ def check(options):
     demo = source/'demo' if ROOT.name == 'demo' else source
     wpf = source/'desktop-wpf'
     copy_source(ROOT, demo)
-    copy_source(options.previous.resolve(strict=True), previous)
+    copy_source(options.previous.resolve(strict=True), previous, previous=True)
     copy_wpf(wpf)
     report = dict(passed=False, integrated=options.integrated, path=env['PATH'], real_model_requests=0,
                   suites={}, negative={}, commands={})

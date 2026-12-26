@@ -38,7 +38,7 @@ def report_failure(exc):
 def _identity(root, env, api_version, library_version):
     host = env.get('EPUB_DESKTOP_HOST', 'standalone')
     version = env.get('EPUB_DESKTOP_VERSION')
-    if host not in ('standalone', 'electron', 'native'):
+    if host not in ('standalone', 'native'):
         raise _incompatible()
     if host != 'standalone':
         if not version or not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+(?:[-+][a-zA-Z0-9.-]+)?',version):
@@ -52,10 +52,7 @@ def _identity(root, env, api_version, library_version):
         raise _incompatible()
     if env.get('EPUB_DESKTOP_WATCH') not in (None, 'stdin'):
         raise _incompatible()
-    build = build_identity.build_core(root) if host == 'native' else build_identity.build(root)
-    if host == 'electron' and (version != build['desktop_version'] or version != build['core_version']):
-        raise _incompatible()
-    return build, host, version
+    return build_identity.build_core(root), host, version
 
 
 class Session:
