@@ -155,7 +155,8 @@ public partial class MainWindow
             if (mode is "terms" or "rename")
             {
                 var dialog = new KnowledgeWindow(host!,book,a.Chapter,a.Paragraph,a.Unit,
-                    mode == "rename" ? a.SelectedText : "",a.Start,mode == "rename" ? a.Length : 0) { Owner = this };
+                    mode == "rename" ? a.SelectedText : "",a.Start,mode == "rename" ? a.Length : 0,view.Labels)
+                    { Owner = this };
                 dialog.ShowDialog();
                 changed = dialog.Changed;
                 go = dialog.Destination;
@@ -183,7 +184,8 @@ public partial class MainWindow
                     ["selected"] = basis.Selected, ["version"] = basis.Version, ["draft_version"] = basis.DraftVersion,
                     ["instruction"] = "", ["profile"] = settings!.Profiles()["understanding"]!.DeepClone()
                 };
-                var dialog = new SuggestionWindow(host!,book,settings!,spec,showResult ? suggestion : null) { Owner = this };
+                var dialog = new SuggestionWindow(host!,book,settings!,spec,showResult ? suggestion : null,view.Labels)
+                    { Owner = this };
                 dialog.ShowDialog();
                 changed = dialog.Applied != null;
                 if (dialog.Applied is { } receipt)
@@ -198,10 +200,12 @@ public partial class MainWindow
             }
             else
             {
-                var dialog = new ReviewWindow(host!,book,a.Chapter,a.Unit) { Owner = this, InitialFilter = mode };
+                var dialog = new ReviewWindow(host!,book,a.Chapter,a.Unit)
+                    { Owner = this, InitialFilter = mode, Profiles = settings, Labels = view.Labels };
                 dialog.ShowDialog();
                 changed = dialog.Changed;
                 go = dialog.Destination;
+                if (dialog.RepairRequested) await ReadSuggestionAsync();
             }
             if (!connected || view != editor) return;
             if (changed)

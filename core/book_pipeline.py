@@ -5,6 +5,7 @@ from store import uid,dumps,Conflict
 
 STAGES=('translate','understand','audit','recheck','resolve','apply')
 RUNTIME={}
+import chapter_labels
 import check_targets
 
 import work_obligations,chapter_products,product_links,volume_handoff
@@ -427,7 +428,7 @@ def snapshot(store,bid):
         for r in runs:
             runtime=RUNTIME.get(r['id']);r['worker_active']=bool(runtime and runtime['thread'].is_alive())
             if r['state']=='paused' and (r.get('error') or '').startswith('指定停點｜'):
-                r['manual_stop']=r.pop('error').split('｜',1)[1]
+                r['manual_stop']=chapter_labels.pause_caption(store,bid,r.pop('error').split('｜',1)[1])
                 r['error']=None
             r['can_resume']=r['state']=='paused' and not r['worker_active'] and not store.db.execute("SELECT 1 FROM jobs WHERE book=? AND state IN ('running','queued','paused')",(bid,)).fetchone()
             r['config']=json.loads(r['config']);r['chapters']=store.rows('SELECT * FROM pipeline_chapters WHERE run=? ORDER BY chapter',(r['id'],))
@@ -634,7 +635,7 @@ def loop(store,id,execute,runtime):
                         if (stage=='translate' and 'draft' in policy.get('pause_at', ()) and ids-set(settled)
                                 and store.db.execute("SELECT 1 FROM pipeline_chapters WHERE run=? AND stage!='done' LIMIT 1",
                                                      (id,)).fetchone()):
-                            note=f"指定停點｜已處理第 {row['chapter']+1} 章所選段落，確認後再接續下一章。"
+                            note=f"指定停點｜已處理{chapter_labels.quoted(store,run['book'],row['chapter'])}所選段落，確認後再接續下一章。"
                             store.db.execute("UPDATE book_pipelines SET state='paused',error=? WHERE id=?",(note,id))
                             store.event('pipeline.manual_stop',dict(run=id,chapter=row['chapter'],stage=stage))
                             return

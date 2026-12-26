@@ -3,6 +3,7 @@ import json
 import re
 
 import book_pipeline
+import chapter_labels
 import dispatch_state
 import hierarchy
 import paragraph_drafts
@@ -79,6 +80,8 @@ def current(store, bid, controls):
         pipeline = work['mode'] == 'pipeline'
         sent, pending = _deliveries(store.db, bid, key, pipeline)
         error = work['error']
+        if pipeline and state == 'paused' and (error or '').startswith('指定停點｜'):
+            error = '指定停點｜' + chapter_labels.pause_caption(store, bid, error.split('｜', 1)[1])
         if error and re.search(r'(?i)bearer\s|authorization|api[_ -]?key|token\s*[:=]|https?://|sk-[a-z0-9_-]{10,}', error):
             error = '工作中斷，請檢查模型設定與連線。'
         value.update(id=key, mode=work['mode'], state=state, error=error,

@@ -1,4 +1,5 @@
 """Native review round trips using only synthetic manuscripts and local receipts."""
+import json
 import tempfile
 import unittest
 import uuid
@@ -6,6 +7,7 @@ import uuid
 from test_pre_snapshot import create_example, reviewed_pair, save_parts
 from store import Conflict, Store
 import desktop_contract
+import desktop_snapshot
 import drafts
 import native_review
 
@@ -78,16 +80,20 @@ class NativeReview(unittest.TestCase):
 
     def test_wrong_target_and_human_dispositions_do_not_approve_the_other_unit(self):
         self.book, key, _ = reviewed_pair(self.store)
+        with self.store.db:
+            self.store.db.execute("UPDATE pipeline_checks SET created=CASE stage WHEN 'audit' THEN 200 ELSE 300 END")
         title, row = self.read()['rows']
         self.assertTrue(title['checked'])
         self.assertEqual(title['application'], '沿用')
         self.assertEqual(self.read(True), dict(missing=0, failed=1, pending=1))
         self.assertEqual((row['audit'], row['recheck']), ('different_target', 'rejected'))
-        first, second = row['history']
-        self.assertEqual((first['kind'], second['kind']), ('candidate', 'retained'))
-        self.assertNotEqual(first['after'], second['after'])
-        self.assertEqual(second['after'], row['before'])
-        self.assertEqual(first['reason'], '核對')
+        recheck, audit = row['history']
+        self.assertEqual([(h['stage'], h['created']) for h in row['history']],
+                         [('recheck', 300), ('audit', 200)])
+        self.assertEqual((audit['kind'], recheck['kind']), ('candidate', 'retained'))
+        self.assertNotEqual(audit['after'], recheck['after'])
+        self.assertEqual(recheck['after'], row['before'])
+        self.assertEqual(audit['reason'], '核對')
         with self.assertRaises(Conflict):
             self.write(dict(self.command(row, 'finalize'), unit=title['unit']))
         with self.assertRaises(ValueError):
@@ -109,6 +115,71 @@ class NativeReview(unittest.TestCase):
         self.assertEqual(final['finalization'], 'finalized')
         self.assertFalse(final['checked'])
         self.assertEqual(self.read(True), dict(missing=0, failed=0, pending=0))
+
+    def test_saved_vote_and_manual_approval_are_separate_from_a_new_preview(self):
+        self.book, _, _ = reviewed_pair(self.store, dict(audit=True, recheck=False,
+            review_mode='human', adoption='manual', manual_scope='all_units'))
+        with self.store.db:
+            self.store.db.execute("UPDATE pipeline_checks SET created=450")
+        title, rejected = self.read()['rows']
+        self.assertEqual((title['audit'], title['recheck']), ('approved', 'not_required'))
+        self.assertTrue(title['pending_approval'] and title['pending'])
+        self.assertFalse(title['checked'] or rejected['pending_approval'])
+        self.assertEqual(title['finalization'], 'none')
+        self.assertEqual(title['history'][0]['created'], 450)
+        for query in (dict(chapter=0), dict(chapter=0, run_id='r')):
+            unit = desktop_snapshot.snapshot(self.store, self.book, query)['units'][0]
+            self.assertTrue(unit['pending_approval'])
+            self.assertFalse(unit['checked'] or unit['checks']['recheck']['required'])
+        self.write(self.command(title, 'finalize'))
+        final = self.read()['rows'][0]
+        self.assertFalse(final['pending_approval'])
+        self.assertEqual(final['finalization'], 'finalized')
+
+    def test_history_times_use_exact_window_votes_without_borrowing_run_time(self):
+        self.book, _, _ = reviewed_pair(self.store)
+        db = self.store.db
+        with db:
+            a, b = json.loads(db.execute("SELECT data FROM pipeline_checks WHERE request='audit'").fetchone()[0])['decisions']
+            db.execute("UPDATE pipeline_checks SET data=?,created=210 WHERE request='audit'",
+                       (json.dumps(dict(decisions=[a])),))
+            db.execute("INSERT INTO requests SELECT 'part2',job,epoch,unit,snapshot,receipt FROM requests WHERE id='audit'")
+            db.execute("INSERT INTO pipeline_checks VALUES('part2','r',0,'audit',?,230)",
+                       (json.dumps(dict(decisions=[b])),))
+        def dates():
+            return [next(h['created'] for h in u['history'] if h['stage']=='audit')
+                    for u in self.read()['rows']]
+        self.assertEqual(dates(), [210, 230])
+        with db:
+            db.execute("UPDATE pipeline_checks SET data=? WHERE request='part2'",
+                       (json.dumps(dict(decisions=[dict(b, target_version='another')])),))
+        self.assertEqual(dates(), [210, None])
+
+    def test_reused_vote_keeps_its_time_when_a_sibling_is_checked_again(self):
+        import stage_windows
+        self.book, _, _ = reviewed_pair(self.store)
+        db = self.store.db
+        with db:
+            stage_windows.setup(self.store)
+            a, b = json.loads(db.execute("SELECT data FROM pipeline_checks WHERE request='audit'").fetchone()[0])['decisions']
+            db.execute("UPDATE pipeline_checks SET created=110 WHERE request='audit'")
+            db.execute("INSERT INTO book_pipelines SELECT 'later',book,config,'completed',400,NULL FROM book_pipelines")
+            again = dict(b, reason='另一次核對')
+            merged = json.dumps(dict(decisions=[a, again]))
+            db.execute("INSERT INTO pipeline_chapters(run,chapter,stage,state,review,audit) VALUES('later',0,'done','completed','review',?)", (merged,))
+            db.execute("INSERT INTO requests SELECT 'later-b',job,epoch,unit,snapshot,receipt FROM requests WHERE id='audit'")
+            reply = json.dumps(dict(decisions=[again]))
+            db.execute("INSERT INTO pipeline_checks VALUES('later-b','later',0,'audit',?,430)", (reply,))
+            plan = dict(windows=1, expected_check_ids=[a['id'],b['id']],
+                        retained={a['id']:dict(request='audit',decision=a)})
+            db.execute("INSERT INTO stage_window_plans VALUES('p','later',0,'audit','review',?)", (json.dumps(plan),))
+            db.execute("INSERT INTO stage_tasks VALUES('p',0,NULL,'completed',NULL,?)", (reply,))
+            db.execute("INSERT INTO check_window_inputs SELECT 'p',snapshot FROM requests WHERE id='audit'")
+        def time_by_run(row):
+            return {h['run']:h['created'] for h in row['history'] if h['stage']=='audit'}
+        first, second = self.read()['rows']
+        self.assertEqual(time_by_run(first), {'r':110, 'later':110})
+        self.assertEqual(time_by_run(second), {'r':110, 'later':430})
 
     def test_candidate_rechecks_draft_and_protection_before_adoption(self):
         self.book, key, corrected = reviewed_pair(self.store)

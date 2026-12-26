@@ -1,5 +1,6 @@
 """Launch real loopback cores against disposable copies only. No inference or GUI."""
 import contextlib
+import hashlib
 import http.client
 import json
 import os
@@ -19,6 +20,7 @@ import migrations
 
 
 ROOT = Path(__file__).resolve().parents[1]
+NATIVE_VERSION = '0.0.0-native-check'
 
 
 def fixture(folder):
@@ -37,11 +39,11 @@ def launch(root, data, host='standalone', **overrides):
            if not k.startswith('EPUB_') and k not in ('PYTHONPATH','PYTHONHOME')}
     env.update(EPUB_DATA_DIR=str(data), PYTHONUTF8='1')
     if host != 'standalone':
-        env.update(EPUB_DESKTOP_HOST=host, EPUB_DESKTOP_VERSION=build_identity.CORE_VERSION,
+        env.update(EPUB_DESKTOP_HOST=host, EPUB_DESKTOP_VERSION=NATIVE_VERSION,
                    EPUB_DESKTOP_API='1', EPUB_DESKTOP_LIBRARY=str(migrations.SCHEMA),
                    EPUB_DESKTOP_WATCH='stdin')
     env.update(overrides)
-    return subprocess.Popen([sys.executable,'-B',str(root/'core/server.py')], cwd=root, env=env,
+    return subprocess.Popen([sys.executable,'-B','-X','utf8',str(root/'core/server.py')], cwd=root, env=env,
                             stdout=subprocess.PIPE,stderr=subprocess.PIPE,stdin=subprocess.PIPE,
                             encoding='utf8',creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
 
@@ -101,7 +103,9 @@ class Startup(unittest.TestCase):
                 self.assertEqual(ready['status'],'ready')
                 self.assertEqual(ready['desktop_host'],host)
                 self.assertEqual(ready['core_build_id'],self.core['core_build_id'])
-                self.assertEqual(ready['desktop_version'],None if host=='standalone' else self.core['core_version'])
+                self.assertEqual(ready['desktop_version'],None if host=='standalone' else NATIVE_VERSION)
+                self.assertEqual(ready['api_version'],1)
+                self.assertEqual(ready['library_version'],migrations.SCHEMA)
                 request(ready,'/desktop/v1',auth=False,expected=401)
                 info = request(ready,'/desktop/v1')
                 self.assertEqual({k:ready[k] for k in info},info)
@@ -129,15 +133,16 @@ class Startup(unittest.TestCase):
         self.assertEqual([r['request'] for r in snap['receipts']],['request-2'])
         return reply['data']['cursor']
 
-    def test_portable_and_legacy_cannot_take_each_others_library(self):
+    def test_portable_and_desktop_cannot_take_each_others_library(self):
         self.assertEqual({p.name for p in self.portable.iterdir()},{'core','requirements.lock.txt'})
         with self.running(self.portable) as (_,ready):
             v = request(ready,'/health')['build']
             self.assertEqual(v,self.core)
-            self.reject(ROOT,'electron','library_busy')
+            self.reject(ROOT,'native','library_busy')
             before = self.read_partial(ready)
-        with self.running(ROOT,'electron') as (owner,ready):
-            self.assertIn('ui',request(ready,'/health')['build']['components'])
+        with self.running(ROOT,'native') as (owner,ready):
+            self.assertEqual(request(ready,'/health')['build'],self.core)
+            self.reject(ROOT,'native','library_busy')
             self.reject(self.portable,'native','library_busy')
             self.assertNotEqual(before['stream_id'],self.read_partial(ready)['stream_id'])
             # The pipe belongs to this host alone. EOF simulates its disappearance.
@@ -167,19 +172,21 @@ class Startup(unittest.TestCase):
             self.assertFalse((self.data/'backups').exists())
             self.assertEqual(source.read_text(encoding='utf8'),'synthetic')
         self.reject(self.portable,'native','incompatible_api',EPUB_DESKTOP_API='2')
-        self.reject(ROOT,'electron','incompatible_api',EPUB_DESKTOP_VERSION='0.0.1')
+        self.reject(ROOT,'native','incompatible_api',EPUB_DESKTOP_VERSION='invalid-version')
+        self.reject(ROOT,'electron','incompatible_api',EPUB_DESKTOP_VERSION=self.core['core_version'])
         self.reject(self.portable,'native','incompatible_api',EPUB_DESKTOP_LIBRARY='999')
         self.assertFalse((self.data/'.library.lock').exists())
         untouched()
         with library_lock.acquire(self.data):
             self.reject(self.portable,'native','library_busy')
-            self.reject(ROOT,'electron','library_busy')
+            self.reject(ROOT,'native','library_busy')
             untouched()
         with self.running(self.portable,'native'):
             self.assertEqual(read(),(migrations.SCHEMA,'paused'))
             self.assertEqual(len(list((self.data/'backups').glob('*.sqlite'))),1)
             self.assertFalse(source.exists())
-        with self.running(ROOT,'electron'):
+        with self.running(ROOT,'native'):
+            self.assertEqual(read(),(migrations.SCHEMA,'paused'))
             self.assertEqual(len(list((self.data/'backups').glob('*.sqlite'))),1)
 
     def test_newer_library_refuses_recovery_and_releases_ownership(self):
@@ -188,7 +195,9 @@ class Startup(unittest.TestCase):
         with contextlib.closing(sqlite3.connect(path)) as db, db:
             db.execute('UPDATE library_migrations SET version=?',(newer,))
             db.execute("INSERT INTO book_pipelines VALUES('future','example','{}','running',0,NULL)")
+        before = hashlib.sha256(path.read_bytes()).digest()
         self.reject(self.portable,'native','incompatible_api')
+        self.assertEqual(hashlib.sha256(path.read_bytes()).digest(),before)
         with library_lock.acquire(self.data), contextlib.closing(
                 sqlite3.connect(path.as_uri()+'?mode=ro',uri=True)) as db:
             self.assertEqual(db.execute('SELECT MAX(version) FROM library_migrations').fetchone()[0],newer)

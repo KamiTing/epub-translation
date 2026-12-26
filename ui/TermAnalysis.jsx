@@ -1,9 +1,0 @@
-import React,{useState} from 'react';
-
-export default function TermAnalysis({row,book,api,onOpenUnit}){
- const[uses,setUses]=useState(null),[error,setError]=useState('');
- const analysis=row.term_candidates;if(!analysis)return null;
- const decisions=new Map((row.data.candidate_review?.decisions||[]).filter(d=>d.candidate_id).map(d=>[d.candidate_id,d]));
- async function load(c,offset=0){setError('');try{const r=await api(`/books/${book.id}/chapter-reviews/${row.id}/occurrences/${c.id}?offset=${offset}`);setUses({candidate:c,...r});}catch(e){setError(e.message);}}
- return <details className="term-analysis"><summary>詞語分析線索 · {analysis.included} 個候選{analysis.omitted?` · 尚有 ${analysis.omitted} 個未送入`:''}</summary><p className="muted">{analysis.counting_note}</p><table><thead><tr><th>原文</th><th>字面次數／章節</th><th>初譯建議（未對齊）</th><th>模型判斷</th><th>用例</th></tr></thead><tbody>{analysis.items.map(c=>{const d=decisions.get(c.id);return <tr key={c.id}><td>{c.source}</td><td>{c.occurrences}／{c.chapter_count}</td><td>{[...new Set(c.proposed_translations.map(n=>n.target))].join('、')}{c.possible_translation_variation&&<small>疑似譯名分歧，尚需核對</small>}</td><td>{({propose_term:'建議收錄，待人工核准',common_usage:'建議視為普通用語',defer:'待確認'})[d?.decision]||'未判斷'}<small>{d?.reason}</small></td><td><button onClick={()=>load(c)}>查看用例</button></td></tr>})}</tbody></table>{row.data.candidate_review?.coverage.needs_more_candidates&&<p>仍有候選需要後續核對；本次結果不代表全部詞語都已確認。</p>}{error&&<p role="alert">{error}</p>}{uses&&<section aria-label="候選原文用例"><div className="flex"><h3>{uses.candidate.source} · 本次核對時的原文</h3><button onClick={()=>setUses(null)}>收起用例</button></div>{uses.occurrences.map((u,i)=><article key={i}><small>第 {u.chapter+1} 章 · 字元 {u.start_cp}–{u.end_cp}</small><blockquote>{u.source_text}</blockquote><button onClick={()=>onOpenUnit(u.unit_id)}>開啟原文區塊</button></article>)}{uses.next_offset!==null&&<button onClick={()=>load(uses.candidate,uses.next_offset)}>下一頁用例</button>}</section>}</details>;
-}

@@ -1,6 +1,7 @@
 """Fixed Windows Basalt install. Only local_services owns process lifetimes."""
 import json
 from pathlib import Path
+from model_runtime import runtime_dir
 import subprocess
 
 BASE = 'http://127.0.0.1:11441/v1'
@@ -45,7 +46,7 @@ def installation():
 
 def launch(root, env):
     release, python, engine, config = installation()
-    runtime = root / '.runtime/basalt-draft'
+    runtime = runtime_dir(root) / 'basalt-draft'
     runtime.mkdir(parents=True, exist_ok=True)
     args = [str(python), '-m', 'serve.server', '--engine-bin', str(engine),
             '--config', str(config), '--totals-file', str((runtime / 'usage.totals.json').resolve())]

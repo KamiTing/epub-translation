@@ -13,7 +13,7 @@
         <Setter.Value>
           <ControlTemplate TargetType="ComboBoxItem">
             <Border x:Name="Bar" Padding="{TemplateBinding Padding}" Background="Transparent" CornerRadius="4">
-              <ContentPresenter/>
+              <TextBlock Text="{Binding Caption}" TextWrapping="Wrap" LineHeight="21"/>
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsSelected" Value="True"><Setter Property="Foreground" Value="{StaticResource Mint}"/></Trigger>
@@ -27,6 +27,9 @@
       <Setter Property="Foreground" Value="{StaticResource Ink}"/>
       <Setter Property="MaxDropDownHeight" Value="280"/>
       <Setter Property="SelectedValuePath" Value="Id"/>
+      <Setter Property="ToolTip" Value="{Binding SelectedItem.Tip,RelativeSource={RelativeSource Self}}"/>
+      <Setter Property="ToolTipService.ShowDuration" Value="30000"/>
+      <Setter Property="AutomationProperties.HelpText" Value="{Binding SelectedItem.Caption,RelativeSource={RelativeSource Self}}"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="ComboBox">
@@ -36,8 +39,12 @@
                 <DockPanel>
                   <Path DockPanel.Dock="Right" Margin="10,0,3,0" VerticalAlignment="Center"
                         Stroke="{StaticResource Mint}" StrokeThickness="1.6" Data="M0 0 L5 5 L10 0"/>
-                  <TextBlock Text="{Binding SelectionBoxItem,RelativeSource={RelativeSource TemplatedParent}}"
-                             TextTrimming="CharacterEllipsis"/>
+                  <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="{Binding SelectedItem.MainText,RelativeSource={RelativeSource TemplatedParent}}"
+                               TextWrapping="Wrap" LineHeight="21" MaxHeight="63" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock x:Name="PositionHint" Text="{Binding SelectedItem.Hint,RelativeSource={RelativeSource TemplatedParent}}"
+                               TextWrapping="Wrap" Foreground="{StaticResource Mint}" FontSize="13" Margin="0,3,0,0"/>
+                  </StackPanel>
                 </DockPanel>
               </Border>
               <ToggleButton Focusable="False" ClickMode="Press"
@@ -48,16 +55,19 @@
               </ToggleButton>
               <Popup x:Name="PART_Popup" Placement="Bottom" AllowsTransparency="True"
                      IsOpen="{TemplateBinding IsDropDownOpen}">
-                <Border MinWidth="{Binding ActualWidth,ElementName=Frame}" Background="{StaticResource Panel}"
+                <Border Width="{Binding ActualWidth,ElementName=Frame}" Background="{StaticResource Panel}"
                         MaxHeight="{TemplateBinding MaxDropDownHeight}" CornerRadius="6" Padding="5"
                         BorderBrush="#415764" BorderThickness="1">
-                  <ScrollViewer VerticalScrollBarVisibility="Auto" CanContentScroll="True">
+                  <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" CanContentScroll="False">
                     <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained"/>
                   </ScrollViewer>
                 </Border>
               </Popup>
             </Grid>
             <ControlTemplate.Triggers>
+              <Trigger SourceName="PositionHint" Property="Text" Value="">
+                <Setter TargetName="PositionHint" Property="Visibility" Value="Collapsed"/>
+              </Trigger>
               <Trigger Property="IsKeyboardFocusWithin" Value="True">
                 <Setter TargetName="Frame" Property="BorderBrush" Value="{StaticResource Mint}"/>
               </Trigger>

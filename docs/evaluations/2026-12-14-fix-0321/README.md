@@ -26,7 +26,7 @@
 2. 在其餘 8 段中單選 1 段補查，模擬否決。當次只送該段，分母仍是 1。審核紀錄顯示另有 7 段待補查，可按真正的章內段號定位。
 3. 關閉再開，人工確認觸發段，接著選整章。只補那 7 段的複查，再執行時為 0 次。若其中另有 1 段已人工定案，保留該稿並提示，只補 6 段。
 
-[範圍與重播測試](../../../tests/test_check_coverage.py) · [審核紀錄](../../../ui/SelectionRecord.jsx)
+[範圍與重播測試](../../../tests/test_check_coverage.py) · [審核紀錄](https://github.com/KamiTing/epub-translation/blob/b94ee9c1586c97ebfcad5f669c066460efadb6bf/ui/SelectionRecord.jsx)
 
 <a id="c"></a>
 ### C　修改修補上限和重試
@@ -71,5 +71,5 @@
 ## 舊工作與正式介面
 
 - 0.32.0 已保存三段初譯、理解及第 1 段審核。正式 0.32.1 只補第 2、3 段審核及原定三段複查，重跑零派送。另驗舊版抽查的 7 段補查，以及舊版暫停後兩個未解項目的明確重試，只呼叫局部修補流程。[升級案例](../../../tests/reuse_upgrade.py)
-- 97 個 Python 模組共 933 項、Node 14 組通過。正式目錄另驗 108 項，沒有重複加總。正式 Electron 以隔離書庫驗了 [A～F 介面改動](../../../tests/ui_fix_0321.cjs)、[單卷與抽查兩條路徑](../../../tests/ui_obligations_031.cjs)、[同章等待](../../../tests/ui_waiting_031.cjs)、[判定差異](../../../tests/ui_independent_checks_029.cjs)及[局部修正](../../../tests/ui_resolution_030.cjs)，共 6 條。涵蓋暫停重開、接續、選稿、成品重開及回退。
+- 97 個 Python 模組共 933 項、Node 14 組通過。正式目錄另驗 108 項，沒有重複加總。正式 Electron 以隔離書庫驗了 [A～F 介面改動](https://github.com/KamiTing/epub-translation/blob/b94ee9c1586c97ebfcad5f669c066460efadb6bf/tests/ui_fix_0321.cjs)、[單卷與抽查兩條路徑](https://github.com/KamiTing/epub-translation/blob/b94ee9c1586c97ebfcad5f669c066460efadb6bf/tests/ui_obligations_031.cjs)、[同章等待](https://github.com/KamiTing/epub-translation/blob/b94ee9c1586c97ebfcad5f669c066460efadb6bf/tests/ui_waiting_031.cjs)、[判定差異](https://github.com/KamiTing/epub-translation/blob/b94ee9c1586c97ebfcad5f669c066460efadb6bf/tests/ui_independent_checks_029.cjs)及[局部修正](https://github.com/KamiTing/epub-translation/blob/b94ee9c1586c97ebfcad5f669c066460efadb6bf/tests/ui_resolution_030.cjs)，共 6 條。涵蓋暫停重開、接續、選稿、成品重開及回退。
 - 第 9 版書庫直接接續，開啟時補建候選採用紀錄表。沒有使用個人工作庫或原書。本次未驗其他作業系統、第三方閱讀器、實書盲評或付費模型。D04 的正文與記憶分別完成仍待施工。

@@ -65,7 +65,7 @@ def parse(query):
         raise ValueError('事件查詢請用 @event:人名|事件詞|時期')
     person,keyword,period=(parts+['',''])[:3]
     if period.startswith('#') and not re.fullmatch(r'#[1-9][0-9]{0,7}',period):
-        raise ValueError('章次請以 #1 表示第一章')
+        raise ValueError('請按目錄位置輸入，#1 代表目錄第一項')
     return person,keyword,period
 
 

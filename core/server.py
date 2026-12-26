@@ -1,5 +1,6 @@
 import atexit,base64,hashlib,json,os,pathlib,secrets,sys,tempfile,threading,time,uuid
 from contextlib import ExitStack
+from model_runtime import runtime_dir
 from fastapi import FastAPI,Request
 from fastapi.responses import JSONResponse
 from opencc import OpenCC
@@ -210,6 +211,11 @@ def workshop_entry_paragraphs(batch:str,entry:str,section:str,offset:int=0):retu
 def context_preview(bid:str,body:dict):
     from context_preview import preview
     return preview(store,bid,body)
+
+@app.post('/books/{bid}/context-history')
+def context_history(bid:str,body:dict):
+    from desktop_context import history
+    return history(store,bid,body)
 
 @app.get('/books/{bid}/volumes/guidance')
 def volume_guidance(bid:str):
@@ -885,8 +891,8 @@ def _mcp_call(body:dict,request:Request):
                 return memory_pages.read(store,rid,snapshot,args.get('query'),args.get('offset',0),record=False)
             if review_transport.enabled(snapshot):
                 bundle=review_transport.bind(store,rid,snapshot)
-                if name=='epub_get_assignment':return {'task':chapter_review.TASK,'output_contract':review_contracts.contract(snapshot,snapshot.get('output_contract',chapter_review.CONTRACT)),'context_contract':snapshot['context_contract'],'input_presentation':snapshot['input_presentation'],'output_contract_version':snapshot['output_contract_version'],'render_hash':bundle['render_hash'],'draft_pages':len(bundle['pages']),'read_instruction':'讀完 0 到 draft_pages-1 全部資料頁；頁面已是可讀文字，不必串接成單一 JSON。依區塊 path 和範圍閱讀續文，最後提交本次 output_contract 指定的 JSON。'}
-                if name=='epub_get_context':return {'context_in_required_pages':True,'render_hash':bundle['render_hash'],'instruction':'核准詞庫與記憶包含在必讀資料頁，請讀完全部頁面。'}
+                if name=='epub_get_assignment':return {'task':chapter_review.TASK,'output_contract':review_contracts.contract(snapshot,snapshot.get('output_contract',chapter_review.CONTRACT)),'context_contract':snapshot['context_contract'],'input_presentation':snapshot['input_presentation'],'output_contract_version':snapshot['output_contract_version'],'render_hash':bundle['render_hash'],'draft_pages':len(bundle['pages']),'read_instruction':'用 epub_get_review_text(request_id, page) 依序讀完 page=0 到 draft_pages-1。render_hash 只供核對版本。僅當工具回傳 paged_result=true、payload_id 和 total_pages 才用 epub_get_tool_page。依區塊 path 和範圍閱讀續文，不必串接成單一 JSON。最後提交本次 output_contract 指定的 JSON。'}
+                if name=='epub_get_context':return {'context_in_required_pages':True,'render_hash':bundle['render_hash'],'instruction':'核准詞庫與記憶包含在必讀資料頁，請用 epub_get_review_text 讀完全部 draft_pages。'}
                 if name in ('epub_review_source','epub_review_search'):
                     result=chapter_review.lookup(store,rid,snapshot,args.get('unit_id'),args.get('offset',0)) if name=='epub_review_source' else chapter_review.search(store,rid,snapshot,args.get('query'),args.get('offset',0))
                     return review_transport.lookup_response(store,rid,snapshot,result)
@@ -1104,7 +1110,7 @@ def worker(jid,ids,config,terms_snapshot):
                         record_usage(None)
                         with Antigravity(ROOT) as client:
                             client.remote_callback=remote_started
-                            client.translate(config['model'],rid,BASE,scope_token,cancel,lambda s:status(jid,message=s),config.get('reasoning_effort','auto'))
+                            client.translate(config['model'],rid,BASE,scope_token,cancel,lambda s:status(jid,message=s),config.get('reasoning_effort','auto'),task=snap.get('task','translate'))
                             remote_returned()
                         with store.lock:receipt=store.db.execute('SELECT receipt FROM requests WHERE id=?',(rid,)).fetchone()[0]
                         if not receipt and not cancel.is_set():raise ProviderError('Antigravity 未透過 MCP 保存結果；本次尚未成功完成')
@@ -1118,7 +1124,7 @@ def worker(jid,ids,config,terms_snapshot):
                         status(jid,message='等待 Antigravity／外部 MCP 領取並提交任務')
                         record_usage(None)
                         attempt=dispatch_event('started')
-                        wait_for_result(ROOT/'.runtime/external-mcp',BASE,scope_token,rid,config.get('task','translate'),config.get('_pipeline_stage',''),cancel,saved)
+                        wait_for_result(runtime_dir(ROOT)/'external-mcp',BASE,scope_token,rid,config.get('task','translate'),config.get('_pipeline_stage',''),cancel,saved)
                         dispatch_event('returned',attempt)
                         if not cancel.is_set() and not saved():
                             raise ProviderError('外部 MCP 尚未提交可保存的結果，請查看派送紀錄')

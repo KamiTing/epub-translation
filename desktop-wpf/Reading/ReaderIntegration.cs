@@ -8,9 +8,24 @@ namespace Workshop.Desktop;
 public partial class MainWindow
 {
     private (bool Edition,string Id)? returnReader;
+    private void ShowReaderRecovery()
+    {
+        bool pending = host != null && model.Selected is { Project: true } row &&
+            System.IO.File.Exists(System.IO.Path.Combine(host.LibraryRoot, "desktop-reading",
+                $"work-{row.Book.Id}.reader-pending"));
+        ReadingRecoveryNotice.Visibility = pending ? Visibility.Visible : Visibility.Collapsed;
+        ReadWork.Content = pending ? "試讀工作稿　·　核對修改" : "試讀工作稿";
+    }
+
+    private bool openingStudio, returningFromReader, closeOnReturn;
     private void SetReadingAvailability(bool busy)
     {
-        ReadStudio.IsEnabled = PublishBook.IsEnabled = !busy;
+        ReadStudio.IsEnabled = PublishBook.IsEnabled = !busy && !openingStudio;
+        if (openingStudio)
+        {
+            ReadStudio.ToolTip = PublishBook.ToolTip = "正在載入章段與工作狀態…";
+            return;
+        }
         const string wait = "工作還在處理或保存中，完成或安全暫停後即可使用。";
         ReadStudio.ToolTip = busy ? wait : "從目前段落試讀工作稿（Ctrl＋R）";
         PublishBook.ToolTip = busy ? wait : "預檢選卷範圍並建立唯讀成品";
@@ -50,6 +65,12 @@ public partial class MainWindow
     private async void Publish(object sender,RoutedEventArgs e)
     {
         if (!ToolReady() || model.Selected is not {Project:true} row || host == null || editor == null) return;
+        ShowReaderRecovery();
+        if (ReadingRecoveryNotice.Visibility == Visibility.Visible)
+        {
+            Hint("尚有閱讀中的修改，請先按「試讀」核對，再預覽匯出。");
+            return;
+        }
         if (workflow?.Busy == true || suggesting)
         {
             Hint("請先等候工作完成或暫停，再檢查匯出範圍。");
@@ -58,7 +79,7 @@ public partial class MainWindow
         navigating = true;
         try
         {
-            var box = new PublishWindow(host,row.Book.Id,row.Title,editor.Anchor.Chapter) {Owner=this};
+            var box = new PublishWindow(host,row.Book.Id,row.Title,editor.Anchor.Chapter,editor.Labels) {Owner=this};
             box.ShowDialog();
             if (box.Destination is {} d)
             {
@@ -100,7 +121,7 @@ public partial class MainWindow
         await OpenReaderAsync(row,from);
     }
 
-    private async Task OpenReaderAsync(BookRow row,ReadingTarget? start)
+    private async Task OpenReaderAsync(BookRow row,ReadingTarget? start,ReaderChapter? startChapter = null)
     {
         if (!connected || navigating || host == null || settings == null || row.Edition && !row.ReadableEdition) return;
         navigating = true;
@@ -108,8 +129,10 @@ public partial class MainWindow
         {
             ReaderMessage("");
             bool studio = editor != null;
-            var reader = new ReaderWindow(host,row,settings,start,studio) { Owner=this };
+            var reader = new ReaderWindow(host,row,settings,start,studio) { Owner=this, StartChapter=startChapter };
             reader.ShowDialog();
+            returningFromReader = true;
+            ShowReaderRecovery();
             if (!connected || exiting) return;
             if (reader.Changed)
             {
@@ -148,6 +171,14 @@ public partial class MainWindow
                 Hint("原位置或稿件已變更，請核對目前的章段。");
         }
         catch (Exception) { ReaderMessage("無法開啟閱讀位置。請重新整理書目，核對來源及版本。"); }
-        finally { navigating = false; }
+        finally
+        {
+            navigating = returningFromReader = false;
+            if (closeOnReturn)
+            {
+                closeOnReturn = false;
+                if (!exiting && IsLoaded) _ = Dispatcher.InvokeAsync(Close);
+            }
+        }
     }
 }

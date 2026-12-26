@@ -47,8 +47,8 @@ internal sealed partial class SeriesEvidenceWindow
         ClaimCount.Text = Position(inventory);
         Fill(Claims, A(inventory, "items").Select(row => new Choice(S(row, "id"),
             $"{Status(S(row, "state"))} · 第 {N(row, "revision")} 版　{S(row, "label")}\n" +
-            (S(row, "state") == "inactive" ? S(row, "issue") : Form(Field(row, "item"))), row)), id);
-        Notice.Text = Claims.Items.Count == 0 ? "此範圍沒有候選。可改查其他狀態或重新提取不同段落。" : "選擇一項後，按「核對出處」查看引句、身分與授權。";
+                (S(row, "state") == "inactive" ? S(row, "issue") + " · " + S(row, "id")[..8] : Form(Field(row, "item"))), row)), id);
+        Notice.Text = Claims.Items.Count == 0 ? "此範圍沒有候選。可改查其他狀態或重新提取不同段落。" : "選一項核對出處。已失效項目只能查看歷史引用。";
     }
     private void ClaimChanged(object sender, SelectionChangedEventArgs e) => ResetDetail();
     private void ResetDetail()
@@ -56,7 +56,8 @@ internal sealed partial class SeriesEvidenceWindow
         Details.Visibility = Visibility.Collapsed;
         detail = default;
         ClaimTitle.Text = Claims.SelectedItem is Choice c ? c.Caption : "";
-        InspectClaim.IsEnabled = Claims.SelectedItem is Choice r && S(r.Data, "state") != "inactive";
+        InspectClaim.IsEnabled = Claims.SelectedItem is Choice;
+        InspectClaim.Content = Claims.SelectedItem is Choice r && S(r.Data, "state") == "inactive" ? "歷史引用" : "核對出處";
         DetailsScroll.ScrollToHome();
     }
     private async void Inspect(object sender, RoutedEventArgs e) => await Run(LoadDetail);
@@ -64,6 +65,19 @@ internal sealed partial class SeriesEvidenceWindow
     {
         ResetDetail();
         var row = Pick(Claims).Data;
+        if (S(row, "state") == "inactive")
+        {
+            // A receipt identifies the work and the affected paragraph. Do not
+            // request excerpts, identities or quotes under an expired grant.
+            Proof.Clear();
+            Proof.Visibility = Approval.Visibility = Approved.Visibility = Visibility.Collapsed;
+            Flags.Text = S(row, "issue");
+            await ShowUsage(row);
+            History.Visibility = Details.Visibility = Visibility.Visible;
+            Notice.Text = "只顯示歷史引用，不能再讀取本項的來源或新增授權。";
+            return;
+        }
+        Proof.Visibility = Visibility.Visible;
         detail = await Reference("detail", Pin(row));
         if (S(Field(detail, "claim"), "id") != S(row, "id") || N(Field(detail, "claim"), "revision") != N(row, "revision"))
             throw new InvalidOperationException("候選版本不符，請重新查詢。");
@@ -74,8 +88,8 @@ internal sealed partial class SeriesEvidenceWindow
         History.Visibility = Show(approved || S(detail, "state") == "withdrawn");
         Flags.Text = string.Join("\n", Strings(detail, "flags").Append(S(detail, "issue")).Append(S(row, "restriction")).Where(t => t != ""));
         var text = new StringBuilder();
-        foreach (var source in A(detail, "meta"))
-            text.AppendLine($"{S(source, "edition")} · 卷{N(source, "volume")} · {S(source, "chapter")}　" +
+        foreach (var (source, title) in SourceChapters(detail))
+            text.AppendLine($"{S(source, "edition")} · 卷{N(source, "volume")} · {title}　" +
                 $"{(Yes(source, "trusted") ? "已信任" : "未信任")}／{(Yes(source, "cite") ? "可引用" : "不可引用")}／{(Yes(source, "send") ? "可外送" : "僅本機")}");
         foreach (var p in A(detail, "proof"))
             text.AppendLine($"\n{SourceLanguage(S(p, "language"))}　第 {N(p, "number")} 段　{S(p, "text")}\n{S(p, "quote")}");
@@ -141,7 +155,8 @@ internal sealed partial class SeriesEvidenceWindow
         var data = await Reference("usage", Pin(row));
         string Entry(J entry)
         {
-            string chapter = Field(entry, "chapter").ValueKind == System.Text.Json.JsonValueKind.Number ? $" 第 {N(entry, "chapter")+1} 章" : "";
+            string chapter = Field(entry, "chapter").ValueKind == System.Text.Json.JsonValueKind.Number
+                ? $" · {chapterLabels.Work(S(entry, "book"), N(entry, "chapter"))}" : "";
             var positions = A(entry, "paragraphs");
             if (positions.Length > 0) chapter += $" 第 {string.Join("、",positions.Select(p => p.GetInt32()))} 段";
             string stage = S(entry, "stage") switch { "translate" => "初譯", "understand" or "understanding" => "長篇理解", "audit" => "審核", var s => s };

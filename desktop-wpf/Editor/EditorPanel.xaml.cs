@@ -33,9 +33,10 @@ internal sealed partial class EditorPanel : UserControl, IDisposable
 
     internal event Action<JsonObject, int, string>? SelectionChanged;
     internal event Action? Saved;
+    internal ChapterLabels Labels { get; private set; } = ChapterLabels.Empty;
     internal bool Dirty => TargetText.Text != baseline || pendingCommand != null ||
                            (phrase != null && PhraseText.Text != phrase.Before);
-    internal bool Busy => moving || saving || prompting || composing || page == null;
+    internal bool Busy => moving || saving || prompting || composing || comparing || page == null;
     internal string UnsavedText => phrase == null ? TargetText.Text :
         baseline[..phrase.Start] + PhraseText.Text + baseline[(phrase.Start + phrase.Before.Length)..];
 
@@ -54,12 +55,12 @@ internal sealed partial class EditorPanel : UserControl, IDisposable
         };
     }
 
-    internal async Task BindAsync(CoreHost host, string bookId)
+    internal async Task BindAsync(CoreHost host, string bookId, ReaderChapter? startChapter = null)
     {
         if (!await PrepareCloseAsync()) return;
         this.host = host;
         this.bookId = bookId;
-        await LoadAsync(null, reset: true);
+        await LoadAsync(null, reset: true, startChapter: startChapter);
     }
 
     internal async Task RefreshAsync()
@@ -83,7 +84,8 @@ internal sealed partial class EditorPanel : UserControl, IDisposable
 
     // No asynchronous response gets to select another paragraph after a user action.
     // Refresh in place if possible, especially during composition or while comparing text.
-    private async Task LoadAsync(Chapter? next, bool reset = false, Destination? destination = null)
+    private async Task LoadAsync(Chapter? next, bool reset = false, Destination? destination = null,
+        ReaderChapter? startChapter = null)
     {
         var ticket = ++generation;
         try
@@ -94,7 +96,14 @@ internal sealed partial class EditorPanel : UserControl, IDisposable
             if (tree.Works.Single().Book != bookId) throw new JsonException();
             var list = tree.Volumes.SelectMany(v => v.Chapters).ToArray();
             var saved = reset ? ReadPosition() : null;
-            if (saved != null)
+            if (startChapter != null)
+            {
+                next = list.SingleOrDefault(c => c.Number == startChapter.Id && c.Id == startChapter.ChapterId);
+                if (next == null || string.IsNullOrWhiteSpace(next.Id) || next.Paragraphs <= 0)
+                    throw new InvalidOperationException("所選章節已變更或沒有可譯的段落。請回書庫重選。");
+                if (saved?.ChapterId != next.Id) saved = null;
+            }
+            else if (saved != null)
                 next = list.FirstOrDefault(c => c.Id == saved.ChapterId && c.Paragraphs > 0);
             next ??= reset || page == null ? list.FirstOrDefault(c => c.Paragraphs > 0)
                 : list.FirstOrDefault(c => c.Id == page.ChapterId);
@@ -103,6 +112,8 @@ internal sealed partial class EditorPanel : UserControl, IDisposable
             var value = await FetchPageAsync(next);
             if (ticket != generation || composing || (prompting && !saving)) return;
             var changed = reset || page == null || page.ChapterId != value.ChapterId;
+            // Display-only renames need not change the hierarchy revision.
+            var labelsChanged = reset || page == null || !list.SequenceEqual(catalog.Volumes.SelectMany(v => v.Chapters));
             var focus = destination != null
                 ? value.Paragraphs.FirstOrDefault(destination.Matches)
                     ?? throw new InvalidOperationException("找不到原來的章段，請重新核對目錄。")
@@ -129,6 +140,7 @@ internal sealed partial class EditorPanel : UserControl, IDisposable
             try
             {
                 if (reset || page == null) FillTree(list);
+                if (labelsChanged) UpdateLabels(list);
                 if (changed && !reset && page != null) Fold(chapters[page.ChapterId]);
                 catalog = tree;
                 page = value;
@@ -141,7 +153,7 @@ internal sealed partial class EditorPanel : UserControl, IDisposable
             }
             finally { rendering = false; }
             SetWordActions();
-            if (changed || languageChanged || destination != null || missingChanged) NotifySelection();
+            if (changed || labelsChanged || languageChanged || destination != null || missingChanged) NotifySelection();
         }
         catch (Exception ex) when (ticket == generation)
         {
@@ -178,8 +190,9 @@ internal sealed partial class EditorPanel : UserControl, IDisposable
         ChapterTree.Items.Clear();
         foreach (var chapter in list)
         {
-            var node = Node($"Chapter{chapter.Number + 1}", $"{chapter.Number + 1}　{chapter.Title}", chapter);
-            node.ToolTip = $"{chapter.Title}　{chapter.Paragraphs} 段";
+            var node = new TreeViewItem { Tag = chapter };
+            // The original one-based automation ID is not the visible chapter name.
+            AutomationProperties.SetAutomationId(node, $"Chapter{chapter.Number + 1}");
             node.IsEnabled = chapter.Paragraphs > 0;
             if (node.IsEnabled)
             {
@@ -191,6 +204,25 @@ internal sealed partial class EditorPanel : UserControl, IDisposable
             }
             chapters.Add(chapter.Id, node);
             ChapterTree.Items.Add(node);
+        }
+    }
+
+    private void UpdateLabels(Chapter[] list)
+    {
+        Labels = ChapterLabels.From(list.Select(c => (c.Number, c.Title)));
+        foreach (var chapter in list)
+        {
+            var node = chapters[chapter.Id];
+            node.Tag = chapter;
+            var label = Labels.Get(chapter.Number);
+            var title = new TextBlock { Text = Labels.Title(chapter.Number), TextTrimming = TextTrimming.CharacterEllipsis };
+            var hint = Labels.PositionHint(chapter.Number);
+            node.Header = hint.Length == 0 ? title : new StackPanel
+            {
+                Children = { title, new TextBlock { Text = hint, FontSize = 12, TextWrapping = TextWrapping.Wrap } }
+            };
+            AutomationProperties.SetName(node, label);
+            node.ToolTip = ChapterHeading.Tip($"{label}　{chapter.Paragraphs} 段");
         }
     }
 
@@ -222,9 +254,11 @@ internal sealed partial class EditorPanel : UserControl, IDisposable
             }
             chapter.IsExpanded = true;
         }
+        var drafts = page.Units.Where(u => u.DraftItems.Length > 0).ToDictionary(u => u.Id,
+            u => u.DraftItems.Any(i => i.Active) ? "草稿" : "副本");
         foreach (var p in page.Paragraphs)
         {
-            var label = p.Alignment == "candidate" ? "待選" : p.Saved ? "已存" : "待補";
+            var label = drafts.GetValueOrDefault(p.Unit) ?? (p.Alignment == "candidate" ? "待選" : p.Saved ? "已存" : "待補");
             var node = leaves[p.Id];
             LabelNode(node, $"第 {p.Order} 段　{label}");
             node.ToolTip = p.Source.Length <= 80 ? p.Source : p.Source[..80] + "…";
@@ -264,8 +298,7 @@ internal sealed partial class EditorPanel : UserControl, IDisposable
             Scope.Unit => ScopeUnit, _ => ScopeParagraph
         }).IsChecked = true;
         var pos = Array.IndexOf(page.Units, unit) + 1;
-        Location.Text = $"章 {page.Chapter + 1} · 區塊 {pos} · 第 {part.Order} 段";
-        Location.ToolTip = Location.Text;
+        ChapterHeading.Set(Location, LocationDetail, Labels, page.Chapter, $"區塊 {pos} · 第 {part.Order} 段");
         SourceHeading.Text = page.SourceLanguage switch
         {
             "ja" => "原文 · 日文", "zh-Hans" => "原文 · 簡體中文",
@@ -294,7 +327,7 @@ internal sealed partial class EditorPanel : UserControl, IDisposable
         }
         if (moved) SelectLeaf(false);
         TargetHeading.Text = part.Target != null ? $"譯文 · 選稿第 {unit.Version} 版" +
-            (unit.Locked ? " · 已鎖定" : "") : part.PartialText != null ? "譯文 · 已存局部稿" :
+            (unit.Locked ? " · 不自動覆寫" : "") : part.PartialText != null ? "譯文 · 已存局部稿" :
             part.Saved ? "譯文 · 候選待選" : "譯文 · 待補";
         Placeholder.Text = part.Saved ? "此區塊有候選，仍需確認選稿。" : "選好範圍後，在翻譯面板預覽並開始翻譯。";
         ShowScope();
@@ -305,18 +338,11 @@ internal sealed partial class EditorPanel : UserControl, IDisposable
 
     private string CheckLabel()
     {
-        if (unit.Actions.Edit.Reason == "finalized") return "已人工定案 · 保護現稿";
-        if (unit.Checked) return "同版模型檢查通過";
+        if (unit.DraftBlocked == "finalized" || unit.Actions.Edit.Reason == "finalized") return "已人工定案 · 保護現稿";
         if (page.SourceLanguage is "zh-Hans" or "zh-Hant") return "本機處理 · 模型未檢查";
         if (current.Target == null) return "尚無選稿 · 未檢查";
-        string[] states = [unit.Checks.Audit.State, unit.Checks.Recheck.State];
-        if (states.Contains("rejected")) return "模型檢查未通過";
-        if (states.Contains("different_target")) return "舊版檢查不適用";
-        if (states.Contains("carried_unverified")) return "沿用依據待核對";
-        if (states.All(s => s == "not_required")) return "模型檢查不適用";
-        if (states.Any(s => s is "missing_evidence" or "approved"))
-            return "檢查依據待核對";
-        return "模型尚未檢查";
+        return ReviewLabels.Stages(unit.Checks.Audit.State, unit.Checks.Recheck.State,
+            unit.Checked, unit.PendingApproval);
     }
 
     private void ShowScope()
@@ -405,7 +431,7 @@ internal sealed partial class EditorPanel : UserControl, IDisposable
                 ChapterTree.IsEnabled = ScopeRow.IsEnabled = false;
                 TargetText.IsReadOnly = true;
                 SetWordActions();
-                Notice.Text = "正在讀取下一章…";
+                Notice.Text = "正在讀取所選章節…";
                 await LoadAsync(chapter);
                 restore = page.ChapterId != chapter.Id;
                 return;

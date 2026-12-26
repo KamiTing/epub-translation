@@ -15,6 +15,7 @@
     <NuGetAudit>false</NuGetAudit>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../ChapterLabels.cs" Link="ChapterLabels.cs" />
     <Compile Include="../../Reading/Layout/*.cs" Link="Layout/%(Filename)%(Extension)" />
     <Page Include="../../Theme.xaml" Link="Theme.xaml"/>
     <Page Include="../../Illustrations.xaml" Link="Illustrations.xaml"/>

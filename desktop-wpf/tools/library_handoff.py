@@ -4,7 +4,7 @@ Use the trusted receiving core's directory. Only --stage opens the new copy in
 that core. Never starts a job. Keep both applications closed during transfer.
 """
 import argparse
-from contextlib import closing
+from contextlib import closing, contextmanager
 from hashlib import file_digest
 import importlib.util
 from itertools import zip_longest
@@ -171,12 +171,15 @@ def _inspect_copy(path):
         if event in ('socket.connect', 'socket.getaddrinfo', 'socket.sendto', 'subprocess.Popen', 'os.system'):
             raise PermissionError('offline')
     sys.addaudithook(offline)
+    import desktop_contract
     import desktop_work
     import desktop_workflow
     import library_lock
     import manual_analysis
     from store import Store
 
+    if desktop_contract.API != 1:
+        return 25
     with library_lock.acquire(path), closing((store := Store(path)).db) as db:
         # No launcher, server, provider or worker is started. Check that the
         # manual-analysis recovery step would not introduce a paused job.
@@ -220,6 +223,7 @@ def _stage(core, cold, out, destination, prior, counts, resources):
             22: '接手核心無法讀取暫停流程的原設定或範圍。',
             23: '暫停流程未通過原設定續跑預覽，請核對語言、原模型、卷界及派送紀錄。',
             24: '續跑預覽的章節或階段與保存資料不符。',
+            25: '接手核心不支援桌面 API 1。',
         }.get(status, '無法使用接手核心離線開啟並檢查副本。請確認核心相依套件及書庫完整性。'))
     with closing(sqlite3.connect(cold / DB)) as before, closing(sqlite3.connect(out / DB)) as after:
         before.execute('PRAGMA trusted_schema=OFF')
@@ -311,7 +315,9 @@ def _validate_settings(path, keys):
         raise Refused('無法驗證個人設定。')
 
 
-def transfer(core, source, destination, *, preview=False, stage=False):
+@contextmanager
+def locked_transfer(core, source, destination, *, preview=False, stage=False):
+    """Keep the original library locked until the installer finishes switching programs."""
     core = _directory(Path(core).absolute())
     source = _directory(Path(source).absolute())
     destination = Path(destination).absolute()
@@ -333,6 +339,10 @@ def transfer(core, source, destination, *, preview=False, stage=False):
         raise Refused(str(exc)) from None
     with owner, tempfile.TemporaryDirectory(prefix='.handoff-', dir=parent) as folder:
         _tree(source)
+        # A legacy reader cannot reconcile a pending edit with a command
+        # receipt. Do not hand off a library while local input is outstanding.
+        if any((source / 'desktop-reading').glob('work-*.reader-pending')):
+            raise Refused('閱讀器仍有尚未確認的修改，請先回到原書核對並保存或捨棄，再切換版本。')
         # Open only cold copies so SQLite cannot create a shared-memory file,
         # run recovery or checkpoint the original's last committed WAL pages.
         temp = Path(folder)
@@ -370,8 +380,13 @@ def transfer(core, source, destination, *, preview=False, stage=False):
         if os.path.lexists(destination):
             raise Refused('目標已存在，未覆寫。')
         out.rename(destination)
-        return dict(schema=version, counts=counts, media=files, settings=settings,
-                    integrity=True, foreign_keys=True, preview=preview, **info)
+        yield dict(schema=version, counts=counts, media=files, settings=settings,
+                   integrity=True, foreign_keys=True, preview=preview, **info)
+
+
+def transfer(core, source, destination, *, preview=False, stage=False):
+    with locked_transfer(core, source, destination, preview=preview, stage=stage) as result:
+        return result
 
 
 def main():

@@ -124,6 +124,9 @@
       <RowDefinition Height="Auto"/>
     </Grid.RowDefinitions>
     <DockPanel Margin="0,0,0,14">
+      <Button x:Name="PublishCleanup" Content="查看原文清理" DockPanel.Dock="Right" Foreground="{StaticResource Mint}"
+              IsEnabled="{Binding IsEnabled,ElementName=ReviewPane}" Visibility="{Binding Visibility,ElementName=ReviewPane}"
+              Click="ShowCleanup"/>
       <TextBlock Text="匯出預檢" Style="{StaticResource Heading}" FontSize="24"/>
       <TextBlock x:Name="BookName" Style="{StaticResource Meta}" Margin="18,0,0,0" VerticalAlignment="Center"/>
     </DockPanel>

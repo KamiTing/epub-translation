@@ -14,12 +14,12 @@ internal sealed partial class ReaderWindow
 
     private async void Rename(object sender, RoutedEventArgs e)
     {
-        if (edition || !canEdit || !RenameText.IsEnabled || loading || writing ||
-            Surface.Selection is not {} a || LineAt(a) is not {} row) return;
+        if (edition || loading || writing || !await FlushDocument() || !canEdit || !RenameText.IsEnabled ||
+            SelectedRange is not {} a || LineAt(a) is not {} row) return;
         try
         {
             var box = new KnowledgeWindow(host,id,row.Chapter,row.Id,row.Unit,
-                row.Target!.Substring(a.Start,a.Length),a.Start,a.Length) { Owner=this };
+                row.Target!.Substring(a.Start,a.Length),a.Start,a.Length,labels) { Owner=this };
             box.ShowDialog();
             if (box.Changed)
             {
@@ -35,14 +35,14 @@ internal sealed partial class ReaderWindow
                     new ReaderAnchor(row.Id,false,0);
                 await LoadPage(row.Chapter,0,target);
             }
-            else Surface.Focus();
+            else FocusPage();
         }
         catch (Exception ex) { Failure(ex); }
     }
 
     private async void CheckSuggestion(object? sender,EventArgs e)
     {
-        if (!shut && !writing && !loading && !Shade.IsVisible) await ReadSuggestion();
+        if (!shut && !writing && !loading && !Shade.IsVisible && !Paused) await ReadSuggestion();
     }
     private async Task<bool> ReadSuggestion()
     {
@@ -80,7 +80,7 @@ internal sealed partial class ReaderWindow
     private async void ShowSuggestion(object sender,RoutedEventArgs e) => await Suggest(false);
     private async Task Suggest(bool create)
     {
-        if (edition || loading || writing || create && !canSuggest) return;
+        if (edition || loading || writing || document == null || !await FlushDocument() || create && !canSuggest) return;
         writing = true;
         ViewArea.IsEnabled = false;
         try
@@ -95,19 +95,19 @@ internal sealed partial class ReaderWindow
             JsonObject? spec = null;
             if (!existing)
             {
-                var a = Surface.Selection!;
+                var a = SelectedRange!;
                 spec = SpanSpec(LineAt(a)!,a);
                 spec["profile"]=profiles.Profiles()["understanding"]!.DeepClone();
                 spec["instruction"]="";
             }
             suggestions.Stop();
-            var box = new SuggestionWindow(host,id,profiles,spec,existing ? suggestion : null) { Owner=this };
+            var box = new SuggestionWindow(host,id,profiles,spec,existing ? suggestion : null,labels) { Owner=this };
             box.ShowDialog();
             SentSuggestion = true;
             if (box.Applied is {} receipt) await Applied(receipt,false);
             await ReadSuggestion();
         }
         catch (Exception ex) { Failure(ex); }
-        finally { writing = false; ViewArea.IsEnabled = true; Surface.Focus(); }
+        finally { writing = false; ViewArea.IsEnabled = true; FocusPage(); }
     }
 }

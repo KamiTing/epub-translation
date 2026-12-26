@@ -21,81 +21,67 @@ class Identity(unittest.TestCase):
         self.out = Path(temp.name) / '獨立核心'
         (self.root / 'core').mkdir(parents=True)
         shutil.copyfile(ROOT / 'core/build_identity.py', self.root / 'core/build_identity.py')
-        (self.root / 'core/server.py').write_bytes(b'# server')
+        for name in builds.REQUIRED_CORE:
+            if name != 'build_identity.py':
+                (self.root / 'core' / name).write_bytes(b'# fixture')
+        (self.root / 'core/openai_efforts.json').write_bytes(b'{"fixture":{"chat":["low"]}}')
         (self.root / 'requirements.lock.txt').write_bytes(b'# lock')
-
-    def desktop(self):
-        (self.root / 'package.json').write_text('{"version":"1.2.3"}', encoding='utf-8-sig')
-        (self.root / 'desktop').mkdir()
-        (self.root / 'desktop/main.cjs').write_bytes(b'// main')
-        (self.root / 'ui').mkdir()
-        for name in ('index.html', 'bundle.js', 'bundle.css'):
-            (self.root / 'ui' / name).write_bytes(name.encode())
 
     def cli(self, root, *args):
         return json.loads(subprocess.check_output(
             [sys.executable, '-I', '-S', root / 'core/build_identity.py', *args]))
 
-    def test_desktop_version_and_legacy_hash(self):
-        self.desktop()
-        full = builds.build(self.root)
-        self.assertEqual(full['version'], '1.2.3')
-        self.assertEqual(full['desktop_version'], '1.2.3')
-        self.assertEqual(full['core_version'], builds.CORE_VERSION)
-        self.assertEqual(set(full['components']), {'core', 'desktop', 'ui'})
-        legacy = dict(version='1.2.3', components=full['components'])
-        expected = hashlib.sha256(json.dumps(legacy, sort_keys=True).encode()).hexdigest()
-        self.assertEqual(full['build_id'], expected)
+    def test_default_identity_matches_core_hash_contract(self):
+        def digest(value):
+            return hashlib.sha256(json.dumps(value, sort_keys=True).encode()).hexdigest()
+        files = {f'core/{p.name}': hashlib.sha256(p.read_bytes()).hexdigest()
+                 for p in (self.root / 'core').iterdir()}
+        core = digest(files)
+        identity = dict(version=builds.CORE_VERSION, components={'core': core})
+        expected = dict(identity, build_id=digest(identity), desktop_version=None,
+                        core_version=builds.CORE_VERSION, core_build_id=core)
+        self.assertEqual(builds.build(self.root), expected)
+        self.assertEqual(builds.build_core(self.root), expected)
+        self.assertEqual(self.cli(self.root), expected)
+        self.assertEqual(self.cli(self.root, '--core-only'), expected)
 
     def test_desktop_and_core_changes_are_distinct(self):
-        self.desktop()
         original = builds.build(self.root)
-        (self.root / 'ui/bundle.js').write_bytes(b'// changed')
-        updated = builds.build(self.root)
-        self.assertNotEqual(updated['build_id'], original['build_id'])
-        self.assertEqual(updated['core_build_id'], original['core_build_id'])
+        # A leftover folder or an independently versioned host cannot select another build.
+        (self.root / 'desktop').mkdir()
+        (self.root / 'native.json').write_text('{"desktop_version":"1.2.3"}', encoding='utf8')
+        self.assertEqual(builds.build(self.root), original)
+        self.assertEqual(self.cli(self.root), original)
         (self.root / 'core/server.py').write_bytes(b'# changed')
         changed = builds.build(self.root)
         self.assertNotEqual(changed['core_build_id'], original['core_build_id'])
-        self.assertNotEqual(changed['build_id'], updated['build_id'])
+        self.assertNotEqual(changed['build_id'], original['build_id'])
 
     def test_sources_only_and_independent_export(self):
-        self.desktop()
-        full = builds.build(self.root)
+        original = builds.build(self.root)
         for name in ('data/private.sqlite', '.runtime/session.json', 'core/.env',
-                     'core/__pycache__/cache.pyc', 'tests/local.py', 'node_modules/local.js'):
+                     'core/__pycache__/cache.pyc', 'tests/local.py', 'desktop-wpf/Workshop.csproj'):
             path = self.root / name
             path.parent.mkdir(exist_ok=True)
             path.write_bytes(b'private')
         exported = self.cli(self.root, '--export-core', self.out)
         self.assertEqual({p.relative_to(self.out).as_posix() for p in self.out.rglob('*')},
-                         {'core', 'core/server.py', 'core/build_identity.py', 'requirements.lock.txt'})
+                         {'core', 'core/openai_efforts.json', 'requirements.lock.txt',
+                          *('core/' + name for name in builds.REQUIRED_CORE)})
         self.assertEqual(exported, self.cli(self.root, '--core-only'))
         self.assertEqual(exported, self.cli(self.out))
-        self.assertIsNone(exported['desktop_version'])
-        self.assertEqual(exported['version'], full['core_version'])
-        self.assertEqual(exported['components'], {'core': full['core_build_id']})
-        self.assertEqual(exported['core_build_id'], full['core_build_id'])
-        self.assertNotEqual(exported['build_id'], full['build_id'])
+        self.assertEqual(exported, original)
         (self.out / 'requirements.lock.txt').unlink()
         self.assertEqual(exported, self.cli(self.out))
 
-    def test_broken_desktop_is_not_auto_downgraded(self):
-        self.desktop()
-        expected = builds.build_core(self.root)
-        for package in ('{', '{}', '{"version":null}', '{"version":" "}'):
-            with self.subTest(package=package):
-                (self.root / 'package.json').write_text(package, encoding='utf-8')
-                with self.assertRaises(ValueError):
-                    builds.build(self.root)
-                self.assertEqual(expected, builds.build_core(self.root))
-        (self.root / 'package.json').write_text('{"version":"1.2.3"}', encoding='utf-8')
-        (self.root / 'ui/index.html').unlink()
-        with self.assertRaises(FileNotFoundError):
-            builds.build(self.root)
-        (self.root / 'package.json').unlink()
-        with self.assertRaises(FileNotFoundError):
-            builds.build(self.root)
+    def test_default_cli_refuses_a_missing_required_module(self):
+        (self.root / 'core/desktop_drafts.py').unlink()
+        result = subprocess.run([sys.executable, '-I', '-S', self.root / 'core/build_identity.py'],
+                                capture_output=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(result.stdout, b'')
+        self.assertIn(b'FileNotFoundError', result.stderr)
+        self.assertIn(b'desktop_drafts.py', result.stderr)
 
     def test_missing_entry_or_dependency_lock_stops_export(self):
         (self.root / 'requirements.lock.txt').unlink()
@@ -111,3 +97,25 @@ class Identity(unittest.TestCase):
         with self.assertRaises(FileExistsError):
             builds.export_core(self.root, self.out)
         self.assertEqual(list(self.out.iterdir()), [])
+
+    def test_bad_core_is_never_a_valid_native_build(self):
+        missing = [(name, None, FileNotFoundError)
+                   for name in (*builds.REQUIRED_CORE, 'openai_efforts.json')]
+        damaged = [('server.py', b'   ', ValueError), ('store.py', b'if :', SyntaxError),
+                   ('openai_efforts.json', b'{', ValueError), ('openai_efforts.json', b'{}', ValueError)]
+        for name, bad, error in missing + damaged:
+            with self.subTest(name=name, content=bad):
+                path = self.root / 'core' / name
+                original = path.read_bytes()
+                if bad is None:
+                    path.unlink()
+                else:
+                    path.write_bytes(bad)
+                with self.assertRaises(error):
+                    builds.build_core(self.root)
+                with self.assertRaises(error):
+                    builds.build(self.root)
+                with self.assertRaises(error):
+                    builds.export_core(self.root, self.out)
+                self.assertFalse(self.out.exists())
+                path.write_bytes(original)

@@ -1,0 +1,15 @@
+{
+  "status": "released",
+  "date": "2026-12-26",
+  "desktop_version": "0.46.0",
+  "desktop_sha256": "d630a3851b11b62f2d78e5e439fcb0d7c6a4f2ff72120a5192485a8c2d31e1f9",
+  "core_version": "0.42.8",
+  "core_build_id": "788fff16636c3bb95e2bff746e813387f55f26fce208f2003e8420e5c88d8710",
+  "api_version": 1,
+  "library_version": 9,
+  "native_rollback": "0.45.1",
+  "entry": "啟動譯本工房.cmd",
+  "source_base": "997537246b97ac91f0091fb57fe8eace5c2737a4",
+  "sealed_files": 205,
+  "evidence": "docs/evaluations/2026-12-26-native-only/0.46.0.md"
+}

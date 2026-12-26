@@ -8,6 +8,7 @@ import zipfile
 
 from lxml import etree as ET
 
+import chapter_labels
 import epub
 from publication_links import EXTERNAL, PublicationLinks
 from series_source import (
@@ -512,7 +513,8 @@ def _export(resources, source, layout, title, edition_id, *, read_body=None, tra
                 if index in titles and 'title' not in chapter_edits.get(titles[index],{}):
                     title_value=' '.join(text(node).split())
                     if title_value:
-                        sections[titles[index]]=title_value
+                        key = titles[index]
+                        sections[key] = chapter_labels.translated(chapters[key]['title'], title_value)
                         translated_titles.add(titles[index])
             if translated_only:
                 root.find(HTML+'head/'+HTML+'title').text=sections[first['id']]

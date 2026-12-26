@@ -102,7 +102,7 @@ def page(store,series,body):
                 raise Conflict('上次的範圍或段落順序已改變，請重新選取')
             offset=located[0]['index']//30*30
         return dict(total=len(rows),offset=offset,located=located,direction=data['direction'],languages=data['languages'],
-                    meta=data['meta'],items=[_page_row(row) for row in rows[offset:offset+30]])
+                    meta=data['meta'],refs=data['refs'],items=[_page_row(row) for row in rows[offset:offset+30]])
 
 
 def select(store,series,spec,selected,cache=None,*,prior=False):

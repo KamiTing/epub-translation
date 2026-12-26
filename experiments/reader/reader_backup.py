@@ -1,6 +1,6 @@
 """R06 只處理已關閉的隔離副本。prepare、backup、restore 均須指定新目錄。"""
 import argparse
-from contextlib import closing, contextmanager
+from contextlib import closing, contextmanager, nullcontext
 import hashlib
 import json
 import os
@@ -104,7 +104,8 @@ def prepare_copy(source, target, book):
             raise ValueError('目錄同時有舊書庫與試讀存檔，請先確認來源，未匯入可能過期的選稿。')
         if not book or Path(book).name != book or ':' in book:
             raise ValueError('書籍識別無效。')
-        for file in (old / (book + '.epub'), old / (book + '.twbook'), old / 'desktop-reading'):
+        for file in (old / (book + '.epub'), old / (book + '.txt'), old / (book + '.twbook'),
+                     old / 'desktop-reading'):
             if file.exists():
                 _plain(file)
         prepare(work, old, book)
@@ -129,6 +130,9 @@ def prepare_copy(source, target, book):
 
 
 def _files(folder, restoring):
+    from reader_handoff import handoff_files
+    if (files := handoff_files(folder, restoring)) is not None:
+        return files
     files = {}
     for path in folder.iterdir():
         _plain(path)
@@ -150,7 +154,32 @@ def _files(folder, restoring):
     return files
 
 
-def _verify(work, digests):
+def _verify_editions(session, digests, restoring):
+    db = session.h._db
+    if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='reader_editions'").fetchone():
+        return
+    import publication_gate
+    for row in db.execute('SELECT token,book,filename,sha256,manifest,payload FROM reader_editions'):
+        token, book, name, expected, raw, data = row
+        manifest = json.loads(raw)
+        report = manifest['approval']
+        if (session.owner is None or book != session.book or report['token'] != token or not report['formal']
+                or not manifest['publication'] or manifest['publication']['draft']
+                or hashlib.sha256(data).hexdigest() != expected
+                or Path(name).name != name or ':' in name or not name.endswith('.epub')):
+            raise ValueError('正式成品的書目、登錄與內容不符。')
+        publication_gate.finish(manifest, data, expected)
+        key = 'editions/' + name
+        if key not in digests and not restoring:
+            # 登錄已完成、另存檔案前中斷。只在新備份補出已核對的原始位元組。
+            from reader_release import _materialize
+            _materialize(session.path / 'editions', name, data)
+            digests[key] = expected
+        if digests.get(key) != expected:
+            raise ValueError('正式成品檔案與登錄內容不符，未覆寫。')
+
+
+def _verify(work, digests, restoring):
     with closing(Session(work)) as session:
         db = session.h._db
         actual = set(map(tuple, db.execute('SELECT book, chapter FROM live')))
@@ -160,13 +189,23 @@ def _verify(work, digests):
             raise ValueError('試讀書目與存檔無法核對。')
         if session.info.get('publicationSource') != digests.get('publication.epub'):
             raise ValueError('試讀本的原書資源不符。')
+        _verify_editions(session, digests, restoring)
         for i in session.toc:
             session.h.page(session.book, i)
         session.request('start')
 
 
-def _transfer(source, target, restoring):
-    with _destination(source, target) as (folder, work), _offline(folder / 'reader.sqlite'):
+def _transfer(source, target, restoring, *, owner=None):
+    from reader_handoff import claim
+    # 先取得與桌面相同的書庫使用權，再排除不走桌面啟動流程的存檔連線。
+    if not restoring and owner is None:
+        folder = Path(source).resolve(strict=True)
+        if (folder / 'book.json').is_file():
+            owner = claim(folder, json.loads((folder / 'book.json').read_bytes()))
+        lease = closing(owner) if owner else nullcontext()
+    else:
+        lease = nullcontext()
+    with lease, _destination(source, target) as (folder, work), _offline(folder / 'reader.sqlite'):
         files = _files(folder, restoring)
         work.mkdir()
         digests = {}
@@ -187,7 +226,7 @@ def _transfer(source, target, restoring):
         manifest = dict(format='reader-backup-1', sha256=digests)
         if restoring and json.loads((folder / 'backup.json').read_bytes()) != manifest:
             raise ValueError('備份檔案不齊或內容有變，未還原。')
-        _verify(work, digests)
+        _verify(work, digests, restoring)
         if not restoring:
             # 防止試讀器直接把備份當成可修改的工作稿。
             (work / 'book.json').rename(work / 'book.json.bak')

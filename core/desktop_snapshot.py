@@ -72,7 +72,9 @@ def _scope(store, bid, body, units, blocks):
 def _history(store, bid, chapter, units, run_id):
     """A pinned run may never claim an unrelated run's votes."""
     result = {}
-    rows = store.db.execute("""SELECT p.run,p.chapter,p.review,p.audit,p.recheck
+    rows = store.db.execute("""SELECT p.run,p.chapter,p.review,p.audit,p.recheck,
+            json_extract(b.config,'$.workflow') AS workflow,
+            json_extract(p.result,'$.unit_outcomes') AS outcomes
         FROM pipeline_chapters p JOIN book_pipelines b ON b.id=p.run
         WHERE b.book=? AND p.chapter=? AND (p.audit IS NOT NULL OR p.recheck IS NOT NULL)
         AND (? IS NULL OR p.run=?) ORDER BY b.created DESC,b.rowid DESC""", (bid,chapter,run_id,run_id))
@@ -92,7 +94,7 @@ def _history(store, bid, chapter, units, run_id):
             # (including a carried or reconciled window), never today's draft.
             detail = dict(row)
             detail[stage] = saved
-            packet, archive, carried = audit_history._snapshot(store, detail, stage)
+            packet, archive, carried, _ = audit_history._snapshot(store, detail, stage)
             cache = {}
             for key, vote in votes.items():
                 u = units[key]
@@ -114,7 +116,15 @@ def _history(store, bid, chapter, units, run_id):
                 pair[key][stage] = dict(run_id=row['run'], review=row['review'], carried=carried,
                                         target_hash=target_hash, target_version=vote.get('target_version'),
                                         target_kind=kind, verdict=vote['verdict'], matches_selected=same)
-        result.update(pair)
+        if pair:
+            # Each unit may come from a different partial job. The ledger
+            # predicts a future run and must not redefine a saved verdict.
+            required = workflow_policy.requirements(json.loads(row['workflow'] or '{}'))
+            outcomes = json.loads(row['outcomes'] or '{}')
+            for key, votes in pair.items():
+                votes['required'] = required
+                votes['awaiting'] = outcomes.get(key, {}).get('reason') == 'await_human'
+            result.update(pair)
     return result
 
 
@@ -157,7 +167,8 @@ def _action(reason):
     return dict(enabled=not reason, reason=reason)
 
 
-def _unit(store, u, view, parts, ledger, history, busy, pending, language, policy, blocking_edits):
+def _unit(store, u, view, parts, ledger, history, busy, pending, language, policy, blocking_edits,
+          draft_items, job_active):
     key = u['id']
     active = [p for p in parts if p['in_scope']]
     final = view['_unit_states'][key]
@@ -176,7 +187,9 @@ def _unit(store, u, view, parts, ledger, history, busy, pending, language, polic
     manual = bool(author and author[0] in ('人工','人工批次修改'))
     hold = manual_review.decision(store,u)
     # A pending verdict, a missing target and an explicit negative vote are distinct.
-    required = ledger['required'] if ledger else list(workflow_policy.requirements(policy))
+    required = history.get('required')
+    if required is None:
+        required = ledger['required'] if ledger else workflow_policy.requirements(policy)
     checks = {}
     for stage in ('audit','recheck'):
         vote = history.get(stage)
@@ -195,9 +208,16 @@ def _unit(store, u, view, parts, ledger, history, busy, pending, language, polic
         due = stage in required and language not in chapter_routes.LOCAL
         checks[stage] = dict(required=due, state=state if due else 'not_required', evidence=vote)
     # Same-text votes alone never imply currently valid source/context dependencies.
-    checked = bool(selected and coverage.get('application') and coverage['semantic_verified'] is True
-                   and any(c['required'] for c in checks.values())
-                   and all(c['state']=='approved' for c in checks.values() if c['required']))
+    approved = bool(selected and any(c['required'] for c in checks.values())
+                    and all(c['state']=='approved' for c in checks.values() if c['required']))
+    checked = bool(approved and coverage.get('application') and coverage['semantic_verified'] is True)
+    # A matching model verdict can be shown while the human decision is
+    # pending. This never grants semantic verification or reuse permission.
+    awaiting = (approved and history.get('awaiting') and coverage.get('requires_human')
+                and coverage.get('application') == '待確認' and coverage['semantic_verified'] is None
+                and coverage['translation_complete'] and not coverage.get('needs_check')
+                and coverage.get('terminology_resolved') is not False and not hold
+                and final == 'none' and not working and not draft_items)
     unavailable = ('outside_scope' if not active else 'pipeline_active' if busy else
                    'working_copy' if working else 'unresolved_request' if key in pending else None)
     protection = ('finalized' if final=='finalized' else 'stale_finalization' if final=='stale'
@@ -208,6 +228,12 @@ def _unit(store, u, view, parts, ledger, history, busy, pending, language, polic
     # Store.edit locks the new human revision against machines. Its author can
     # still correct it again or explicitly confirm the whole unit.
     edit_lock = 'locked_nonhuman' if u['locked'] and not manual else None
+    # 'working_copy' masks other reasons for the ordinary editor. Resolving
+    # a draft is a whole-unit action and must still honour each of those gates.
+    draft_blocked = ('pipeline_active' if busy or job_active else
+                     'unresolved_request' if key in pending else
+                     'partial_draft' if any(p['partial_request'] for p in parts) else
+                     protection or edit_lock)
     waiting = ledger['reason'] if ledger and ledger['next_action']=='await_human' else None
     edit_reason = reason
     if unavailable == 'unresolved_request' and key not in blocking_edits:
@@ -219,20 +245,28 @@ def _unit(store, u, view, parts, ledger, history, busy, pending, language, polic
         preview_missing=_action(reason or waiting or ('locked' if u['locked'] else
                                 'language_required' if not language else 'no_missing' if not missing else
                                 'plan_unavailable' if not ledger or ledger['next_action']!='translate' else None)))
-    return dict(id=key, version=u['version'], source_sha256=u['source_sha256'],
+    card = dict(id=key, version=u['version'], source_sha256=u['source_sha256'],
                 selected=u['selected'], selected_hash=fingerprint(u['selected_text']) if selected else None,
                 candidate=candidate[0] if candidate else None, locked=bool(u['locked']), manual=manual,
                 draft_version=draft['version'], draft=working, finalization=final,
                 verification_basis=view['_unit_basis'][key], checks=checks, checked=checked,
                 plan=ledger, actions=actions)
+    if awaiting:
+        card['pending_approval'] = True
+    # Leave v1 snapshots unchanged when there is nothing to recover.
+    if draft_items:
+        card.update(draft_items=draft_items,draft_blocked=draft_blocked)
+    return card
 
 
-def snapshot(store, bid, body):
+def snapshot(store, bid, body, *, positions=None):
     if not isinstance(body,dict) or type(body.get('chapter')) is not int or set(body)-{'chapter','selection','run_id','include_text'}:
         raise ValueError('請指定一章與有效範圍')
     with progress_cache.snapshot(store):
         chapter = body['chapter']
-        section, units, blocks = hierarchy.blocks(store,bid,chapter)
+        # Only the in-process reader can supply positions pinned to this very
+        # transaction. Avoid decoding the chapter and its source ledger twice.
+        section, units, blocks = positions if positions is not None else hierarchy.blocks(store,bid,chapter)
         language, config, wanted, stage = _scope(store,bid,body,units,blocks)
         view = review_state.projection(store,bid)
         partial = {k:paragraph_drafts.current(store,u) for k,u in units.items()}
@@ -288,7 +322,11 @@ def snapshot(store, bid, body):
                 action = 'unresolved_request' if p['in_scope'] else None
             p['draft_action'] = action
         busy = bool(book_pipeline.active(store,bid))
-        cards = [_unit(store,u,view,by_unit[k],plan.get(k),history.get(k,{}),busy,pending,language,policy,blocking_edits)
+        items = drafts.chapter_items(store,bid,chapter)
+        job_active = bool(items and store.db.execute("""SELECT 1 FROM jobs
+            WHERE book=? AND state IN ('running','queued','pausing','paused') LIMIT 1""",(bid,)).fetchone())
+        cards = [_unit(store,u,view,by_unit[k],plan.get(k),history.get(k,{}),busy,pending,language,policy,
+                       blocking_edits,items.get(k,[]),job_active)
                  for k,u in units.items()]
         for card in cards:
             card['candidate_basis'] = candidates.get(card['id'],{}).get('basis')

@@ -17,7 +17,8 @@ internal sealed record ReaderToc(string Title, ReaderChapter[] Chapters, ReaderT
 internal sealed record ReaderLine(string Id, int Chapter, int Order, string Unit, int Version, int DraftVersion,
     string? Selected, string Status, string Reason, string Source, string? Target, JsonElement SourceNodes,
     JsonElement TargetNodes, int BlankLinesBefore, string Tag, bool Editable, bool Locked,
-    bool JoinPrevious = false, bool JoinNext = false, bool CanSplitPrevious = false, bool CanSplitNext = false)
+    bool JoinPrevious = false, bool JoinNext = false, bool CanSplitPrevious = false, bool CanSplitNext = false,
+    int Start = 0, int End = 0)
 {
     internal bool LinkedBefore => JoinPrevious || CanSplitPrevious;
     internal bool LinkedAfter => JoinNext || CanSplitNext;
@@ -35,6 +36,32 @@ internal sealed record ReaderPage(int Chapter, int Offset, int Total, ReaderLine
 internal sealed record SourceMatch(bool Available, bool Changed, string Reason, string Book, int Chapter,
     string Id, string Unit, int Version, string? Selected, string? Target);
 internal sealed record MissingLine(int Chapter, string? Id);
+internal sealed record ReaderPatch(int Start, int End, string Old, string Replacement);
+internal sealed record ReaderDocument(int Chapter, string Version, string Text, ReaderLine[] Spans,
+    ReaderProtection[] Protections, ReaderArt[] Illustrations, bool CanUndo, bool CanRedo, string? Command,
+    string Status, string? Origin = null)
+{
+    internal ReaderPage Page => new(Chapter, 0, Spans.Length, Spans, Illustrations);
+
+    internal void Check(int chapter, string? command)
+    {
+        if (Chapter != chapter || Command != command || string.IsNullOrEmpty(Version) ||
+            (command == null ? Status != "open" : Status is not ("missing" or "saved" or "superseded")) ||
+            Text == null || Text.Contains('\r') || Spans == null || Illustrations == null || Protections == null ||
+            Protections.Any(p => p.Start < 0 || p.End < p.Start || p.End > Text.Length))
+            throw new InvalidDataException("章節版本或保護範圍不符，請重新核對。");
+        int previous = 0;
+        var ids = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var r in Spans)
+        {
+            if (r.Chapter != Chapter || r.Start < previous || r.End < r.Start || r.End > Text.Length ||
+                string.IsNullOrEmpty(r.Id) || !ids.Add(r.Id) || string.IsNullOrEmpty(r.Unit) ||
+                r.Source == null || r.Status == null)
+                throw new InvalidDataException("無法核對本章的來源段落。");
+            previous = r.End;
+        }
+    }
+}
 
 internal sealed class ReadingData(CoreHost host, string id, bool edition, CancellationToken token)
 {
@@ -43,6 +70,19 @@ internal sealed class ReadingData(CoreHost host, string id, bool edition, Cancel
 
     internal async Task<T> Get<T>(object request) where T : class =>
         (await host.CallAsync("POST", route, request, token)).Deserialize<T>(Json) ?? throw new JsonException();
+
+    internal async Task<ReaderDocument> Document(int chapter, string op = "open", string? expected = null,
+        string? command = null, ReaderPatch[]? edits = null)
+    {
+        if (edition) throw new InvalidOperationException("成品僅供閱讀。");
+        var body = new Dictionary<string, object> { ["action"]="document", ["op"]=op, ["chapter"]=chapter };
+        if (expected != null) body["expected"] = expected;
+        if (command != null) body["command"] = command;
+        if (edits != null) body["edits"] = edits;
+        var result = await Get<ReaderDocument>(body);
+        result.Check(chapter, command);
+        return result;
+    }
 
     internal async Task<ReaderPage> Page(int chapter, int offset, string? anchor)
     {
@@ -104,7 +144,8 @@ internal sealed class ReadingData(CoreHost host, string id, bool edition, Cancel
 }
 
 internal sealed record ReadingMark(int Chapter, string ChapterId, string Id, int Order, bool Source,
-    int Start, int Length, string? Selected, int Version, int DraftVersion)
+    int Start, int Length, string? Selected, int Version, int DraftVersion,
+    string? DocumentVersion = null, ReaderPosition? Position = null)
 {
     internal ReaderAnchor Anchor => new(Id, Source, Start, Length);
     public bool Matches(ReaderLine? row) => row != null && row.Id == Id && row.Selected == Selected &&

@@ -16,6 +16,11 @@ public partial class SessionApp : Application
 {
     private async void Start(object sender, StartupEventArgs e)
     {
+        if (e.Args is ["--check-chapters", var chapterFolder])
+        {
+            Shutdown(await SessionWindow.CheckChapterNames(Path.GetFullPath(chapterFolder)));
+            return;
+        }
         if (e.Args is ["--check", var folder])
         {
             Shutdown(await SessionWindow.Check(Path.GetFullPath(folder)));
@@ -39,20 +44,35 @@ public partial class SessionApp : Application
             }));
             return;
         }
+        if (e.Args is ["--check-book" or "--check-observation", var trial])
+        {
+            Shutdown(await SessionWindow.CheckWholeBook(Path.GetFullPath(trial), forms: e.Args[0] == "--check-observation"));
+            return;
+        }
+        if (e.Args is ["--check-release" or "--check-blocked", var evidence, var upgraded])
+        {
+            Shutdown(await SessionWindow.CheckWholeBook(Path.GetFullPath(evidence), Path.GetFullPath(upgraded),
+                unresolved: e.Args[0] == "--check-blocked"));
+            return;
+        }
         try
         {
+            bool firstRead = e.Args is ["--first-read", _];
             string root = e.Args switch
             {
-                [] => Path.Combine(AppContext.BaseDirectory, "workspace"),
-                ["--project", var prepared] when File.Exists(Path.Combine(prepared, "book.json"))
-                    => Path.GetFullPath(prepared),
-                _ => throw new ArgumentException("請指定已建立的試讀副本。")
+                [] => Path.Combine(AppContext.BaseDirectory, "workspace-r06"),
+                ["--project" or "--first-read", var prepared] when
+                    File.Exists(Path.Combine(prepared, "book.json")) &&
+                    File.Exists(Path.Combine(prepared, "reader.sqlite"))
+                    => Path.TrimEndingDirectorySeparator(Path.GetFullPath(prepared)),
+                _ => throw new ArgumentException("請指定已建立的閱讀器試讀副本。")
             };
             var window = new SessionWindow(root);
             MainWindow = window;
             window.Closed += (_, _) => Shutdown();
+            if (firstRead) window.InviteFirstRead();
             window.Show();
-            await window.OpenBook();
+            if (!firstRead) await window.OpenBook();
         }
         catch (Exception ex)
         {
@@ -68,6 +88,7 @@ internal partial class SessionWindow : Window
     private readonly EditQueue queue;
     private readonly DispatcherTimer hide = new() { Interval = TimeSpan.FromSeconds(4) };
     private Chapter[] chapters = [];
+    private ChapterLabels labels = ChapterLabels.Empty;
     private bool vertical, busy = true, closing, closeRequested, saving;
     private int size;
     private Button? tool;
@@ -78,9 +99,11 @@ internal partial class SessionWindow : Window
     internal SessionWindow(string path, Func<SessionHost, object, Task<Receipt?>>? transport = null)
     {
         InitializeComponent();
-        host = new(path);
+        project = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
+        host = new(project);
         queue = new EditQueue(transport == null ? host.Call<Receipt?> : msg => transport(host, msg));
         InitLookup();
+        Paper.PositionChanged += (_, _) => UpdateSectionEnd();
         Paper.RevisionRequested += BeginRevision;
         queue.Updated += OnSaveState;
         Paper.Edited += edit =>
@@ -105,7 +128,7 @@ internal partial class SessionWindow : Window
         {
             hide.Stop();
             if (queue.Dirty || queue.Error != null) return;
-            if (tool == null && !Bar.IsMouseOver && !Bar.IsKeyboardFocusWithin) Bar.Opacity = 0;
+            if (tool == null && observation == null && !Bar.IsMouseOver && !Bar.IsKeyboardFocusWithin) Bar.Opacity = 0;
             Status.Text = "";
             Folder.Visibility = Visibility.Collapsed;
         };
@@ -130,23 +153,29 @@ internal partial class SessionWindow : Window
         vertical = book.Vertical;
         size = book.Size;
         chapters = book.Chapters;
+        labels = ChapterLabels.From(chapters.Select(c => (c.Index, c.Title)));
         BookTitle.Text = book.Title;
         Title = book.Title + "    ·    譯本工房  /  試讀副本";
         ShowPage(book.Page);
         busy = false;
         State();
-        if (!queue.Recovery)
+        if (!queue.Recovery && !invited)
             Say("直接選字即可修改，會自動存入試讀副本。移到上緣可顯示工具列。");
-        if (ShowActivated) Paper.FocusEditor();
-        ResumeClose();
+        if (!invited)
+        {
+            if (ShowActivated) Paper.FocusEditor();
+            ResumeClose();
+        }
     }
 
     private void ShowPage(Snapshot page)
     {
         Collapse();
         Paper.SetEditableDocument(page.Text, vertical, size, page.Protections, page.Position.Position);
-        ChapterTitle.Text = chapters.Single(c => c.Index == page.Chapter).Title;
+        if (!chapters.Any(c => c.Index == page.Chapter)) throw new InvalidDataException("找不到這一章。");
+        ChapterTitle.Text = labels.Get(page.Chapter);
         queue.Load(page);
+        UpdateSectionEnd();
         UpdateSuggestion();
     }
 
@@ -194,7 +223,8 @@ internal partial class SessionWindow : Window
         bool revising = draftEdit != null;
         bool ready = !busy && !locked && !revising;
         Bar.IsEnabled = Paper.IsEnabled = Drawer.IsEnabled = ready;
-        Suggestion.IsEnabled = ready;
+        Suggestion.IsEnabled = NextSection.IsEnabled = ready;
+        UpdateSectionEnd();
         RevisionStrip.Visibility = revising && !locked ? Visibility.Visible : Visibility.Collapsed;
         RevisionStrip.IsEnabled = !busy;
         Warning.IsEnabled = !busy;
@@ -259,6 +289,40 @@ internal partial class SessionWindow : Window
     private Task SaveView(ReaderPosition? position = null) => host.Call<object?>(new { op = "position", chapter = ChapterIndex,
         expected = Version, position = SavedPosition.From(position ?? Paper.DocumentPosition), size, vertical });
 
+    // The next entry follows the book order, even for repeated labels and
+    // excerpts whose internal indexes are not consecutive or do not start at 0.
+    private Chapter? NextEntry()
+    {
+        int i = Array.FindIndex(chapters, c => c.Index == ChapterIndex);
+        return i < 0 || i + 1 >= chapters.Length ? null : chapters[i + 1];
+    }
+
+    private void UpdateSectionEnd()
+    {
+        bool end = chapters.Length > 0 && Paper.AtEnd && Drawer.Visibility != Visibility.Visible;
+        var next = end ? NextEntry() : null;
+        NextSection.Visibility = next is null ? Visibility.Collapsed : Visibility.Visible;
+        SampleEnd.Visibility = end && next is null ? Visibility.Visible : Visibility.Collapsed;
+        if (next != null)
+        {
+            NextLabel.Text = $"下一章　{labels.Get(next.Index)}　→";
+            NextSection.ToolTip = labels.Get(next.Index);
+            System.Windows.Automation.AutomationProperties.SetName(NextSection, NextLabel.Text);
+        }
+    }
+
+    private async void GoNextSection(object sender, RoutedEventArgs e)
+    {
+        if (!NextSection.IsVisible || NextEntry() is not { } next) return;
+        int from = ChapterIndex;
+        await Saved(async () =>
+        {
+            if (ChapterIndex != from || queue.Recovery) return;
+            await Navigate(next.Index);
+            ShowTools();
+        });
+    }
+
     private async Task Navigate(int chapter)
     {
         await SaveView();
@@ -268,7 +332,7 @@ internal partial class SessionWindow : Window
 
     private async void OnClosing(object? sender, CancelEventArgs args)
     {
-        if (closing) return;
+        if (closing || invited && !busyOpening) return;
         args.Cancel = true;
         if (busy) { closeRequested = true; return; }
         if (draftEdit != null)
@@ -277,6 +341,13 @@ internal partial class SessionWindow : Window
             return;
         }
         if (unconfirmed != null) return;
+        if (observation != null && ShowActivated && queue.Error == null && !queue.NeedPage)
+        {
+            if (MessageBox.Show(this, "本次讀者紀錄尚未存檔。要放棄紀錄並關閉嗎？已存的譯稿會保留。",
+                "讀者紀錄", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No)
+                != MessageBoxResult.Yes) return;
+            observation = null;
+        }
         if (queue.NeedPage && !queue.Dirty)
         {
             closing = true;
@@ -331,6 +402,7 @@ internal partial class SessionWindow : Window
         UpdateSuggestion();
         tool = null;
         Drawer.Visibility = Visibility.Collapsed;
+        UpdateSectionEnd();
         SearchBox.Visibility = Visibility.Collapsed;
         Items.Children.Clear();
     }

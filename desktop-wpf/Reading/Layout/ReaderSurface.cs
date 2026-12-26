@@ -297,7 +297,11 @@ internal sealed partial class ReaderSurface : UserControl
             SetRange(origin, offset, upstream);
         }
         else if (e.ClickCount >= 3) SetRange(RowAt(offset).Start, RowAt(offset).End);
-        else if (glyph?.Hit is { } hit) SetRange(hit.Start, hit.End);
+        else if (glyph?.Hit is { } hit && (input == null || e.ClickCount == 2))
+        {
+            int basis = glyph.RelativeTo?.Start ?? 0;
+            SetRange(basis + hit.Start, basis + hit.End);
+        }
         else if (e.ClickCount == 2 && glyph != null) SetRange(glyph.Start, glyph.End);
         else SetRange(offset, offset, upstream);
         paper.CaptureMouse();

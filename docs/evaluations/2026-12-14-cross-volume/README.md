@@ -35,5 +35,5 @@
 ## 驗證範圍
 
 - [分卷測試](../../../tests/test_volume_publication.py) 3 項與 1 項整檔成品重試案例通過。涵蓋同頁多章、TXT、無關卷改稿、移章後拒絕舊預覽、跨卷連結與重複請求保護。未跑完整回歸。
-- [桌面操作](../../../tests/ui_cross_volume.cjs)與[合成書及成品檢查](../../../tests/volume_sample.py)在同一份隔離進度上分段完成。沒有比較真實模型速度、翻譯品質或 Token 費用。第三方閱讀器相容性另列 E03a。
+- [桌面操作](https://github.com/KamiTing/epub-translation/blob/b94ee9c1586c97ebfcad5f669c066460efadb6bf/tests/ui_cross_volume.cjs)與[合成書及成品檢查](../../../tests/volume_sample.py)在同一份隔離進度上分段完成。沒有比較真實模型速度、翻譯品質或 Token 費用。第三方閱讀器相容性另列 E03a。
 - 只支援已保存分卷的結構稿。若卷內連結指向未收錄章節，會阻擋正式出版。遇到無法安全拆開的複雜標記，保留原稿並要求調整章節範圍。

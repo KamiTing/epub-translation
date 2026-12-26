@@ -23,11 +23,17 @@ internal sealed class ModelSettings
         file = Path.Combine(libraryRoot, "wpf-models.json");
         roles = ModelRole.Defaults();
         if (!File.Exists(file)) return;
+        var rejected = new HashSet<string>();
         try
         {
             using var document = JsonDocument.Parse(File.ReadAllBytes(file));
             foreach (var role in roles)
-                role.Restore(document.RootElement.GetProperty(role.Id));
+                if (role.Id != "reference" && document.RootElement.TryGetProperty(role.Id, out var saved) &&
+                    saved.ValueKind == JsonValueKind.Object && saved.TryGetProperty("model", out var id) &&
+                    id.ValueKind == JsonValueKind.String && ModelRole.IsQwen4(id.GetString()!))
+                    rejected.Add(role.Id);
+            foreach (var role in roles)
+                if (!rejected.Contains(role.Id)) role.Restore(document.RootElement.GetProperty(role.Id));
         }
         catch (Exception e) when (e is JsonException or IOException or UnauthorizedAccessException
             or InvalidOperationException or KeyNotFoundException or ArgumentException)
@@ -35,9 +41,14 @@ internal sealed class ModelSettings
             roles = ModelRole.Defaults();
             warning = "無法讀取上次設定，暫用正式預設。儲存後才會取代原檔。";
         }
+        foreach (var role in roles)
+            if (rejected.Contains(role.Id)) role.RejectSavedQwen4();
+        if (rejected.Count != 0) warning = roles.First(r => r.NeedsSelection).QwenWarning;
     }
 
-    internal JsonObject Profiles() => Export(roles);
+    // Keep the role present but empty. The core rejects this for new work instead
+    // of substituting a default or reusing the understanding role for audit.
+    internal JsonObject Profiles() => Export(roles, preview: true);
 
     // Previews pass null. Return only a source label for roles that would
     // actually dispatch with the Windows test credential.
@@ -65,10 +76,11 @@ internal sealed class ModelSettings
         return true;
     }
 
-    private static JsonObject Export(ModelRole[] values)
+    private static JsonObject Export(ModelRole[] values, bool preview = false)
     {
         var profiles = new JsonObject();
-        foreach (var role in values) profiles[role.Id] = role.Profile();
+        foreach (var role in values)
+            profiles[role.Id] = preview && role.NeedsSelection ? new JsonObject() : role.Profile();
         return profiles;
     }
 

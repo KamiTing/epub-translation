@@ -10,6 +10,7 @@ from urllib.parse import unquote
 
 from opencc import OpenCC
 
+import chapter_labels
 import epub
 
 SCAN_VERSION = 1
@@ -22,7 +23,7 @@ XML_LANG = '{http://www.w3.org/XML/1998/namespace}lang'
 HEADINGS = {'h1', 'h2', 'h3', 'h4', 'h5', 'h6'}
 BLOCKS = {'p', 'div', 'blockquote', 'dd', 'li', 'figcaption', *HEADINGS}
 SKIP_TEXT = {'script', 'style', 'rt', 'rp'}
-CHAPTER = re.compile(r'^(?:第[\s\u3000]*[0-9０-９零〇一二三四五六七八九十百千壱弐参]+[\s\u3000]*[章話话幕節节巻卷]|[0-9０-９]+[\.．、]\s*\S|序[章言]|終[章幕]|终[章幕]|番外|間章|间章|後[記记]$|后[记]$|後日談(?:$|[：:\s])|后日谈(?:$|[：:\s])|尾聲|尾声|プロローグ|エピローグ|chapter\s+\d+)', re.I)
+CHAPTER = re.compile(r'^(?:第[\s\u3000]*[0-9０-９零〇一二三四五六七八九十百千壱弐参]+[\s\u3000]*[章話话幕節节巻卷]|序[章言]|終[章幕]|终[章幕]|番外|間章|间章|後[記记]$|后[记]$|後日談(?:$|[：:\s])|后日谈(?:$|[：:\s])|尾聲|尾声|プロローグ|エピローグ|chapter\s+\d+)', re.I)
 SOURCE_BLOCK = re.compile(r'(?:colophon|credits?|copyright|版[權权]|版記|奥付|奧付|出版資訊|出版信息)', re.I)
 EXTRAS = re.compile(r'(?:[後后]\s*[記记]|特典|店鋪|店铺|番外|短篇|書き下ろし|あとがき|おまけ|bonus|afterword)', re.I)
 TITLE_CLASSES = re.compile(r'(?:^|[\s_-])(?:title|subtitle|chapter|heading|midashi|mokuji)(?:$|[\s_-])', re.I)
@@ -262,10 +263,13 @@ def scan_content(source, title, spine, toc, load, progress, cancelled, capture, 
             tag = epub.local(node)
             if (index in item['coverage_nodes'] if 'coverage_nodes' in item else
                     tag in HEADINGS or (tag in BLOCKS and not any(epub.local(c) in BLOCKS for c in node.iterdescendants()))):
-                value = text(node).strip()
+                line = text(node)
+                value = line.strip()
                 if value:
                     paragraphs.append((index, value))
-                    candidate = tag in HEADINGS or (not text_projection and (CHAPTER.match(value) or TITLE_CLASSES.search(node.get('class', '')) or EXTRAS.fullmatch(normalized(value))))
+                    candidate = tag in HEADINGS or (not text_projection and (
+                        CHAPTER.match(value) or chapter_labels.heading(line)
+                        or TITLE_CLASSES.search(node.get('class', '')) or EXTRAS.fullmatch(normalized(value))))
                     if len(value) <= 100 and normalized(value) != normalized(title) and candidate:
                         headings[index] = value[:160]
                 elif tag == 'p' and all(epub.local(c) in ('br', 'span') for c in node.iterdescendants()):

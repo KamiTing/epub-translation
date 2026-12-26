@@ -47,11 +47,11 @@
 
 | 項目 | 實作 |
 |---|---|
-| 章節與對齊 | [建議](../../../core/parallel_match.py)、[修訂與確認](../../../core/parallel_text.py)、[雙欄介面](../../../ui/ParallelEditor.jsx) |
-| 補圖 | [單次圖位與新成品](../../../core/series_art.py)、[介面](../../../ui/SeriesArtwork.jsx) |
-| 提取 | [限界及證據](../../../core/reference_scope.py)、[本機派送與沿用](../../../core/reference_runs.py)、[提取頁](../../../ui/ReferenceExtract.jsx) |
-| 系列記憶 | [身分、稱呼、位置、證據與關係](../../../core/series_memory.py)、[核准與引用](../../../ui/SeriesMemory.jsx)、[初譯及晚到結果](../../../core/reference_delivery.py) |
-| 驗收 | [Python](../../../tests/test_parallel_memory.py)、[群組操作](../../../tests/parallel_groups.mjs)、[Electron](../../../tests/ui_parallel_memory.cjs) |
+| 章節與對齊 | [建議](../../../core/parallel_match.py)、[修訂與確認](../../../core/parallel_text.py)、[雙欄介面](https://github.com/KamiTing/epub-translation/blob/b94ee9c1586c97ebfcad5f669c066460efadb6bf/ui/ParallelEditor.jsx) |
+| 補圖 | [單次圖位與新成品](../../../core/series_art.py)、[介面](https://github.com/KamiTing/epub-translation/blob/b94ee9c1586c97ebfcad5f669c066460efadb6bf/ui/SeriesArtwork.jsx) |
+| 提取 | [限界及證據](../../../core/reference_scope.py)、[本機派送與沿用](../../../core/reference_runs.py)、[提取頁](https://github.com/KamiTing/epub-translation/blob/b94ee9c1586c97ebfcad5f669c066460efadb6bf/ui/ReferenceExtract.jsx) |
+| 系列記憶 | [身分、稱呼、位置、證據與關係](../../../core/series_memory.py)、[核准與引用](https://github.com/KamiTing/epub-translation/blob/b94ee9c1586c97ebfcad5f669c066460efadb6bf/ui/SeriesMemory.jsx)、[初譯及晚到結果](../../../core/reference_delivery.py) |
+| 驗收 | [Python](../../../tests/test_parallel_memory.py)、[群組操作](https://github.com/KamiTing/epub-translation/blob/b94ee9c1586c97ebfcad5f669c066460efadb6bf/tests/parallel_groups.mjs)、[Electron](https://github.com/KamiTing/epub-translation/blob/b94ee9c1586c97ebfcad5f669c066460efadb6bf/tests/ui_parallel_memory.cjs) |
 
 同一組持續確認時，另核對同章其他段落不影響這組提取。解除再確認則視作新的確認。來源、配對、知識、引用位置及工作版本重新核對，授權不足即不引用。已儲存的譯文與人工定案保留。核准項須另指定使用位置才可能進入初譯。兩側證據的讀取、信任、引用和外送權限分開檢查。工作原文可比對，要當作可引用出處須另登錄有權限的參考來源。
 

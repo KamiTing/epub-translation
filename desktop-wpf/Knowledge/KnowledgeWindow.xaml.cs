@@ -17,6 +17,7 @@ internal sealed partial class KnowledgeWindow : Window
     internal (int Start, int Length)? SelectionAfter { get; private set; }
 
     private readonly CoreHost host;
+    private readonly ChapterLabels labels;
     private readonly string path, bookId, paragraph, unit, selected;
     private (string Command, string Action)? pending;
     private readonly int chapter, start, length;
@@ -25,9 +26,10 @@ internal sealed partial class KnowledgeWindow : Window
     private static readonly JsonSerializerOptions Reader = new() { PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower };
 
     internal KnowledgeWindow(CoreHost host, string bookId, int chapter, string paragraphId,
-        string unitId, string text, int start, int length)
+        string unitId, string text, int start, int length, ChapterLabels labels)
     {
         this.host = host;
+        this.labels = labels;
         this.bookId = bookId;
         path = $"/books/{bookId}/native-knowledge";
         this.chapter = chapter;
@@ -191,7 +193,8 @@ internal sealed partial class KnowledgeWindow : Window
     {
         public bool Eligible => Reason.Length == 0;
         public bool Chosen { get; set; }
-        public string Location => $"第 {Chapter + 1} 章 · 區塊 {Ordinal} · 第 {Order} 段 · 第 {Index} 處 · v{Version}  "
+        public string ChapterLabel { get; set; } = "";
+        public string Location => $"{ChapterLabel} · 區塊 {Ordinal} · 第 {Order} 段 · 第 {Index} 處 · v{Version}  "
             + (Reopened ? "已解除定案，須重新確認  " : "");
         public string Context { get; set; } = "";
     }
@@ -234,6 +237,7 @@ internal sealed partial class KnowledgeWindow : Window
             var plan = await Call<Plan>(new { action = "preview", spec = Spec() });
             foreach (var h in plan.Matches)
             {
+                h.ChapterLabel = labels.Get(h.Chapter);
                 h.Chosen = h.Eligible && !h.Reopened && h.Original && Old.Text == selected;
                 h.Context = $"{h.Prefix}【{Old.Text} → {Replacement.Text}】{h.Suffix}";
             }
@@ -252,7 +256,7 @@ internal sealed partial class KnowledgeWindow : Window
         if (preview is not { } plan) return;
         var hits = plan.Matches;
         int count = hits.Count(h => h.Chosen);
-        var scope = Here.IsChecked == true ? "原選取" : ChapterScope.IsChecked == true ? $"第 {chapter+1} 章" : plan.Volume;
+        var scope = Here.IsChecked == true ? "原選取" : ChapterScope.IsChecked == true ? labels.Get(chapter) : plan.Volume;
         Totals.Text = $"{scope}　命中 {hits.Length} 處，分布在 {hits.Select(h => h.Unit).Distinct().Count()} 個區塊"
             + $"　已選 {count} 處　保護排除 {hits.Count(h => !h.Eligible)} 處"
             + (count > 500 ? "　每批最多 500 處" : "");
@@ -339,7 +343,7 @@ internal sealed partial class KnowledgeWindow : Window
     {
         UndoButton.IsEnabled = Batches.SelectedItem is Batch;
         Rollback.Text = Batches.SelectedItem is Batch batch
-            ? string.Join("\n\n", batch.Changes.Select(c => $"第 {c.Chapter + 1} 章\n批次稿　{c.After}\n撤回後　{c.Before}"))
+            ? string.Join("\n\n", batch.Changes.Select(c => $"{labels.Get(c.Chapter)}\n批次稿　{c.After}\n撤回後　{c.Before}"))
             : "";
         Rollback.ScrollToHome();
     }

@@ -156,6 +156,14 @@ class MachineResolutionTests(unittest.TestCase):
    first=self.steps[0][1]
    policy=dict(self.profiles['workflow'],max_repair_rounds=new,retry_unresolved=retry)
    preview=flow.change_policy(self.store,run,{'workflow':policy})
+   import desktop_workflow
+   before=self.store.db.total_changes
+   decision=desktop_workflow.decide(self.store,self.bid,dict(run=run,
+       repair_options=dict(max_repair_rounds=new,retry_unresolved=retry)))
+   self.assertEqual(self.store.db.total_changes,before)
+   self.assertEqual(decision['preview'],preview)
+   self.assertFalse(decision['actions']['resume']['enabled'])
+   self.assertTrue(decision['actions']['change_policy']['enabled'])
    flow.change_policy(self.store,run,{'workflow':policy,'preview_revision':preview['preview_revision']},True)
    self.calls.clear()
    cfg=json.loads(self.store.db.execute('SELECT config FROM book_pipelines WHERE id=?',(run,)).fetchone()[0])

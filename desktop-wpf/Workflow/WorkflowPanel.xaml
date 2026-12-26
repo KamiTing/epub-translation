@@ -52,7 +52,7 @@
                    AutomationProperties.LiveSetting="Polite"/>
         <TextBlock x:Name="Progress" Foreground="{StaticResource Ink}"/>
         <TextBlock x:Name="Details" Foreground="{StaticResource Muted}"/>
-        <Button x:Name="ReviewRecord" Click="OpenRecord" Content="查看本章審核紀錄" Padding="0,6"
+        <Button x:Name="ReviewRecord" Click="OpenRecord" Content="查看編輯中章節的審核紀錄" Padding="0,6"
                 HorizontalAlignment="Left" Foreground="{StaticResource Mint}"/>
         <TextBlock x:Name="Problem" Foreground="{StaticResource Gold}"/>
         <Button x:Name="Pause" Click="PauseClick" Content="暫停工作" Margin="0,8" Visibility="Collapsed"
@@ -60,6 +60,15 @@
         <Button x:Name="Resume" Click="ResumeClick" Content="預覽續跑" Visibility="Collapsed"
                 Margin="0,8,0,2" Style="{StaticResource Primary}"/>
         <Button x:Name="ChangePolicy" Click="ChangeClick" Visibility="Collapsed" Content="變更審查方式"/>
+        <Expander x:Name="RepairSettings" Header="調整未解疑點的修補方式" Foreground="{StaticResource Ink}"
+                  Visibility="Collapsed" Margin="0,8">
+          <StackPanel Margin="6,4">
+            <CheckBox x:Name="SecondRound" Content="將每項修補上限由一輪提高到兩輪" Foreground="{StaticResource Ink}" Margin="0,4"/>
+            <CheckBox x:Name="RetryUnresolved" Content="重新嘗試仍未解決的疑點" Foreground="{StaticResource Ink}" Margin="0,4"/>
+            <TextBlock Foreground="{StaticResource Muted}" Text="重新勾選才會另起一輪。先預覽受影響的區塊，儲存後仍保持暫停。"/>
+            <Button x:Name="PreviewRepair" Click="RepairClick" Content="預覽修補變更" Margin="0,6"/>
+          </StackPanel>
+        </Expander>
         <Button x:Name="Finish" Click="FinishClick" Visibility="Collapsed" Content="結束原工作，另開新工作"/>
       </StackPanel>
       <StackPanel x:Name="Options" Visibility="Collapsed">
@@ -82,6 +91,7 @@
             <RadioButton x:Name="Human" GroupName="Decision" Content="由我確認" IsChecked="True"/>
             <RadioButton x:Name="Machine" GroupName="Decision" Content="交由機器處理"/>
           </UniformGrid>
+          <CheckBox x:Name="NewSecondRound" Content="每項疑點最多修補兩輪" Foreground="{StaticResource Ink}" Margin="2,6"/>
           <UniformGrid x:Name="HumanScope" Rows="1" TextElement.FontSize="13">
             <RadioButton x:Name="Issues" GroupName="Coverage" Content="只確認疑點" IsChecked="True"/>
             <RadioButton x:Name="Changes" GroupName="Coverage" Content="所有修改"/>
