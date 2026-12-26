@@ -96,47 +96,57 @@ def _visible(node):
         tag = epub.local(child)
         if tag == 'br':
             chunks.append(LINE)
+        elif tag == 'img':
+            chunks.append(OBJECT)
         elif tag not in ('rt', 'rp'):
             chunks.append(_visible(child))
         chunks.append(child.tail or '')
     return ''.join(chunks)
 
 
-def _inline(doc):
+def _fragment(original, mapping, raw, resource=None):
+    root = epub.fragment_tree(dict(mapping=mapping, source_text=original.raw_source), raw, False)
+    epub.check_content(root)
+    allowed = {'ruby', 'rb', 'rt', 'rp', 'b', 'i', 'em', 'strong', 'u', 's', 'sup', 'sub', 'br'}
+    for node in root.iterdescendants():
+        tag = epub.local(node)
+        if not tag or node.tag != HTML+tag:
+            raise ValueError('單章試閱無法安全保留特殊標記')
+        if tag in ('a', 'img') and resource:
+            resource(original, node)
+        elif tag not in allowed or node.attrib:
+            raise ValueError('單章試閱無法安全保留行內格式或屬性，已停止輸出')
+        if tag in ('rt', 'rp', 'br'):
+            if (len(node) or tag == 'br' and node.text
+                    or tag != 'br' and node.getparent().tag != HTML+'ruby'):
+                raise ValueError('單章試閱無法保留複雜注音或換行標記')
+    return root
+
+
+def _inline(doc, resource=None):
     """只搬移可逐項核對的行內元素，不從舊選稿補入相鄰正文。"""
     if any(o.status != 'selected' for o in doc.originals):
         raise ValueError('本章含缺稿或局部稿，請先核對選稿再試閱')
     blocked = list(dict.fromkeys(m.kind for m in doc.protected if m.kind in ('插圖', '連結', '註腳')))
-    if blocked:
+    if blocked and not resource:
         raise ValueError('單章試閱無法核對' + '、'.join(blocked) + '的資源或目的地，已停止輸出')
-    if OBJECT in doc.text:
+    if OBJECT in doc.text and not resource:
         raise ValueError('單章試閱無法保留書內物件，已停止輸出')
 
     # R02 由內而外記錄受保護區間。使用同樣順序核對，重複底字也不以尋字定位。
-    marks = iter(m for m in doc.protected if m.detail)
-    allowed = {'ruby', 'rb', 'rt', 'rp', 'b', 'i', 'em', 'strong', 'u', 's', 'sup', 'sub', 'br'}
+    marks = iter(m for m in doc.protected if m.detail and not m.detail.startswith('{'))
     for original in doc.originals:
         mapping = json.loads(original.mapping)
         if not mapping:
             continue
-        unit = dict(mapping=mapping, source_text=original.raw_source)
-        root = epub.fragment_tree(unit, original.raw_target, False)
-        epub.check_content(root)
-        if any(not isinstance(node.tag, str) for node in root.iter()):
-            raise ValueError('單章試閱無法安全保留特殊標記')
+        root = _fragment(original, mapping, original.raw_target, resource)
         for _, node in ET.iterwalk(root, events=('end',)):
-            if node is root:
+            if node is root or epub.local(node) in ('rt', 'rp', 'br'):
                 continue
             tag = epub.local(node)
-            if tag not in allowed or node.tag != HTML+tag or node.attrib:
-                raise ValueError('單章試閱無法安全保留行內格式或屬性，已停止輸出')
-            if tag in ('rt', 'rp', 'br'):
-                if (len(node) or tag == 'br' and node.text
-                        or tag != 'br' and node.getparent().tag != HTML+'ruby'):
-                    raise ValueError('單章試閱無法保留複雜注音或換行標記')
-                continue
             mark = next(marks, None)
-            if not mark or mark.detail != tag or _visible(node) != doc.text[mark.start:mark.end]:
+            visible = OBJECT if tag == 'img' else _visible(node)
+            if not mark or mark.detail != tag or visible != doc.text[mark.start:mark.end]:
                 raise ValueError('行內格式與現稿位置不符，已停止試閱輸出')
             if node.getparent() is root:
                 inline = deepcopy(node)
@@ -146,8 +156,7 @@ def _inline(doc):
         raise ValueError('現稿有無法核對的受保護標記，已停止試閱輸出')
 
 
-def _chapter(doc, title):
-    root, body = standard.xhtml(title, 'zh-Hant')
+def _paragraphs(doc, body, inline):
     paragraph = ET.SubElement(body, HTML+'p')
 
     def write(text):
@@ -163,11 +172,20 @@ def _chapter(doc, title):
                 paragraph.text = part[0]
 
     cursor = 0
-    for start, end, node in _inline(doc):
+    for start, end, node in inline:
+        if start < cursor or OBJECT in doc.text[cursor:start]:
+            raise ValueError('無法核對書內物件位置，已停止輸出')
         write(doc.text[cursor:start])
         paragraph.append(node)
         cursor = end
+    if OBJECT in doc.text[cursor:]:
+        raise ValueError('無法核對書內物件位置，已停止輸出')
     write(doc.text[cursor:])
+
+
+def _chapter(doc, title):
+    root, body = standard.xhtml(title, 'zh-Hant')
+    _paragraphs(doc, body, _inline(doc))
     data = standard.xml_bytes(root)
     # 核心的全文雜湊不區分段界，也會包含注音。再逐段對一次底字與換行。
     if tuple(map(_visible, epub.xml(data).find(HTML+'body'))) != doc.paragraphs:
@@ -176,7 +194,7 @@ def _chapter(doc, title):
                       text_sha256=standard.exact_text_hash(body))
 
 
-def _package(title, identifier):
+def _package(title, identifier, assets):
     opf = '{'+OPF+'}'
     dc = '{'+DC+'}'
     root = ET.Element(opf+'package', nsmap={None: OPF, 'dc': DC},
@@ -194,6 +212,8 @@ def _package(title, identifier):
         item = ET.SubElement(manifest, opf+'item', id=name, href=path, attrib={'media-type': mime})
         if name == 'nav':
             item.set('properties', 'nav')
+    for i, (path, (mime, _)) in enumerate(assets.items()):
+        ET.SubElement(manifest, opf+'item', id=f'image-{i}', href=path, attrib={'media-type': mime})
     ET.SubElement(ET.SubElement(root, opf+'spine'), opf+'itemref', idref='chapter')
     return standard.xml_bytes(root)
 
@@ -202,6 +222,11 @@ def preview_epub(doc, title='工作稿'):
     """單章單語試閱。僅回傳已驗證的 EPUB 3 位元組，不建立成品或異動書庫。"""
     label = f'{title}（單章試閱・第 {doc.version} 版）'
     chapter, audit = _chapter(doc, label)
+    return _archive(label, chapter, audit, {}, {})
+
+
+def _archive(label, chapter, audit, assets, placements, identifier=None):
+    """R03、R06 共用的試閱封裝與 EPUB 3 核對。"""
     root, body = standard.xhtml(label, 'zh-Hant')
     nav = ET.SubElement(body, HTML+'nav', attrib={'{'+standard.EPUB_NS+'}type': 'toc'})
     row = ET.SubElement(ET.SubElement(nav, HTML+'ol'), HTML+'li')
@@ -209,15 +234,21 @@ def preview_epub(doc, title='工作稿'):
     container = (b'<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">'
                  b'<rootfiles><rootfile full-path="EPUB/package.opf" media-type="application/oebps-package+xml"/>'
                  b'</rootfiles></container>')
-    css = standard.LAYOUT_CSS + '\np { white-space: pre-wrap; min-height: 1.75em; }'
+    css = standard.LAYOUT_CSS + '''
+p { white-space: pre-wrap; min-height: 1.75em; }
+p.source { font-size: .93em; border-left: .12em solid; padding-left: .8em; }
+img.standalone { display: block; margin: 1em auto; }
+'''
     output = BytesIO()
     with ZipFile(output, 'w') as archive:
         archive.writestr('mimetype', b'application/epub+zip')
         archive.writestr('META-INF/container.xml', container)
-        archive.writestr('EPUB/package.opf', _package(label, 'reader-preview-'+epub.digest(chapter)))
+        archive.writestr('EPUB/package.opf', _package(label, 'reader-preview-'+(identifier or epub.digest(chapter)), assets))
         archive.writestr('EPUB/nav.xhtml', standard.xml_bytes(root))
         archive.writestr('EPUB/style.css', css.encode())
         archive.writestr('EPUB/chapter.xhtml', chapter)
+        for path, (_, raw) in assets.items():
+            archive.writestr('EPUB/'+path, raw)
     data = output.getvalue()
-    standard.verify(data, [audit], {})
+    standard.verify(data, [audit], placements)
     return data

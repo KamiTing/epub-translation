@@ -14,7 +14,7 @@ internal partial class SessionWindow
 {
     private sealed record Alternative(string Id, string Source, string Author);
     private sealed record Offer(string Id, string Actor, int Base, int Version, string Status, Patch[] Targets,
-        string[] Blocked, string[]? Reply, Patch[] Edits);
+        string[] Blocked, string[]? Reply, Patch[] Edits, TermLocation[]? Current = null, TermLocation[]? Exceptions = null);
     private sealed record Decision(string Stage, int Start, int End, string Status,
         string Precision, string Reason, bool SourceOnly);
     private sealed record Gap(string Id, string Status, string Deleted, int Start, string Reason, string SourceText);
@@ -90,7 +90,7 @@ internal partial class SessionWindow
 
     private static string Actor(string actor) => actor switch
     {
-        "revision" => "定案修訂", "model" => "模型候選", "terms" => "批次稱呼",
+        "revision" => "定案修訂", "model" => "重譯建議", "terms" => "稱呼與術語",
         "workspace" => "工作區備選稿", _ => "候選"
     };
 
@@ -126,6 +126,8 @@ internal partial class SessionWindow
     private async Task Compare(string id)
     {
         var offer = await host.Call<Offer>(new { op = "inspect", chapter = ChapterIndex, expected = Version, id });
+        if (offer.Actor == "terms") { CompareTerms(offer); return; }
+        if (offer.Actor == "model") { CompareSuggestion(offer); return; }
         Panel(Actor(offer.Actor));
         bool available = offer.Status == "ready" && offer.Version == Version;
         Label($"提出時第 {offer.Base} 版　·　現稿第 {Version} 版", "Mint");
@@ -243,14 +245,20 @@ internal partial class SessionWindow
     private async Task WriteDecision(string id, string? status = null, string? reason = null,
         int? start = null, int? end = null)
     {
+        if (status == null) await SaveView(readingReturn);
         var write = new Write(Guid.NewGuid().ToString("N"), ChapterIndex, Version, status == null ? id : null);
+        object request = status == null
+            ? new { op = "adopt", id, expected = Version, chapter = ChapterIndex, command = write.Command, confirmed = true }
+            : new { op = "coverage", id, expected = Version, chapter = ChapterIndex, command = write.Command,
+                status, reason, start, end };
+        await CommitDecision(write, request);
+    }
+
+    private async Task CommitDecision(Write write, object request)
+    {
         unconfirmed = write;
         try
         {
-            object request = status == null
-                ? new { op = "adopt", id, expected = Version, chapter = ChapterIndex, command = write.Command, confirmed = true }
-                : new { op = "coverage", id, expected = Version, chapter = ChapterIndex, command = write.Command,
-                    status, reason, start, end };
             var receipt = await host.Call<Receipt>(request);
             await LoadDecision(write, receipt);
         }
@@ -268,6 +276,7 @@ internal partial class SessionWindow
             write.Id != receipt.Offer || receipt.Command != write.Command)
             throw new IOException("存檔結果待確認。");
         var page = await ReadPage(write.Chapter);
+        if (write.Id != null) ClearSuggestion(write.Chapter, write.Id);
         ShowPage(page);
         unconfirmed = null;
         Say($"已存入副本　·　第 {receipt.Version} 版");

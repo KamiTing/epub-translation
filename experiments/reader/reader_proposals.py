@@ -10,6 +10,7 @@ import re
 
 from context_boundaries import HONORIFIC
 from reader_document import Anchor, LINE, OBJECT, normalize
+from reader_revisions import edit_document
 from segmentation import MARKER
 from term_forms import complete_name
 
@@ -111,37 +112,76 @@ def workspace(doc, revision, *, manual=()):
     return make(doc, 'workspace', [_revision(doc, revision)], manual=manual, revision=revision)
 
 
-def _form(doc, start, end, old):
+def _form(doc, start, end, old, *, local=False):
     a, b = doc.to_codepoint(start), doc.to_codepoint(end)
     # 授權須逐處給定。字面檢查僅用於額外排除其他稱呼，不能推定身分。
     if (not complete_name(doc.text, old, a) or HONORIFIC.match(doc.text, b) or
             doc.text.startswith(('老師', '學長', '學姐', '同學', '太太', '姐姐', '哥哥'), b) or
             a and doc.text[a-1] in '小阿老' or old == '老人' and doc.text.startswith('家', b)):
         return '其他稱謂'
+    # 「哈哈哈」中有兩個「哈哈」。勾選其一仍會改到未勾處，也要攔下預覽後才出現的重疊。
+    if not local and len(old) > 1 and (old in doc.text[max(0, a-len(old)+1):b-1]
+                                       or old in doc.text[a+1:b+len(old)-1]):
+        return '與其他命中重疊，請只改這裡'
     return ''
 
 
-def terms(doc, old, replacement, allowed, *, authority, manual=(), exceptions=()):
-    """僅在預覽階段列出同字，allowed 是逐處核准的完整選文，不接受整段通配。"""
-    old, replacement = normalize(old), normalize(replacement)
-    if any(not s.strip() or '\n' in s or LINE in s or MARKER.search(s)
-           for s in (old, replacement)) or old == replacement:
-        raise ValueError('請指定要變更的完整稱呼及譯名')
-    manual = tuple(manual)
+def _term(value):
+    word = normalize(value)
+    if not word.strip() or '\n' in word or LINE in word or MARKER.search(word):
+        raise ValueError('請指定單一段落內的完整稱呼及譯名')
+    return word
+
+
+def term_context(doc, start, end):
+    """同段內突出這一次命中。裁短提示時仍保留完整字素。"""
+    a, b = doc.to_codepoint(start), doc.to_codepoint(end)
+    left = max(doc.text.rfind('\n', 0, a) + 1, doc._edge(max(0, a - 20), 'left'))
+    right = doc._edge(min(len(doc.text), b + 20), 'right')
+    return doc.text[left:a] + '【' + doc.text[a:b] + '】' + doc.text[b:right].split('\n')[0]
+
+
+def term_hits(doc, old, *, manual=(), exceptions=(), only=None):
+    """預覽與建立候選共用相同的排除判斷。只改這裡時不搜尋其他同字。"""
+    old = _term(old)
     scope = _Scope(doc, manual)
-    approved = {(doc.to_codepoint(x), doc.to_codepoint(y)) for x, y in allowed}
     excluded = [sorted(map(doc.to_codepoint, pair)) for pair in exceptions]
-    targets, skipped = [], []
-    for hit in re.finditer('(?=' + re.escape(old) + ')', doc.text):
-        a, b = hit.start(), hit.start() + len(old)
+    if only is None:
+        hits = (m.start() for m in re.finditer('(?=' + re.escape(old) + ')', doc.text))
+    else:
+        a, b = sorted(map(doc.to_codepoint, only))
+        if doc.text[a:b] != old:
+            raise ValueError('選取的稱呼已改變')
+        hits = (a,)
+    for a in hits:
+        b = a + len(old)
         left, right = doc._edge(a, 'left'), doc._edge(b, 'right')
         start, end = doc.to_utf16(left), doc.to_utf16(right)
         reason = ('不完整字素' if (left, right) != (a, b) else
                   '人工例外' if any(_touches(a, b, x, y) for x, y in excluded) else
-                  scope.guard(a, b) or _form(doc, start, end, old) or
-                  ('未授權' if (a, b) not in approved else ''))
+                  scope.guard(a, b) or _form(doc, start, end, old, local=only is not None))
+        yield dict(start=start, end=end, old=doc.text[left:right], reason=reason,
+                   context=term_context(doc, start, end))
+
+
+def terms(doc, old, replacement, allowed, *, authority, manual=(), exceptions=(), only=None,
+          unselected='未授權'):
+    """僅在預覽階段列出同字，allowed 是逐處核准的完整選文，不接受整段通配。"""
+    old, replacement = _term(old), _term(replacement)
+    if old == replacement:
+        raise ValueError('新舊稱呼相同')
+    manual = tuple(manual)
+    approved = set()
+    for x, y in allowed:
+        doc.to_codepoint(x)
+        doc.to_codepoint(y)
+        approved.add((x, y))
+    targets, skipped = [], []
+    for hit in term_hits(doc, old, manual=manual, exceptions=exceptions, only=only):
+        start, end = hit['start'], hit['end']
+        reason = hit['reason'] or (unselected if (start, end) not in approved else '')
         if reason:
-            skipped.append(dict(start=start, end=end, old=doc.text[left:right], reason=reason))
+            skipped.append(dict(hit, reason=reason))
         else:
             targets.append(dict(start=start, end=end, old=old, replacement=replacement))
     return make(doc, 'terms', targets, authority=authority, manual=manual, exceptions=skipped)
@@ -208,8 +248,12 @@ def _edits(proposal, scope, replacements):
         value = normalize(value)
         if not value.strip() or MARKER.search(value) or value == item['old']:
             raise ValueError('候選為空、含格式標記或與選文相同')
-        if actor == 'terms' and _form(doc, start, end, item['old']):
-            raise ValueError('稱謂已變更，請重新預覽')
+        if actor == 'terms':
+            rule = proposal['authority']
+            local = isinstance(rule, dict) and rule.get('scope') == 'here'
+            reason = _form(doc, start, end, item['old'], local=local)
+            if reason:
+                raise ValueError('稱謂已變更，請重新預覽。' + reason)
         result.append(dict(start=start, end=end, old=item['old'], replacement=value))
     if actor == 'workspace':
         expected = _revision(doc, proposal['revision'])
@@ -217,9 +261,10 @@ def _edits(proposal, scope, replacements):
             raise ValueError('工作區稿件或對應範圍已變更')
     result.sort(key=lambda t: t['start'], reverse=True)
     # 整組先試套。連接符或組合記號不能把選文外的字帶進修改範圍。
-    for edit in result:
+    for index, edit in enumerate(result):
         a = doc.to_codepoint(edit['start'])
-        doc = doc.replace(edit['start'], edit['end'], edit['replacement']).after
+        # 真正寫入會略過相同首尾。剩下的插入點也須通過相鄰定案和物件保護。
+        doc = edit_document(doc, edit, f'preview.{index}').after
         doc.to_utf16(a)
         doc.to_utf16(a + len(edit['replacement']))
     return result
@@ -243,5 +288,7 @@ def resolve(proposal, doc, *, manual=(), authority=None, confirmed=False, pendin
     except ValueError as error:
         return dict(status='candidate', version=doc.version, edits=[], blocked=[str(error)])
     if proposal['actor'] == 'terms' and confirmed is not True:
-        return dict(status='confirm', version=doc.version, edits=[], blocked=['請確認批次修改'])
+        current = [dict(e, context=term_context(doc, e['start'], e['end'])) for e in reversed(edits)]
+        return dict(status='confirm', version=doc.version, edits=[], current=current,
+                    blocked=['請確認本次稱呼修改'])
     return dict(status='ready', version=doc.version, edits=edits, blocked=[])

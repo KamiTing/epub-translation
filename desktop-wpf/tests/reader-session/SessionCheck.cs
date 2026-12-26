@@ -65,7 +65,8 @@ internal partial class SessionWindow
         using var stream = zip.GetEntry("EPUB/chapter.xhtml")!.Open();
         var body = XDocument.Load(stream, LoadOptions.PreserveWhitespace).Descendants().First(e => e.Name.LocalName == "body");
         foreach (var br in body.Descendants().Where(e => e.Name.LocalName == "br").ToList()) br.ReplaceWith("\u2028");
-        return string.Join("\n",body.Elements().Where(e => e.Name.LocalName == "p").Select(e => e.Value));
+        return string.Join("\n",body.Descendants().Where(e => e.Name.LocalName == "p" &&
+            (string?)e.Attribute("class") != "source").Select(e => e.Value));
     }
 
     private static async Task<SessionWindow> Hidden(string root,
@@ -135,6 +136,7 @@ internal partial class SessionWindow
             Require(paper.SelectedText == "散了，\n請推開\u2028湛藍色", "search jump");
             await w.Click(w.More);
             await w.Click(w.Item("匯出本章"));
+            await w.Click(w.Item("另存單語"));
             var edition = w.exported!;
             Require(ReadPreview(edition) == revised, "monolingual EPUB");
             int seam = start.IndexOf("霧的另一頭", StringComparison.Ordinal);

@@ -26,6 +26,19 @@ public partial class SessionApp : Application
             Shutdown(await SessionWindow.CheckReview(Path.GetFullPath(reviewFolder)));
             return;
         }
+        if (e.Args is [var check, var location] &&
+            check is "--check-terms" or "--check-suggestions" or "--check-publication" or "--check-withdrawal")
+        {
+            string path = Path.GetFullPath(location);
+            Shutdown(await (check switch
+            {
+                "--check-terms" => SessionWindow.CheckTerms(path),
+                "--check-withdrawal" => SessionWindow.CheckWithdrawal(path),
+                "--check-suggestions" => SessionWindow.CheckSuggestions(path),
+                _ => SessionWindow.CheckPublication(path)
+            }));
+            return;
+        }
         try
         {
             string root = e.Args switch
@@ -85,7 +98,7 @@ internal partial class SessionWindow : Window
             });
         };
         Closing += OnClosing;
-        Closed += (_, _) => { hide.Stop(); host.Dispose(); };
+        Closed += (_, _) => { hide.Stop(); StopSuggestions(); host.Dispose(); };
         PreviewKeyDown += Shortcuts;
         Paper.PreviewMouseLeftButtonDown += (_, _) => { if (!Paper.IsComposing) queue.Pause(); };
         hide.Tick += (_, _) =>
@@ -134,6 +147,7 @@ internal partial class SessionWindow : Window
         Paper.SetEditableDocument(page.Text, vertical, size, page.Protections, page.Position.Position);
         ChapterTitle.Text = chapters.Single(c => c.Index == page.Chapter).Title;
         queue.Load(page);
+        UpdateSuggestion();
     }
 
     private Task<Snapshot> ReadPage(int chapter) => host.Call<Snapshot>(new { op = "page", chapter });
@@ -180,6 +194,7 @@ internal partial class SessionWindow : Window
         bool revising = draftEdit != null;
         bool ready = !busy && !locked && !revising;
         Bar.IsEnabled = Paper.IsEnabled = Drawer.IsEnabled = ready;
+        Suggestion.IsEnabled = ready;
         RevisionStrip.Visibility = revising && !locked ? Visibility.Visible : Visibility.Collapsed;
         RevisionStrip.IsEnabled = !busy;
         Warning.IsEnabled = !busy;
@@ -241,8 +256,8 @@ internal partial class SessionWindow : Window
         if (queue.Error == null && !queue.NeedPage) _ = Dispatcher.BeginInvoke(Close);
     }
 
-    private Task SaveView() => host.Call<object?>(new { op = "position", chapter = ChapterIndex,
-        expected = Version, position = SavedPosition.From(Paper.DocumentPosition), size, vertical });
+    private Task SaveView(ReaderPosition? position = null) => host.Call<object?>(new { op = "position", chapter = ChapterIndex,
+        expected = Version, position = SavedPosition.From(position ?? Paper.DocumentPosition), size, vertical });
 
     private async Task Navigate(int chapter)
     {
@@ -299,7 +314,7 @@ internal partial class SessionWindow : Window
         if (draftEdit != null || unconfirmed != null) return;
         if (e.Key is Key.Left or Key.Right or Key.Up or Key.Down or Key.Home or Key.End)
             queue.Pause();
-        if (e.Key == Key.Escape && tool != null) { Collapse(); Paper.FocusEditor(); e.Handled = true; }
+        if (e.Key == Key.Escape && tool != null) { CloseComparison(); Paper.FocusEditor(); e.Handled = true; }
         if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control)
         {
             e.Handled = true;
@@ -311,13 +326,16 @@ internal partial class SessionWindow : Window
     private void Collapse()
     {
         HideLookup();
+        readingReturn = null;
+        comparingSuggestion = null;
+        UpdateSuggestion();
         tool = null;
         Drawer.Visibility = Visibility.Collapsed;
         SearchBox.Visibility = Visibility.Collapsed;
         Items.Children.Clear();
     }
 
-    private void HideTool(object sender, RoutedEventArgs e) { Collapse(); Paper.FocusEditor(); }
+    private void HideTool(object sender, RoutedEventArgs e) { CloseComparison(); Paper.FocusEditor(); }
 
     private async Task Jump(string kind, int? target = null)
     {

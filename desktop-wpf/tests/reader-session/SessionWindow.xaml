@@ -91,8 +91,12 @@
       </Border>
       <local:ReaderSurface Grid.Column="1" x:Name="Paper" Margin="12,12,8,10" FocusVisualStyle="{x:Null}"/>
     </Grid>
-    <Border x:Name="Notice" Grid.Row="2" MinHeight="30" Padding="18,2,18,8">
+    <Border x:Name="Notice" Grid.Row="2" MinHeight="38" Padding="18,1,18,4">
       <DockPanel>
+        <Button DockPanel.Dock="Right" x:Name="Suggestion" Click="SuggestionClick"
+                Visibility="Collapsed" Foreground="{StaticResource Mint}"
+                MinHeight="31" Padding="9,4" FontSize="14" Focusable="False"
+                AutomationProperties.LiveSetting="Polite"/>
         <Button DockPanel.Dock="Right" x:Name="Folder" Click="Reveal" Content="開啟資料夾" Visibility="Collapsed" Foreground="{StaticResource Mint}"/>
         <TextBlock x:Name="Status" VerticalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" FontSize="13"
                    Foreground="{StaticResource Muted}" Text="正在讀取試讀副本…" AutomationProperties.LiveSetting="Polite"/>

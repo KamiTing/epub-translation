@@ -3,7 +3,7 @@ import json
 import time
 from uuid import uuid4
 
-from reader_history import HistoryConflict, _json, _request
+from reader_history import HistoryConflict, _apply, _json, _request
 import reader_impact as impact
 import reader_proposals as proposals
 from reader_revisions import edit_document
@@ -13,6 +13,35 @@ def _check_command(value):
     if not isinstance(value, str) or not value.strip() or len(value) > 128:
         raise ValueError('缺少操作識別。')
     return value
+
+
+def _mapped_position(doc, edits, before):
+    """依實際改字範圍移動選取。避免批次倒序寫入把讀者帶到第一個命中。"""
+    view = before.copy()
+    ranges = iter(edits)
+
+    def advance(change):
+        # 寫入時會略過相同的前後綴，甚至僅剩插入。用原選區分辨正好
+        # 貼著接縫的鄰句，不能把相鄰的反白或續讀位置拉進替換範圍。
+        edit = next(ranges)
+        left, right = change.start, change.end
+        if left == right:
+            left, right = edit['start'], edit['end']
+
+        def move(point, side):
+            if point <= left:
+                side = 'left'
+            elif point >= right:
+                side = 'right'
+            return change.map_offset(point, side)
+
+        a, b = view['anchor'], view['active']
+        if a >= 0:
+            view.update(anchor=move(a, 'left' if a < b else 'right'),
+                        active=move(b, 'left' if b < a else 'right'))
+        view['reading'] = move(view['reading'], 'left')
+    _apply(doc, edits, doc.version + 1, changes=advance)
+    return view
 
 
 def _active(plan, doc):
@@ -126,6 +155,12 @@ class Workflow:
                               (self.key[0], scope)).fetchone()
         return json.loads(row[0]) if row else None
 
+    def _shared_rule(self, scope):
+        # 試讀授權只能重核原候選，不得轉為其他批次或模型工作的共用詞條。
+        if scope is not None and _check_command(scope).startswith('trial:'):
+            raise HistoryConflict('這筆授權只適用於原先勾選的稱呼修改。')
+        return self._authority(scope)
+
     def _offer(self, ident):
         result = self.db.execute('SELECT * FROM offers WHERE id=? AND book=? AND chapter=?',
                                  (_check_command(ident), *self.key)).fetchone()
@@ -133,9 +168,12 @@ class Workflow:
             raise HistoryConflict('本章沒有這筆候選。')
         return result
 
-    def _save(self, ident, request, *, scope=None):
+    def _save(self, ident, request, *, scope=None, fixed_reply=None):
         ident = _check_command(ident)
-        body = _json(dict(scope=scope, proposal=request))
+        record = dict(scope=scope, proposal=request)
+        if fixed_reply is not None:
+            record['fixed'] = fixed_reply
+        body = _json(record)
         existing = self.db.execute('SELECT request FROM offers WHERE id=?', (ident,)).fetchone()
         if existing:
             if existing[0] != body:
@@ -163,12 +201,12 @@ class Workflow:
             return self._save(ident, proposals.workspace(doc, revision,
                 manual=impact.protected_ranges(doc, self.h._impact(doc))))
 
-    def request_model(self, expected, ranges, *, context=(), scope=None, ident=None):
+    def request_model(self, expected, ranges, *, context=(), scope=None, ident=None, fixed_reply=None):
         """保存已請求或固定回覆的依據，不會呼叫服務。寫入僅限 ranges。"""
         with self.h._transaction(True):
             doc = self._current(expected)
             self._clear()
-            auth = self._authority(scope)
+            auth = self._shared_rule(scope)
             if scope is not None and (not isinstance(auth, dict) or not auth
                     or auth.get('chapter', doc.chapter) != doc.chapter or 'version' not in auth):
                 raise HistoryConflict('詞條授權不存在或已撤回。')
@@ -177,14 +215,26 @@ class Workflow:
                                      manual=impact.protected_ranges(doc, self.h._impact(doc)))
             if any(item['guard'] for item in request['targets']):
                 raise HistoryConflict('選文受人工稿或書內物件保護，未建立模型工作。')
-            return self._save(ident or uuid4().hex, request, scope=scope)
+            if fixed_reply is not None and (
+                    not isinstance(fixed_reply, list) or len(fixed_reply) != len(targets)
+                    or not all(isinstance(t, str) for t in fixed_reply)):
+                raise ValueError('固定回覆與選文範圍不符。')
+            return self._save(ident or uuid4().hex, request, scope=scope, fixed_reply=fixed_reply)
 
-    def receive_model(self, ident, replacements):
+    def receive_model(self, ident, replacements=None):
         """允許晚到，保留原請求與結果。只查回同一筆，不能藉重送變更結果。"""
         with self.h._transaction(True):
             row = self._offer(ident)
-            if row['actor'] != 'model' or not isinstance(replacements, list) or not all(
-                    isinstance(t, str) for t in replacements):
+            if row['actor'] != 'model':
+                raise ValueError('模型回覆不屬於這項工作。')
+            if row['dismissed']:
+                return self._inspect(row, self._current())
+            fixed = json.loads(row['request']).get('fixed')
+            if fixed is not None:
+                if replacements is not None and replacements != fixed:
+                    raise HistoryConflict('試讀回覆與原請求不符。')
+                replacements = fixed
+            if not isinstance(replacements, list) or not all(isinstance(t, str) for t in replacements):
                 raise ValueError('模型回覆不屬於這項工作。')
             reply = _json(replacements)
             if row['response'] is not None and reply != row['response']:
@@ -197,7 +247,7 @@ class Workflow:
         with self.h._transaction(True):
             doc = self._current(expected)
             self._clear()
-            rule = self._authority(scope)
+            rule = self._shared_rule(scope)
             if not rule or rule.get('chapter') != self.key[1] or 'version' not in rule:
                 raise HistoryConflict('本章沒有可用的稱呼規則。')
             request = proposals.terms(doc, rule['old'], rule['replacement'], allowed, authority=rule,
@@ -261,7 +311,11 @@ class Workflow:
             result = self._inspect(row, doc, confirmed=confirmed)
             if result['status'] != 'ready' or confirmed is not True:
                 raise HistoryConflict(' '.join(result['blocked']) or '請先比較並確認可採用的內容。')
-            req = _request(*self.key, command, expected, result['edits'], 'edit', None, None, None)
+            before = after = None
+            if row['actor'] in ('model', 'terms'):
+                before = self.h.position(*self.key)
+                after = _mapped_position(doc, result['edits'], before)
+            req = _request(*self.key, command, expected, result['edits'], 'edit', None, before, after)
             req.update(actor=row['actor'], offer=ident)
             receipt, changed = self.h._commit(req)
             self.db.execute('UPDATE offers SET applied=? WHERE id=?', (command, ident))

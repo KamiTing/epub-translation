@@ -40,6 +40,9 @@ internal partial class SessionWindow
     private void Panel(string title)
     {
         HideLookup();
+        readingReturn = null;
+        comparingSuggestion = null;
+        UpdateSuggestion();
         ShowTools();
         PanelTitle.Text = title;
         Items.Children.Clear();
@@ -82,7 +85,7 @@ internal partial class SessionWindow
                 Option("修訂與候選", Candidates, "比較修訂草稿與其他譯稿");
                 Option("審核與沿用", Review, "查看定案、待核對及可能缺譯的地方");
                 Option("修改紀錄", Revisions, "查看舊稿、還原版本");
-                Option("匯出本章試閱 EPUB", Publish, "單語譯文，另存新檔");
+                Option("匯出本章試閱 EPUB", () => Publication(false), "單語譯文或雙語對照，另存新檔");
                 Label($"試讀副本　·　第 {Version} 版");
             }
         });
@@ -210,11 +213,14 @@ internal partial class SessionWindow
                 "init" => "原始工作稿", "coverage" => "註記缺譯原因",
                 _ => item.Actor switch
                 {
-                    "revision" => "採用修訂", "terms" => "批次改名", "workspace" => "切換譯稿",
+                    "revision" => "採用修訂", "terms" => item.Offer != null ? "修改稱呼" : "撤回稱呼", "workspace" => "切換譯稿",
                     "model" => "採用模型候選", _ => "手動修改"
                 }
             };
             string title = $"第 {item.Version} 版　{kind}";
+            if (item.Actor == "terms" && item.Offer != null)
+                Option($"查看第 {item.Version} 版的稱呼修改", () => WithdrawPreview(item.Version),
+                    "只撤回這次改名，保留之後另改的文字。");
             if (item.Version == Version) { Label("目前　" + title, "Mint"); continue; }
             Option(title, async () =>
             {
@@ -228,13 +234,65 @@ internal partial class SessionWindow
         }
     }
 
-    private async Task Publish()
+    private sealed record Withdrawal(int Version, int Batch, string Token, TermLocation[] Current, string[] Skipped);
+
+    private async Task WithdrawPreview(int batch)
     {
-        exported = await host.Call<string>(new { op = "preview", chapter = ChapterIndex, expected = Version });
-        Collapse();
-        Say($"已匯出本章第 {Version} 版　·　{Path.GetFileName(exported)}");
-        hide.Stop();
-        Folder.Visibility = Visibility.Visible;
+        int expected = Version, chapter = ChapterIndex;
+        var view = await host.Call<Withdrawal>(new { op = "withdrawPreview", chapter, expected, batch });
+        if (view.Batch != batch || view.Version != expected) throw new InvalidDataException("請重新查看修改紀錄。");
+        Panel("撤回稱呼修改");
+        Label($"第 {batch} 版　·　可撤回 {view.Current.Length} 處，保留 {view.Skipped.Length} 處", "Mint");
+        foreach (var row in view.Current)
+        {
+            Label(row.Context, "Ink", 15);
+            Label($"「{row.Old}」→「{row.Replacement}」", "Mint");
+        }
+        if (view.Skipped.Length > 0)
+        {
+            Label("下列位置已改動或無法核對，不會改寫。以下是當時的文字。", "Gold");
+            foreach (var before in view.Skipped) Label(before);
+        }
+        if (view.Current.Length > 0)
+            Option($"確認撤回 {view.Current.Length} 處", async () =>
+            {
+                if (chapter != ChapterIndex || expected != Version) throw new InvalidDataException("請重新確認撤回範圍。");
+                await SaveView();
+                var write = new Write(Guid.NewGuid().ToString("N"), chapter, expected, null);
+                await CommitDecision(write, new { op = "withdrawTerms", batch, chapter, expected,
+                    token = view.Token, command = write.Command, confirmed = true });
+            }, batch == expected ? "復原這次改名，連同原先的選取和判定。" : "另存一次修改。後來改過的地方保留現稿。");
+        Option("回到修改紀錄", Revisions);
+    }
+
+    private sealed record PublicationPreview(string Token, int Version, bool Bilingual,
+        int Originals, int Paragraphs, string[] Warnings);
+
+    private async Task Publication(bool bilingual)
+    {
+        int chapter = ChapterIndex, expected = Version;
+        string mode = bilingual ? "雙語" : "單語";
+        Panel("匯出本章試閱 EPUB");
+        Label(ChapterTitle.Text, "Ink", 17);
+        Label($"第 {expected} 版　·　{mode}試閱", "Mint", 16);
+        Option(bilingual ? "改為單語譯文" : "改為雙語對照", () => Publication(!bilingual));
+        var summary = await host.Call<PublicationPreview>(new { op = "publicationPreview", chapter, expected, bilingual });
+        if (summary.Version != expected || summary.Bilingual != bilingual || string.IsNullOrEmpty(summary.Token))
+            throw new InvalidDataException("無法確認這份試閱的範圍。");
+        Label(bilingual ? $"原文 {summary.Originals} 段，現稿 {summary.Paragraphs} 段。合譯時按整組對照。" :
+            $"依目前的分段輸出 {summary.Paragraphs} 段譯文。", "Ink");
+        foreach (string note in summary.Warnings) Label(note, "Gold");
+        Option($"另存{mode} EPUB", async () =>
+        {
+            if (chapter != ChapterIndex || expected != Version) throw new InvalidDataException("現稿已變更，請重新預覽。");
+            exported = await host.Call<string>(new { op = "publicationExport", chapter, expected, bilingual,
+                token = summary.Token });
+            Collapse();
+            Say($"已匯出本章第 {Version} 版　·　{mode} EPUB");
+            hide.Stop();
+            Folder.Visibility = Visibility.Visible;
+        }, "儲存為新檔，保留先前試閱本。");
+        Option("取消", () => { Collapse(); return Task.CompletedTask; });
     }
 
     private void Reveal(object sender, RoutedEventArgs e)
