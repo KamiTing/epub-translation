@@ -4,6 +4,7 @@ import re
 
 from lxml import etree as ET
 
+import chapter_labels
 import epub
 from series_source import XHTML, content, package
 
@@ -77,7 +78,7 @@ def heading(line):
     title = line.strip()
     if len(title)>90:
         return None
-    if VOLUME.match(title) or CHAPTER.match(title) or SPECIAL.match(title):
+    if VOLUME.match(title) or CHAPTER.match(title) or SPECIAL.match(title) or chapter_labels.heading(title):
         return title
     # A title adjoining its chapter number is common in Japanese and Chinese plain text.
     if re.match(r'^第\s*'+NUMBER+r'\s*[章話话節节幕回](?=[\u3040-\u30ff\u3400-\u9fff])',title) and not re.search(r'[，、。！？]',title):

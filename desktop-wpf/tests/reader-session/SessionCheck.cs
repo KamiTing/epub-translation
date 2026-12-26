@@ -152,12 +152,12 @@ internal partial class SessionWindow
             await w.Click(w.Contents);
             Require(w.Version == split + 1 && (await w.ReadPage(0)).Marks.Values.Single() == seam + 3,
                     "flush typing on drawer and relocate bookmark");
-            await w.Click(w.Item("第 2 章"));
+            await w.Click(w.Item(w.chapters[1].Title));
             Require(w.ChapterIndex == 1 && w.Version == 0, "switch");
             paper.SelectOffsets(0,0);
             paper.InsertText("新");
             await w.Click(w.Contents);
-            await w.Click(w.Item("第 1 章"));
+            await w.Click(w.Item(w.chapters[0].Title));
             Require(w.ChapterIndex == 0 && paper.EditorText == "試讀" + revised.Insert(seam,"\n"), "switch back");
             await w.Click(w.Contents);
             await w.Click(w.Item("霧的另一頭"));

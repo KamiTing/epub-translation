@@ -45,9 +45,9 @@ def _check(h, book, chapters):
     for c, row in zip(chapters, rows, strict=True):
         index, version = row['chapter'], row['version']
         if c.get('version', version) != version:
-            raise HistoryConflict(f'第 {index+1} 章已有新版，請重新預覽整書。')
+            raise HistoryConflict(f'「{c["title"]}」已有新版，請重新預覽整書。')
         if h.recover(book, index):
-            raise HistoryConflict(f'第 {index+1} 章仍有暫存，請先處理再預覽整書。')
+            raise HistoryConflict(f'「{c["title"]}」仍有暫存，請先處理再預覽整書。')
         result.append(dict(index=index, title=c['title'], version=version))
     return result
 
@@ -70,17 +70,17 @@ def _freeze(h, book, chapters):
             index, version = row['index'], row['version']
             doc = h._load(book, index, version)
             if not doc.originals:
-                raise ValueError(f'第 {index+1} 章沒有可核對的原段，已停止整書輸出。')
+                raise ValueError(f'「{row["title"]}」沒有可核對的原段，已停止整書輸出。')
             receipt = json.loads(h._event(book, index, version)['receipt'])
             modified = max(modified, receipt['created'])
             state = h._impact(doc)
             plan = reader_impact.plan(doc, state)
             if any(item['status'] == 'missing' for item in plan['gaps']):
-                warnings.append(f'第 {index+1} 章有刪除可能缺譯，請核對原文。')
+                warnings.append(f'「{row["title"]}」有刪除可能缺譯，請核對原文。')
             if plan['groups']:
-                warnings.append(f'第 {index+1} 章有跨段改寫，請整組核對。')
+                warnings.append(f'「{row["title"]}」有跨段改寫，請整組核對。')
             if any(item['status'] != 'reuse' for item in plan['checks']):
-                warnings.append(f'第 {index+1} 章有舊判定待核對。')
+                warnings.append(f'「{row["title"]}」有舊判定待核對。')
             row.update(originals=len(doc.originals), paragraphs=len(doc.paragraphs),
                        textVersion=doc.text_version, layoutVersion=doc.layout_version,
                        output=f'chapter-{number:04}.xhtml')

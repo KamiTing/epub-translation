@@ -4,6 +4,7 @@ from pathlib import Path
 import argparse
 import json
 import os
+import re
 import sqlite3
 import sys
 import tempfile
@@ -13,6 +14,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 CORE = ROOT / 'demo/core' if (ROOT / 'demo/core').is_dir() else ROOT / 'core'
 sys.path[:0] = [str(HERE), str(CORE)]
+import chapter_labels
 from reader_document import load_chapter
 from reader_history import HistoryConflict, ReaderHistory
 from reader_impact import read_evidence
@@ -60,7 +62,7 @@ def prepare(path, source=None, book=None, chapters=None):
                 if not row:
                     raise ValueError('找不到指定書籍。')
                 title = row[0]
-                toc = {c['id']: c.get('title') or f"第 {c['id']+1} 章" for c in json.loads(row[1])}
+                toc = {c['id']: (c.get('title') or '').strip() or '未題名' for c in json.loads(row[1])}
                 if chapters:
                     toc = {i: toc[i] for i in dict.fromkeys(chapters)}
         if not toc:
@@ -68,6 +70,13 @@ def prepare(path, source=None, book=None, chapters=None):
         with closing(ReaderHistory(work / 'reader.sqlite')) as h:
             for index in toc:
                 doc = load_chapter(source, book, index)
+                # The store's sequence number is only an address. Use a translated
+                # subtitle only when the first source line proves it is this heading.
+                first = doc.originals[0] if doc.originals else None
+                if (first and first.text.strip() == toc[index] and first.status == 'selected'
+                        and first.raw_target and '[[' not in first.raw_target
+                        and chapter_labels.split(toc[index])):
+                    toc[index] = chapter_labels.translated(toc[index], first.raw_target)
                 h.init(doc, read_evidence(source, doc))
                 import_identities(h, source, doc)
         info = dict(format='reader-r04', book=book, title=title,
@@ -106,6 +115,13 @@ class Session:
             raise ValueError('請使用這一版建立的試讀副本。舊版存檔不會自動轉換。')
         self.book = self.info['book']
         self.toc = {c['index']: c['title'] for c in self.info['chapters']}
+        # Older single-chapter trial copies used the source position in an
+        # automatically generated book caption. Leave the saved metadata intact.
+        if (self.info['format'] == 'reader-r04' and self.info.get('completeSource') is False
+                and len(self.toc) == 1 and chapter_labels.split(next(iter(self.toc.values())))):
+            caption = re.sub(r'　試讀第 [0-9]+ 章\Z', '', self.info['title'])
+            if caption:
+                self.info['title'] = caption
         import reader_handoff
         self.owner = reader_handoff.claim(self.path, self.info)
         try:

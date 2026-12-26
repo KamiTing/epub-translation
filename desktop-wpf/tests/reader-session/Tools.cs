@@ -48,6 +48,7 @@ internal partial class SessionWindow
         Items.Children.Clear();
         Drawer.Width = Math.Min(ActualWidth * .44, tool == Work || tool == Editions || tool == Record ? 445 : 335);
         Drawer.Visibility = Visibility.Visible;
+        UpdateSectionEnd();
         SearchBox.Visibility = tool == Find ? Visibility.Visible : Visibility.Collapsed;
         Scroll.ScrollToTop();
     }
@@ -112,9 +113,14 @@ internal partial class SessionWindow
     private async Task Catalogue()
     {
         Panel("目錄與書籤");
+        var duplicateTitles = chapters.GroupBy(c => c.Title).Where(g => g.Count() > 1)
+            .Select(g => g.Key).ToHashSet();
+        int position = 0;
         foreach (var chapter in chapters)
         {
-            var b = Option($"第 {chapter.Index + 1} 章　{chapter.Title}", () => Navigate(chapter.Index));
+            position++;
+            var b = Option(chapter.Title, () => Navigate(chapter.Index),
+                duplicateTitles.Contains(chapter.Title) ? $"同名章節　·　目錄位置 {position}" : null);
             if (chapter.Index == ChapterIndex) b.Background = new SolidColorBrush(Color.FromRgb(35, 65, 61));
         }
         Label("本章書籤", "Mint");
