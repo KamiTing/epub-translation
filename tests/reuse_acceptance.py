@@ -109,18 +109,21 @@ def exercise(scene, *, protect=False, reject_at=None):
 
 def main():
     sys.path[:0] = [str(ROOT/'tests'), str(ROOT/'core')]
+    import build_identity
+    core = build_identity.build_core(ROOT)
     with tempfile.TemporaryDirectory() as isolated:
         os.environ['EPUB_DATA_DIR'] = isolated
         scenes = json.loads((FIXTURES/'review_scenes.json').read_text('utf8'))
         import server
         try:
-            report = dict(version=json.loads((ROOT/'package.json').read_text('utf8'))['version'],
+            report = dict(version=core['core_version'],core_build_id=core['core_build_id'],
                       provider='fixed offline replies', model_requests=0, model_tokens=None, quality=None,
                       full=[exercise(scene) for scene in scenes], protection=exercise(scenes[0],protect=True),
                       localized=exercise(dict(pairs=[(f'旅の記録。今日は{i}日目です。',f'旅行紀錄。今天是第{i}天。')
                                                       for i in range(1,101)]),reject_at=51))
         finally:
             server.store.db.close()
+            server._session.close()
         print(json.dumps(report,ensure_ascii=False,indent=2))
 
 

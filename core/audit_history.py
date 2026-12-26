@@ -10,7 +10,45 @@ def visible(text):
     return re.sub(r'\[\[[a-f0-9]{8}:\d+\]\]', '', text)
 
 
-def _snapshot(store, detail, stage):
+def _decision_times(store, detail, stage, rows, plan):
+    """Bind each displayed verdict to its own receipt, never the run's start."""
+    by_id = {}
+    for row in rows:
+        for vote in json.loads(row['data'])['decisions']:
+            by_id.setdefault(vote['id'], []).append((vote, row.get('created')))
+    # A reconciled plan can reuse just one vote from a different run. Only
+    # follow its explicit request link, scoped to the original book and stage.
+    if plan:
+        retained = json.loads(store.db.execute(
+            "SELECT json_extract(data,'$.retained') FROM stage_window_plans WHERE id=?", (plan,)
+        ).fetchone()[0] or '{}')
+        refs = {v['request'] for v in retained.values() if v.get('request')}
+        for key in retained:
+            by_id.pop(key, None)
+        linked = store.rows("""SELECT c.request,c.data,c.created FROM pipeline_checks c
+            JOIN book_pipelines b ON b.id=c.run
+            WHERE c.request IN (SELECT value FROM json_each(?)) AND c.chapter=? AND c.stage=?
+            AND b.book=(SELECT book FROM book_pipelines WHERE id=?)""",
+            (json.dumps(list(refs)), detail['chapter'], stage, detail['run']))
+        for row in linked:
+            for vote in json.loads(row['data'])['decisions']:
+                pin = retained.get(vote['id'])
+                if pin and pin.get('request') == row['request'] and pin['decision'] == vote:
+                    by_id[vote['id']] = [(vote, row['created'])]
+
+    def saved_at(vote):
+        parts = vote.get('fragment_decisions')
+        if parts:
+            times = [saved_at(part) for part in parts]
+            return max(times) if None not in times else None
+        # Equality includes version, target hash, verdict, reason and evidence.
+        dates = {t for original, t in by_id.get(vote['id'], ()) if original == vote}
+        return dates.pop() if len(dates) == 1 else None
+
+    return {v['id']: saved_at(v) for v in detail[stage]['decisions']}
+
+
+def _snapshot(store, detail, stage, *, include_times=False):
     """Locate original receipts for a checkpoint carried by a later run."""
     run = detail['run']
     review = detail.get('review')
@@ -24,9 +62,10 @@ def _snapshot(store, detail, stage):
             prior = store.rows(f"""SELECT p.run,p.{stage} AS decisions FROM pipeline_chapters p
                 JOIN book_pipelines b ON p.run=b.id WHERE p.chapter=? AND p.review=?
                 AND b.book=(SELECT book FROM book_pipelines WHERE id=?) AND p.{stage} IS NOT NULL
+                AND b.rowid <= (SELECT rowid FROM book_pipelines WHERE id=?)
                 AND EXISTS(SELECT 1 FROM pipeline_checks c WHERE c.run=p.run
-                    AND c.chapter=p.chapter AND c.stage=?) ORDER BY b.created DESC,b.rowid DESC""",
-                (detail['chapter'], review, detail['run'], stage))
+                    AND c.chapter=p.chapter AND c.stage=?) ORDER BY (p.run=?) DESC,b.created DESC,b.rowid DESC""",
+                (detail['chapter'], review, detail['run'], detail['run'], stage, detail['run']))
             for row in prior:
                 saved = json.loads(row['decisions'])
                 if all(d in saved['decisions'] for d in result['decisions']):
@@ -38,18 +77,20 @@ def _snapshot(store, detail, stage):
                 review = parent[0] if parent else None
                 continue
             break
-    rows = store.rows("""SELECT c.data,r.snapshot FROM pipeline_checks c JOIN requests r ON r.id=c.request
+    rows = store.rows("""SELECT c.data,c.created,r.snapshot FROM pipeline_checks c JOIN requests r ON r.id=c.request
          WHERE c.run=? AND c.chapter=? AND c.stage=? ORDER BY c.created DESC,c.rowid DESC""",
          (run, detail['chapter'], stage))
     row = next((r for r in rows if json.loads(r['data']) == result), None)
-    snap = json.loads(row['snapshot']) if row else stage_windows.completed_input(store, run, detail['chapter'], stage, result)
+    snap, plan = (json.loads(row['snapshot']), None) if row else stage_windows.completed_plan(
+        store, run, detail['chapter'], stage, result)
+    times = _decision_times(store, detail, stage, rows, plan) if include_times else {}
     archived = {}
     if not snap:
         for saved in rows:
             packet = json.loads(saved['snapshot'])
             for entry in json.loads(saved['data'])['decisions']:
                 archived.setdefault(entry['id'], []).append((entry, packet))
-    return snap, archived, run != detail['run']
+    return snap, archived, run != detail['run'], times
 
 
 def _comparison(evidence, item, units):
@@ -79,11 +120,11 @@ def _comparison(evidence, item, units):
     return result
 
 
-def enrich(store, detail):
+def enrich(store, detail, *, include_times=False):
     for stage in ('audit', 'recheck'):
         if not detail.get(stage):
             continue
-        snap, archived, carried = _snapshot(store, detail, stage)
+        snap, archived, carried, times = _snapshot(store, detail, stage, include_times=include_times)
         cache = {}
         for decision in detail[stage]['decisions']:
             evidence = snap or next((packet for entry, packet in archived.get(decision['id'], [])
@@ -96,6 +137,8 @@ def enrich(store, detail):
             units, items = cache[id(evidence)]
             decision['comparison'] = _comparison(evidence, items.get(decision['id']), units)
             comparison = decision['comparison']
+            if include_times:
+                comparison['checked_at'] = times.get(decision['id'])
             result = detail.get('result') or {}
             key = decision['id']
             if key.startswith('unit:'):

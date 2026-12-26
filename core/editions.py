@@ -119,6 +119,8 @@ def preview(store,bid,volume=None):
 
 
 def _preview(store,bid,scope):
+    if (store.path / 'desktop-reading' / f'work-{bid}.reader-pending').is_file():
+        raise Conflict('閱讀器還有未確認的修改，請先開啟試讀工作稿核對，再預覽匯出。')
     import review_state
     with store.lock:
         overview=review_state.projection(store,bid)

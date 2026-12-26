@@ -1,0 +1,156 @@
+<Window x:Class="Workshop.Desktop.IssueWindow" x:ClassModifier="internal"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="逐項疑點與判定紀錄" AutomationProperties.AutomationId="IssueWindow"
+        Width="1040" Height="750" MinWidth="800" MinHeight="560" WindowStartupLocation="CenterOwner"
+        Background="{StaticResource Canvas}" Foreground="{StaticResource Ink}" FontSize="14"
+        FontFamily="Microsoft JhengHei UI, Segoe UI" Loaded="Load" PreviewKeyDown="Keys">
+  <Window.Resources>
+    <Style TargetType="TextBox">
+      <Setter Property="Background" Value="{StaticResource Canvas}"/>
+      <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+      <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
+      <Setter Property="CaretBrush" Value="{StaticResource Mint}"/>
+      <Setter Property="Padding" Value="9,7"/>
+      <Setter Property="TextWrapping" Value="Wrap"/>
+      <Setter Property="VerticalScrollBarVisibility" Value="Auto"/>
+    </Style>
+    <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+      <Setter Property="Padding" Value="9,7"/>
+      <Style.Triggers>
+        <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45"/></Trigger>
+      </Style.Triggers>
+    </Style>
+    <Style TargetType="ListBox">
+      <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+      <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
+      <Setter Property="BorderThickness" Value="0"/>
+    </Style>
+    <Style TargetType="ListBoxItem">
+      <Setter Property="Margin" Value="0,0,4,4"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ListBoxItem">
+            <Border x:Name="Tile" Padding="10" CornerRadius="7" BorderThickness="1" Background="Transparent">
+              <ContentPresenter/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Tile" Property="Background" Value="#243440"/></Trigger>
+              <Trigger Property="IsSelected" Value="True">
+                <Setter TargetName="Tile" Property="Background" Value="#233F3F"/>
+                <Setter Property="Foreground" Value="{StaticResource Mint}"/>
+              </Trigger>
+              <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="Tile" Property="BorderBrush" Value="{StaticResource Mint}"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+  </Window.Resources>
+  <Grid Margin="21,16">
+    <DockPanel x:Name="Main">
+      <DockPanel DockPanel.Dock="Top">
+        <Button DockPanel.Dock="Right" Content="關閉" x:Name="IssueClose" Click="Leave"/>
+        <Button DockPanel.Dock="Right" Content="重新載入" x:Name="IssueReload" Click="Refresh"/>
+        <CheckBox DockPanel.Dock="Right" x:Name="WholeBook" Content="全書疑點" Click="ChangeScope"/>
+        <StackPanel VerticalAlignment="Center">
+          <TextBlock x:Name="Heading" Style="{StaticResource Heading}" FontSize="22" TextTrimming="CharacterEllipsis"/>
+          <TextBlock x:Name="HeadingDetail" Foreground="{StaticResource Muted}" TextWrapping="Wrap"/>
+        </StackPanel>
+      </DockPanel>
+      <WrapPanel x:Name="Tabs" DockPanel.Dock="Top" Margin="0,10">
+        <Button x:Name="IssuesAll" Tag="all" Content="全部疑點" Click="Filter"/>
+        <Button x:Name="IssuesPending" Tag="pending" Content="待人工驗證" Click="Filter"/>
+        <Button x:Name="IssuesWarnings" Tag="warnings" Content="機器保留疑點" Click="Filter"/>
+        <Button x:Name="IssuesResolved" Tag="resolved" Content="已處理" Click="Filter"/>
+        <Button x:Name="IssuesArchive" Tag="archive" Content="全書判定歷史" Click="Filter"/>
+        <Button x:Name="IssuesGraphs" Tag="graphs" Content="人物分批與反證" Click="Filter"/>
+      </WrapPanel>
+      <DockPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
+        <Button DockPanel.Dock="Right" x:Name="Next" Content="下一頁" Click="MovePage"/>
+        <Button DockPanel.Dock="Right" x:Name="Previous" Content="上一頁" Click="MovePage"/>
+        <TextBlock x:Name="IssueStatus" AutomationProperties.LiveSetting="Polite" TextWrapping="Wrap"
+                   Foreground="{StaticResource Gold}" VerticalAlignment="Center"/>
+      </DockPanel>
+      <Grid x:Name="Body">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="252"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+        <ListBox x:Name="IssueQueue" AutomationProperties.Name="核對項目" SelectionChanged="SelectItem"
+                 VirtualizingPanel.ScrollUnit="Pixel">
+          <ListBox.ItemTemplate>
+            <DataTemplate>
+              <StackPanel>
+                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                <TextBlock Text="{Binding Subtitle}" Margin="0,5,0,0" TextWrapping="Wrap"
+                           MaxHeight="57" TextTrimming="CharacterEllipsis" Foreground="{StaticResource Muted}"/>
+              </StackPanel>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+        <Border Grid.Column="1" CornerRadius="10" Margin="12,0,0,0" Padding="15,12" Background="{StaticResource Panel}">
+          <DockPanel>
+            <StackPanel DockPanel.Dock="Bottom" x:Name="Actions" Visibility="Collapsed">
+              <TextBlock Text="只處理此項　·　備註選填" Foreground="{StaticResource Muted}" Margin="0,9,0,6"/>
+              <TextBox x:Name="IssueNote" AutomationProperties.Name="本項判定備註" MaxLength="2000" MaxHeight="64"/>
+              <WrapPanel x:Name="Choices" Margin="0,5,0,0">
+                <Button x:Name="IssueResolve" Tag="resolve" Content="僅將此問題標為已處理" Click="Decide" Foreground="{StaticResource Mint}"/>
+                <Button x:Name="IssueApprove" Tag="confirm" Content="已人工確認此項" Click="Decide"/>
+                <Button x:Name="IssueDismiss" Tag="dismiss" Content="確認不適用" Click="Decide"/>
+                <Button x:Name="IssueAdopt" Tag="adopt" Content="採用此項候選" Click="Decide"/>
+                <Button x:Name="IssueReopen" Tag="reopen" Content="重新列為待驗證" Click="Decide"/>
+              </WrapPanel>
+            </StackPanel>
+            <ScrollViewer x:Name="Reader" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+              <StackPanel x:Name="Lines" Margin="0,0,12,0"/>
+            </ScrollViewer>
+          </DockPanel>
+        </Border>
+      </Grid>
+    </DockPanel>
+    <Grid x:Name="Confirmation" Background="#C4111921" Visibility="Collapsed" KeyboardNavigation.TabNavigation="Cycle">
+      <Border MaxWidth="530" VerticalAlignment="Center" Background="{StaticResource Panel}" CornerRadius="10" Padding="24">
+        <StackPanel>
+          <TextBlock Text="確認單一疑點的處置" FontSize="21" FontWeight="SemiBold"/>
+          <ScrollViewer MaxHeight="285" VerticalScrollBarVisibility="Auto" Margin="0,16">
+            <TextBlock TextWrapping="Wrap" x:Name="Impact" FontSize="15" LineHeight="26"/>
+          </ScrollViewer>
+          <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button x:Name="IssueCancel" Content="取消" Click="Cancel"/>
+            <Button x:Name="IssueConfirm" Content="確認處置" Click="Commit" Style="{StaticResource Primary}" Margin="12,0,0,0"/>
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </Grid>
+    <Border x:Name="Repair" Visibility="Collapsed" Background="{StaticResource Panel}" CornerRadius="10"
+            Padding="22" KeyboardNavigation.TabNavigation="Cycle">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Top">
+          <TextBlock Text="只修選定文字" FontSize="21" FontWeight="SemiBold"/>
+          <ScrollViewer Margin="0,8" MaxHeight="65" VerticalScrollBarVisibility="Auto">
+            <TextBlock x:Name="RepairScope" Foreground="{StaticResource Mint}" TextWrapping="Wrap"/>
+          </ScrollViewer>
+          <TextBox x:Name="RepairSource" AutomationProperties.Name="這一段的選稿" MaxHeight="120" FontSize="16"
+                   IsReadOnly="True" IsReadOnlyCaretVisible="True" IsInactiveSelectionHighlightEnabled="True"/>
+          <DockPanel Margin="0,9,0,6">
+            <Button DockPanel.Dock="Right" x:Name="UseSelection" Content="使用框選範圍" Click="UseRange"/>
+            <TextBlock Text="框選現稿，或輸入要修正的原句。出現多次時請選定一處。" VerticalAlignment="Center" TextWrapping="Wrap"/>
+          </DockPanel>
+          <TextBox x:Name="RepairQuote" AutomationProperties.Name="要修正的原句" MaxHeight="65" TextChanged="Search"/>
+        </StackPanel>
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
+          <Button DockPanel.Dock="Right" x:Name="PreviewRepair" Content="核對修補與派送目標" Click="Preview"
+                  BorderBrush="{StaticResource Mint}" Foreground="{StaticResource Mint}"/>
+          <Button DockPanel.Dock="Right" x:Name="CancelRepair" Content="返回疑點" Click="Cancel"/>
+          <TextBlock x:Name="RepairPosition" AutomationProperties.LiveSetting="Polite" TextWrapping="Wrap"
+                     Foreground="{StaticResource Gold}" VerticalAlignment="Center"/>
+        </DockPanel>
+        <ListBox x:Name="RepairMatches" AutomationProperties.Name="選擇修正位置" Margin="0,10,0,0" SelectionChanged="ChooseMatch">
+          <ListBox.ItemTemplate>
+            <DataTemplate><TextBlock Text="{Binding Context}" TextWrapping="Wrap"/></DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </DockPanel>
+    </Border>
+  </Grid>
+</Window>

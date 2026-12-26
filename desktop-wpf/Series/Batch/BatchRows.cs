@@ -27,7 +27,9 @@ internal sealed partial class SeriesBatchWindow
         internal string Number = "", Kind = "main";
         internal int Role, Lang, Revision;
         internal string[] Sections = [];
-        internal bool Include = true, Read, Trust, Cite;
+        internal bool Include = true, Read, Trust, Cite, Send;
+        internal string FileNote = "";
+        internal CleanupPlan Cleanup = null!; // Assigned to every usable staged range, shared by file.
         internal Row? Partner;
         internal int Volume => int.TryParse(Number, out int n) ? n : 0;
         internal string VolumeText => (Kind == "main" ? "本篇 " : "短篇 ") + Number;
@@ -47,6 +49,7 @@ internal sealed partial class SeriesBatchWindow
     private void ReadExisting(JsonElement catalog)
     {
         if (Id(catalog, "series") != target) throw new JsonException();
+        var labels = SeriesChapters.From(catalog);
         foreach (var source in catalog.GetProperty("sources").EnumerateArray().Where(s => Flag(s, "enabled")))
         foreach (var area in source.GetProperty("areas").EnumerateArray())
         {
@@ -58,7 +61,8 @@ internal sealed partial class SeriesBatchWindow
                 First = Id(area, "first"), Last = Id(area, "last"), Area = Id(area),
                 Kind = Text(area, "kind"), Number = area.GetProperty("volume").ToString(),
                 Role = Array.IndexOf(Roles, Text(area, "role")), Lang = LanguageIndex(area),
-                Read = Flag(area, "read"), Trust = Flag(area, "trusted"), Cite = Flag(area, "cite")
+                Read = Flag(area, "read"), Trust = Flag(area, "trusted"), Cite = Flag(area, "cite"), Send = Flag(area, "send"),
+                Info = labels.SourceRange(Id(source, "source"), Id(area, "first"), Id(area, "last"))
             });
         }
     }
@@ -72,46 +76,120 @@ internal sealed partial class SeriesBatchWindow
         void Failed(string error) => rows.Add(new() { File = file, Source = source, Edition = edition,
             Include = false, Error = error == "" ? "無法取得章節，請確認檔案與編碼。" : error });
         if (Text(entry, "stage") != "ready") { Failed(Text(entry, "error")); return; }
-        JsonElement preview;
-        try { preview = await Call($"{BatchRoute}/entries/{source}/source-preview", new { }); }
+        JsonElement preview, detail;
+        try
+        {
+            preview = await Call($"{BatchRoute}/entries/{source}/source-preview", new { });
+            detail = await Call($"{BatchRoute}/entries/{source}");
+        }
         catch (CoreRefusal ex) { Failed(ex.Message); return; }
-        if (Id(preview, "asset") != source) throw new JsonException();
+        if (Id(preview, "asset") != source || Id(detail) != source ||
+            Text(detail.GetProperty("scan").GetProperty("manuscript"), "sha256") != Text(preview, "snapshot"))
+            throw new JsonException();
+        var cleanup = CleanupPlan.Read(detail);
+        if (preview.GetProperty("areas").GetArrayLength() == 0) { Failed("找不到可用章節。"); return; }
+        string note = Text(entry, "encoding") == "" ? "" : "　" + Text(entry, "encoding");
+        if (Flag(entry, "language_conflict")) note += "　語言與書籍標記不符，請試讀確認。";
+        if (entry.TryGetProperty("duplicate", out var duplicate) && duplicate.ValueKind == JsonValueKind.Object)
+            note += $"　書庫已有相同工作「{Text(duplicate, "title")}」，本批只建立獨立副本。";
+        foreach (var range in Ranges(preview))
+        {
+            if (range.Sample == "") { Failed($"「{range.Info}」範圍沒有可用正文。"); continue; }
+            var language = LanguageIndex(range.Area);
+            rows.Add(new()
+            {
+                Source = source, File = file, Edition = edition, FileNote = note, Info = range.Info + note,
+                Snapshot = Text(preview, "snapshot"), Sample = range.Sample, First = range.Sections[0],
+                Last = range.Sections[^1], Sections = range.Sections, Cleanup = cleanup,
+                Number = range.Area.GetProperty("volume").ToString(), Kind = Text(range.Area, "kind"),
+                Lang = language, Role = language switch { 1 => 2, 3 => 3, _ => 0 }
+            });
+        }
+    }
+
+    private sealed record SectionRange(JsonElement Area, string[] Sections, string Sample, string Info);
+
+    private static IEnumerable<SectionRange> Ranges(JsonElement preview)
+    {
         var sections = preview.GetProperty("sections").EnumerateArray().ToArray();
         var areas = preview.GetProperty("areas");
-        if (areas.GetArrayLength() == 0) { Failed("找不到可用章節。"); return; }
         var indices = sections.Select((s, i) => (Key: Id(s), i)).ToDictionary(p => p.Key, p => p.i);
+        var labels = ChapterLabels.From(sections.Select((s, i) => (i, Text(s, "title"))));
         foreach (var area in areas.EnumerateArray())
         {
             string first = Id(area, "first"), last = Id(area, "last");
             var part = sections[indices[first]..(indices[last] + 1)];
             var usable = part.Where(s => !Flag(s, "placeholder") && s.GetProperty("blocks").GetInt32() > 0 &&
                 Text(s, "role") is not ("illustration" or "publication" or "contents")).ToArray();
-            if (usable.Length == 0) { Failed($"「{Text(part[0], "title")}」範圍沒有可用正文。"); continue; }
-            var language = LanguageIndex(area);
-            string info = $"{part.Length} 節　{Text(part[0], "title")}" + (first == last ? "" : " ～ " + Text(part[^1], "title"));
-            if (Text(entry, "encoding") != "") info += "　" + Text(entry, "encoding");
-            if (Flag(entry, "language_conflict")) info += "　語言與書籍標記不符，請試讀確認。";
-            if (entry.TryGetProperty("duplicate", out var duplicate) && duplicate.ValueKind == JsonValueKind.Object)
-                info += $"　書庫已有相同工作「{Text(duplicate, "title")}」。";
-            rows.Add(new()
-            {
-                Source = source, File = file, Edition = edition, Info = info, Sample = Id(usable[0]),
-                Snapshot = Text(preview, "snapshot"), First = first, Last = last, Sections = part.Select(s => Id(s)).ToArray(),
-                Number = area.GetProperty("volume").ToString(), Kind = Text(area, "kind"),
-                Lang = language, Role = language switch { 1 => 2, 3 => 3, _ => 0 }
-            });
+            string info = $"{part.Length} 節　{labels.Get(indices[first])}" +
+                (first == last ? "" : " ～ " + labels.Get(indices[last]));
+            info += $"　保留 {part.Sum(s => s.GetProperty("blocks").GetInt32())} 個非空區塊";
+            yield return new(area, part.Select(s => Id(s)).ToArray(), usable.Length == 0 ? "" : Id(usable[0]), info);
         }
+    }
+
+    private async void ReviewCleanup(object sender, RoutedEventArgs e)
+    {
+        if (busy || page != Page.Arrange || BatchRows.SelectedItem is not Row { Include: true } row) return;
+        var dialog = new CleanupWindow(row.File, row.Cleanup) { Owner = this };
+        if (dialog.ShowDialog() != true) return;
+        var plan = dialog.Draft;
+        if (row.Cleanup.Extras == plan.Extras && row.Cleanup.Spacing == plan.Spacing &&
+            row.Cleanup.Kept.Order().SequenceEqual(plan.Kept.Order())) return;
+        await Run(async () =>
+        {
+            Status("重新核對清理後的章節與範圍…");
+            var preview = await Call($"{BatchRoute}/entries/{row.Source}/source-preview", new
+            {
+                settings = new { clean_extras = plan.Extras, clean_spacing = plan.Spacing, keep_groups = plan.Kept }
+            });
+            if (Id(preview, "asset") != row.Source || Text(preview, "snapshot") != row.Snapshot)
+                throw new InvalidOperationException("來源快照已變更，請重新掃描。");
+            // Restoring an entire EPUB credit sheet can move either endpoint.
+            // Match on surviving sections, never on editable volume numbers or list order.
+            var same = rows.Where(r => r.Source == row.Source && r.Error == "").ToArray();
+            var ranges = Ranges(preview).Where(r => r.Sample != "").ToArray();
+            var lookup = ranges.SelectMany(r => r.Sections.Select(s => (s, r))).ToDictionary(x => x.s, x => x.r);
+            var mapped = same.Select(r => r.Sections.Where(lookup.ContainsKey).Select(s => lookup[s]).Distinct().ToArray()).ToArray();
+            if (same.Length != ranges.Length || mapped.Any(m => m.Length != 1) ||
+                mapped.Select(m => m[0]).Distinct().Count() != same.Length)
+                throw new InvalidOperationException("清理後無法逐卷對應原範圍，未套用。請改用單檔系列匯入。");
+            foreach (var (item, match) in same.Zip(mapped))
+            {
+                var range = match[0];
+                item.First = range.Sections[0];
+                item.Last = range.Sections[^1];
+                item.Sections = range.Sections;
+                item.Sample = range.Sample;
+                item.Info = range.Info + item.FileNote;
+                item.Cleanup = plan;
+                item.Read = item.Trust = item.Cite = false;
+                item.Partner = null;
+                item.Refresh();
+            }
+            foreach (var other in rows.Where(r => r.Partner?.Source == row.Source)) { other.Partner = null; other.Refresh(); }
+            ShowRow(row);
+            Status(same.Any(r => r.Reference)
+                ? "同檔範圍已更新，請重新確認授權與配對。尚未保存。"
+                : "清理已套用到同檔各範圍的預覽。尚未保存。");
+        });
     }
 
     private void RowSelected(object sender, SelectionChangedEventArgs e)
     {
-        if (BatchRows.SelectedItem is not Row row) return;
+        if (BatchRows.SelectedItem is Row row) ShowRow(row);
+    }
+
+    private void ShowRow(Row row)
+    {
         updating = true;
         FileNameText.Text = row.File;
         FileNameText.ToolTip = row.File;
         BatchInclude.IsEnabled = row.Error == "";
         BatchInclude.IsChecked = row.Include;
         RangeText.Text = row.Error == "" ? row.Info : row.Error;
+        BatchCleanupSummary.Text = row.Cleanup?.Summary ?? "";
+        BatchCleanup.Visibility = Show(row.Cleanup?.HasChanges == true);
         BatchRole.SelectedIndex = row.Role;
         BatchLanguage.SelectedIndex = row.Lang;
         BatchKind.SelectedIndex = row.Kind == "main" ? 0 : 1;

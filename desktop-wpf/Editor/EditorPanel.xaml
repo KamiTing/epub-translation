@@ -122,6 +122,7 @@
     </Style>
   </UserControl.Resources>
   <Grid>
+  <Grid x:Name="Editing">
     <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
     <Border x:Name="NavigationPane" Width="193" Background="{StaticResource Panel}" Padding="10,12,8,10"
             Margin="0,0,12,0" CornerRadius="12">
@@ -147,13 +148,16 @@
           <RowDefinition Height="1.25*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
         <DockPanel>
-          <Button x:Name="ToggleTree" Click="ToggleNavigation" Content="收合目錄" Padding="6,6" Margin="-6,0,10,0"
+          <Button x:Name="ToggleTree" Click="ToggleNavigation" Content="收合目錄" Padding="6,6" Margin="-6,0,10,0" VerticalAlignment="Center"
                   AutomationProperties.AutomationId="ToggleTree"/>
-          <Button x:Name="NextMissing" DockPanel.Dock="Right" Content="下一缺段  F8" Padding="6,6" Margin="3,0,-6,0"
+          <Button x:Name="NextMissing" DockPanel.Dock="Right" Content="下一缺段  F8" Padding="6,6" Margin="3,0,-6,0" VerticalAlignment="Center"
                   AutomationProperties.AutomationId="NextMissing" Click="JumpToMissing" IsEnabled="False"/>
-          <TextBlock x:Name="Location" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"
-                     AutomationProperties.AutomationId="EditorLocation" TextTrimming="CharacterEllipsis"
-                     Text="正在載入章段…"/>
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock x:Name="Location" FontSize="16" FontWeight="SemiBold"
+                       AutomationProperties.AutomationId="EditorLocation" TextTrimming="CharacterEllipsis"
+                       Text="正在載入章段…"/>
+            <TextBlock x:Name="LocationDetail" Foreground="{StaticResource Muted}" TextWrapping="Wrap"/>
+          </StackPanel>
         </DockPanel>
         <StackPanel x:Name="ScopeRow" Grid.Row="1" Orientation="Horizontal" Margin="0,9,0,9" IsEnabled="False">
           <TextBlock Foreground="{StaticResource Muted}" Text="翻譯範圍" VerticalAlignment="Center" Margin="0,0,10,0"/>
@@ -169,11 +173,14 @@
                      Foreground="{StaticResource Muted}" TextWrapping="Wrap"/>
         </StackPanel>
         <DockPanel Grid.Row="3" Margin="0,13,0,7">
+          <Button x:Name="ContextPreview" DockPanel.Dock="Right" Content="檢視模型上下文"
+                  Click="PreviewContext" Foreground="{StaticResource Mint}" Padding="10,2"
+                  ToolTip="比較各階段預計提供的內容，或檢視已保存的長篇輸入"/>
           <TextBlock x:Name="SourceHeading" Text="原文" FontWeight="SemiBold"/>
           <TextBlock x:Name="ContextHeading" Text=" · 整段對照" FontWeight="SemiBold" Foreground="{StaticResource Mint}"
                      Visibility="{Binding Visibility, ElementName=ContextSource}"/>
           <TextBlock x:Name="CheckStatus" AutomationProperties.AutomationId="CheckStatus"
-                     Style="{StaticResource Meta}" TextAlignment="Right"/>
+                     Style="{StaticResource Meta}" TextAlignment="Right" TextWrapping="Wrap"/>
         </DockPanel>
         <Grid Grid.Row="4">
           <TextBox x:Name="SourceText" AutomationProperties.Name="原文" AutomationProperties.AutomationId="SourceText"
@@ -228,9 +235,14 @@
                      IsHitTestVisible="False" TextWrapping="Wrap"/>
           </Grid>
         </DockPanel>
-        <TextBlock x:Name="Notice" Grid.Row="7" Margin="0,8,0,0" TextWrapping="Wrap"
-                   AutomationProperties.AutomationId="EditorNotice" AutomationProperties.LiveSetting="Polite"
-                   Foreground="{StaticResource Muted}"/>
+        <DockPanel Grid.Row="7" Margin="0,8,0,0">
+          <Button x:Name="CompareDrafts" DockPanel.Dock="Right" Margin="8,0,0,0" Padding="9,6"
+                  Visibility="Collapsed" Foreground="{StaticResource Mint}" BorderBrush="{StaticResource Mint}"
+                  Click="OpenDrafts" AutomationProperties.AutomationId="CompareDrafts"/>
+          <TextBlock x:Name="Notice" TextWrapping="Wrap" VerticalAlignment="Center"
+                     AutomationProperties.AutomationId="EditorNotice" AutomationProperties.LiveSetting="Polite"
+                     Foreground="{StaticResource Muted}"/>
+        </DockPanel>
         <DockPanel x:Name="DirectCommands" Grid.Row="8" Margin="0,10,0,0" LastChildFill="False">
           <Button x:Name="SaveEdit" DockPanel.Dock="Right" Content="儲存修改" Style="{StaticResource Primary}" Padding="16,8"
                   AutomationProperties.AutomationId="SaveEdit" ToolTip="儲存此段修改（Ctrl + S）" IsEnabled="False" Click="SaveClicked"/>
@@ -248,5 +260,80 @@
       </Grid>
       </ScrollViewer>
     </Border>
+  </Grid>
+  <Border x:Name="DraftPanel" Background="{StaticResource Panel}" CornerRadius="12" Padding="16,14"
+          Visibility="Collapsed" AutomationProperties.Name="比較草稿">
+    <ScrollViewer x:Name="DraftView" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+      <Grid MinHeight="450" Height="{Binding ViewportHeight,ElementName=DraftView}">
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/>
+          <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <StackPanel>
+          <TextBlock Text="比較草稿" FontSize="20" FontWeight="SemiBold"/>
+          <TextBlock x:Name="DraftScope" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
+          <TextBlock x:Name="DraftDetail" Margin="0,0,0,10" Foreground="{StaticResource Muted}" TextWrapping="Wrap"/>
+        </StackPanel>
+        <ListBox x:Name="DraftItems" Grid.Row="1" MaxHeight="100" Padding="0" Margin="0,0,0,8"
+                 AutomationProperties.Name="選擇暫存或晚到副本" AutomationProperties.AutomationId="DraftItems"
+                 Background="{StaticResource Canvas}" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                 SelectionChanged="ChooseDraft">
+          <ListBox.ItemContainerStyle>
+            <Style TargetType="ListBoxItem">
+              <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+              <Setter Property="Template">
+                <Setter.Value>
+                  <ControlTemplate TargetType="ListBoxItem">
+                    <Border x:Name="Row" CornerRadius="5" Padding="9,6" BorderThickness="1" Background="Transparent">
+                      <ContentPresenter/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                      <Trigger Property="IsMouseOver" Value="True">
+                        <Setter TargetName="Row" Property="Background" Value="#243440"/>
+                      </Trigger>
+                      <Trigger Property="IsSelected" Value="True">
+                        <Setter TargetName="Row" Property="Background" Value="#234342"/>
+                        <Setter Property="Foreground" Value="{StaticResource Mint}"/>
+                      </Trigger>
+                      <Trigger Property="IsKeyboardFocused" Value="True">
+                        <Setter TargetName="Row" Property="BorderBrush" Value="{StaticResource Mint}"/>
+                      </Trigger>
+                    </ControlTemplate.Triggers>
+                  </ControlTemplate>
+                </Setter.Value>
+              </Setter>
+            </Style>
+          </ListBox.ItemContainerStyle>
+        </ListBox>
+        <Grid Grid.Row="2">
+          <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+          <DockPanel Margin="0,0,6,0">
+            <TextBlock x:Name="DraftCurrentHeading" DockPanel.Dock="Top" Margin="0,5,0,7" FontWeight="SemiBold"/>
+            <TextBox x:Name="DraftCurrent" IsReadOnly="True" IsUndoEnabled="False"
+                     AutomationProperties.Name="目前選稿" AutomationProperties.AutomationId="DraftCurrent"/>
+          </DockPanel>
+          <DockPanel Grid.Column="1" Margin="6,0,0,0">
+            <TextBlock x:Name="DraftHeading" DockPanel.Dock="Top" Foreground="{StaticResource Mint}"
+                       Margin="0,5,0,7" FontWeight="SemiBold" TextWrapping="Wrap"/>
+            <TextBox x:Name="DraftProposed" IsReadOnly="True" IsUndoEnabled="False"
+                     AutomationProperties.Name="所選草稿" AutomationProperties.AutomationId="DraftProposed"/>
+          </DockPanel>
+        </Grid>
+        <TextBlock x:Name="DraftNotice" Grid.Row="3" Margin="0,10" Foreground="{StaticResource Gold}"
+                   AutomationProperties.AutomationId="DraftNotice" AutomationProperties.LiveSetting="Polite" TextWrapping="Wrap"/>
+        <WrapPanel Grid.Row="4" HorizontalAlignment="Right">
+          <Button x:Name="DraftLater" Content="稍後處理" Click="LeaveDraft" AutomationProperties.AutomationId="DraftLater"/>
+          <Button x:Name="DraftDiscard" Click="AskDraft" Foreground="{StaticResource Gold}" Margin="5,0"
+                  AutomationProperties.AutomationId="DraftDiscard"/>
+          <Button x:Name="DraftAdopt" Content="採用為新人工稿" Click="AskDraft" Style="{StaticResource Primary}"
+                  AutomationProperties.AutomationId="DraftAdopt"/>
+          <Button x:Name="DraftCancel" Content="返回比較" Click="CancelDraft" Visibility="Collapsed"
+                  AutomationProperties.AutomationId="DraftCancel"/>
+          <Button x:Name="DraftConfirm" Click="ConfirmDraft" Visibility="Collapsed" Style="{StaticResource Primary}"
+                  AutomationProperties.AutomationId="DraftConfirm"/>
+        </WrapPanel>
+      </Grid>
+    </ScrollViewer>
+  </Border>
   </Grid>
 </UserControl>

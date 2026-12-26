@@ -4,6 +4,7 @@ from pathlib import Path
 import argparse
 import json
 import os
+import re
 import sqlite3
 import sys
 import tempfile
@@ -13,6 +14,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 CORE = ROOT / 'demo/core' if (ROOT / 'demo/core').is_dir() else ROOT / 'core'
 sys.path[:0] = [str(HERE), str(CORE)]
+import chapter_labels
 from reader_document import load_chapter
 from reader_history import HistoryConflict, ReaderHistory
 from reader_impact import read_evidence
@@ -60,22 +62,29 @@ def prepare(path, source=None, book=None, chapters=None):
                 if not row:
                     raise ValueError('找不到指定書籍。')
                 title = row[0]
-                toc = {c['id']: c.get('title') or f"第 {c['id']+1} 章" for c in json.loads(row[1])}
+                toc = {c['id']: (c.get('title') or '').strip() or '未題名' for c in json.loads(row[1])}
                 if chapters:
                     toc = {i: toc[i] for i in dict.fromkeys(chapters)}
         if not toc:
             raise ValueError('找不到章節。')
-        needs_resources = False
         with closing(ReaderHistory(work / 'reader.sqlite')) as h:
             for index in toc:
                 doc = load_chapter(source, book, index)
-                needs_resources |= any(m.kind in ('插圖', '連結', '註腳') for m in doc.protected)
+                # The store's sequence number is only an address. Use a translated
+                # subtitle only when the first source line proves it is this heading.
+                first = doc.originals[0] if doc.originals else None
+                if (first and first.text.strip() == toc[index] and first.status == 'selected'
+                        and first.raw_target and '[[' not in first.raw_target
+                        and chapter_labels.split(toc[index])):
+                    toc[index] = chapter_labels.translated(toc[index], first.raw_target)
                 h.init(doc, read_evidence(source, doc))
                 import_identities(h, source, doc)
         info = dict(format='reader-r04', book=book, title=title,
                     chapters=[dict(index=i, title=t) for i, t in toc.items()])
         # An excerpt must not silently copy other chapters into the trial workspace.
-        if needs_resources and not chapters:
+        # An old or partial table of contents cannot establish whole-book coverage.
+        info['completeSource'] = not chapters
+        if not chapters:
             info['publicationSource'] = reader_publication.freeze_source(source, book, work)
         _write(work / 'book.json', json.dumps(info, ensure_ascii=False).encode())
         work.rename(path)
@@ -102,14 +111,35 @@ class Session:
             prepare(self.path)
         self.info = json.loads((self.path / 'book.json').read_bytes())
         self.db = self.path / 'reader.sqlite'
-        if self.info.get('format') != 'reader-r04' or not self.db.is_file():
+        if self.info.get('format') not in ('reader-r04', 'reader-r06-handoff') or not self.db.is_file():
             raise ValueError('請使用這一版建立的試讀副本。舊版存檔不會自動轉換。')
         self.book = self.info['book']
         self.toc = {c['index']: c['title'] for c in self.info['chapters']}
-        self.h = ReaderHistory(self.db)
+        # Older single-chapter trial copies used the source position in an
+        # automatically generated book caption. Leave the saved metadata intact.
+        if (self.info['format'] == 'reader-r04' and self.info.get('completeSource') is False
+                and len(self.toc) == 1 and chapter_labels.split(next(iter(self.toc.values())))):
+            caption = re.sub(r'　試讀第 [0-9]+ 章\Z', '', self.info['title'])
+            if caption:
+                self.info['title'] = caption
+        import reader_handoff
+        self.owner = reader_handoff.claim(self.path, self.info)
+        try:
+            if self.info['format'] == 'reader-r06-handoff' and self.owner is None:
+                raise ValueError('無法核對交接狀態，未開啟工作稿。')
+            self.h = ReaderHistory(self.db)
+        except BaseException:
+            if self.owner is not None:
+                self.owner.close()
+            raise
 
     def close(self):
-        self.h.close()
+        try:
+            self.h.close()
+        finally:
+            if self.owner is not None:
+                self.owner.close()
+                self.owner = None
 
     def _page(self, i):
         doc, state, marks, pending = self.h.page(self.book, i)
@@ -135,6 +165,8 @@ class Session:
             raise HistoryConflict('還有尚未確認的暫存，請先處理。')
 
     def request(self, op, **r):
+        if self.owner is not None:
+            self.owner.check()
         h = self.h
         if op == 'start':
             return self._start()
@@ -177,6 +209,9 @@ class Session:
             return workflow.resolve_gap(expected, r['command'], r['id'], r['status'],
                                         reason=r['reason'], start=r.get('start'), end=r.get('end'))
         self._view(i, expected)
+        if op in ('bookPreview', 'bookExport', 'chapterFinalize'):
+            import reader_release
+            return reader_release.request(self, op, i, expected, r)
         if op == 'modelPreview':
             return workflow.model_preview(expected, r['start'], r['end'])
         if op == 'modelRequest':

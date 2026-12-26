@@ -14,6 +14,7 @@ from collections import deque
 
 import basalt_draft
 import llama_draft
+from model_runtime import runtime_dir
 import model_routes
 from providers import NoRedirect, ProviderError
 
@@ -161,7 +162,7 @@ def launch(root, name):
     check_start(name)
     env = {k:v for k,v in os.environ.items() if not k.upper().startswith(('EPUB_', 'OPENAI_', 'ANTHROPIC_', 'CODEX_'))
            and not any(t in k.upper() for t in ('KEY','TOKEN','SECRET','PASSWORD'))}
-    (root/'.runtime').mkdir(parents=True,exist_ok=True)
+    runtime_dir(root).mkdir(parents=True,exist_ok=True)
     return basalt_draft.launch(root,env) if name=='qwen4' else llama_draft.launch(root,name,env)
 
 

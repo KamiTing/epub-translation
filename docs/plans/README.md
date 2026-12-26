@@ -1,10 +1,10 @@
 # 譯本工房｜總設計
 
-**原生桌面 0.45.1 · 核心 0.42.8**　[施工追蹤](../../施工追蹤.md) · [操作說明](../../README.md) · [建置與驗收](../../VALIDATION.json) · [版本歷程](../../CHANGELOG.md)
+**原生桌面 0.46.0 · 核心 0.42.8**　[施工追蹤](../../施工追蹤.md) · [操作說明](../../README.md) · [建置與驗收](../../desktop-wpf/VALIDATION.json) · [版本歷程](../../CHANGELOG.md)
 
-**整合候選版 0.46.0-rc.7**　[書庫與工作區共用原位編輯](../evaluations/2026-12-26-native-only/rc7.md)已完成隔離驗收。真人評讀與正式切換另計。
+**[0.46.0 正式版](../evaluations/2026-12-26-native-only/0.46.0.md)**　[書庫與工作區共用原位編輯](../evaluations/2026-12-26-native-only/rc7.md)已整合。R06 真人操作通過，實際查改負擔與獨立評讀仍須另行量測。
 
-這份文件說明譯稿如何產生、哪些證據足以定案，以及改動後要重做哪一步。已交付行為以 0.45.1 為準。標示「規劃」或「候選」的部分仍待實作或驗證。施工順序、進度和交付證據由[施工追蹤](../../施工追蹤.md)維護。
+這份文件說明譯稿如何產生、哪些證據足以定案，以及改動後要重做哪一步。已交付行為以 0.46.0 為準。標示「規劃」或「候選」的部分仍待實作或驗證。施工順序、進度和交付證據由[施工追蹤](../../施工追蹤.md)維護。
 
 <a id="reading-goal"></a>
 ## 兩項核心原則｜讓讀者安心讀完，使用 Windows 原生介面
@@ -13,9 +13,9 @@
 
 **候選驗收目標**　每讀一萬字繁中正文，需人工訂正至多 5 次、主動處理合計至多 3 分鐘。閱讀強制中斷、人工稿被覆寫各 0 次。已核准譯名在適用位置的重犯率趨近零。重大語意錯漏另做獨立抽查。這些是待實測的目標，翻譯預設與已開工作維持原設定。
 
-**二、新版桌面從首頁到閱讀器都使用 Windows 原生介面。** 採 C#／WPF，文字排版、選取、編輯和對話框都由桌面程式處理。禁止把網頁包成執行檔，也禁止在原生視窗裡嵌網頁來完成部分功能。這是新版切換正式入口的必要條件。[WPF-4](#wpf4-result) 已切換本機正式入口，另保留 0.42.4 備援入口。
+**二、新版桌面從首頁到閱讀器都使用 Windows 原生介面。** 採 C#／WPF，文字排版、選取、編輯和對話框都由桌面程式處理。禁止把網頁包成執行檔，也禁止在原生視窗裡嵌網頁來完成部分功能。這是新版切換正式入口的必要條件。[WPF-4](#wpf4-result) 之後，0.46.0 只提供原生入口，程式回退使用保留的 0.45.1。
 
-**下一版閱讀器的操作原則**　讓讀者在原句直接輸入，刪掉換段就接著讀。自動儲存、復原與原文對照由程式負責。現行 0.45.1 仍採單段手改和獨立合併，R01～R06 已有原生隔離試作。整書及單書交接已驗，待真人觀察，未切換正式入口。
+**閱讀器的操作原則**　讓讀者在原句直接輸入，刪掉換段就接著讀。自動儲存、復原與原文對照由程式負責。工作區和書庫共用工作稿，既有成品維持唯讀。獨立試讀器與正式書庫分開。
 
 [閱讀與選字](#reader-ui) · [譯文文件與原譯對照](#reader-document) · [修改後怎麼沿用](#reader-impact) · [原生實作與回退](#reader-native) · [驗收](#reader-accept)
 
@@ -98,7 +98,7 @@
 <a id="review-modes"></a>
 ### 1.1　同一工作區，兩種定案方式
 
-**目前入口**　沿用[審查方式](../../ui/ReviewPolicy.jsx)和[採用判定](../../core/workflow_policy.py)。目前新工作預設「由我確認 → 只確認有疑點的部分」。需要完全自動翻譯時選「交由機器處理」，需要高介入校閱時選「由我確認 → 每一段都確認」。保留「確認所有修改建議」作為中間選項。
+**目前入口**　沿用[審查方式](https://github.com/KamiTing/epub-translation/blob/b94ee9c1586c97ebfcad5f669c066460efadb6bf/ui/ReviewPolicy.jsx)和[採用判定](../../core/workflow_policy.py)。目前新工作預設「由我確認 → 只確認有疑點的部分」。需要完全自動翻譯時選「交由機器處理」，需要高介入校閱時選「由我確認 → 每一段都確認」。保留「確認所有修改建議」作為中間選項。
 
 **現行設定**　全自動採用 `review_mode=machine`、`adoption=automatic`。逐段確認採用 `review_mode=human`、`adoption=manual`、`manual_scope=all_units`。只看 `adoption` 會把「只確認疑點」誤判成全自動。`audit`、`recheck` 控制兩道檢查是否啟用，兩者都開啟時才可設定選擇性複查。
 
@@ -268,13 +268,13 @@
 | 入口 | 責任 | 邊界 |
 |---|---|---|
 | [原生桌面](../../desktop-wpf/README.md)與[閱讀器](../../desktop-wpf/Reading/ReaderWindow.xaml) | 書庫、工作區、試讀、訂正、匯出與返回位置 | 原生操作和顯示由 WPF 負責，核心核對選稿及可修改範圍 |
-| 備援桌面的[主程序](../../desktop/main.cjs)與[受限橋接](../../desktop/preload.cjs) | 檔案選取、視窗、登入及程序生命週期 | 只提供受控操作，書內連結不可取得系統權限 |
-| 備援桌面的[介面路由](../../ui/AppRouter.jsx)與[工作區](../../ui/BookPipeline.jsx) | 導覽、選取、比較與顯示狀態 | 不以畫面暫存或完成百分比自行核准結果 |
+| 備援桌面的[主程序](https://github.com/KamiTing/epub-translation/blob/b94ee9c1586c97ebfcad5f669c066460efadb6bf/desktop/main.cjs)與[受限橋接](https://github.com/KamiTing/epub-translation/blob/b94ee9c1586c97ebfcad5f669c066460efadb6bf/desktop/preload.cjs) | 檔案選取、視窗、登入及程序生命週期 | 只提供受控操作，書內連結不可取得系統權限 |
+| 備援桌面的[介面路由](https://github.com/KamiTing/epub-translation/blob/b94ee9c1586c97ebfcad5f669c066460efadb6bf/ui/AppRouter.jsx)與[工作區](https://github.com/KamiTing/epub-translation/blob/b94ee9c1586c97ebfcad5f669c066460efadb6bf/ui/BookPipeline.jsx) | 導覽、選取、比較與顯示狀態 | 不以畫面暫存或完成百分比自行核准結果 |
 | [本機服務](../../core/server.py)與[存放層](../../core/store.py) | 驗證工作歸屬，管理書庫、版本與交易 | 操作可以取消，未完成的匯入不能出現在正式書架 |
 | [沿用規劃](../../core/reuse_plan.py)與[流程執行](../../core/book_pipeline.py) | 判定仍有義務的位置，按階段取得結果與接續 | 預覽不改稿，套用前重查版本、保護與授權 |
 | [初譯通道](../../core/providers.py)、[長文通道](../../core/review_provider.py)與[MCP](../../core/mcp_bridge.py) | 轉換模型輸入、限制補讀、驗證交付 | 訂閱、自動派送、外部領取和 API 依各自能力處理，回覆不能跳過本機驗證 |
 | [成品](../../core/editions.py)與[閱讀器](../../core/reader.py) | 凍結出版快照、還原閱讀錨點和顯示受控資源 | 閱讀偏好和書籤不可改變譯文或啟動模型 |
-| [完整性](../../core/translation_coverage.py) · [工作區](../../ui/TranslationCoverage.jsx) | 對應來源、現稿與逐處判定，列出缺口、暫譯、警示和核對證據 | 本機檢查不能代替語意核對，核對也不自動定案 |
+| [完整性](../../core/translation_coverage.py) · [工作區](https://github.com/KamiTing/epub-translation/blob/b94ee9c1586c97ebfcad5f669c066460efadb6bf/ui/TranslationCoverage.jsx) | 對應來源、現稿與逐處判定，列出缺口、暫譯、警示和核對證據 | 本機檢查不能代替語意核對，核對也不自動定案 |
 | [審核目標](../../core/check_targets.py) · [判定沿用](../../core/check_coverage.py) | 依當次版本安排必要查核、判斷哪些回執仍有效 | 舊稿的判定不能拿來通過新稿 |
 | [出版判定](../../core/publication_gate.py) | 凍結輸出範圍與所用證據，分清阻擋、待確認和可檢查 | 試閱與正式成品分開，核准匯出不能消除已知缺口 |
 
@@ -653,7 +653,7 @@
 <a id="roles"></a>
 ### 四個設定欄位如何對應工作
 
-以下是[新工作預設組合](../../ui/modelProfiles.mjs)。已儲存的工作依自己的設定接續。思考檔位須由所選模型支援。實驗候選與目前帳號實際可選的清單分開記錄。
+以下是[新工作預設組合](https://github.com/KamiTing/epub-translation/blob/b94ee9c1586c97ebfcad5f669c066460efadb6bf/ui/modelProfiles.mjs)。已儲存的工作依自己的設定接續。思考檔位須由所選模型支援。實驗候選與目前帳號實際可選的清單分開記錄。
 
 | 設定欄位 | 預設入口 | 本次可讀內容 | 交付及限制 |
 |---|---|---|---|
@@ -1320,7 +1320,7 @@ Web 分卷只消費正常翻譯已取得的相鄰章節理解成果。參考收�
 <a id="tc06"></a>
 #### TC06　讓預覽、進度、沿用與出版說同一件事
 
-[工作區](../../ui/WorkRequestBar.jsx)、[章節樹](../../ui/ChapterNavigator.jsx)、[待辦](../../ui/IssuePanel.jsx)、[成品預覽](../../ui/ExportDrafts.jsx)共用主機的[現況](../../core/review_state.py)及[工作進度](../../core/pipeline_progress.py)。介面不自行用已翻行數、百分比或最後一個階段名稱推論定案。
+[工作區](https://github.com/KamiTing/epub-translation/blob/b94ee9c1586c97ebfcad5f669c066460efadb6bf/ui/WorkRequestBar.jsx)、[章節樹](https://github.com/KamiTing/epub-translation/blob/b94ee9c1586c97ebfcad5f669c066460efadb6bf/ui/ChapterNavigator.jsx)、[待辦](https://github.com/KamiTing/epub-translation/blob/b94ee9c1586c97ebfcad5f669c066460efadb6bf/ui/IssuePanel.jsx)、[成品預覽](https://github.com/KamiTing/epub-translation/blob/b94ee9c1586c97ebfcad5f669c066460efadb6bf/ui/ExportDrafts.jsx)共用主機的[現況](../../core/review_state.py)及[工作進度](../../core/pipeline_progress.py)。介面不自行用已翻行數、百分比或最後一個階段名稱推論定案。
 
 <details>
 <summary>預覽、執行、重開及出版時的工作區狀態</summary>
@@ -1488,7 +1488,7 @@ Web 分卷只消費正常翻譯已取得的相鄰章節理解成果。參考收�
 <a id="mode-switch"></a>
 ### 8.4　切換審查方式時保留什麼（0.36.0，M01）
 
-[人工清單](../../core/manual_review.py)按實際選取範圍和目前選稿重算。[校閱操作](../../ui/PersonalReview.jsx)可看當次對照、保留待判、附理由駁回、解除保留或確認後前往下一段。換段立即保存位置，編輯草稿仍需先處理。
+[人工清單](../../core/manual_review.py)按實際選取範圍和目前選稿重算。[校閱操作](https://github.com/KamiTing/epub-translation/blob/b94ee9c1586c97ebfcad5f669c066460efadb6bf/ui/PersonalReview.jsx)可看當次對照、保留待判、附理由駁回、解除保留或確認後前往下一段。換段立即保存位置，編輯草稿仍需先處理。
 
 沿用既有暫停、預覽、儲存及手動續跑流程。預覽並列本次新增的人工待辦、可直接沿用的結果、需要補查的版本、預計新增的模型工作與不得自動採用的原因。儲存後保持暫停。更換模型、範圍或兩道檢查的設定仍依現行規則另開工作，從有效結果接續。
 
@@ -1914,7 +1914,7 @@ F01～F06 已在隔離書庫驗收。逐案比對預覽、派送、採用、沿�
 2. [啟動程序](../../core/core_startup.py)核對相容條件，保留本機回送位址的隨機埠，再取得[書庫鎖](../../core/library_lock.py)。Windows 對書庫目錄內的 `.library.lock` 使用作業系統檔案鎖。空檔保留，不能以空檔存在判斷占用，更不必手動刪除。鎖的效力限採用此協定的入口。舊版或會直接寫 SQLite 的外部工具須另行關閉。
 3. 持鎖後才能建立 [Store](../../core/store.py)、遷移及復原工作、清理匯入暫存。上次中斷的流程先暫停。爭用回 `library_busy`，路徑或權限問題回 `library_unavailable`，不相容回 `incompatible_api`。失敗訊息不含端口、連線憑證或書庫位置。
 4. 服務開始監聽，才在私有管線首行送出 `ready`、本機埠、短期憑證與識別。桌面帶憑證查詢 `/desktop/v1`，核對版本、核心與執行識別再開放操作。核心憑證只供本次桌面連線，和模型帳號分開。舊版 Codex 仍由核心啟動登入，舊桌面負責開核准的瀏覽器網址。Antigravity CLI 的授權碼及取消仍由桌面管理。新啟動流程不要求重新登入模型。
-5. 關窗先等舊桌面的[儲存回覆](../../desktop/closeGuard.cjs)。若失敗，預設留在程式。確認關閉後，[啟動器](../../desktop/coreHost.cjs)請求 `/shutdown`，等待本次核心退出。等待逾時只終止自己啟動的子程序。父端異常消失時，核心偵測管線關閉並結束服務。正常退出先關資料庫，再釋放鎖。未曾保存的輸入不保證能在異常退出時復原。
+5. 關窗先等舊桌面的[儲存回覆](https://github.com/KamiTing/epub-translation/blob/b94ee9c1586c97ebfcad5f669c066460efadb6bf/desktop/closeGuard.cjs)。若失敗，預設留在程式。確認關閉後，[啟動器](https://github.com/KamiTing/epub-translation/blob/b94ee9c1586c97ebfcad5f669c066460efadb6bf/desktop/coreHost.cjs)請求 `/shutdown`，等待本次核心退出。等待逾時只終止自己啟動的子程序。父端異常消失時，核心偵測管線關閉並結束服務。正常退出先關資料庫，再釋放鎖。未曾保存的輸入不保證能在異常退出時復原。
 
 **驗收與交接**　[測試](../../tests/test_core_startup.py)用隔離的待遷移書庫驗證，第二入口未觸發備份、遷移、工作暫停或匯入清理。以[原生驗收程式](../../native/Contracts/CoreProbe.cs)讀取沒有任何舊前端檔案的核心，交給 Electron 實際首頁，再交回原生程式。接手前後都是第 2 段有稿、缺 2 段、區塊選稿 0，原請求和回執各 1 筆。[本版驗收](../../VALIDATION.json)另記平台及測試範圍。該程式只供測試副本。[WPF-0](#wpf0-library) 已補實際宿主、關窗、備份還原、獨立建置及首頁書庫。尚未切換正式入口。
 
@@ -2297,10 +2297,10 @@ TXT 與沒有結構標題的 EPUB 段落只對短行辨識章標，避開縮排�
 
 | 核對結果 | 遷移決策 |
 |---|---|
-| [桌面主程序](../../desktop/main.cjs)透過本機 HTTP 與 [Python 服務](../../core/server.py)溝通。檔案選取、另存、登入與關窗仍有桌面端邏輯 | 獨立的 `desktop-wpf/` 採 WPF、MVVM 與型別化 API 用戶端。沿用本機隨機埠、憑證只留記憶體、路由限制、原生選檔及兩種登入流程。WPF 不直接寫入 SQLite，不引入 WebView 或 Node 執行期。翻譯、定案與沿用仍由核心判定 |
+| [桌面主程序](https://github.com/KamiTing/epub-translation/blob/b94ee9c1586c97ebfcad5f669c066460efadb6bf/desktop/main.cjs)透過本機 HTTP 與 [Python 服務](../../core/server.py)溝通。檔案選取、另存、登入與關窗仍有桌面端邏輯 | 獨立的 `desktop-wpf/` 採 WPF、MVVM 與型別化 API 用戶端。沿用本機隨機埠、憑證只留記憶體、路由限制、原生選檔及兩種登入流程。WPF 不直接寫入 SQLite，不引入 WebView 或 Node 執行期。翻譯、定案與沿用仍由核心判定 |
 | [書庫初始化](../../core/store.py)會檢查遷移，[啟動復原](../../core/book_pipeline.py)會將執行中的工作改為暫停。僅提供唯讀畫面仍可能改動資料 | 對照一律使用隔離的 `EPUB_DATA_DIR` 副本。[兩個入口已共用書庫鎖](#pre04-startup)。先結束目前工作階段並確認核心退出。無法取得獨占權就停止啟動，不初始化或復原書庫 |
 | [建置識別](../../core/build_identity.py)已分為純核心與含桌面資源的全版，[現行啟動檔](../../啟動譯本工房.cmd)直接啟動 Electron | 保留核心業務邏輯，允許調整建置、啟動及程序管理。[純核心及桌面分版已驗](#pre04-startup)。正式 WPF 宿主仍須驗下列操作。關窗先[非同步保存](https://learn.microsoft.com/en-us/dotnet/desktop/wpf/advanced/threading-model)再關閉核心，失敗可留在畫面。以 [Job Object](https://learn.microsoft.com/en-us/windows/win32/procthread/job-objects)清理本次啟動的程序，保留外部已在運作的模型服務 |
-| [編輯器](../../ui/main.jsx)涉及選取位置和局部改寫。[現版閱讀器](../../ui/Reader.jsx)已有直排，[核心](../../core/reader.py)提供受限文字樹與圖片 | 將 UTF-16 選取換成核心使用的 Unicode 碼點區間，按原字與版本驗證。長清單只渲染可見列，切頁後丟棄過期回覆。先實作橫排、注音與插圖，再補直排及右側注音。直排屬既有功能，舊版退場前須驗收 |
+| [編輯器](https://github.com/KamiTing/epub-translation/blob/b94ee9c1586c97ebfcad5f669c066460efadb6bf/ui/main.jsx)涉及選取位置和局部改寫。[現版閱讀器](https://github.com/KamiTing/epub-translation/blob/b94ee9c1586c97ebfcad5f669c066460efadb6bf/ui/Reader.jsx)已有直排，[核心](../../core/reader.py)提供受限文字樹與圖片 | 將 UTF-16 選取換成核心使用的 Unicode 碼點區間，按原字與版本驗證。長清單只渲染可見列，切頁後丟棄過期回覆。先實作橫排、注音與插圖，再補直排及右側注音。直排屬既有功能，舊版退場前須驗收 |
 
 **保留範圍**　保留原書與系列結構、已保存的譯稿和歷史修訂、人工定案與鎖定、人物術語與關係、審核回執、續跑位置及唯讀成品。舊介面暫存草稿與個人模型設定不做搬移，缺少這兩項不阻擋切換。新工作可重新選模型。已派送工作的原設定、版本與回執仍用於防止重送及誤套用。保留舊資料原狀。
 

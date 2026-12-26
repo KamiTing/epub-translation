@@ -114,6 +114,10 @@ def _fragment(original, mapping, raw, resource=None):
             raise ValueError('單章試閱無法安全保留特殊標記')
         if tag in ('a', 'img') and resource:
             resource(original, node)
+        elif (tag == 'span' and dict(node.attrib) == {'class': 'tcy'} and not len(node)
+              and re.fullmatch(r'[0-9]{1,4}', node.text or '')):
+            # 只重建可確認的直排短數字。不要帶入原書 CSS、其他 class 或行內樣式。
+            node.set('class', 'workshop-tcy')
         elif tag not in allowed or node.attrib:
             raise ValueError('單章試閱無法安全保留行內格式或屬性，已停止輸出')
         if tag in ('rt', 'rp', 'br'):

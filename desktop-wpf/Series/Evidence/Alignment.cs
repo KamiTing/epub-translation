@@ -11,11 +11,13 @@ namespace Workshop.Desktop;
 internal sealed partial class SeriesEvidenceWindow
 {
     private J chapters, document;
+    private Choice[] rightChapters = [];
     private Dictionary<string, string> leftBlocks = [], rightBlocks = [];
     private void PairChanged(object sender, SelectionChangedEventArgs e) => PairChangedCore();
     private void PairChangedCore()
     {
         chapters = default;
+        rightChapters = [];
         FirstChapter.ItemsSource = SecondChapter.ItemsSource = null;
         LoadPair.IsEnabled = Pairs.SelectedItem != null;
         ResetGroups();
@@ -25,8 +27,15 @@ internal sealed partial class SeriesEvidenceWindow
     }
     private async void OpenPair(object sender, RoutedEventArgs e) => await Run(async () =>
     {
-        chapters = await Read("/alignment", new { pair = Pin(Pick(Pairs).Data) });
-        Fill(FirstChapter, A(chapters, "left").Select(s => new Choice(S(s, "id"), S(s, "title"), s)));
+        PairChangedCore();
+        var pair = Pick(Pairs).Data;
+        chapters = await Read("/alignment", new { pair = Pin(pair) });
+        // Validate both sides before exposing either selector. Changing the
+        // left selection then only changes the suggestions on the right.
+        var origin = Field(pair, "origin");
+        var target = Field(pair, "target");
+        rightChapters = A(chapters, "right").Select(s => ChapterChoice(target, s)).ToArray();
+        Fill(FirstChapter, A(chapters, "left").Select(s => ChapterChoice(origin, s)));
         LoadSecond();
     });
     private void FirstChanged(object sender, SelectionChangedEventArgs e) => LoadSecond();
@@ -35,12 +44,12 @@ internal sealed partial class SeriesEvidenceWindow
         if (FirstChapter.SelectedItem is not Choice first) return;
         var hints = A(A(chapters, "proposals").FirstOrDefault(c => S(c, "section") == first.Id), "options");
         var saved = A(chapters, "saved").Where(d => S(d, "left") == first.Id).ToArray();
-        Fill(SecondChapter, A(chapters, "right").Select(s =>
+        Fill(SecondChapter, rightChapters.Select(s =>
         {
-            var prior = saved.FirstOrDefault(d => S(d, "right") == S(s, "id"));
-            string why = S(hints.FirstOrDefault(h => S(h, "section") == S(s, "id")), "reason");
+            var prior = saved.FirstOrDefault(d => S(d, "right") == s.Id);
+            string why = S(hints.FirstOrDefault(h => S(h, "section") == s.Id), "reason");
             if (S(prior, "id") != "") why = $"已確認 {N(prior, "confirmed")} 組";
-            return new Choice(S(s, "id"), S(s, "title") + (why == "" ? "" : " · " + why), s);
+            return why == "" ? s : s with { Caption = $"{s.Caption} · {why}", MainText = $"{s.MainText} · {why}" };
         }), S(saved.FirstOrDefault(), "right"));
         ResetGroups();
     }
@@ -110,8 +119,11 @@ internal sealed partial class SeriesEvidenceWindow
         }
         else groups[index] = group with { State = state };
         string warning = revokes ? "\n解除確認會使依賴這組的舊證據停止供應，重新確認也不會恢復。" : "";
-        if (!Confirm("儲存段落配對", $"第 {index+1} 組　{((Button)sender).Content}。確定已核對兩側原句？{warning}")) return;
-        await Save("align", new { pair = Pin(Pick(Pairs).Data), left = Pick(FirstChapter).Id, right = Pick(SecondChapter).Id,
+        var first = Pick(FirstChapter);
+        var second = Pick(SecondChapter).Id;
+        string sides = $"左側　{first}\n右側　{rightChapters.Single(c => c.Id == second)}";
+        if (!Confirm("儲存段落配對", $"{sides}\n\n第 {index+1} 組　{((Button)sender).Content}。確定已核對兩側原句？{warning}")) return;
+        await Save("align", new { pair = Pin(Pick(Pairs).Data), left = first.Id, right = second,
             revision = N(document, "revision"), snapshot = S(document, "snapshot"), groups });
         ResetGroups();
         await LoadDocument(index);

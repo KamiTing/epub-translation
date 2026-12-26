@@ -21,7 +21,8 @@ internal sealed partial class KnowledgeWindow
 
     private sealed record Example(int Chapter, string Paragraph, string Unit, string Source, string Target)
     {
-        public string Label => $"第 {Chapter + 1} 章　{Source}\n{(Target.Length > 0 ? Target : "尚無完整選稿")}";
+        public string ChapterLabel { get; set; } = "";
+        public string Label => $"{ChapterLabel}　{Source}\n{(Target.Length > 0 ? Target : "尚無完整選稿")}";
     }
 
     private Term[]? terms;
@@ -118,6 +119,7 @@ internal sealed partial class KnowledgeWindow
         await Run("正在查找已存表記與別名…", async () =>
         {
             var examples = await Call<Example[]>(new { action = "examples", editing.Id });
+            foreach (var example in examples) example.ChapterLabel = labels.Get(example.Chapter);
             ExampleList.ItemsSource = examples;
             ExampleList.Visibility = examples.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
             ExampleList.SelectedItem = examples.FirstOrDefault();

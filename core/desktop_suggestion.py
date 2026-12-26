@@ -8,12 +8,13 @@ import desktop_workflow
 import dispatch_state
 import finalization
 import model_routes
+import native_issues
 from desktop_contract import Rejected, digest, fields, query_args
 
 
 def _plan(store, bid, spec):
     fields(spec, ('query','paragraph_id','before','range_utf16','selected','version',
-                  'draft_version','instruction','profile'))
+                  'draft_version','instruction','profile'), ('issue',))
     query = query_args(spec['query'])
     if (not isinstance(spec['instruction'],str)
             or len(spec['instruction'])>1000 or not isinstance(spec['profile'],dict)
@@ -32,13 +33,23 @@ def _plan(store, bid, spec):
            for k in ('version','selected','draft_version')):
         raise Rejected('stale_preview','譯稿已變更，請回原段重新框選')
     _,_,a,b = desktop_correction.locate(unit,block,spec['before'],spec['range_utf16'])
+    issue = None
+    if 'issue' in spec:
+        if spec['instruction']:
+            raise ValueError('指定疑點的修正理由由原判定帶入，請勿混用其他要求')
+        issue = native_issues.repair(store,bid,unit,spec['issue'])
     selection = dict(base_revision_id=card['selected'],unit_version=card['version'],
-                     start=a,end=b,text=spec['before'],instruction=spec['instruction'])
+                     start=a,end=b,text=spec['before'],
+                     instruction=issue['instruction'] if issue else spec['instruction'])
     plan = dict(preview_revision=digest([bid,spec,card['verification_basis'],selection]),
                 query=query,chapter=query['chapter'],paragraph_id=spec['paragraph_id'],unit_id=unit['id'],
                 draft_version=card['draft_version'],range_utf16=spec['range_utf16'],
                 model=profile['model'],backend=profile['backend'],effort=profile.get('reasoning_effort','auto'),
                 endpoint=profile.get('base_url','') if profile['backend'] in model_routes.API_BACKENDS else '')
+    if issue:
+        # Keep decision identifiers local to the preview and durable receipt.
+        # Only this issue's reason and the exact validated span go to the model.
+        plan.update(issue=issue, selected=card['selected'], version=card['version'])
     return plan, dict(book=bid,scope='selected',unit=unit['id'],only_missing=False,
                       selection=selection,config=dict(profile, task='rewrite_selection'))
 
@@ -84,6 +95,8 @@ def _result(store,bid):
                   model=data['model'],chapter=data['chapter'],unit_id=data['unit_id'],
                   paragraph_id=data['paragraph_id'],dispatches=dispatches,tokens=total,
                   unresolved=unresolved,range_utf16=data['range_utf16'])
+    if 'issue' in data:
+        status.update(issue=data['issue'],selected=data['selected'],version=data['version'])
     if running:
         return status,None
     if info['state']!='completed':
@@ -116,6 +129,13 @@ def _result(store,bid):
         try:
             # Recheck original delivery pins, including a later series withdrawal.
             dispatch_state.check(store,row['id'],snapshot,legacy=True)
+            if 'issue' in data:
+                unit = store.unit(data['unit_id'])
+                finalization.guard_model_edit(store,unit)
+                issue = native_issues.repair(store,bid,unit,data['issue']['pin'])
+                if (issue != data['issue'] or span['instruction'] != issue['instruction']
+                        or (data['selected'],data['version']) != (span['base_revision_id'],span['unit_version'])):
+                    raise ValueError('適用疑點已改變')
             view,content = desktop_correction.plan(store,bid,spec)
             if content != row['text']:
                 raise ValueError('替換內容已變更')
@@ -143,4 +163,6 @@ def resolve(store,bid,action,spec,revision):
     else:
         result = dict(state='saved',action='dismiss')
     store.event('desktop.'+action,dict(book=bid,unit=status['unit_id'],job=status['job_id']))
+    if 'issue' in status:
+        result.update(issue=status['issue']['pin'])
     return dict(result,suggestion_id=spec['suggestion_id'],preview_revision=revision)

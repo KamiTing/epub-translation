@@ -56,7 +56,8 @@ internal sealed partial class ReaderWindow
 
     private void Correct(object sender, RoutedEventArgs e)
     {
-        if (edition || loading || writing || editing) return;
+        if (edition || loading || writing || editing || document == null) return;
+        if (Inline) { FocusPage(); return; }
         if (!canEdit || Surface.Selection is not {} a || LineAt(a) is not { Target:not null } row)
         {
             Notice("請先在同一段的已選譯文中，框選要手改的文字。");

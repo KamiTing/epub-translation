@@ -19,6 +19,7 @@ internal sealed partial class ReaderSurface
     private int compositionEnd;
     private bool finishing, queued, clearing;
     internal bool IsComposing => composition != null;
+    internal event Action? CompositionEnded;
 
     private void AttachEditor()
     {
@@ -64,6 +65,8 @@ internal sealed partial class ReaderSurface
         panel.Children.Add(paper);
         composition = null;
         editingDocument = false;
+        decorations = [];
+        vocabulary = null;
         pendingPosition = null;
         protections = [];
         RejectedInput = null;
@@ -158,7 +161,8 @@ internal sealed partial class ReaderSurface
                 compositionEnd = composition.Start + value.Length;
                 var preview = string.Concat(composition.Text.AsSpan(0, composition.Start), value,
                     composition.Text.AsSpan(composition.End));
-                Display(new(preview, at, at, false, Offset), composition.Start, composition.Text.Length - composition.End);
+                Display(new(preview, at, at, false, Offset), composition.Start, composition.Text.Length - composition.End,
+                    composition);
                 return;
             }
             var before = composition;
@@ -173,6 +177,7 @@ internal sealed partial class ReaderSurface
             }
             else if (value.Length != 0) Replace(before, before.Start, before.End, value);
             else Display(before, before.Start, before.Text.Length - before.End); // IME cancelled.
+            if (before != null) CompositionEnded?.Invoke();
         }, DispatcherPriority.DataBind);
     }
 }

@@ -99,8 +99,9 @@
               Content="查詢儲存結果" Click="Recover"/>
       <TextBlock Text="稱呼與系列知識" Style="{StaticResource Heading}" FontSize="25"/>
     </DockPanel>
-    <TextBlock DockPanel.Dock="Bottom" x:Name="Notice" Foreground="{StaticResource Gold}" TextWrapping="Wrap"
-               Margin="0,10,0,0" AutomationProperties.LiveSetting="Polite" MaxHeight="64"/>
+    <ScrollViewer DockPanel.Dock="Bottom" Margin="0,10,0,0" MaxHeight="64" VerticalScrollBarVisibility="Auto">
+      <TextBlock x:Name="Notice" Foreground="{StaticResource Gold}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+    </ScrollViewer>
     <TabControl x:Name="Pages" Background="Transparent" BorderThickness="0" Padding="0,15,0,0"
                 Foreground="{StaticResource Ink}" SelectionChanged="PageChanged">
       <TabItem Header="修改稱呼" x:Name="Rename">
@@ -122,7 +123,9 @@
             <RadioButton Content="本卷" Checked="Invalidate"/>
             <TextBlock Text="按譯文字面比對，請逐處核對身分與敬稱。詞條和授權不變。" Style="{StaticResource Meta}"/>
           </StackPanel>
-          <TextBlock DockPanel.Dock="Top" x:Name="Totals" Margin="0,0,0,9" Foreground="{StaticResource Mint}" TextWrapping="Wrap"/>
+          <ScrollViewer DockPanel.Dock="Top" Margin="0,0,0,9" MaxHeight="66" VerticalScrollBarVisibility="Auto">
+            <TextBlock x:Name="Totals" Foreground="{StaticResource Mint}" TextWrapping="Wrap"/>
+          </ScrollViewer>
           <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
             <Button x:Name="ApplyButton" DockPanel.Dock="Right" Content="套用勾選" Click="Apply" Style="{StaticResource Commit}" IsEnabled="False"/>
             <Button x:Name="GoHit" DockPanel.Dock="Right" Content="前往這一段" Click="GoToHit" Margin="0,0,10,0" IsEnabled="False"/>
@@ -131,7 +134,8 @@
           </DockPanel>
           <TextBox x:Name="Difference" DockPanel.Dock="Bottom" Margin="0,10,0,0" IsReadOnly="True"
                    Height="105" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="原文與改名前後"/>
-          <ListBox x:Name="Hits" AutomationProperties.Name="逐處命中" SelectionChanged="Inspect" PreviewKeyDown="HitKeys">
+          <ListBox x:Name="Hits" AutomationProperties.Name="逐處命中" SelectionChanged="Inspect" PreviewKeyDown="HitKeys"
+                   VirtualizingPanel.ScrollUnit="Pixel">
             <ListBox.ItemTemplate>
               <DataTemplate>
                 <DockPanel>
@@ -182,7 +186,8 @@
                 <TextBlock Text="備註" Style="{StaticResource Label}"/>
                 <TextBox x:Name="Note" AutomationProperties.Name="備註" TextWrapping="Wrap" AcceptsReturn="True" MinHeight="55" MaxHeight="120" VerticalScrollBarVisibility="Auto"/>
                 <TextBlock x:Name="Forms" TextWrapping="Wrap" Margin="0,10" Foreground="{StaticResource Mint}"/>
-                <ListBox x:Name="ExampleList" MaxHeight="165" Visibility="Collapsed" AutomationProperties.Name="原文例句" MouseDoubleClick="VisitExample">
+                <ListBox x:Name="ExampleList" MaxHeight="165" Visibility="Collapsed" AutomationProperties.Name="原文例句"
+                         MouseDoubleClick="VisitExample" VirtualizingPanel.ScrollUnit="Pixel">
                   <ListBox.ItemTemplate>
                     <DataTemplate><TextBlock Text="{Binding Label}" TextWrapping="Wrap"/></DataTemplate>
                   </ListBox.ItemTemplate>

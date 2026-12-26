@@ -2,6 +2,7 @@
 import json
 import unicodedata
 
+import chapter_labels
 import batch_rename
 import context_positions
 import hierarchy
@@ -81,15 +82,18 @@ def _plan(store, bid, spec):
     return plan, dict(revision=digest([bid, spec, volume, plan]), matches=matches, volume=volume['title'])
 
 
-def _outcome(results, success):
+def _outcome(store, bid, results, success):
     count = units = 0
     conflicts = []
+    titles = None
     for r in results:
         if r['status'] == success:
             count += len(r['selected_ids']) if 'selected_ids' in r else r.get('hit_count', 1)
             units += 1
         elif r['status'] == 'conflict':
-            conflicts.append(f"第 {r['chapter'] + 1} 章 · {r['reason']}")
+            if titles is None:
+                titles = chapter_labels.for_book(store, bid)
+            conflicts.append(f"{titles.get(r['chapter'], '章名未載入')} · {r['reason']}")
     return dict(count=count, units=units, conflicts=conflicts)
 
 
@@ -104,7 +108,7 @@ def _apply(store, bid, body):
         raise Conflict('勾選項目受保護或超出預覽範圍，未寫入')
     cid = uid()
     store.db.execute('INSERT INTO changes VALUES(?,?,?,?,?)', (cid, bid, dumps(plan), '[]', 'preview'))
-    return _outcome(store.apply_change(cid, ids), 'applied')
+    return _outcome(store, bid, store.apply_change(cid, ids), 'applied')
 
 
 def _history(store, bid):
@@ -113,7 +117,7 @@ def _history(store, bid):
           WHERE book=? AND state='applied' ORDER BY rowid DESC""", (bid,)):
         plan = json.loads(row['plan'])
         items = [r for r in json.loads(row['result']) if r['status'] == 'applied']
-        summary = _outcome(items, 'applied')
+        summary = _outcome(store, bid, items, 'applied')
         changes = []
         for item in items:
             def visible(k):
@@ -198,7 +202,7 @@ def _write(store, bid, body):
                                (cid, bid)).fetchone()
         if not row:
             raise Conflict('找不到本書可撤回的批次，請重新載入')
-        return _outcome(store.undo_change(cid), 'reverted')
+        return _outcome(store, bid, store.undo_change(cid), 'reverted')
     if action == 'edit_claim':
         return _series(store, bid, action, body)
     fields(body, ('action', 'term'))

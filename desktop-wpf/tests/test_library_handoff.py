@@ -8,7 +8,9 @@ import tempfile
 import unittest
 
 WPF = Path(__file__).resolve().parents[1]
-CORE = WPF.parent / 'demo' / 'core'
+CORE = WPF.parent / 'core'
+if not CORE.exists():
+    CORE = WPF.parent / 'demo' / 'core'
 sys.path[:0] = [str(WPF / 'tools'), str(CORE), str(CORE.parent / 'tests')]
 
 import library_handoff as handoff

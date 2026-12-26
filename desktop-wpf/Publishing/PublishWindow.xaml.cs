@@ -21,11 +21,11 @@ internal sealed partial class PublishWindow : Window
     private sealed record Row(int Chapter, string Title, string Unit, int Number, int Order, string Paragraph,
         int Total, int Saved, int Version, string? Selected, bool Blocked, string Reason)
     {
-        public string Heading => $"{Chapter + 1}　{Title}";
+        public string Heading { get; set; } = Title;
         public string Target => $"第 {Order} 段";
         public string Count => $"{Saved} / {Total}";
         public string Edition => Selected == null ? "尚未選稿" : $"第 {Version} 版";
-        public string Description => $"章 {Chapter + 1} · 區塊 {Number} · {Target}　{Reason}";
+        public string Description => $"{Heading} · 區塊 {Number} · {Target}　{Reason}";
         public override string ToString() => Description;
     }
 
@@ -38,6 +38,7 @@ internal sealed partial class PublishWindow : Window
     private readonly CoreHost host;
     private readonly string bookId;
     private readonly int chapter;
+    private readonly ChapterLabels labels;
     private readonly CancellationTokenSource lifetime = new();
     private Report? report;
     private bool loading, writing;
@@ -46,12 +47,13 @@ internal sealed partial class PublishWindow : Window
     internal string? CreatedEditionId { get; private set; }
     internal bool ReadCreated { get; private set; }
 
-    internal PublishWindow(CoreHost host, string bookId, string title, int chapter)
+    internal PublishWindow(CoreHost host, string bookId, string title, int chapter, ChapterLabels labels)
     {
         InitializeComponent();
         this.host = host;
         this.bookId = bookId;
         this.chapter = chapter;
+        this.labels = labels;
         BookName.ToolTip = BookName.Text = title;
         MaxHeight = Math.Max(MinHeight, SystemParameters.WorkArea.Height - 12);
         MaxWidth = Math.Max(MinWidth, SystemParameters.WorkArea.Width - 12);
@@ -77,6 +79,32 @@ internal sealed partial class PublishWindow : Window
     private Task<JsonElement> InspectAsync(object query) =>
         host.CallAsync("POST", $"/books/{bookId}/native-publication", query, lifetime.Token);
 
+    private async void ShowCleanup(object sender, RoutedEventArgs e)
+    {
+        if (loading || writing || requestKey != null) return;
+        loading = true;
+        ReviewPane.IsEnabled = PublishCreate.IsEnabled = PublishAcknowledge.IsEnabled = false;
+        try
+        {
+            var data = await host.CallAsync("GET", $"/books/{bookId}/layout", null, lifetime.Token);
+            if (lifetime.IsCancellationRequested) return;
+            if (data.GetProperty("book").GetString() != bookId) throw new JsonException();
+            string file = $"{data.GetProperty("filename").GetString()}　·　整理版 {data.GetProperty("version").GetInt32()}";
+            new CleanupWindow(file, CleanupPlan.Read(data), readOnly: true) { Owner = this }.ShowDialog();
+        }
+        catch (Exception ex) when (!lifetime.IsCancellationRequested)
+        {
+            PublishStatus.Text = ex is InvalidOperationException or CoreHostException ? ex.Message : "無法讀取已保存的清理設定。";
+        }
+        catch (Exception) when (lifetime.IsCancellationRequested) { }
+        finally
+        {
+            loading = false;
+            ReviewPane.IsEnabled = PublishAcknowledge.IsEnabled = true;
+            UpdatePermission();
+        }
+    }
+
     private async Task PreviewAsync(object query)
     {
         if (loading || writing || requestKey != null) return;
@@ -97,6 +125,12 @@ internal sealed partial class PublishWindow : Window
             PublishScope.ItemsSource = volumes;
             PublishScope.SelectedItem = volumes.Single(v => v.Id == data.Volume);
             PublishScope.ToolTip = PublishScope.SelectedItem.ToString();
+            foreach (var row in data.Rows)
+            {
+                if (labels.Title(row.Chapter) != ChapterLabels.Normalize(row.Title))
+                    throw new InvalidOperationException("工作稿的章名已變更，請重新開啟工作稿再預檢。");
+                row.Heading = labels.Get(row.Chapter);
+            }
             PublishRows.ItemsSource = data.Rows;
             var first = data.Rows.FirstOrDefault(r => r.Saved < r.Total)
                         ?? data.Rows.FirstOrDefault(r => r.Blocked)

@@ -19,13 +19,13 @@ internal sealed partial class ReviewWindow : Window
 {
     private sealed record Part(string Id, int Order, bool Saved, string Source, string? Target, string? PartialText);
     private sealed record Issue(string Title, string Reason, string Evidence, string State);
-    private sealed record Entry(string Stage, string? Run, double Created, string? Verdict, string? Reason,
+    private sealed record Entry(string Stage, string? Run, double? Created, string? Verdict, string? Reason,
         string? Target, string? Kind, string? Source, string? Before, string? After, string? Quote,
         bool Carried, string? Origin, string? Adoption);
     private sealed record Row(string Unit, int Number, int Version, Part[] Parts, bool Failed, bool Pending,
         string? Selected, string? Before, string? Proposed, string? Candidate, string? Application, string? Receipt,
         string Revision, string[] Actions, string? Blocked, bool Locked, string Finalization, string? Held,
-        bool Checked, string Audit, string Recheck, Issue[] Issues, Entry[] History);
+        bool Checked, string Audit, string Recheck, bool PendingApproval, Issue[] Issues, Entry[] History);
     private sealed record Counts(int Paragraphs, int SavedParagraphs, int Units, int SelectedUnits, int FinalizedUnits);
     private sealed record Usage(int Attempts, int Reports, int Known, long Input, long Output);
     private sealed record Page(string Book, int Chapter, bool Local, int Failed, int Missing, int Pending,
@@ -41,6 +41,9 @@ internal sealed partial class ReviewWindow : Window
 
     internal (int Chapter, string? Paragraph, string? Unit)? Destination { get; private set; }
     internal bool Changed { get; private set; }
+    internal ModelSettings? Profiles { get; init; }
+    internal ChapterLabels Labels { get; init; } = ChapterLabels.Empty;
+    internal bool RepairRequested { get; private set; }
     internal string InitialFilter { get; set; } = "all";
     private readonly CoreHost host;
     private readonly string bookId, initialUnit;
@@ -63,7 +66,6 @@ internal sealed partial class ReviewWindow : Window
         this.bookId = bookId;
         this.chapter = chapter;
         initialUnit = unitId;
-        Heading.Text = $"待辦與審核　／　第 {chapter + 1} 章";
         MaxHeight = Math.Max(MinHeight, SystemParameters.WorkArea.Height - 12);
         MaxWidth = Math.Max(MinWidth, SystemParameters.WorkArea.Width - 12);
     }
@@ -74,6 +76,7 @@ internal sealed partial class ReviewWindow : Window
         int gaps = row.Parts.Count(p => !p.Saved);
         if (gaps > 0) labels.Add($"待補 {gaps} 段");
         if (row.Finalization == "finalized") return "已人工定案 · 保護現稿";
+        if (row.PendingApproval) return "待人工確認";
         if (row.Finalization == "reopened") labels.Add("已重開人工審查");
         if (row.Finalization == "stale") labels.Add("定案待重核");
         if (row.Held != null) labels.Add(row.Held == "reject" ? "已駁回" : "保留待判");
@@ -88,24 +91,33 @@ internal sealed partial class ReviewWindow : Window
         return string.Join(" · ", labels);
     }
 
-    private static string Check(string code, bool valid) => code switch
-    {
-        "approved" when valid => "通過", "approved" => "同稿有紀錄，效力待核對",
-        "uncertain" => "待判", "rejected" => "未通過", "different_target" => "未查（受驗版本不同）",
-        "missing_evidence" => "缺查核依據", "carried_unverified" => "沿用紀錄待核對",
-        "no_selection" => "尚無選稿", "not_required" => "不適用", _ => "未查"
-    };
-
     private Task<JsonElement> Call(object body) =>
         host.CallAsync("POST", $"/books/{bookId}/native-review", body, lifetime.Token);
 
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
+        ChapterHeading.Set(Heading, HeadingDetail, Labels, chapter, "待辦與審核");
         filter = InitialFilter;
         await LoadPage(filter == "all" ? initialUnit : null);
     }
 
     private async void Refresh(object sender, RoutedEventArgs e) => await LoadPage(Current?.Row.Unit);
+
+    private async void InspectIssues(object sender, RoutedEventArgs e)
+    {
+        if (writing || pending != null || !Reload.IsEnabled) return;
+        var viewer = new IssueWindow(host, bookId, chapter, Current?.Row.Unit, Profiles,
+            (string)((Button)sender).Tag, Labels) { Owner = this };
+        viewer.ShowDialog();
+        Changed |= viewer.Changed;
+        RepairRequested |= viewer.RepairRequested;
+        if (viewer.Destination != null || viewer.Sent)
+        {
+            Destination = viewer.Destination;
+            Close();
+        }
+        else if (viewer.Changed) await LoadPage(Current?.Row.Unit);
+    }
 
     private async Task LoadPage(string? focus, string message = "")
     {
@@ -203,9 +215,10 @@ internal sealed partial class ReviewWindow : Window
         Go.Tag = targetPart?.Id;
         Go.Content = targetPart == null ? "開啟目前選稿" : targetPart.Saved
             ? $"開啟第 {targetPart.Order} 段" : $"前往待補第 {targetPart.Order} 段";
-        State.Text = Describe(row) + "　／　" + (row.Finalization == "finalized" ? "歷次判定僅供查閱，後續工作沿用這份定案" :
+        State.Text = (row.PendingApproval ? "" : Describe(row) + "　／　") +
+            (row.Finalization == "finalized" ? "歷次判定僅供查閱，後續工作沿用這份定案" :
             page?.Local == true ? "本機處理，語意檢查不適用" :
-            $"現稿審核 {Check(row.Audit, row.Checked)}　·　複查 {Check(row.Recheck, row.Checked)}");
+            ReviewLabels.Stages(row.Audit, row.Recheck, row.Checked, row.PendingApproval));
         if (row.Application == "沿用")
         {
             var source = row.History.FirstOrDefault(h => h.Origin != null)?.Origin ?? row.Receipt;
@@ -276,6 +289,8 @@ internal sealed partial class ReviewWindow : Window
         Note.Visibility = row.Actions.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         Help.Text = row.Blocked switch
         {
+            "working_copy" when row.Actions.Contains("reopen") => "填寫原因可重新開啟審查。現稿、暫存與副本都會保留。",
+            "working_copy" when row.Actions.Contains("release") => "解除保留只撤回人工決定，現稿與草稿都會保留。之後可回原段比較草稿。",
             "working_copy" => "有未保存草稿，請先回工作區處理。",
             "pipeline_active" => "工作仍在執行，結束後請重新載入。",
             "unresolved_request" => "有派送結果待查回，暫停人工決定。",
@@ -306,7 +321,9 @@ internal sealed partial class ReviewWindow : Window
 
     private static string TitleOf(Entry h)
     {
-        var when = DateTimeOffset.FromUnixTimeSeconds((long)h.Created).ToLocalTime().ToString("yyyy/MM/dd HH:mm");
+        var when = h.Created is > 0 and <= 253402214399
+            ? DateTimeOffset.FromUnixTimeSeconds((long)h.Created.Value).ToLocalTime().ToString("yyyy/MM/dd HH:mm:ss")
+            : "時間不詳";
         string stage = h.Stage switch { "audit" => "審核", "recheck" => "複查", "human" => "人工", _ => "沿用" };
         string result = h.Verdict switch
         {
@@ -432,7 +449,7 @@ internal sealed partial class ReviewWindow : Window
             _ => "以目前選稿人工定案。解除保留並保護現稿，不會核准其他區塊或人物關係。"
         };
         pending = new(row, action, note, message, (Button)sender);
-        ConfirmScope.Text = $"第 {chapter+1} 章、區塊 {row.Number}，{VersionLabel(row)}，共 {row.Parts.Length} 段";
+        ConfirmScope.Text = $"{Labels.Get(chapter)}　·　區塊 {row.Number}，{VersionLabel(row)}，共 {row.Parts.Length} 段";
         ConfirmImpact.Text = message;
         ConfirmButton.Content = $"確認{pending.Source.Content}";
         MainPanel.IsEnabled = false;

@@ -40,10 +40,11 @@ internal sealed partial class ReaderWindow
     private void UpdateSelection()
     {
         if (redrawing) return;
-        var a = Surface.Selection;
+        var a = SelectedRange;
         var r = LineAt(a);
         bool any = Surface.SelectedText.Length > 0;
-        bool single = !edition && a is { IsSource:false, Length: > 0 and <= 4000 } &&
+        bool single = !edition && document != null && batches.Count == 0 &&
+            a is { IsSource:false, Length: > 0 and <= 4000 } &&
             r is { Editable:true, Target:not null } && Valid(r.Target,a);
         canEdit = single;
         canSuggest = single && !r!.Locked;
@@ -51,11 +52,14 @@ internal sealed partial class ReaderWindow
         RewriteText.IsEnabled = canSuggest;
         RenameText.IsEnabled = single && a!.Length <= 200;
         InspectText.IsEnabled = !edition && LineAt(Here) != null;
-        InspectText.Visibility = CorrectText.Visibility = RenameText.Visibility = RewriteText.Visibility = Visible(!edition);
+        InspectText.Visibility = RenameText.Visibility = RewriteText.Visibility = Visible(!edition);
+        CorrectText.Visibility = Visible(!edition && !Inline && document != null);
         ReaderCopy.IsEnabled = any;
         var grouping = UpdateJoinButtons();
-        SelectionLabel.Text = edition ? "唯讀成品" : grouping ?? (Surface.CrossParagraph ? "請在譯文模式合併段落" :
-            a?.IsSource == true ? "原文" : single ? r!.Locked ? "人工鎖定稿" : "已選取譯文" : "請至工作區處理");
+        SelectionLabel.Text = edition ? "唯讀成品" : grouping ?? (Inline && batches.Count > 0 ? "正在儲存…" :
+            Multiple ? Inline ? "可直接輸入以改寫選文" : "已選取多段" :
+            a?.IsSource == true ? "原文" : single ? r!.Locked ? "人工鎖定稿" : "已選取譯文" :
+            Inline && a == null ? "已選取換段" : "請至工作區處理");
         SelectionBar.Visibility = Visible(any || ReaderSplit.Visibility == Visibility.Visible);
     }
 
@@ -77,7 +81,7 @@ internal sealed partial class ReaderWindow
             ReaderGoWork.Visibility = DiscardChoice.Visibility = Visibility.Collapsed;
         EditFeedback.Text = "";
         SideTitle.Text = title;
-        SideHeading.Text = Chapter.Title;
+        SideHeading.ToolTip = SideHeading.Text = labels.Get(Chapter.Id);
         LeftLabel.Text = first;
         ReferenceText.Text = left;
         RightLabel.Text = second;
@@ -97,14 +101,14 @@ internal sealed partial class ReaderWindow
         editing = false;
         pending = null;
         ReaderInput.Clear();
-        Surface.Focus();
+        FocusPage();
     }
 
     private bool ShowOriginal()
     {
         if (edition || writing || page == null || loading) return false;
-        var start = Surface.SelectionStart ?? Surface.Position;
-        var end = Surface.SelectionEnd ?? start;
+        var start = RangeStart ?? Here;
+        var end = RangeEnd ?? start;
         int i = Array.FindIndex(page.Items,r => r.Id == start?.Id);
         int j = Array.FindIndex(page.Items,r => r.Id == end?.Id);
         if (i < 0 || j < i) return false;
@@ -117,7 +121,7 @@ internal sealed partial class ReaderWindow
             "目前譯文",string.Join("\n",rows.Select(r=>r.Target ?? r.Label)),context);
         if (i == 0 && page.Offset > 0 || j == page.Items.Length-1 && page.Offset+j+1 < page.Total)
             ReadNeighbours(page,i,j,sideVersion);
-        BeginEdit.Visibility = Visible(canEdit);
+        BeginEdit.Visibility = Visible(canEdit && !Inline);
         return true;
     }
 
@@ -148,16 +152,20 @@ internal sealed partial class ReaderWindow
         }
     }
 
-    private void Inspect(object sender, RoutedEventArgs e) => ShowOriginal();
+    private async void Inspect(object sender, RoutedEventArgs e)
+    {
+        if (await FlushDocument()) ShowOriginal();
+    }
     private async void GoStudio(object sender, RoutedEventArgs e)
     {
-        if (loading || writing || page == null || Shade.IsVisible) return;
+        if (loading || writing || page == null || Shade.IsVisible || !await FlushDocument()) return;
         var a = Here;
         var row = LineAt(a) ?? page.Items.FirstOrDefault();
         if (row == null) return;
         if (!edition)
         {
-            bool range = a is { IsSource:false } && row.Status == "selected" && !Surface.CrossParagraph;
+            bool range = a is { IsSource:false } && row.Status == "selected" && !Multiple &&
+                (!Inline || SelectedRange == a);
             Destination = new(id,row.Chapter,row.Id,row.Unit,range ? a!.Start : null,range ? a!.Length : 0,row.Selected,row.Version);
             Close();
             return;

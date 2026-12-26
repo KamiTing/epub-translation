@@ -19,7 +19,8 @@ internal sealed partial class SeriesLookupWindow : Window
     }
     private sealed record Hit(int Chapter, string Title, int Order, string Unit, string Paragraph, string Side, string Snippet)
     {
-        public string Location => $"第 {Order} 段 · {Side}　{Title}";
+        internal string Heading { get; set; } = Title;
+        public string Location => $"第 {Order} 段 · {Side}　{Heading}";
         public override string ToString() => $"{Location}　{Snippet}";
     }
     private sealed record Results(Volume[] Volumes, string Volume, Hit[] Items, int Total, int Offset, int PageSize, string? Focus);
@@ -35,6 +36,7 @@ internal sealed partial class SeriesLookupWindow : Window
     private static readonly JsonSerializerOptions Reader = new() { PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower };
     private readonly CoreHost host;
     private readonly string path;
+    private readonly ChapterLabels labels;
     private readonly int? startChapter;
     private readonly string? startParagraph;
     private CancellationTokenSource? request;
@@ -45,9 +47,11 @@ internal sealed partial class SeriesLookupWindow : Window
 
     internal (int Chapter, string Paragraph, string Unit)? Destination { get; private set; }
 
-    internal SeriesLookupWindow(CoreHost host, string bookId, string title, int? chapter, string? paragraph)
+    internal SeriesLookupWindow(CoreHost host, string bookId, string title, int? chapter, string? paragraph,
+        ChapterLabels labels)
     {
         this.host = host;
+        this.labels = labels;
         path = $"/books/{bookId}/native-lookup";
         startChapter = chapter;
         startParagraph = paragraph;
@@ -96,12 +100,22 @@ internal sealed partial class SeriesLookupWindow : Window
         ClearReport();
         Controls.IsEnabled = LookupPrevious.IsEnabled = LookupNext.IsEnabled = false;
         LookupHits.ItemsSource = null;
+        Position.ToolTip = null;
         Position.Text = LookupCount.Text = "";
         LookupStatus.Text = "正在查找本卷原文和已保存的現稿…";
         var volume = LookupVolume.SelectedValue as string;
         string term = paging ? query : LookupQuery.Text.Trim();
         var result = await Read<Results>(new { action = "search", query = term, volume, offset, chapter, paragraph });
         if (result == null) return;
+        foreach (var item in result.Items)
+        {
+            if (labels.Title(item.Chapter) != ChapterLabels.Normalize(item.Title))
+            {
+                LookupStatus.Text = "工作稿的章名已變更，請重新載入目錄再搜尋。";
+                return;
+            }
+            item.Heading = labels.Get(item.Chapter);
+        }
         page = result;
         query = term;
         replacing = true;
@@ -175,7 +189,7 @@ internal sealed partial class SeriesLookupWindow : Window
             resetting = false;
         }
         Controls.IsEnabled = true;
-        Position.Text = $"{hit.Title}　／　第 {hit.Order} 段";
+        Position.ToolTip = Position.Text = $"{hit.Heading}　／　第 {hit.Order} 段";
         LookupStatus.Text = "正在核對核准版本、適用位置與來源授權…";
         var result = await Read<Report>(new { action = "preview", hit.Chapter, hit.Paragraph, hit.Unit,
             language, remote = LookupRemote.IsChecked == true });

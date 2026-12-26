@@ -23,6 +23,11 @@ def setup(db):
         book TEXT REFERENCES books(id) ON DELETE CASCADE, command_id TEXT,
         intent TEXT NOT NULL, result TEXT NOT NULL, created REAL NOT NULL,
         PRIMARY KEY(book,command_id))""")
+    # Reverse rowid order per book serves recent undo receipts. Keep JSON
+    # functions in the query, not the schema: older SQLite rejects expression
+    # indexes on json_extract when the installed launcher sets trusted_schema=OFF.
+    db.execute("""CREATE INDEX IF NOT EXISTS desktop_book_receipts_v1
+        ON desktop_commands_v1(book)""")
     import paragraph_joins
     paragraph_joins.setup(db)
 
@@ -31,7 +36,7 @@ def describe(build, *, host='standalone', desktop_version=None):
     return dict(api_version=API, core_version=build['core_version'], build_id=build['build_id'],
                 core_build_id=build['core_build_id'], desktop_host=host, desktop_version=desktop_version,
                 library_version=migrations.SCHEMA, stream_id=STREAM, selection_unit='utf16',
-                operations=['snapshot','events','workflow','correction','suggestion','confirm','receipt','timing'])
+                operations=['snapshot','events','workflow','correction','draft','suggestion','confirm','receipt','timing'])
 
 
 class Rejected(Conflict):
@@ -193,7 +198,8 @@ def _confirm(store, bid, body, launchers):
     command_id = key(body['command_id'])
     action, spec, revision = body['action'], body['spec'], body['preview_revision']
     keys = body.get('api_keys', {})
-    if (action not in ('start','resume','change_policy','edit','undo','finalize','suggest','adopt','dismiss')
+    if (action not in ('start','resume','change_policy','edit','undo','finalize','suggest','adopt','dismiss',
+                       'adopt_draft','discard_draft')
             or not isinstance(spec,dict) or not isinstance(keys,dict)
             or not isinstance(revision,str) or not revision):
         raise ValueError('請先取得有效預覽並指定操作')
@@ -203,6 +209,12 @@ def _confirm(store, bid, body, launchers):
             known = _receipt(store, bid, command_id, intent)
             if known:
                 return dict(known, replayed=True)
+            if action in ('adopt_draft','discard_draft'):
+                import desktop_drafts
+                if keys:
+                    raise ValueError('處理草稿不使用模型')
+                result = desktop_drafts.apply(store,bid,action,spec,revision)
+                return _record(store,bid,command_id,intent,result)
             if action in ('adopt','dismiss'):
                 import desktop_suggestion
                 if keys:
@@ -277,7 +289,7 @@ def handle(store, bid, operation, body, *, launchers=None):
             raise Rejected('unknown_book', '找不到這本書', 'open_library')
         if operation in ('snapshot','events'):
             result = _frame(store,bid,operation,params)
-        elif operation in ('workflow','correction'):
+        elif operation in ('workflow','correction','draft'):
             fields(params, ('spec',))
             spec = params['spec']
             if not isinstance(spec,dict):
@@ -285,6 +297,9 @@ def handle(store, bid, operation, body, *, launchers=None):
             with progress_cache.snapshot(store):
                 if operation == 'workflow':
                     result = _workflow(store,bid,spec)
+                elif operation == 'draft':
+                    import desktop_drafts
+                    result, _ = desktop_drafts.plan(store,bid,spec)
                 else:
                     import desktop_correction
                     result, _ = desktop_correction.plan(store,bid,spec)

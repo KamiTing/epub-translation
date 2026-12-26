@@ -203,7 +203,9 @@ class Store:
             if draft_version is not None and (type(draft_version) is not int or drafts.get(self,id)['version']!=draft_version):
                 raise Conflict('另一個視窗已修改草稿，請重新比較')
             rid=self._revision(self.unit(id),text,'人工',select=True,expected=expected)
-            drafts.clear_saved(self,id,text)
+            # Resolving a named copy must never consume an unrelated active
+            # draft, even if the two people happened to type identical text.
+            drafts.clear_saved(self,id,text,preserve=bool(recovery))
             if recovery:
                 drafts.resolve_copy(self,id,recovery,text)
             return rid

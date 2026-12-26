@@ -51,7 +51,8 @@ internal sealed partial class SeriesEvidenceWindow
         RowCount.Text = Position(rowsPage);
         PrevRows.IsEnabled = offset > 0;
         NextRows.IsEnabled = offset + 30 < N(rowsPage, "total");
-        ScopeSummary.Text = string.Join(" ↔ ", A(rowsPage, "meta").Select(m => $"{S(m, "edition")} 卷{N(m, "volume")} · {S(m, "chapter")}"));
+        ScopeSummary.Text = string.Join(" ↔ ", SourceChapters(rowsPage).Select(s =>
+            $"{S(s.Meta, "edition")} 卷{N(s.Meta, "volume")} · {s.Title}"));
         var batches = await Reference("batches", new { scope, profile = Profile });
         ScopeSummary.Text += "　｜　" + string.Join("　", A(batches, "groups").GroupBy(g => S(g, "state")).Select(g => Status(g.Key) + $" {g.Count()} 批"));
     }

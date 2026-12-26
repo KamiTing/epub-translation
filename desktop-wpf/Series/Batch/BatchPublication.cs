@@ -16,8 +16,16 @@ internal sealed partial class SeriesBatchWindow
 
     private static string Grants(Row row) => string.Join("、", new[]
     {
-        row.Read ? "本機讀取" : "", row.Trust ? "信任來源" : "", row.Cite ? "允許引用" : ""
+        row.Read ? "本機讀取" : "", row.Trust ? "信任來源" : "", row.Cite ? "允許引用" : "",
+        row.Send ? "允許外送" : ""
     }.Where(s => s != "").DefaultIfEmpty("未授權"));
+
+    private static bool Mismatch(Row row) => row.Partner is Row other &&
+        (other.Volume != row.Volume || other.Kind != row.Kind);
+
+    private static string PairSide(Row row) =>
+        $"{(row.Area == "" ? "本批" : $"已有 · 修訂 {row.Revision}")}　{row.Display}\n{row.Info}\n{Grants(row)}" +
+        (row.Send ? "" : "　·　禁止外送");
 
     private static string Validate(Row row)
     {
@@ -55,11 +63,12 @@ internal sealed partial class SeriesBatchWindow
                 return;
             }
             result.AppendLine().AppendLine($"{row.File}　／　{row.Edition}").AppendLine(row.Summary).AppendLine(row.Info);
+            result.AppendLine(row.Cleanup.Summary);
             if (row.Reference) result.AppendLine("本卷權限　" + Grants(row));
             if (row.Partner is Row other)
             {
-                result.AppendLine("配對　" + other.Display);
-                if (other.Volume != row.Volume || other.Kind != row.Kind) result.AppendLine("注意　兩側卷次或卷別不同。");
+                result.AppendLine("配對　" + (Mismatch(row) ? PairSide(other) : other.Display));
+                if (Mismatch(row)) result.AppendLine("注意　兩側卷次或卷別不同。保存前須逐組確認。");
                 if (!row.Read || !other.Read) result.AppendLine("注意　尚缺本機讀取授權，目前無法逐段對齊。");
                 else if (!row.Trust || !row.Cite || !other.Trust || !other.Cite)
                     result.AppendLine("注意　授權不足以供跨卷引用。");
@@ -70,7 +79,10 @@ internal sealed partial class SeriesBatchWindow
         BatchEffects.ScrollToHome();
         page = Page.Preview;
         Controls();
-        Status("確認卷次、用途和權限後再保存。全程只處理本機副本，不會啟動翻譯或外送。");
+        int mismatches = items.Count(Mismatch);
+        if (mismatches > 0)
+            Status($"有 {mismatches} 組配對的卷次或卷別不同。請返回調整，或在保存前逐組確認。", true);
+        else Status("確認卷次、用途和權限後再保存。全程只處理本機副本，不會啟動翻譯或外送。");
     }
 
     private static object Area(Row row) => new
@@ -117,7 +129,12 @@ internal sealed partial class SeriesBatchWindow
         var result = await Write("add", $"登錄來源　{first.File}（{file.Count()} 個範圍）", new
         {
             batch, entry = first.Source, snapshot = first.Snapshot, title, edition = first.Edition,
-            settings = new { chapters }, areas = file.Select(Area).ToArray()
+            settings = new
+            {
+                chapters, clean_extras = first.Cleanup.Extras, clean_spacing = first.Cleanup.Spacing,
+                keep_groups = first.Cleanup.Kept
+            },
+            areas = file.Select(Area).ToArray()
         });
         if (Id(result, "source") != first.Source || result.GetProperty("revision").GetInt32() != 1) throw new JsonException();
         Received();
@@ -147,6 +164,15 @@ internal sealed partial class SeriesBatchWindow
     private async void Save(object sender, RoutedEventArgs e) => await Run(async () =>
     {
         if (page != Page.Preview || Changed || uncertain) return;
+        // Ask about every mismatch before the first add or publication. A
+        // declined pair must leave this entire batch in its preview state.
+        foreach (var row in Included.Where(Mismatch))
+        {
+            if (Confirm($"兩側卷次或卷別不同，確定仍要配對？\n\n{PairSide(row)}\n\n↔　{PairSide(row.Partner!)}\n\n" +
+                "只登錄上列配對範圍。段落須另行核對，不會擴大權限或自動提取。選「否」暫不保存整批。")) continue;
+            Status("已取消保存，整批尚未寫入。可返回調整配對。", true);
+            return;
+        }
         committing = true;
         var files = Included.GroupBy(r => r.Source).ToList();
         foreach (var file in files) await Register(file);
@@ -161,7 +187,7 @@ internal sealed partial class SeriesBatchWindow
         foreach (var row in Included.Where(r => r.Partner != null))
         {
             Row other = row.Partner!;
-            var result = await Write("pair", $"指定配對　{row.Display} ↔ {other.Display}",
+            var result = await Write("pair", $"指定配對　{row.Display} ↔ {other.Display}" + (Mismatch(row) ? "（已確認卷次或卷別不同）" : ""),
                 new { origin = Range(row.Chinese ? other : row), target = Range(row.Chinese ? row : other) });
             Id(result);
             Received();

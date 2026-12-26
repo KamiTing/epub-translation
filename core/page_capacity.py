@@ -55,7 +55,8 @@ def identity(config,root=ROOT):
 
 def profile(config,root=ROOT):
     if config.get('backend') not in ('codex','antigravity'):return {}
-    path=root/'.runtime'/'mcp-pages.json'
+    from model_runtime import runtime_dir
+    path=runtime_dir(root)/'mcp-pages.json'
     if not path.is_file():return {}
     try:
         rows=json.loads(path.read_text('utf8'))

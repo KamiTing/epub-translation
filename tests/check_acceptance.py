@@ -1,5 +1,5 @@
 """Offline pre-D04 comparison. Output contains counts only, no titles or requests.
-Run with EPUB_APP_ROOT pointing at the unmodified 0.31.0 or current source.
+EPUB_APP_ROOT may point at a source tree with a standalone core identity.
 """
 import json
 import os
@@ -116,15 +116,18 @@ def routing(term):
 
 def main():
     sys.path[:0]=[str(ROOT/'tests'),str(ROOT/'core')]
+    import build_identity
+    core = build_identity.build_core(ROOT)
     with tempfile.TemporaryDirectory() as tmp:
         os.environ['EPUB_DATA_DIR']=tmp
         import server
         try:
-            result=dict(version=json.loads((ROOT/'package.json').read_text('utf8'))['version'],
+            result=dict(version=core['core_version'],core_build_id=core['core_build_id'],
                         provider='offline fixtures',live_calls=0,reported_tokens=None,delivery=delivery(),
                         routing=[routing(term) for term in (True,False)])
         finally:
             server.store.db.close()
+            server._session.close()
     print(json.dumps(result,ensure_ascii=False,indent=2))
 
 

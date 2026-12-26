@@ -2,6 +2,7 @@
 import json
 import time
 from store import Conflict,dumps,uid
+import chapter_labels
 import workflow_policy
 
 
@@ -16,7 +17,7 @@ def decision(store,unit):
     return dict(row) if row and row['action'] in ('hold','reject') else None
 
 
-def save(store,key,body):
+def save(store,key,body,*,release_over_draft=False):
     import book_pipeline,review_state,finalization
     action=body.get('action')
     title={'hold':'保留待判','reject':'駁回建議並保留現稿','release':'解除保留'}
@@ -34,7 +35,10 @@ def save(store,key,body):
         if (not actual or not unit['selected'] or body.get('basis')!=actual or
                 body.get('previous')!=(prev or {}).get('id') or (not prev and action=='release')):
             raise Conflict('稿件或人工決定已變更，請重新檢視')
-        if store.db.execute('SELECT 1 FROM workspace_drafts WHERE unit=?',(key,)).fetchone():
+        # Only the native whole-unit review can authorize this exception,
+        # after checking the decision, draft versions and outstanding work.
+        if (not (release_over_draft and action=='release') and
+                store.db.execute('SELECT 1 FROM workspace_drafts WHERE unit=?',(key,)).fetchone()):
             raise Conflict('請先保存或捨棄暫存稿')
         item=dict(unit_id=key,title=title[action],chapter=unit['chapter'],selected=unit['selected'],kind='attention')
         store.db.execute('INSERT INTO human_decisions VALUES(?,?,?,?,?,?,?,?)',
@@ -135,9 +139,10 @@ def queue(store,run):
 def stop_reason(store,run,chapter,stage,ids,result):
     policy=workflow_policy.normalize(json.loads(run['config']).get('workflow'))
     if policy['review_mode']!='human':return
+    book=run['book'] if 'book' in run.keys() else None
     stops=policy.get('pause_at',[])
     if stage=='translate' and ids and 'draft' in stops:
-        return f'第 {chapter+1} 章初稿已備妥，確認後可繼續長篇理解。'
+        return f'{chapter_labels.quoted(store,book,chapter)}初稿已備妥，確認後可繼續長篇理解。'
     if 'names' not in stops:return
     if stage=='translate':
         import name_consistency
@@ -145,11 +150,11 @@ def stop_reason(store,run,chapter,stage,ids,result):
             u=store.unit(key)
             rev=store.db.execute('SELECT text FROM revisions WHERE id=? AND unit=?',(u['selected'],key)).fetchone()
             if rev and name_consistency.check(store,u,rev[0]):
-                return f'第 {chapter+1} 章有稱呼衝突，請先檢查名詞對應表。'
+                return f'{chapter_labels.quoted(store,book,chapter)}有稱呼衝突，請先檢查名詞對應表。'
     if stage=='understand' and result:
         saved=store.db.execute('SELECT data FROM chapter_reviews WHERE id=?',(result,)).fetchone()
         if not saved:return
         data=json.loads(saved[0])
         if any(v.get('kind') in ('name','identity','term','alias') or v.get('type') in ('name','identity','term','alias')
                for v in data.get('issues',[])) or any(v.get('unresolved') for v in data.get('text_dependencies',[])):
-            return f'第 {chapter+1} 章有待釐清的身分或稱呼，確認後再核對。'
+            return f'{chapter_labels.quoted(store,book,chapter)}有待釐清的身分或稱呼，確認後再核對。'

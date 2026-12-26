@@ -25,6 +25,7 @@ internal partial class ModelWindow : Window
     private readonly ModelRole[] roles;
     private readonly ModelRole[] defaults = ModelRole.Defaults();
     private readonly ServiceState[] states;
+    private readonly string?[] modelErrors;
     private readonly TextBlock[] summaries;
     private readonly Action save;
     private int index;
@@ -40,6 +41,7 @@ internal partial class ModelWindow : Window
         roles = values;
         save = commit;
         states = roles.Select(_ => new ServiceState()).ToArray();
+        modelErrors = roles.Select(r => r.NeedsSelection ? r.QwenWarning : null).ToArray();
         summaries = roles.Select(r => new TextBlock
         {
             Text = TileText(r), ToolTip = r.ShortSelection, FontSize = 13, Margin = new Thickness(0, 5, 0, 0),
@@ -63,7 +65,8 @@ internal partial class ModelWindow : Window
             new("taiwan_phrases", "OpenCC · 簡中書轉字形與用詞"), new("glyphs", "OpenCC · 只轉字形"),
             new("breeze", "Breeze2 Q4 · 日文專用初譯、簡中書"), new("breeze_mixed", "Breeze2 Q4 · 也整理繁中來源的混合稿")
         };
-        Roles.SelectedIndex = 0;
+        Roles.SelectedIndex = Math.Max(0, Array.FindIndex(roles, r => r.NeedsSelection));
+        index = Roles.SelectedIndex;
         Render();
         Loaded += (_, _) => ((ListBoxItem)Roles.SelectedItem).Focus();
     }
@@ -137,9 +140,9 @@ internal partial class ModelWindow : Window
         }
         catch (InvalidOperationException ex) { Details.Text += "\n" + ex.Message; }
         Connect.IsEnabled = !r.Native || r.Secret.Length > 0;
-        Result.Text = State.Result.Length > 0 ? State.Result : r.Dedicated ? "尚未查詢本機服務。" :
+        Result.Text = modelErrors[index] ?? (State.Result.Length > 0 ? State.Result : r.Dedicated ? "尚未查詢本機服務。" :
             r.Native && r.Secret.Length == 0 ? "請輸入本角色的 API Key。也可直接填寫模型 ID。" :
-            "尚未取得清單。查詢不會送出書稿。";
+            "尚未取得清單。查詢不會送出書稿。");
         TestResult.Text = State.Test;
         var models = State.Catalog.Select(m => m.Option).ToList();
         if (models.Count == 0) models.Add(new("", r.Api ? "可略過清單，直接輸入模型 ID" : "請先取得模型清單"));
@@ -198,6 +201,7 @@ internal partial class ModelWindow : Window
     {
         if (painting || Services.SelectedValue is not string key) return;
         Role.Use(key);
+        if (Role.Model.Length > 0 || key == "convert") ClearModelError();
         states[index] = new();
         Render();
     }
@@ -240,21 +244,32 @@ internal partial class ModelWindow : Window
         Role.UseWindowsTestKey = Role.OfficialOpenAi && Role.Secret.Length == 0 && AllowWindowsKey.IsChecked == true;
     }
 
+    private void ClearModelError()
+    {
+        if (Notice.Text == modelErrors[index]) Notice.Text = "";
+        modelErrors[index] = null;
+    }
+
     private void EnterModel(object sender, TextChangedEventArgs e)
     {
         if (painting || !Role.Api) return;
         var id = ModelId.Text.Trim();
         if (Role.Key == "gemini" && id.StartsWith("models/", StringComparison.Ordinal)) id = id[7..];
-        if (!Role.AllowedModel(id) || roles.Any(r => r.ContainsSecret(id)))
+        bool unsafeId = ModelRole.LooksLikeSecret(id) || roles.Any(r => r.ContainsSecret(id));
+        if (unsafeId || !Role.AllowedModel(id))
         {
             painting = true;
-            ModelId.Clear();
+            // A partially typed ID can still be corrected. Never retain suspected credentials.
+            if (unsafeId) ModelId.Clear();
             Role.SelectModel("");
-            State.Result = "模型 ID 無效，請重新輸入。金鑰只能填在 API Key 欄位。";
+            modelErrors[index] = !unsafeId && ModelRole.IsQwen4(id)
+                ? Role.QwenWarning
+                : "模型 ID 無效，請重新輸入。金鑰只能填在 API Key 欄位。";
         }
         else
         {
             Role.SelectModel(id);
+            if (id.Length > 0) ClearModelError();
             State.Result = id.Length == 0 ? "" : "已填寫模型 ID，派送時由服務確認是否可用。";
         }
         RefreshSelection();
@@ -264,6 +279,7 @@ internal partial class ModelWindow : Window
     {
         if (painting || Available.SelectedValue is not string id || Role.Model == id) return;
         Role.SelectModel(id);
+        ClearModelError();
         painting = true;
         if (Role.Api) ModelId.Text = id;
         State.Result = "已選取模型，尚未測試推論。";
@@ -296,6 +312,7 @@ internal partial class ModelWindow : Window
     private void RestoreClick(object sender, RoutedEventArgs e)
     {
         roles[index] = defaults[index].Copy();
+        ClearModelError();
         states[index] = new();
         Render();
     }
@@ -444,6 +461,14 @@ internal partial class ModelWindow : Window
             try
             {
                 var role = roles[n];
+                if (modelErrors[n] is string error)
+                {
+                    Roles.SelectedIndex = n;
+                    Notice.Text = error;
+                    if (Role.Api) ModelId.Focus();
+                    else Services.Focus();
+                    return;
+                }
                 role.Validate();
                 if (role.Native && role.Model.Length == 0)
                     throw new InvalidOperationException("請直接輸入模型 ID 或從服務清單選取。");

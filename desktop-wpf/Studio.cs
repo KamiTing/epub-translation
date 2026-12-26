@@ -48,15 +48,17 @@ public partial class MainWindow
 
     private async void OpenProject(object sender, RoutedEventArgs e) => await EnterStudioAsync();
 
-    private async Task EnterStudioAsync()
+    private async Task EnterStudioAsync(ReaderChapter? startChapter = null)
     {
         if (navigating || host == null || settings == null || !connected ||
             model.Selected is not { Project: true } row || editor != null) return;
-        navigating = true;
+        navigating = openingStudio = true;
+        SetReadingAvailability(false);
         try
         {
             var view = editor = new EditorPanel();
             var panel = workflow = new WorkflowPanel();
+            view.ContextOwner = panel;
             WorkSlot.Child = panel;
             EditorSlot.Content = view;
             StudioTitle.Text = row.Title;
@@ -64,22 +66,39 @@ public partial class MainWindow
             Workspace.Visibility = Navigation.Visibility = Visibility.Collapsed;
             Studio.Visibility = StudioBack.Visibility = Visibility.Visible;
             SetPanel(ActualWidth >= 1080);
-            view.SelectionChanged += panel.SetSelection;
+            view.SelectionChanged += ForwardSelection;
             AttachTools(view, panel);
             view.Saved += AfterSave;
             panel.StateChanged += WorkChanged;
             panel.BusyChanged += SetReadingAvailability;
             panel.Bind(host, row.Book.Id, settings, () => !navigating && !view.Dirty && !view.Busy && !suggesting);
-            await view.BindAsync(host, row.Book.Id);
+            await view.BindAsync(host, row.Book.Id, startChapter);
             await panel.RefreshAsync();
             await ReadSuggestionAsync();
         }
         catch (Exception)
         {
             ReleaseStudio();
-            ShowError("無法開啟工作區", "請重新啟動後核對工作稿及書庫版本。");
+            if (startChapter != null && connected)
+            {
+                Workspace.Visibility = Navigation.Visibility = Visibility.Visible;
+                CloseContents();
+                ReaderMessage("章節或工作稿已變更，請重新展開目錄選章。");
+            }
+            else ShowError("無法開啟工作區", "請重新啟動後核對工作稿及書庫版本。");
         }
-        finally { navigating = false; }
+        finally
+        {
+            navigating = openingStudio = false;
+            SetReadingAvailability(workflow?.Busy == true);
+        }
+    }
+
+    private void ForwardSelection(System.Text.Json.Nodes.JsonObject selection, int chapter, string language)
+    {
+        if (editor == null || workflow == null) return;
+        workflow.Labels = editor.Labels;
+        workflow.SetSelection(selection, chapter, language);
     }
 
     private void WorkChanged()
@@ -171,7 +190,7 @@ public partial class MainWindow
         if (editor != null && workflow != null)
         {
             DetachTools(editor,workflow);
-            editor.SelectionChanged -= workflow.SetSelection;
+            editor.SelectionChanged -= ForwardSelection;
             editor.Saved -= AfterSave;
             workflow.StateChanged -= WorkChanged;
             workflow.BusyChanged -= SetReadingAvailability;

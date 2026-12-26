@@ -15,6 +15,7 @@ internal sealed class BookRow(LibraryItem item)
     public bool Edition => Book.IsEdition;
     public bool ReadableEdition => Edition && Book.EditionState == "ready";
     public bool Project => !Edition;
+    public bool HasContents => Project || ReadableEdition;
     public string Language => Book.Language switch
     {
         "ja" => "日文", "zh-Hans" => "簡體中文", "zh-Hant" => "繁體中文",

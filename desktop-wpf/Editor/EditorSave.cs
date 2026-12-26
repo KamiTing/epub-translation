@@ -54,6 +54,12 @@ internal sealed partial class EditorPanel
         CancelEdit.Opacity = CancelEdit.IsEnabled ? 1 : .48;
         NextMissing.Opacity = NextMissing.IsEnabled ? 1 : .48;
         Placeholder.Visibility = TargetText.Text.Length == 0 && !Dirty ? Visibility.Visible : Visibility.Collapsed;
+        CompareDrafts.Visibility = unit?.DraftItems.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        CompareDrafts.IsEnabled = !Busy && !Dirty && !stale && phrase == null;
+        ContextPreview.IsEnabled = unit != null && !Busy && !Dirty && !stale && !composing && phrase == null;
+        if (CompareDrafts.Visibility == Visibility.Visible)
+            CompareDrafts.Content = unit!.DraftItems[0].Active
+                ? $"比較草稿 · {unit.DraftItems.Length} 份" : $"查看晚到副本 · {unit.DraftItems.Length} 份";
         SetWordActions();
     }
 
@@ -193,6 +199,7 @@ internal sealed partial class EditorPanel
 
     internal async Task<bool> PrepareCloseAsync()
     {
+        if (comparing) return !draftWaiting;
         if (prompting) return false;
         if (composing)
         {
@@ -292,6 +299,16 @@ internal sealed partial class EditorPanel
     private async void EditorKeys(object sender, KeyEventArgs e)
     {
         if (page == null || composing || e.Handled || e.Key is Key.ImeProcessed or Key.DeadCharProcessed) return;
+        if (comparing)
+        {
+            if (e.Key == Key.Escape && !draftWaiting)
+            {
+                e.Handled = true;
+                if (draftAction != null && draftCommand == null) CancelDraft(sender, e);
+                else await CloseDraftAsync();
+            }
+            return;
+        }
         if (Keyboard.Modifiers == ModifierKeys.Control && e.Key == Key.K && LookupSource.IsEnabled)
         {
             e.Handled = true;

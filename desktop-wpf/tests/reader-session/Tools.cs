@@ -28,7 +28,7 @@ internal partial class SessionWindow
         var box = new StackPanel();
         box.Children.Add(new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap, FontSize = 15,
             Foreground = (Brush)FindResource("Ink"), LineHeight = 24 });
-        if (note != null) box.Children.Add(new TextBlock { Text = note, TextWrapping = TextWrapping.Wrap,
+        if (!string.IsNullOrEmpty(note)) box.Children.Add(new TextBlock { Text = note, TextWrapping = TextWrapping.Wrap,
             Margin = new(0,4,0,0), LineHeight = 21, FontSize = 13 });
         var button = new Button { Content = box, HorizontalContentAlignment = HorizontalAlignment.Stretch,
             Padding = new(6,7,6,7), Margin = new(0,0,0,3) };
@@ -46,8 +46,9 @@ internal partial class SessionWindow
         ShowTools();
         PanelTitle.Text = title;
         Items.Children.Clear();
-        Drawer.Width = Math.Min(ActualWidth * .44, tool == Work ? 445 : 335);
+        Drawer.Width = Math.Min(ActualWidth * .44, tool == Work || tool == Editions || tool == Record ? 445 : 335);
         Drawer.Visibility = Visibility.Visible;
+        UpdateSectionEnd();
         SearchBox.Visibility = tool == Find ? Visibility.Visible : Visibility.Collapsed;
         Scroll.ScrollToTop();
     }
@@ -55,12 +56,14 @@ internal partial class SessionWindow
     private async void Tool(object sender, RoutedEventArgs e)
     {
         if (busy || Paper.IsComposing) return;
-        if (tool == sender) { HideTool(sender, e); return; }
+        if (tool == sender && !(sender == Record && observation?.Running == true)) { HideTool(sender, e); return; }
         await Saved(async () =>
         {
             tool = (Button)sender;
             if (tool == Contents) await Catalogue();
             else if (tool == Work) await Workspace();
+            else if (tool == Editions) await WholeBook(false, false);
+            else if (tool == Record) ReadingRecord();
             else if (tool == Find)
             {
                 Panel("搜尋本章");
@@ -112,7 +115,8 @@ internal partial class SessionWindow
         Panel("目錄與書籤");
         foreach (var chapter in chapters)
         {
-            var b = Option($"第 {chapter.Index + 1} 章　{chapter.Title}", () => Navigate(chapter.Index));
+            var b = Option(labels.Title(chapter.Index), () => Navigate(chapter.Index),
+                labels.PositionHint(chapter.Index));
             if (chapter.Index == ChapterIndex) b.Background = new SolidColorBrush(Color.FromRgb(35, 65, 61));
         }
         Label("本章書籤", "Mint");

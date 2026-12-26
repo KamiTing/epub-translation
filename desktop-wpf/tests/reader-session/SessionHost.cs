@@ -32,14 +32,17 @@ internal record Hit(int Start, int End, string Text);
 internal sealed class SessionHost : IDisposable
 {
     private readonly string path;
+    private readonly bool prepared;
     private readonly FileStream lease;
     private Process? engine;
+    internal Process? ActiveCore => engine;
     private string? owner;
     private readonly SemaphoreSlim serial = new(1,1);
     private static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web);
     internal SessionHost(string path)
     {
         this.path = Path.GetFullPath(path);
+        prepared = Directory.Exists(this.path);
         Directory.CreateDirectory(Path.GetDirectoryName(this.path)!);
         try
         {
@@ -54,6 +57,9 @@ internal sealed class SessionHost : IDisposable
 
     private Process Launch()
     {
+        if ((prepared || owner != null) && (!File.Exists(Path.Combine(path, "book.json")) ||
+            !File.Exists(Path.Combine(path, "reader.sqlite"))))
+            throw new IOException("找不到原試讀副本，請確認原目錄和檔案。");
         string root = AppContext.BaseDirectory;
         var exe = File.ReadAllText(Path.Combine(root, "python.path")).Trim();
         var script = Path.Combine(root, "engine", "experiments", "reader", "reader_session.py");

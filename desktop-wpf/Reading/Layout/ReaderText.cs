@@ -15,6 +15,9 @@ internal sealed record ReaderParagraph(string Id, string Source, string? Transla
     string Tag = "p", IReadOnlyList<ReaderPicture>? Before = null, IReadOnlyList<ReaderPicture>? After = null,
     bool JoinPrevious = false);
 internal sealed record ReaderAnchor(string Id, bool IsSource, int Start, int Length = 0);
+internal sealed record ReaderDecoration(int Start, int End, ReaderParagraph Paragraph);
+internal sealed record ReaderAppearance(ReaderDecoration[] Decorations, IReadOnlyDictionary<string, byte[]> Images,
+    string[] People, string[] Terms);
 
 internal sealed partial class ReaderSurface
 {
@@ -49,14 +52,18 @@ internal sealed partial class ReaderSurface
     private string document = "";
     private int[] boundaries = [0];
 
+    private static ILookup<char,(string Word, Mark Kind)> Vocabulary(
+        IEnumerable<string> people, IEnumerable<string> terms) =>
+        people.Select(t => (Word: t, Kind: Mark.Person))
+            .Concat(terms.Select(t => (Word: t, Kind: Mark.Term)))
+            .Where(t => !string.IsNullOrWhiteSpace(t.Word))
+            .Distinct().OrderByDescending(t => t.Word.Length).ToLookup(t => t.Word[0]);
+
     private void BuildText(IReadOnlyList<ReaderParagraph> paragraphs, ReaderView view,
         IEnumerable<string> people, IEnumerable<string> terms)
     {
         rows.Clear();
-        var words = people.Select(t => (Word: t, Kind: Mark.Person))
-            .Concat(terms.Select(t => (Word: t, Kind: Mark.Term)))
-            .Where(t => !string.IsNullOrWhiteSpace(t.Word))
-            .Distinct().OrderByDescending(t => t.Word.Length).ToLookup(t => t.Word[0]);
+        var words = Vocabulary(people, terms);
         var text = new StringBuilder();
         for (int index = 0; index < paragraphs.Count; index++)
         {
@@ -89,52 +96,63 @@ internal sealed partial class ReaderSurface
             var content = new Fragment(row.Start);
             content.Read(source ? paragraph.SourceNodes : paragraph.TranslationNodes);
             if (!content.Text.Equals(raw)) content = new Fragment(row.Start);
-            var offsets = StringInfo.ParseCombiningCharacters(row.Text);
-            Highlight? active = null;
-            int extra = 0;
-            for (int i = 0; i <= offsets.Length; i++)
-            {
-                int offset = i == offsets.Length ? row.Text.Length : offsets[i];
-                int start = offset + row.Start;
-                while (extra < content.Extras.Count && content.Extras[extra].Start <= start)
-                    row.Clusters.Add(content.Extras[extra++]);
-                if (i == offsets.Length) break;
-                if (active == null || active.End <= start)
-                {
-                    active = null;
-                    foreach (var (word, kind) in words[row.Text[offset]])
-                    {
-                        int end = offset + word.Length;
-                        if (row.Text.AsSpan(offset).StartsWith(word, StringComparison.Ordinal) &&
-                            (end == row.Text.Length || Array.BinarySearch(offsets, end) >= 0))
-                        {
-                            active = new(start, row.Start + end, kind);
-                            break;
-                        }
-                    }
-                }
-                var style = content.Styles.GetValueOrDefault(start);
-                int next = i + 1 < offsets.Length ? offsets[i+1] : row.Text.Length;
-                if (vertical && style.HasFlag(Face.Compact))
-                {
-                    // Tate-chu-yoko shares one cell, but keeps its original UTF-16 span.
-                    while (i + 1 < offsets.Length && next - offset < 4 &&
-                        content.Styles.GetValueOrDefault(row.Start + next).HasFlag(Face.Compact) &&
-                        char.IsAsciiLetterOrDigit(row.Text[next]) && char.IsAsciiLetterOrDigit(row.Text[offset]) &&
-                        (extra == content.Extras.Count || content.Extras[extra].Start > row.Start + next))
-                    {
-                        i++;
-                        next = i + 1 < offsets.Length ? offsets[i+1] : row.Text.Length;
-                    }
-                }
-                var glyph = row.Text[offset..next];
-                row.Clusters.Add(new(start, glyph, active, style, content.Readings.GetValueOrDefault(start),
-                    Break: glyph is "\n" or "\r\n" or "\r" || input != null && glyph == "\u2028"));
-            }
-            // A trailing line break needs a reachable empty line at row.End.
-            if (input != null && row.Text.EndsWith('\u2028'))
-                row.Clusters.Add(new(row.End, "", Break: true));
+            Populate(row, content, StringInfo.ParseCombiningCharacters(row.Text), words);
         }
+    }
+
+    // The editable layout keeps all cluster offsets relative to their row so
+    // changing an earlier paragraph never invalidates a ruby or term hit.
+    private void Populate(Row row, Fragment content, int[] offsets,
+        ILookup<char,(string Word, Mark Kind)> words)
+    {
+        Row? relative = row.Stops != null ? row : null;
+        int count = relative != null ? offsets.Length - 1 : offsets.Length;
+        int basis = relative != null ? 0 : row.Start;
+        Highlight? active = null;
+        int extra = 0;
+        for (int i = 0; i <= count; i++)
+        {
+            int offset = i == count ? row.Text.Length : offsets[i];
+            int start = offset + basis;
+            while (extra < content.Extras.Count && content.Extras[extra].Start <= start)
+                row.Clusters.Add(content.Extras[extra++] with { RelativeTo = relative });
+            if (i == count) break;
+            if (active == null || active.End <= start)
+            {
+                active = null;
+                foreach (var (word, kind) in words[row.Text[offset]])
+                {
+                    int end = offset + word.Length;
+                    if (row.Text.AsSpan(offset).StartsWith(word, StringComparison.Ordinal) &&
+                        (end == row.Text.Length || Array.BinarySearch(offsets, end) >= 0))
+                    {
+                        active = new(start, basis + end, kind);
+                        break;
+                    }
+                }
+            }
+            var style = content.Styles.GetValueOrDefault(start);
+            int next = i + 1 < count ? offsets[i+1] : row.Text.Length;
+            if (vertical && style.HasFlag(Face.Compact))
+            {
+                // Tate-chu-yoko shares one cell, but keeps its original UTF-16 span.
+                while (i + 1 < count && next - offset < 4 &&
+                    content.Styles.GetValueOrDefault(basis + next).HasFlag(Face.Compact) &&
+                    char.IsAsciiLetterOrDigit(row.Text[next]) && char.IsAsciiLetterOrDigit(row.Text[offset]) &&
+                    (extra == content.Extras.Count || content.Extras[extra].Start > basis + next))
+                {
+                    i++;
+                    next = i + 1 < count ? offsets[i+1] : row.Text.Length;
+                }
+            }
+            var glyph = row.Text[offset..next];
+            row.Clusters.Add(new(start, glyph, active, style, content.Readings.GetValueOrDefault(start),
+                Break: glyph is "\n" or "\r\n" or "\r" or "\u2028",
+                RelativeTo: relative));
+        }
+        // A trailing line break needs a reachable empty line at row.End.
+        if (input != null && row.Text.EndsWith('\u2028'))
+            row.Clusters.Add(new(basis + row.Text.Length, "", Break: true, RelativeTo: relative));
     }
 
     // Parse only the inert data tree. Never load markup, styles, paths, or addresses.
@@ -145,6 +163,28 @@ internal sealed partial class ReaderSurface
         public readonly Dictionary<int, Ruby> Readings = [];
         public readonly List<Cluster> Extras = [];
         private int Offset => start + Text.Length;
+
+        // Input outside a protected run moves its annotation with that run.
+        // While the IME is previewing over protected text, hide any covered
+        // mark until commit or cancellation restores the original selection.
+        public Fragment Shift(int basis, int from = 0, int to = 0, int delta = 0)
+        {
+            if (basis == 0 && from == to && delta == 0) return this;
+            int Map(int i) => i + basis + (i >= to ? delta : 0);
+            var moved = new Fragment(0);
+            foreach (var pair in Styles)
+                if (pair.Key < from || pair.Key >= to) moved.Styles[Map(pair.Key)] = pair.Value;
+            foreach (var ruby in Readings.Values.Distinct())
+            {
+                if (ruby.Start < to && ruby.End > from) continue;
+                int a = Map(ruby.Start);
+                var next = ruby with { Start = a, End = a + ruby.End - ruby.Start };
+                for (int i = next.Start; i < next.End; i++) moved.Readings[i] = next;
+            }
+            foreach (var item in Extras)
+                if (item.Offset <= from || item.Offset >= to) moved.Extras.Add(item with { Offset = Map(item.Offset) });
+            return moved;
+        }
 
         public void Read(JsonElement nodes, Face style = Face.Normal)
         {

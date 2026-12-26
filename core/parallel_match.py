@@ -10,6 +10,7 @@ from difflib import SequenceMatcher
 from functools import lru_cache
 import re
 
+import chapter_labels
 from series_source import _simplify, normalized
 
 
@@ -18,6 +19,11 @@ def clean(text):
 
 
 def label(text):
+    # Punctuation removal must come after extracting the author's literal mark.
+    without_volume = re.sub(r'^第?\s*[一二三四五六七八九十百零〇\d]+\s*[卷捲巻]\s*', '', text.strip())
+    marker = chapter_labels.split(without_volume)
+    if marker:
+        return marker.key + ' ' + clean(marker.name), marker.key
     text = re.sub(r'^第?[一二三四五六七八九十百零〇\d]+[卷捲巻]', '', clean(text))
     m = re.match(r'^(?:第)?([0-9一二三四五六七八九十零〇]+)[章节話话]', text)
     tag = m[1] if m else next((x for x in ('序章','终章','幕间','后记','尾声','あとがき') if text.startswith(x)), '')

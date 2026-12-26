@@ -27,7 +27,7 @@ def _history(store, bid, chapter):
     for row in rows:
         for k in ('audit', 'recheck', 'result'):
             row[k] = json.loads(row[k]) if row[k] else {}
-        audit_history.enrich(store, row)
+        audit_history.enrich(store, row, include_times=True)
         base = dict(run=row['run'], created=row['created'])
         for key, prior in row['result'].get('reuse_provenance', {}).items():
             records[key].append(dict(base, stage='reuse', origin=prior.get('from_run'),
@@ -37,7 +37,8 @@ def _history(store, bid, chapter):
                 if not vote['id'].startswith('unit:'):
                     continue
                 comp = vote['comparison']
-                records[vote['id'][5:]].append(dict(base, stage=stage, verdict=vote['verdict'],
+                records[vote['id'][5:]].append(dict(run=row['run'], created=comp.get('checked_at'),
+                    stage=stage, verdict=vote['verdict'],
                     reason=vote.get('reason'), quote=(vote.get('evidence') or {}).get('quote'),
                     target=vote.get('target_version'), carried=comp.get('carried', False),
                     kind=comp.get('target_kind'), adoption=comp.get('adoption'),
@@ -55,7 +56,7 @@ def _history(store, bid, chapter):
         records[data['unit']].append(dict(stage='human', created=row['created'], verdict='adopt',
                                           reason=data.get('note'), target=data['candidate']))
     for entries in records.values():
-        entries.sort(key=lambda x: x['created'], reverse=True)
+        entries.sort(key=lambda x: (x['created'] is not None, x['created']), reverse=True)
     return records
 
 
@@ -145,9 +146,17 @@ def _row(store, page, card, parts, issues, coverage, number, summary):
     elif application == '等待套用':
         application = '尚未套用，需先核對受驗稿'
     reason = card['actions']['confirm']['reason']
+    if card.get('draft_blocked') in ('pipeline_active','unresolved_request'):
+        reason = card['draft_blocked']
     actions = []
-    if (final and reason == 'finalized') or (card['finalization'] == 'stale' and not reason):
+    # A leftover working copy must not prevent the explicit, reasoned
+    # reopening of a decision. Reopening never resolves a draft.
+    if (card['finalization'] in ('finalized','stale') and
+            card.get('draft_blocked') in (None,'finalized','stale_finalization') and
+            reason in (None,'finalized','working_copy')):
         actions.append('reopen')
+    if reason == 'working_copy' and hold and card['draft_blocked'] in ('manual_hold','manual_reject'):
+        actions.append('release')
     if not reason:
         actions.append('finalize')
         if hold:
@@ -173,6 +182,7 @@ def _row(store, page, card, parts, issues, coverage, number, summary):
                 candidate=candidate, proposed=audit_history.visible(proposed[0]) if proposed else None,
                 revision=revision, actions=actions, blocked=reason, issues=notes, checked=card['checked'],
                 audit=checks['audit']['state'], recheck=checks['recheck']['state'],
+                pending_approval=bool(pending and card.get('pending_approval')),
                 application=application, receipt=plan.get('receipt'))
 
 
@@ -225,6 +235,9 @@ def handle(store, bid, body):
     if not isinstance(body, dict) or type(body.get('chapter')) is not int or body['chapter'] < 0:
         raise ValueError('請指定有效章節')
     chapter = body['chapter']
+    if 'view' in body or body.get('action') == 'issue':
+        import native_issues
+        return native_issues.handle(store, bid, body)
     if 'action' not in body:
         desktop_contract.fields(body, ('chapter',), ('summary_only',))
         summary = body.get('summary_only', False)
@@ -273,7 +286,8 @@ def handle(store, bid, body):
                         candidate=cid, previous=row['selected'], note=note, whole_unit_finalized=False))
         else:
             manual_review.save(store, key, dict(action=action, basis=row['basis'],
-                                                previous=row['previous'], note=note))
+                                                previous=row['previous'], note=note),
+                               release_over_draft=action=='release' and row['blocked']=='working_copy')
         return desktop_contract._record(store, bid, command, intent,
             dict(saved=True, state='saved', unit=key, action=action, preview_revision=row['revision'],
                  whole_unit_finalized=action == 'finalize', shared=False))

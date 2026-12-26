@@ -1,5 +1,6 @@
 """Windows llama.cpp presets. Never accept a model file or executable from the UI."""
 import subprocess
+from model_runtime import runtime_dir
 
 PROFILES = {
     'breeze': (18082, 'breeze2-8b-q4', 'Llama-Breeze2-8B-Instruct-Text.i1-Q4_K_M.gguf', 4096),
@@ -37,7 +38,7 @@ def launch(root, mode, env):
     engine = base/'sakura-nvfp4-work/llama-cpp/llama-server.exe'
     if not model_path.is_file() or not engine.is_file():
         raise ProviderError(f'找不到 {model} 的現有權重或 llama-server，未下載模型。')
-    log = root/'.runtime'/f'llama-{mode}.log'
+    log = runtime_dir(root)/f'llama-{mode}.log'
     args = [str(engine), '-m', str(model_path), '--alias', model, '--host', '127.0.0.1',
             '--port', str(port), '-ngl', 'auto', '-c', str(context), '--parallel', '1']
     if mode == 'sakura':

@@ -20,8 +20,8 @@ internal sealed partial class SeriesEvidenceWindow
     {
         ResetRange();
         var work = (Works.SelectedItem as Choice)?.Data ?? default;
-        Fill(Sections, A(work, "sections").Select(s => new Choice(S(s, "id"),
-            $"{S(s, "volume_title")} · 第 {N(s, "number")+1} 章 {S(s, "title")} · {SourceLanguage(S(s, "language"))}", s)));
+        Fill(Sections, A(work, "sections").Select(s => ChapterChoice(work, s,
+            $"{S(s, "volume_title")} · ", $" · {SourceLanguage(S(s, "language"))}")));
     }
     private void ResetRange()
     {
