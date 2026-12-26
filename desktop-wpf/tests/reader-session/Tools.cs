@@ -46,7 +46,7 @@ internal partial class SessionWindow
         ShowTools();
         PanelTitle.Text = title;
         Items.Children.Clear();
-        Drawer.Width = Math.Min(ActualWidth * .44, tool == Work ? 445 : 335);
+        Drawer.Width = Math.Min(ActualWidth * .44, tool == Work || tool == Editions || tool == Record ? 445 : 335);
         Drawer.Visibility = Visibility.Visible;
         SearchBox.Visibility = tool == Find ? Visibility.Visible : Visibility.Collapsed;
         Scroll.ScrollToTop();
@@ -55,12 +55,14 @@ internal partial class SessionWindow
     private async void Tool(object sender, RoutedEventArgs e)
     {
         if (busy || Paper.IsComposing) return;
-        if (tool == sender) { HideTool(sender, e); return; }
+        if (tool == sender && !(sender == Record && observation?.Running == true)) { HideTool(sender, e); return; }
         await Saved(async () =>
         {
             tool = (Button)sender;
             if (tool == Contents) await Catalogue();
             else if (tool == Work) await Workspace();
+            else if (tool == Editions) await WholeBook(false, false);
+            else if (tool == Record) ReadingRecord();
             else if (tool == Find)
             {
                 Panel("搜尋本章");

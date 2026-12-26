@@ -39,20 +39,35 @@ public partial class SessionApp : Application
             }));
             return;
         }
+        if (e.Args is ["--check-book" or "--check-observation", var trial])
+        {
+            Shutdown(await SessionWindow.CheckWholeBook(Path.GetFullPath(trial), forms: e.Args[0] == "--check-observation"));
+            return;
+        }
+        if (e.Args is ["--check-release" or "--check-blocked", var evidence, var upgraded])
+        {
+            Shutdown(await SessionWindow.CheckWholeBook(Path.GetFullPath(evidence), Path.GetFullPath(upgraded),
+                unresolved: e.Args[0] == "--check-blocked"));
+            return;
+        }
         try
         {
+            bool firstRead = e.Args is ["--first-read", _];
             string root = e.Args switch
             {
-                [] => Path.Combine(AppContext.BaseDirectory, "workspace"),
-                ["--project", var prepared] when File.Exists(Path.Combine(prepared, "book.json"))
-                    => Path.GetFullPath(prepared),
-                _ => throw new ArgumentException("請指定已建立的試讀副本。")
+                [] => Path.Combine(AppContext.BaseDirectory, "workspace-r06"),
+                ["--project" or "--first-read", var prepared] when
+                    File.Exists(Path.Combine(prepared, "book.json")) &&
+                    File.Exists(Path.Combine(prepared, "reader.sqlite"))
+                    => Path.TrimEndingDirectorySeparator(Path.GetFullPath(prepared)),
+                _ => throw new ArgumentException("請指定已建立的閱讀器試讀副本。")
             };
             var window = new SessionWindow(root);
             MainWindow = window;
             window.Closed += (_, _) => Shutdown();
+            if (firstRead) window.InviteFirstRead();
             window.Show();
-            await window.OpenBook();
+            if (!firstRead) await window.OpenBook();
         }
         catch (Exception ex)
         {
@@ -78,7 +93,8 @@ internal partial class SessionWindow : Window
     internal SessionWindow(string path, Func<SessionHost, object, Task<Receipt?>>? transport = null)
     {
         InitializeComponent();
-        host = new(path);
+        project = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
+        host = new(project);
         queue = new EditQueue(transport == null ? host.Call<Receipt?> : msg => transport(host, msg));
         InitLookup();
         Paper.RevisionRequested += BeginRevision;
@@ -105,7 +121,7 @@ internal partial class SessionWindow : Window
         {
             hide.Stop();
             if (queue.Dirty || queue.Error != null) return;
-            if (tool == null && !Bar.IsMouseOver && !Bar.IsKeyboardFocusWithin) Bar.Opacity = 0;
+            if (tool == null && observation == null && !Bar.IsMouseOver && !Bar.IsKeyboardFocusWithin) Bar.Opacity = 0;
             Status.Text = "";
             Folder.Visibility = Visibility.Collapsed;
         };
@@ -135,10 +151,13 @@ internal partial class SessionWindow : Window
         ShowPage(book.Page);
         busy = false;
         State();
-        if (!queue.Recovery)
+        if (!queue.Recovery && !invited)
             Say("直接選字即可修改，會自動存入試讀副本。移到上緣可顯示工具列。");
-        if (ShowActivated) Paper.FocusEditor();
-        ResumeClose();
+        if (!invited)
+        {
+            if (ShowActivated) Paper.FocusEditor();
+            ResumeClose();
+        }
     }
 
     private void ShowPage(Snapshot page)
@@ -268,7 +287,7 @@ internal partial class SessionWindow : Window
 
     private async void OnClosing(object? sender, CancelEventArgs args)
     {
-        if (closing) return;
+        if (closing || invited && !busyOpening) return;
         args.Cancel = true;
         if (busy) { closeRequested = true; return; }
         if (draftEdit != null)
@@ -277,6 +296,13 @@ internal partial class SessionWindow : Window
             return;
         }
         if (unconfirmed != null) return;
+        if (observation != null && ShowActivated && queue.Error == null && !queue.NeedPage)
+        {
+            if (MessageBox.Show(this, "本次讀者紀錄尚未存檔。要放棄紀錄並關閉嗎？已存的譯稿會保留。",
+                "讀者紀錄", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No)
+                != MessageBoxResult.Yes) return;
+            observation = null;
+        }
         if (queue.NeedPage && !queue.Dirty)
         {
             closing = true;

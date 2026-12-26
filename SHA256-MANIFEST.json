@@ -1630,6 +1630,11 @@
     "sha256": "d87696fdb76565f29951780a7ae191cb9154c98c0c282d5ad156f0a002ea9f9b"
   },
   {
+    "path": "desktop-wpf/tests/reader-session/ReadingRecord.cs",
+    "bytes": 12605,
+    "sha256": "630ab4d7bff42c254dec33a347c7a80d453569e1f55279be15e8f29d63b7b17e"
+  },
+  {
     "path": "desktop-wpf/tests/reader-session/Review.cs",
     "bytes": 14045,
     "sha256": "6cda57acbbf22ca044d1e7520eceb1025d26f169e5aa43b55dd184cc5523a1fd"
@@ -1646,18 +1651,18 @@
   },
   {
     "path": "desktop-wpf/tests/reader-session/SessionHost.cs",
-    "bytes": 5484,
-    "sha256": "1e5685430084a419b97cde840b9d73454645e09cbadfd182992142c8f1227429"
+    "bytes": 5865,
+    "sha256": "57c3795d04288f74584b44044ad9c789958b098273aab326f9d58535715d1a3e"
   },
   {
     "path": "desktop-wpf/tests/reader-session/SessionWindow.xaml",
-    "bytes": 8495,
-    "sha256": "4117e8e087fa3917d09d53522d49580d1b40001153018a2333285d90c6b74d6a"
+    "bytes": 10211,
+    "sha256": "60d447e05be8e50b423a52df2c54fa2d353cc9d2b41698e06fcc865ac74ecae9"
   },
   {
     "path": "desktop-wpf/tests/reader-session/SessionWindow.xaml.cs",
-    "bytes": 16524,
-    "sha256": "04dbb49efa5e89bd54d762b0c7ebb1578c2bf6041583f417406d38b951749308"
+    "bytes": 17983,
+    "sha256": "58796f76236653191f44a483e194536505c7c22e0d320b5d53b280d7bad82082"
   },
   {
     "path": "desktop-wpf/tests/reader-session/SuggestionCheck.cs",
@@ -1681,8 +1686,18 @@
   },
   {
     "path": "desktop-wpf/tests/reader-session/Tools.cs",
-    "bytes": 14202,
-    "sha256": "15433391e46a3b12b61264d4eab80fbfef21878477851a2e0232e09e7d79efb2"
+    "bytes": 14419,
+    "sha256": "1e0df4da404bfd5552ff0cdf023188070322ab8117aca817adec2fc9ef6981c7"
+  },
+  {
+    "path": "desktop-wpf/tests/reader-session/WholeBook.cs",
+    "bytes": 10811,
+    "sha256": "53d328bd1de30e26ca18683ee77e78c8a9049a85bb21ecf366ecb6afbd4670de"
+  },
+  {
+    "path": "desktop-wpf/tests/reader-session/WholeBookCheck.cs",
+    "bytes": 16611,
+    "sha256": "91576cb233732e7214c63bf58c2181d222040a6de0e6886f8540ed4f34d55544"
   },
   {
     "path": "desktop-wpf/tests/reader-session/WithdrawalCheck.cs",
@@ -1691,8 +1706,8 @@
   },
   {
     "path": "desktop-wpf/tests/reader-session/build.ps1",
-    "bytes": 1511,
-    "sha256": "4fd7e1b63ba0fa6eda75cf98bf27c64d57f2bc7d6b3eed3432105c5cf65c18a1"
+    "bytes": 1639,
+    "sha256": "16c914474da5621d21d3bc53cdea9674bd9922b6f552d905eace4dc26299359e"
   },
   {
     "path": "desktop-wpf/tests/reader/App.xaml",
