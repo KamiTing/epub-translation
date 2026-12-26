@@ -46,7 +46,7 @@ internal sealed partial class ReaderWindow
     {
         Contents.Visibility = Visible(!Contents.IsVisible);
         OptionsCard.Visibility = Visibility.Collapsed;
-        if (!Contents.IsVisible) Surface.Focus();
+        if (!Contents.IsVisible) FocusPage();
         else SwitchList(MarksPanel.IsVisible ? BookmarkTab : ChapterTab, e);
     }
 
@@ -62,14 +62,15 @@ internal sealed partial class ReaderWindow
 
     private ReadingMark? CurrentMark()
     {
-        if (!initialized || page == null) return null;
+        if (!initialized || page == null || Unsaved || stalled != null || Surface.IsComposing) return null;
         var a = Here;
         if (page.Items.Length == 0)
             return new(Chapter.Id,Chapter.ChapterId,"image-only",0,false,0,0,null,0,0);
         var row = LineAt(a);
         if (a == null || row == null) return null;
         return new(row.Chapter,Chapter.ChapterId,row.Id,row.Order,a.IsSource,a.Start,a.Length,
-            row.Selected,row.Version,row.DraftVersion);
+            row.Selected,row.Version,row.DraftVersion,Inline ? document!.Version : null,
+            Inline ? Surface.DocumentPosition : null);
     }
     private void ScheduleSave()
     {
@@ -89,8 +90,9 @@ internal sealed partial class ReaderWindow
         }
     }
 
-    private void Bookmark(object sender, RoutedEventArgs e)
+    private async void Bookmark(object sender, RoutedEventArgs e)
     {
+        if (!await FlushDocument()) return;
         if (stateBlocked) { Notice("舊紀錄無法開啟，這次不變更書籤。"); return; }
         if (CurrentMark() is not {} mark || loading) return;
         state.Marks.RemoveAll(m => m.ChapterId == mark.ChapterId && m.Id == mark.Id &&
@@ -126,7 +128,7 @@ internal sealed partial class ReaderWindow
 
     private async void Missing(object sender, RoutedEventArgs e)
     {
-        if (edition || loading || writing || page == null) return;
+        if (edition || loading || writing || page == null || !await FlushDocument()) return;
         var here = LineAt(Here);
         try
         {
@@ -145,7 +147,7 @@ internal sealed partial class ReaderWindow
 
     private async void Keys(object sender, KeyEventArgs e)
     {
-        if (e.Handled || e.Key == Key.ImeProcessed || composing || writing) return;
+        if (e.Handled || e.Key == Key.ImeProcessed || Surface.IsComposing || composing || writing || Paused) return;
         var mod = Keyboard.Modifiers;
         bool ctrl = mod == ModifierKeys.Control;
         var k = e.Key;
@@ -167,6 +169,7 @@ internal sealed partial class ReaderWindow
             if (OptionsCard.IsVisible) Options(this,e);
             else if (Contents.IsVisible) ShowContents(this,e);
             else if (immersive) ToggleImmersion(this,e);
+            else if (Inline && Surface.EditCaret >= 0) Surface.EditKey(Key.Escape, ModifierKeys.None);
             else if (Surface.SelectedText.Length > 0) Surface.ClearSelection();
             else Close();
             return;
@@ -174,13 +177,27 @@ internal sealed partial class ReaderWindow
         if (!initialized || loading) return;
         if (ctrl && k == Key.D) Bookmark(this,e);
         else if (ctrl && k == Key.K) Inspect(this,e);
+        else if (Inline && ctrl && k == Key.S)
+        {
+            e.Handled = true;
+            await FlushDocument();
+            return;
+        }
+        else if (Inline && (ctrl && k is Key.Z or Key.Y || mod == (ModifierKeys.Control | ModifierKeys.Shift) && k == Key.Z))
+        {
+            e.Handled = true;
+            if (ctrl && k == Key.Z && batches.Count == 0 && !document!.CanUndo && undo != null) Undo(this,e);
+            else await Travel(ctrl && k == Key.Z);
+            return;
+        }
         else if (!edition && ctrl && k == Key.Z && joinUndo != null && state.View == ReaderView.Translation) UndoJoin(this,e);
         else if (!edition && ctrl && k == Key.Z && undo != null) Undo(this,e);
         else if (mod != ModifierKeys.None) return;
         else if (k == Key.F11) ToggleImmersion(this,e);
-        else if (!edition && k == Key.F2) Correct(this,e);
+        else if (!edition && !Inline && k == Key.F2) Correct(this,e);
         else if (!edition && k == Key.F8) Missing(this,e);
-        else if (Surface.IsKeyboardFocusWithin && k is Key.PageDown or Key.PageUp or Key.Space)
+        else if (Surface.IsKeyboardFocusWithin && (k is Key.PageDown or Key.PageUp ||
+            k == Key.Space && (!Inline || Surface.EditCaret < 0)))
         {
             e.Handled = true;
             bool forward = k != Key.PageUp;

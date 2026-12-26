@@ -253,6 +253,13 @@ def replace_inner(node,unit,text):
     for c in list(node):node.remove(c)
     node.text=wrapper.text
     for c in list(wrapper):node.append(c)
+    # A line break inside one selected translation must survive XHTML's
+    # default whitespace collapsing. Preserve the exact text for frozen
+    # selection verification, and the outer source node for edition lookup.
+    if '\n' in text or '\u2028' in text:
+        style=node.get('style','').strip().rstrip(';')
+        if not re.search(r'white-space\s*:\s*pre-wrap\s*$',style,re.I):
+            node.set('style',(style+'; ' if style else '')+'white-space: pre-wrap')
 def export(data,units,selected,opf,bilingual=False,draft=False,*,layout=(None,None),joins=()):
     import joined_publication, source_coverage
     resources=container(data);docs={};verified_nodes={}

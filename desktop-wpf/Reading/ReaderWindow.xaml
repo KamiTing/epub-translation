@@ -30,6 +30,7 @@
     </Style>
   </Window.Resources>
   <Grid>
+    <Grid.RowDefinitions><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
     <Grid x:Name="ViewArea">
       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
       <Border x:Name="Header" Padding="17,12" BorderThickness="0,0,0,1" BorderBrush="{StaticResource Line}">
@@ -76,9 +77,26 @@
           </DockPanel>
         </Border>
         <Grid Grid.Column="1" Margin="12,6">
+          <Grid.RowDefinitions><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
           <local:ReaderSurface x:Name="Surface" AutomationProperties.Name="書籍本文"/>
           <TextBlock x:Name="Loading" Text="正在開啟…" Foreground="{StaticResource Muted}" FontSize="16"
                      HorizontalAlignment="Center" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
+          <!-- Keep the same text viewport when the final line enters view. -->
+          <Grid Grid.Row="1" Height="38" Margin="8,1,8,0">
+            <Grid.ColumnDefinitions><ColumnDefinition MaxWidth="370"/><ColumnDefinition/></Grid.ColumnDefinitions>
+            <DockPanel x:Name="DocumentBar" Visibility="Collapsed" VerticalAlignment="Center">
+              <Button x:Name="ReaderDocUndo" DockPanel.Dock="Left" Content="復原" Click="DocumentHistory" ToolTip="復原（Ctrl＋Z）"/>
+              <Button x:Name="ReaderDocRedo" DockPanel.Dock="Left" Content="重做" Click="DocumentHistory" ToolTip="重做（Ctrl＋Y）"/>
+              <TextBlock x:Name="ReaderSaveStatus" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Foreground="{StaticResource Muted}"
+                         Margin="10,0" FontSize="13" AutomationProperties.LiveSetting="Polite"/>
+            </DockPanel>
+            <Button x:Name="ReaderNextSection" Grid.Column="1" Visibility="Collapsed" HorizontalAlignment="Right"
+                    Click="NextSection" Foreground="{StaticResource Mint}">
+              <TextBlock x:Name="ReaderNextTitle" TextTrimming="CharacterEllipsis"/>
+            </Button>
+            <TextBlock x:Name="ReaderEndLabel" Grid.Column="1" Visibility="Collapsed" Text="已讀至最後一章"
+                       VerticalAlignment="Center" HorizontalAlignment="Right" Foreground="{StaticResource Muted}" Margin="12,0"/>
+          </Grid>
         </Grid>
       </Grid>
       <StackPanel Grid.Row="2">
@@ -193,5 +211,19 @@
         </DockPanel>
       </Border>
     </Grid>
+    <Border x:Name="RecoveryBar" Grid.Row="1" Padding="20,12" Background="{StaticResource Panel}"
+            BorderBrush="{StaticResource Gold}" BorderThickness="0,1,0,0" Visibility="Collapsed">
+      <StackPanel>
+        <TextBlock x:Name="RecoveryReason" TextWrapping="Wrap" Foreground="{StaticResource Gold}"
+                   AutomationProperties.LiveSetting="Assertive"/>
+        <WrapPanel Margin="0,7,0,0">
+          <Button x:Name="ReaderRetry" Content="重試儲存" Click="RetryDocument" Style="{StaticResource Primary}"/>
+          <Button x:Name="ReaderAdjust" Content="繼續修改" Click="AdjustDocument" Visibility="Collapsed"/>
+          <Button x:Name="ReaderBackup" Content="另存文字" Click="BackupDocument"/>
+          <Button x:Name="ReaderReload" Content="放棄未存修改並重讀" Click="AbandonDocument"/>
+          <Button x:Name="ReaderKeep" Content="保留暫存並關閉" Click="KeepDocument"/>
+        </WrapPanel>
+      </StackPanel>
+    </Border>
   </Grid>
 </Window>

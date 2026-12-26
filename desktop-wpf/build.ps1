@@ -4,6 +4,8 @@ param(
     [Parameter(Mandatory)][string]$Output,
     [string]$Core = (Split-Path $PSScriptRoot -Parent),
     [string]$DotNet = 'dotnet',
+    # Optional, existing local installation. Never copy its books or profiles.
+    [string]$RuntimeFrom,
     [ValidatePattern('^\d+\.\d+\.\d+(?:[-+][a-zA-Z0-9.-]+)?$')][string]$Version
 )
 $ErrorActionPreference = 'Stop'
@@ -28,11 +30,12 @@ if (!$product -or ($Version -and $Version -cne $product)) { throw 'Desktop ident
 $engine = Join-Path $Output 'engine'
 & $Python -B $builder --export-core $engine
 if ($LASTEXITCODE) { throw 'Core export failed.' }
-$inference = Split-Path $Core -Parent
+$runtime = if ($RuntimeFrom) { (Resolve-Path -LiteralPath $RuntimeFrom).Path } else { $Core }
+$inference = Split-Path $runtime -Parent
 if (Test-Path -LiteralPath (Join-Path $inference 'local-inference\models') -PathType Container) {
     [IO.File]::WriteAllText((Join-Path $engine 'inference.path'), $inference, [Text.UTF8Encoding]::new($false))
 }
-$agy = Join-Path $Core '.runtime\agy\agy.exe'
+$agy = Join-Path $runtime '.runtime\agy\agy.exe'
 if (Test-Path -LiteralPath $agy -PathType Leaf) {
     $cli = New-Item -ItemType Directory -Path (Join-Path $engine '.runtime\agy') -Force
     Copy-Item -LiteralPath $agy -Destination $cli.FullName

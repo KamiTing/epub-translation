@@ -36,7 +36,6 @@ internal sealed partial class ReaderWindow : Window
     private bool initialized, loading, writing, stateBlocked, shut, immersive, redrawing;
     private int chapterIndex;
     private ReaderChapter Chapter => toc!.Chapters[chapterIndex];
-    private ReaderAnchor? Here => Surface.SelectionVisible ? Surface.SelectionStart : Surface.Position;
     private ReaderLine? LineAt(ReaderAnchor? anchor) => page?.Items.FirstOrDefault(i => i.Id == anchor?.Id);
     internal ReaderChapter? StartChapter { get; init; }
     internal ReadingTarget? Destination { get; private set; }
@@ -63,12 +62,21 @@ internal sealed partial class ReaderWindow : Window
         idle.Tick += (_, _) => { idle.Stop(); SavePosition(); };
         suggestions.Tick += CheckSuggestion;
         Surface.SelectionChanged += (_, _) => { UpdateSelection(); ScheduleSave(); };
-        Surface.PositionChanged += (_, _) => ScheduleSave();
+        Surface.PositionChanged += (_, _) => { ScheduleSave(); SectionEnd(); };
         Surface.PreviewMouseDown += (_, _) => OptionsCard.Visibility = Visibility.Collapsed;
         Surface.PreviewMouseWheel += Wheel;
         WatchInput();
+        WatchDocument();
         WireMenu();
-        Closed += (_, _) => { shut = true; idle.Stop(); suggestions.Stop(); session.Cancel(); };
+        Closed += (_, _) =>
+        {
+            shut = true;
+            idle.Stop();
+            pause.Stop();
+            checkpoint.Stop();
+            suggestions.Stop();
+            session.Cancel();
+        };
     }
 
     private static Visibility Visible(bool yes) => yes ? Visibility.Visible : Visibility.Collapsed;
@@ -97,11 +105,13 @@ internal sealed partial class ReaderWindow : Window
         {
             await ReloadToc();
             if (shut) return;
+            var recovery = PreviousDraft();
             if (StartChapter is { } selected && (initial != null || string.IsNullOrWhiteSpace(selected.ChapterId) ||
                 !toc!.Chapters.Any(c => c.Id == selected.Id && c.ChapterId == selected.ChapterId)))
             {
                 Contents.Visibility = Visibility.Visible;
                 SwitchList(ChapterTab, e);
+                if (recovery != null) await CheckRecovery(recovery, false);
                 throw new InvalidDataException("指定的章節已變更，請從目錄重新選擇。");
             }
             var resume = initial == null && StartChapter == null ? state.Position : null;
@@ -120,6 +130,7 @@ internal sealed partial class ReaderWindow : Window
                 if (await LoadPage(toc!.Chapters.FirstOrDefault(c => c.Id == chapter)?.Id ?? toc!.Chapters[0].Id))
                     Notice("找不到舊位置，已回到章首。");
             }
+            if (recovery != null && !shut) await CheckRecovery(recovery, false);
             if (!edition && !shut) await ReadSuggestion();
         }
         catch (Exception ex) { Failure(ex); }
@@ -155,7 +166,7 @@ internal sealed partial class ReaderWindow : Window
     private async Task<bool> LoadPage(int chapter, int offset = 0, ReaderAnchor? anchor = null,
         ReadingMark? mark = null, bool end = false)
     {
-        if (loading || shut || toc == null) return false;
+        if (loading || shut || toc == null || !await FlushDocument()) return false;
         loading = true;
         idle.Stop();
         Loading.Visibility = Visibility.Visible;
@@ -166,17 +177,32 @@ internal sealed partial class ReaderWindow : Window
             if (index < 0 || mark != null && toc.Chapters[index].ChapterId != mark.ChapterId)
                 throw new InvalidOperationException("原來的章節已變更。請從目錄重新選擇。");
             if (anchor?.Id == "image-only" && toc.Chapters[index].Total == 0) anchor = null;
-            var packet = await data.Page(chapter, offset, anchor?.Id);
+            ReaderDocument? chapterDocument = null;
+            if (!edition && toc.Chapters[index].Total > 0 && !storageBlocked)
+            {
+                try { chapterDocument = await data.Document(chapter); }
+                catch (Exception ex) when (ex is CoreRefusal or InvalidDataException)
+                {
+                    Notice($"本章暫時只能閱讀。{ex.Message}");
+                }
+            }
+            var packet = chapterDocument?.Page ?? await data.Page(chapter, offset, anchor?.Id);
+            if (anchor != null && !packet.Items.Any(i => i.Id == anchor.Id))
+                throw new InvalidDataException("章段與閱讀位置不符，請重選章節。");
             var images = await data.Pictures(packet);
             if (shut) return false;
             var at = packet.Items.FirstOrDefault(i => i.Id == anchor?.Id);
+            var resume = mark?.DocumentVersion != null && mark.DocumentVersion == chapterDocument?.Version
+                ? mark.Position : null;
             if (at != null && (mark != null && !mark.Matches(at) ||
                 !initialized && initial?.Version != null && (initial.Version != at.Version || initial.Selected != at.Selected)))
             {
+                resume = null;
                 anchor = new ReaderAnchor(at.Id, at.Target == null, 0);
                 Notice("這段的稿件已變更，已回原段。請重新核對選文。");
             }
             chapterIndex = index;
+            document = chapterDocument;
             page = packet;
             pictures = images;
             paragraphs = Prepare(packet);
@@ -192,8 +218,9 @@ internal sealed partial class ReaderWindow : Window
             ReaderPrevious.IsEnabled = prev || index > 0;
             ReaderNext.IsEnabled = next || index + 1 < toc.Chapters.Length;
             ReaderStudio.IsEnabled = packet.Items.Length != 0;
+            ReaderSuggestion.IsEnabled = document != null;
             initialized = true;
-            Draw(anchor);
+            Draw(anchor, resume);
             if (end) _ = Dispatcher.InvokeAsync(() => { if (page == packet) Surface.ScrollToEdge(true); }, DispatcherPriority.Loaded);
             return true;
         }
@@ -203,7 +230,8 @@ internal sealed partial class ReaderWindow : Window
             loading = false;
             Loading.Visibility = Visibility.Collapsed;
             ViewArea.IsEnabled = true;
-            if (!shut && page != null) { Surface.Focus(); ScheduleSave(); }
+            if (!shut && page != null) { FocusPage(); ScheduleSave(); }
+            ResumeClosing();
         }
     }
 
@@ -220,7 +248,7 @@ internal sealed partial class ReaderWindow : Window
             r.Label,r.BlankLinesBefore,r.Tag,Art(r.Id,"before"),Art(r.Id,"after"),r.JoinPrevious)).ToArray();
     }
 
-    private void Draw(ReaderAnchor? anchor)
+    private void Draw(ReaderAnchor? anchor, ReaderPosition? position = null)
     {
         if (page == null || toc == null) return;
         var row = LineAt(anchor);
@@ -242,11 +270,17 @@ internal sealed partial class ReaderWindow : Window
         redrawing = true;
         try
         {
-            Surface.SetPage(paragraphs, pictures, state.View, state.Vertical, state.Size,
-                state.People ? Words("人物") : [], state.Terms ? Words("術語") : [], anchor);
+            if (Inline)
+                Surface.SetEditableDocument(document!.Text, state.Vertical, state.Size,
+                    document.Protections, position ?? DocumentLocation(anchor), Appearance());
+            else
+                Surface.SetPage(paragraphs, pictures, state.View, state.Vertical, state.Size,
+                    state.People ? Words("人物") : [], state.Terms ? Words("術語") : [], anchor);
         }
         finally { redrawing = false; }
         UpdateSelection();
+        UpdateSaveState();
+        SectionEnd();
         ScheduleSave();
     }
 
@@ -259,6 +293,10 @@ internal sealed partial class ReaderWindow : Window
     }
 
     private async void Turn(object sender, RoutedEventArgs e) => await Step(sender == ReaderNext);
+    private async void NextSection(object sender, RoutedEventArgs e)
+    {
+        if (ReaderNextSection.IsVisible && Surface.AtEnd) await Step(true);
+    }
     private async Task Step(bool forward)
     {
         if (page == null || toc == null || loading || writing ||
@@ -279,7 +317,7 @@ internal sealed partial class ReaderWindow : Window
     private async void Wheel(object sender, MouseWheelEventArgs e)
     {
         bool forward = e.Delta < 0;
-        if (loading || !(forward ? Surface.AtEnd : Surface.AtStart)) return;
+        if (loading || Surface.IsComposing || !(forward ? Surface.AtEnd : Surface.AtStart)) return;
         e.Handled = true;
         if ((DateTime.UtcNow - lastWheel).TotalMilliseconds < 500) return;
         lastWheel = DateTime.UtcNow;
@@ -289,31 +327,40 @@ internal sealed partial class ReaderWindow : Window
     private void Options(object sender, RoutedEventArgs e)
     {
         OptionsCard.Visibility = Visible(!OptionsCard.IsVisible);
-        if (!OptionsCard.IsVisible) Surface.Focus();
+        if (!OptionsCard.IsVisible) FocusPage();
     }
     // At the very top keep the title, ruby and any leading plate in view.
-    private ReaderAnchor? ReflowPosition => Surface.AtStart && (Surface.SelectionStart == null ||
+    private ReaderAnchor? ReflowPosition => Surface.AtStart && (RangeStart == null ||
         Here is { Start:0, Length:0 } first && first.Id == page?.Items.FirstOrDefault()?.Id) ? null : Here;
-    private void Direction(object sender, RoutedEventArgs e) { state.Vertical = sender == Vertical; Draw(ReflowPosition); }
-    private void FontChange(object sender, RoutedEventArgs e)
+    private void Reflow() => Draw(ReflowPosition, Inline ? Surface.AtStart
+        ? Surface.DocumentPosition with { ReadingOffset = 0, Relative = 0 } : Surface.DocumentPosition : null);
+    private async void Direction(object sender, RoutedEventArgs e)
     {
-        state.Size = Math.Clamp(state.Size + (sender == Bigger ? 2 : -2),16,36);
-        Draw(ReflowPosition);
+        if (!await FlushDocument()) return;
+        state.Vertical = sender == Vertical;
+        Reflow();
     }
-    private void Highlight(object sender, RoutedEventArgs e)
+    private async void FontChange(object sender, RoutedEventArgs e)
     {
-        if (!initialized) return;
+        if (!await FlushDocument()) return;
+        state.Size = Math.Clamp(state.Size + (sender == Bigger ? 2 : -2),16,36);
+        Reflow();
+    }
+    private async void Highlight(object sender, RoutedEventArgs e)
+    {
+        if (!initialized || !await FlushDocument()) return;
         state.People = MarkPeople.IsChecked == true;
         state.Terms = MarkTerms.IsChecked == true;
-        Draw(ReflowPosition);
+        Reflow();
     }
-    private void ChangeMode(object sender, RoutedEventArgs e)
+    private async void ChangeMode(object sender, RoutedEventArgs e)
     {
-        if (edition) return;
+        if (edition || !await FlushDocument()) return;
+        var here = ReflowPosition;
         state.View = sender == ReadSource ? ReaderView.Source :
             sender == ReadParallel ? ReaderView.Parallel : ReaderView.Translation;
-        Draw(ReflowPosition);
-        Surface.Focus();
+        Draw(here);
+        FocusPage();
     }
 
     private void ToggleImmersion(object sender, RoutedEventArgs e)
@@ -323,16 +370,37 @@ internal sealed partial class ReaderWindow : Window
         Message.Visibility = Visible(!immersive && ReaderNotice.Text.Length != 0);
         Header.Visibility = Footer.Visibility = Visible(!immersive);
         RestoreChrome.Visibility = Visible(immersive);
-        Surface.Focus();
+        UpdateSaveState();
+        FocusPage();
     }
 
-    private void Leave(object? sender, CancelEventArgs e)
+    private async void Leave(object? sender, CancelEventArgs e)
     {
+        if (keepOnClose) return;
+        if (stalled != null || Surface.IsComposing)
+        {
+            e.Cancel = true;
+            if (stalled != null) ReaderKeep.Focus();
+            else Notice("請先完成選字或取消組字。");
+            return;
+        }
+        if (flushing || savingHistory)
+        {
+            e.Cancel = closeRequested = true;
+            return;
+        }
         if (writing || composing) { e.Cancel = true; return; }
         if (Dirty)
         {
             e.Cancel = true;
             AskDiscard(true);
+            return;
+        }
+        if (Unsaved)
+        {
+            e.Cancel = true;
+            closeRequested = true;
+            await FlushDocument();
             return;
         }
         SavePosition();

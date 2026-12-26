@@ -110,7 +110,12 @@ class PresentationTests(unittest.TestCase):
   assignment=call('epub_get_assignment')
   if assignment.get('paged_result'):
    assignment=json.loads(''.join(call('epub_get_tool_page',payload_id=assignment['payload_id'],page=i)['json_text'] for i in range(assignment['total_pages'])))
-  self.assertEqual(assignment['input_presentation'],'markdown');self.assertIn('context_in_required_pages',call('epub_get_context'))
+  self.assertEqual(assignment['input_presentation'],'markdown')
+  context=call('epub_get_context')
+  self.assertTrue(context['context_in_required_pages'])
+  self.assertIn('epub_get_review_text',context['instruction'])
+  for term in ('epub_get_review_text','draft_pages-1','render_hash','paged_result=true','payload_id','epub_get_tool_page'):
+   self.assertIn(term,assignment['read_instruction'])
   for i in range(assignment['draft_pages']):
    payload=tool_result(call('epub_get_review_text',page=i));self.assertNotIn('structuredContent',payload);self.assertIn('\n\n## ',payload['content'][0]['text'])
   receipt=call('epub_submit_candidates',text=dumps(self.result()));self.assertTrue(receipt['saved'])

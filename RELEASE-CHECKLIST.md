@@ -1,6 +1,6 @@
 # 譯本工房原生交付檢查
 
-本頁適用於 D 候選版 0.46.0-rc.6。[本輪結果](docs/evaluations/2026-12-26-native-only/d.md) · [G1 整合基準](docs/evaluations/2026-12-26-native-only/g1.md) · [舊版歷次檢查](https://github.com/KamiTing/epub-translation/blob/b94ee9c1586c97ebfcad5f669c066460efadb6bf/RELEASE-CHECKLIST.md)
+本頁適用於原生整合候選版 0.46.0-rc.7。[本輪結果](docs/evaluations/2026-12-26-native-only/rc7.md) · [D 基準](docs/evaluations/2026-12-26-native-only/d.md) · [G1 整合基準](docs/evaluations/2026-12-26-native-only/g1.md) · [舊版歷次檢查](https://github.com/KamiTing/epub-translation/blob/b94ee9c1586c97ebfcad5f669c066460efadb6bf/RELEASE-CHECKLIST.md)
 
 ## 交付前
 
@@ -23,6 +23,8 @@
 - 原始碼沿用 [LICENSE](LICENSE)。[THIRD_PARTY.json](THIRD_PARTY.json) 列出執行核心所需的 16 個 Python 套件。系統提供的 .NET Desktop Runtime、Python 環境及使用者另外選用的模型或 CLI 不隨來源發送。已退出的元件授權保留在舊版封存中。
 
 ## 實際操作
+
+閱讀器變更要在隔離副本查驗工作稿、書籤、選取範圍、確認過的譯文與舊成品。模擬寫入成功但視窗遺失回覆，確認只讀回執。未核對的閱讀器暫存會擋住該書匯出及整庫交接。切換後再啟動本機模型並重開程式，確認執行紀錄沒有改動發行檔。
 
 1. 走[無 Node 的必要測試](tests/native-checks.md)中受變更影響的項目，核對預設核心、獨立匯出、損壞拒絕和升版續跑。不可用略過代替通過。
 2. 依[安裝演練](desktop-wpf/tests/native-install.md)使用一般啟動檔。只驗回退時，於該頁的 `installation.py` 參數附加 `--sections rollback`。依序用候選版寫入，0.45.1 讀回，再用候選版讀回。核對同一庫的最新修訂、書籤、既有派送及回執，不以備份書庫覆蓋新稿。

@@ -25,7 +25,7 @@ internal sealed partial class ReaderSurface
 {
     // Only the short R01 sample pushes snapshots into local history.
     private sealed record Snapshot(string Text, int Anchor, int Active, bool Upstream, double Scroll,
-        int Leading = 0, double Relative = 0)
+        int Leading = 0, double Relative = 0, Decoration[]? Decorations = null)
     {
         internal int Start => Math.Min(Anchor, Active);
         internal int End => Math.Max(Anchor, Active);
@@ -70,7 +70,7 @@ internal sealed partial class ReaderSurface
     }
 
     private Snapshot Capture() => new(document, origin, caret, wrapEnd, Offset, ReadingOffset,
-        LeadingBand is { } first && Viewport > 0 ? (first.Top - Offset) / Viewport : 0);
+        LeadingBand is { } first && Viewport > 0 ? (first.Top - Offset) / Viewport : 0, decorations);
     private static string Normalize(string text) => text.Replace("\r\n", "\n").Replace('\r', '\n');
     private static bool IsPlainText(string text, bool allowObject = false)
     {
@@ -120,13 +120,21 @@ internal sealed partial class ReaderSurface
 
     // This same route lays out temporary IME text, but only a committed edit
     // publishes a replacement or updates history.
-    private void Display(Snapshot state, int start = 0, int suffix = 0)
+    private void Display(Snapshot state, int start = 0, int suffix = 0, Snapshot? basis = null)
     {
         changing = true;
         try
         {
             pendingPosition = null;
-            if (editingDocument) PatchDocument(state.Text, start, suffix);
+            if (editingDocument)
+            {
+                // Re-evaluate an IME preview against its original anchors.
+                // Cancellation must recover even a fully covered illustration.
+                decorations = basis?.Decorations is { Length: > 0 } original
+                    ? MoveDecorations(original, start, basis.Text.Length - suffix, state.Text.Length - basis.Text.Length)
+                    : state.Decorations ?? [];
+                PatchDocument(state.Text, start, suffix);
+            }
             else
             {
                 var paragraphs = state.Text.Split('\n').Select((line, index) =>
@@ -209,7 +217,7 @@ internal sealed partial class ReaderSurface
         }
         RejectedInput = null;
         int at = start + replacement.Length;
-        Display(new(next, at, at, false, before.Scroll), start, suffix);
+        Display(new(next, at, at, false, before.Scroll), start, suffix, before);
         if (changed && editingDocument)
         {
             if (kind == "typing" && start != end) kind = "replace";
@@ -338,7 +346,12 @@ internal sealed partial class ReaderSurface
         else
         {
             int column = key == Key.End ? int.MaxValue : line.Cells.TakeWhile(c => c.Glyph.Start < caret).Count();
-            if (key != Key.End) line = bands[Math.Clamp(index + delta, 0, bands.Count - 1)];
+            if (key != Key.End)
+            {
+                int i = index + delta;
+                while (i >= 0 && i < bands.Count && (bands[i].Picture != null || bands[i].Label != null)) i += delta;
+                if (i >= 0 && i < bands.Count) line = bands[i];
+            }
             upstream = column >= line.Cells.Count;
             next = upstream ? line.Cells is [.., { Glyph.Break: true } last] ? last.Glyph.Start : line.End
                 : line.Cells[column].Glyph.Start;

@@ -77,15 +77,6 @@ internal sealed partial class ReaderSurface
         for (int index = 0; index < rows.Count; index++)
         {
             var row = rows[index];
-            var p = row.Paragraph;
-            if (row.First)
-            {
-                top += em * 1.65 * Math.Clamp(p.BlankLines, 0, 100);
-                Pictures(row, p.Before);
-                if (!string.IsNullOrWhiteSpace(p.Status)) Label(row, p.Status, true);
-            }
-            if (row.Caption.Length > 0) Label(row, row.Caption, false);
-            var size = em * (p.Tag switch { "h1" => 1.4, "h2" => 1.25, "h3" => 1.15, _ => 1 });
             // Wrap joined text only once. Each cluster still points into the
             // original row, including inline art, emphasis and ruby offsets.
             var clusters = row.Clusters;
@@ -96,19 +87,34 @@ internal sealed partial class ReaderSurface
                 if (ReferenceEquals(clusters,row.Clusters)) clusters = [.. row.Clusters];
                 clusters.AddRange(rows[++index].Clusters);
             }
-            Wrap(row, clusters, size, ref top);
-            var last = rows[index];
-            top += em * (last.Last ? .56 : .24);
-            if (last.Last) Pictures(last, last.Paragraph.After, true);
+            LayoutRow(row, rows[index], clusters, ref top, bands);
         }
 
         UpdateExtent(top);
         scroll.Value = anchor != null && Locate(anchor) is int offset ? Destination(offset) : 0;
+    }
+
+    private void LayoutRow(Row row, Row last, List<Cluster> clusters, ref double cursor, List<Band> target)
+    {
+        double top = cursor;
+        var p = row.Paragraph;
+        if (row.First)
+        {
+            top += em * 1.65 * Math.Clamp(p.BlankLines, 0, 100);
+            Pictures(row, p.Before);
+            if (!string.IsNullOrWhiteSpace(p.Status)) Label(row, p.Status, true);
+        }
+        if (row.Caption.Length > 0) Label(row, row.Caption, false);
+        var size = em * (p.Tag switch { "h1" => 1.4, "h2" => 1.25, "h3" => 1.15, _ => 1 });
+        Wrap(row, clusters, size, ref top, target);
+        top += em * (last.Last ? .56 : .24);
+        if (last.Last) Pictures(last, last.Paragraph.After, true);
+        cursor = top;
 
         void Label(Row row, string value, bool warning)
         {
             double size = Math.Clamp(em * .7, 13, 18);
-            bands.Add(new(row, top, size * 1.8, size, [], value, warning));
+            target.Add(new(row, top, size * 1.8, size, [], value, warning));
             top += size * 1.8;
         }
         void Pictures(Row row, IReadOnlyList<ReaderPicture>? list, bool trailing = false)
@@ -119,7 +125,7 @@ internal sealed partial class ReaderSurface
                 var image = Decode(picture);
                 double dimension = image == null ? em * 2.5 : Math.Min(Viewport * .82, lineLength *
                     (vertical ? (double)image.PixelWidth / image.PixelHeight : (double)image.PixelHeight / image.PixelWidth));
-                bands.Add(new(row, top, dimension, em, [], Picture: picture, Trailing: trailing));
+                target.Add(new(row, top, dimension, em, [], Picture: picture, Trailing: trailing));
                 top += dimension + em;
             }
         }
@@ -234,7 +240,11 @@ internal sealed partial class ReaderSurface
             if (bands[editingDocument ? mid : textLines[mid]].Start <= offset) first = mid;
             else last = mid;
         }
-        return editingDocument ? first : textLines[first];
+        if (!editingDocument) return textLines[first];
+        // Standalone images at the end share the final text offset. They are
+        // never a caret destination, even when the last line is empty.
+        while (first > 0 && bands[first].Trailing) first--;
+        return first;
     }
 
     private double Destination(int offset)
