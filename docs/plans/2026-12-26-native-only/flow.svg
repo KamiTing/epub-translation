@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="810" viewBox="0 0 1120 810" role="img" aria-labelledby="title detail">
+  <title id="title">譯本工房 JavaScript 退場施工依賴圖</title>
+  <desc id="detail">先在 G0 固定驗收基準，再平行施工 A 原生草稿處理、B 測試與版本識別、C 原生安裝與回退。三項都通過才能進 G1 做同一候選版的整合驗收。驗收通過才進 D 封存、移除與重建。</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 0 9 5 0 10Z" fill="#405c76"/>
+    </marker>
+    <style>
+      text {font-family:"Microsoft JhengHei","Noto Sans CJK TC","PingFang TC",sans-serif;fill:#18334b;font-size:20px}
+      .head {font-size:31px;font-weight:700}
+      .name {font-size:25px;font-weight:700}
+      .hint {font-size:18px;fill:#445e72}
+      .tag {font-size:20px;fill:#fff;font-weight:700;text-anchor:middle}
+      .stage {fill:#edf3fc;stroke:#98b2d4;stroke-width:1.5}
+      .parallel {fill:#eef9f5;stroke:#84bfb0;stroke-width:1.5}
+      .rule {stroke:#b7d9cf;stroke-width:1.5}
+      .edge {stroke:#405c76;stroke-width:2.6;fill:none;stroke-linejoin:round;marker-end:url(#arrow)}
+    </style>
+  </defs>
+  <rect width="1120" height="810" rx="22" fill="#fff"/>
+  <text class="head" x="26" y="49">JavaScript 退場施工順序</text>
+  <text class="hint" x="1094" y="47" text-anchor="end">四個施工模組　／　兩個驗收點</text>
+  <g id="G0">
+    <rect class="stage" x="246" y="80" width="628" height="98" rx="16"/>
+    <rect fill="#385f94" x="272" y="105" width="65" height="48" rx="12"/>
+    <text class="tag" x="304.5" y="136">G0</text>
+    <text class="name" x="361" y="120">固定驗收基準</text>
+    <text x="361" y="153">同版程式、獨立書庫副本、事先寫好預期值</text>
+  </g>
+  <path class="edge" id="G0-A" d="M560 178V210H196V248"/>
+  <path class="edge" id="G0-B" d="M560 178V248"/>
+  <path class="edge" id="G0-C" d="M560 178V210H924V248"/>
+  <circle cx="560" cy="210" r="5" fill="#405c76"/>
+  <text x="26" y="217" style="font-weight:700;fill:#126858">可平行施工</text>
+  <g id="A" transform="translate(24 252)">
+    <rect class="parallel" width="344" height="187" rx="16"/>
+    <rect fill="#146e60" x="20" y="20" width="42" height="40" rx="10"/>
+    <text class="tag" x="41" y="47">A</text>
+    <text class="name" x="78" y="49">原生草稿處理</text>
+    <text x="21" y="96">比較、採用或捨棄指定草稿</text>
+    <path class="rule" d="M20 116H324"/>
+    <text x="21" y="154">驗收　重開可改，副本保留</text>
+  </g>
+  <g id="B" transform="translate(388 252)">
+    <rect class="parallel" width="344" height="187" rx="16"/>
+    <rect fill="#146e60" x="20" y="20" width="42" height="40" rx="10"/>
+    <text class="tag" x="41" y="47">B</text>
+    <text class="name" x="78" y="49">測試與版本識別</text>
+    <text x="21" y="96">轉移舊測試，獨立核對核心</text>
+    <path class="rule" d="M20 116H324"/>
+    <text x="21" y="154">驗收　無 Node 仍全數通過</text>
+  </g>
+  <g id="C" transform="translate(752 252)">
+    <rect class="parallel" width="344" height="187" rx="16"/>
+    <rect fill="#146e60" x="20" y="20" width="42" height="40" rx="10"/>
+    <text class="tag" x="41" y="47">C</text>
+    <text class="name" x="78" y="49">原生安裝與回退</text>
+    <text x="21" y="96">驗證啟動、故障與版本切換</text>
+    <path class="rule" d="M20 116H324"/>
+    <text x="21" y="154">驗收　新稿不丟，派送不重複</text>
+  </g>
+  <path class="edge" id="A-G1" d="M196 439V478H315V516"/>
+  <path class="edge" id="B-G1" d="M560 439V516"/>
+  <path class="edge" id="C-G1" d="M924 439V478H805V516"/>
+  <g id="G1">
+    <rect class="stage" x="172" y="520" width="776" height="104" rx="16"/>
+    <rect fill="#385f94" x="198" y="548" width="65" height="48" rx="12"/>
+    <text class="tag" x="230.5" y="579">G1</text>
+    <text class="name" x="288" y="562">三項全通過，再驗同一份候選版</text>
+    <text x="288" y="596">四條操作任務 4/4，複驗草稿、無 Node 建置與原生回退</text>
+  </g>
+  <path class="edge" id="G1-D" d="M560 624V682"/>
+  <text class="hint" x="581" y="659">通過才移除</text>
+  <g id="D">
+    <rect x="172" y="686" width="776" height="102" rx="16" fill="#f5f0fc" stroke="#b7a4ce" stroke-width="1.5"/>
+    <rect fill="#70518d" x="198" y="713" width="65" height="48" rx="12"/>
+    <text class="tag" x="230.5" y="744">D</text>
+    <text class="name" x="288" y="727">封存、移除與重建</text>
+    <text x="288" y="760">先驗封存可還原，再移出舊桌面。乾淨重建後重跑 G1。</text>
+  </g>
+</svg>
