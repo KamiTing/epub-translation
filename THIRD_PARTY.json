@@ -1,1 +1,82 @@
-[{"name": "annotated-doc", "version": "0.0.7", "license": "MIT"}, {"name": "annotated-types", "version": "0.8.0", "license": "MIT"}, {"name": "anyio", "version": "4.16.0", "license": "MIT"}, {"name": "click", "version": "8.5.1", "license": "BSD-3-Clause"}, {"name": "fastapi", "version": "0.165.0", "license": "MIT"}, {"name": "h11", "version": "0.16.0", "license": "MIT"}, {"name": "idna", "version": "3.20", "license": "BSD-3-Clause"}, {"name": "lxml", "version": "6.2.1", "license": "BSD-3-Clause"}, {"name": "opencc-python-reimplemented", "version": "0.1.7", "license": "Apache License"}, {"name": "opentelemetry-api", "version": "1.45.3", "license": "Apache-2.0"}, {"name": "pip", "version": "26.3", "license": "MIT"}, {"name": "pydantic", "version": "2.14.4", "license": "MIT"}, {"name": "pydantic_core", "version": "2.50.5", "license": "MIT"}, {"name": "setuptools", "version": "84.2.1", "license": "MIT"}, {"name": "starlette", "version": "1.10.0", "license": "BSD-3-Clause"}, {"name": "typing_extensions", "version": "4.16.0", "license": "PSF-2.0"}, {"name": "typing-inspection", "version": "0.4.5", "license": "MIT"}, {"name": "uvicorn", "version": "0.55.0", "license": "BSD-3-Clause"}]
+[
+  {
+    "name": "annotated-doc",
+    "version": "0.0.7",
+    "license": "MIT"
+  },
+  {
+    "name": "annotated-types",
+    "version": "0.8.0",
+    "license": "MIT"
+  },
+  {
+    "name": "anyio",
+    "version": "4.16.0",
+    "license": "MIT"
+  },
+  {
+    "name": "click",
+    "version": "8.5.1",
+    "license": "BSD-3-Clause"
+  },
+  {
+    "name": "fastapi",
+    "version": "0.165.0",
+    "license": "MIT"
+  },
+  {
+    "name": "h11",
+    "version": "0.16.0",
+    "license": "MIT"
+  },
+  {
+    "name": "idna",
+    "version": "3.20",
+    "license": "BSD-3-Clause"
+  },
+  {
+    "name": "lxml",
+    "version": "6.2.1",
+    "license": "BSD-3-Clause"
+  },
+  {
+    "name": "opencc-python-reimplemented",
+    "version": "0.1.7",
+    "license": "Apache License"
+  },
+  {
+    "name": "opentelemetry-api",
+    "version": "1.45.3",
+    "license": "Apache-2.0"
+  },
+  {
+    "name": "pydantic",
+    "version": "2.14.4",
+    "license": "MIT"
+  },
+  {
+    "name": "pydantic_core",
+    "version": "2.50.5",
+    "license": "MIT"
+  },
+  {
+    "name": "starlette",
+    "version": "1.10.0",
+    "license": "BSD-3-Clause"
+  },
+  {
+    "name": "typing_extensions",
+    "version": "4.16.0",
+    "license": "PSF-2.0"
+  },
+  {
+    "name": "typing-inspection",
+    "version": "0.4.5",
+    "license": "MIT"
+  },
+  {
+    "name": "uvicorn",
+    "version": "0.55.0",
+    "license": "BSD-3-Clause"
+  }
+]

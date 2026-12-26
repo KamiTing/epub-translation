@@ -1,6 +1,6 @@
 # 譯本工房 Windows 原生桌面
 
-**0.46.0-rc.5 · 隔離候選版**　使用 Windows x64 原生控制項與本機 Python 核心 0.42.8。可以選一段先試譯，從試讀回到原句訂正，再決定如何補譯及匯出。
+**0.46.0-rc.6 · 隔離候選版**　使用 Windows x64 原生控制項與本機 Python 核心 0.42.8。可以選一段先試譯，從試讀回到原句訂正，再決定如何補譯及匯出。
 
 **沿用已完成**　工房會先在本機核對現稿及待套用的歷史候選稿。若候選稿有未核准的日文、缺譯或格式問題，保留現稿。人工模式會列為待確認，全自動模式會保留警告。僅因這項檢查而暫留的段落不會再呼叫模型。
 
@@ -109,7 +109,7 @@
 
 ## 從原始碼建置
 
-使用 Windows x64、PowerShell 7、[.NET 10 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) 及裝好核心相依套件的 Python 3.11。執行端需要 .NET 10 Desktop Runtime 和該 Python 環境。採用專案自己的空 NuGet 來源清單。建置不下載套件，不需要 Node、瀏覽器、前端建置工具或舊桌面。從儲存庫根目錄執行，輸出目的地必須尚未存在。
+使用 Windows x64、PowerShell 7、[.NET 10 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) 及裝好核心相依套件的 Python 3.11。執行端需要 .NET 10 Desktop Runtime 和該 Python 環境。精確的 Python 相依版本列在 [requirements.lock.txt](../requirements.lock.txt)。採用專案自己的空 NuGet 來源清單。建置不下載套件，不需要 Node、瀏覽器、前端建置工具或舊桌面。從儲存庫根目錄執行，輸出目的地必須尚未存在。
 
 ```powershell
 .\desktop-wpf\build.ps1 -Python .\.runtime\python\Scripts\python.exe -Output .\desktop-wpf\artifacts\preview
@@ -134,7 +134,7 @@ $Package = '.\desktop-wpf\artifacts\preview'
 - 新環境沒有書庫時，只有明確指定 `-NewLibrary` 才會建立空庫。原書庫遺失時應先查明位置，勿建立空庫取代。
 - 安裝程式先核對桌面和核心、取得獨占權，離線驗備份、檔案和接續範圍。第 8 版會額外留下完整的 `backups/pre-stage-v8`。原庫在新程式第一次開啟時升級。書庫占用、結果未知或相容性檢查失敗時，停止交接。
 - 正常安裝後，從同層「啟動譯本工房.cmd」開原生程式，確認標示的書庫和版號。缺檔、版本不合或安裝中斷時，先核對原書庫與環境，再以已驗的套件及新的備份目錄執行安裝。保留原程式目錄，切勿用先前的資料庫覆蓋新稿。
-- 0.45.1 的回退須使用原歸檔與 `-Rollback`。安裝時會加上新版的檔案驗證工具與清單，舊版桌面和核心保持原樣。原生入口不會自動開啟 Electron。原瀏覽器的未存內容與偏好不會自動搬移或清除。
+- 0.45.1 的回退須使用原歸檔與 `-Rollback`。安裝時會加上新版的檔案驗證工具與清單，舊版桌面和核心保持原樣。此版只提供原生入口。舊桌面封存在發行目錄外，舊視窗的未存內容與偏好不會自動搬移或清除。
 
 ## 獨立試用與書庫界線
 

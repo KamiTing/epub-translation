@@ -12,7 +12,7 @@ $env:DOTNET_CLI_HOME = $work
 $env:TEMP = $work
 $env:TMP = $work
 $package = Join-Path $work 'candidate'
-.\desktop-wpf\build.ps1 -Python $python -DotNet $dotnet -Core $homeFolder -Output $package -Version 0.46.0-rc.5
+.\desktop-wpf\build.ps1 -Python $python -DotNet $dotnet -Core $homeFolder -Output $package -Version 0.46.0-rc.6
 Get-Content -Raw -LiteralPath (Join-Path $package 'native.json') | ConvertFrom-Json |
     Select-Object desktop_version,desktop_sha256,core_version,core_build_id,api_version,library_version
 ```
