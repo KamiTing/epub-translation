@@ -1,6 +1,6 @@
 # 閱讀器 R01～R05 與 R06 單章試閱｜邊讀邊改
 
-**後續進度**　[整書出版、書庫交接與讀者紀錄](https://github.com/KamiTing/epub-translation/tree/a9bc07d601b46a3f65e44dee38890f3d835a9532/experiments/reader)在 D 版的獨立分支驗收。此處保留先前版本供比較。正式入口未切換。
+**後續進度**　[整書出版、書庫交接、作者章標與章末導覽](https://github.com/KamiTing/epub-translation/tree/667a9aa82dbc124a307f53a4021b7e7df9431bff/experiments/reader)在 D 版的獨立分支驗收。此處保留先前版本供比較。正式入口未切換。
 
 2026-12-26 · [施工追蹤](../../施工追蹤.md) · [總設計](../../docs/plans/README.md) 第 1.4、2.5、8.5、10.5 節
 
