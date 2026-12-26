@@ -148,13 +148,16 @@
           <RowDefinition Height="1.25*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
         <DockPanel>
-          <Button x:Name="ToggleTree" Click="ToggleNavigation" Content="收合目錄" Padding="6,6" Margin="-6,0,10,0"
+          <Button x:Name="ToggleTree" Click="ToggleNavigation" Content="收合目錄" Padding="6,6" Margin="-6,0,10,0" VerticalAlignment="Center"
                   AutomationProperties.AutomationId="ToggleTree"/>
-          <Button x:Name="NextMissing" DockPanel.Dock="Right" Content="下一缺段  F8" Padding="6,6" Margin="3,0,-6,0"
+          <Button x:Name="NextMissing" DockPanel.Dock="Right" Content="下一缺段  F8" Padding="6,6" Margin="3,0,-6,0" VerticalAlignment="Center"
                   AutomationProperties.AutomationId="NextMissing" Click="JumpToMissing" IsEnabled="False"/>
-          <TextBlock x:Name="Location" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"
-                     AutomationProperties.AutomationId="EditorLocation" TextTrimming="CharacterEllipsis"
-                     Text="正在載入章段…"/>
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock x:Name="Location" FontSize="16" FontWeight="SemiBold"
+                       AutomationProperties.AutomationId="EditorLocation" TextTrimming="CharacterEllipsis"
+                       Text="正在載入章段…"/>
+            <TextBlock x:Name="LocationDetail" Foreground="{StaticResource Muted}" TextWrapping="Wrap"/>
+          </StackPanel>
         </DockPanel>
         <StackPanel x:Name="ScopeRow" Grid.Row="1" Orientation="Horizontal" Margin="0,9,0,9" IsEnabled="False">
           <TextBlock Foreground="{StaticResource Muted}" Text="翻譯範圍" VerticalAlignment="Center" Margin="0,0,10,0"/>
@@ -268,7 +271,8 @@
         </Grid.RowDefinitions>
         <StackPanel>
           <TextBlock Text="比較草稿" FontSize="20" FontWeight="SemiBold"/>
-          <TextBlock x:Name="DraftScope" Margin="0,4,0,10" Foreground="{StaticResource Muted}" TextWrapping="Wrap"/>
+          <TextBlock x:Name="DraftScope" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
+          <TextBlock x:Name="DraftDetail" Margin="0,0,0,10" Foreground="{StaticResource Muted}" TextWrapping="Wrap"/>
         </StackPanel>
         <ListBox x:Name="DraftItems" Grid.Row="1" MaxHeight="100" Padding="0" Margin="0,0,0,8"
                  AutomationProperties.Name="選擇暫存或晚到副本" AutomationProperties.AutomationId="DraftItems"

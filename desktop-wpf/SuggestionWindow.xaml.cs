@@ -10,6 +10,7 @@ namespace Workshop.Desktop;
 internal sealed partial class SuggestionWindow : Window
 {
     private readonly CoreHost host;
+    private readonly ChapterLabels labels;
     private readonly string book;
     private readonly ModelSettings profiles;
     private readonly JsonObject? spec;
@@ -18,9 +19,11 @@ internal sealed partial class SuggestionWindow : Window
     internal JsonObject? Applied { get; private set; }
     internal string? IssuePosition { get; init; }
 
-    internal SuggestionWindow(CoreHost service, string id, ModelSettings settings, JsonObject? selection, JsonObject? result)
+    internal SuggestionWindow(CoreHost service, string id, ModelSettings settings, JsonObject? selection,
+        JsonObject? result, ChapterLabels labels)
     {
         host = service;
+        this.labels = labels;
         book = id;
         profiles = settings;
         spec = selection;
@@ -73,7 +76,6 @@ internal sealed partial class SuggestionWindow : Window
                         !JsonNode.DeepEquals(spec["paragraph_id"],data["paragraph_id"]))
                         throw new InvalidOperationException("預覽的疑點或選文位置不符，請重新選取。");
                     Heading.Text = "核對指定疑點與修正位置";
-                    ShowIssue(data);
                     LeaveSuggestion.Content = "返回選取位置";
                     SendSuggestion.Content = "只送出本項修補";
                 }
@@ -83,6 +85,7 @@ internal sealed partial class SuggestionWindow : Window
                     SendSuggestion.Content = "送出重譯";
                     RequestText.Focus();
                 }
+                ShowScope(data);
                 SendSuggestion.Visibility = Visibility.Visible;
                 return;
             }
@@ -94,8 +97,8 @@ internal sealed partial class SuggestionWindow : Window
                 "unchanged" => "模型保留原句", "name_conflict" => "新稱呼有分歧，請先核對",
                 _ => "未收到可用的重譯結果"
             };
-            Model.Text = $"第 {data["chapter"]!.GetValue<int>() + 1} 章　·　{data["model"]}　·　派送 {data["dispatches"]} 次　·　Token {data["tokens"]?.ToString() ?? "未知"}";
-            ShowIssue(data);
+            Model.Text = $"{data["model"]}　·　派送 {data["dispatches"]} 次　·　Token {data["tokens"]?.ToString() ?? "未知"}";
+            ShowScope(data);
             if (data["before"] == null) Comparison.Visibility = Visibility.Collapsed;
             Before.Text = data["before"]?.ToString();
             After.Text = data["after"]?.ToString();
@@ -110,11 +113,16 @@ internal sealed partial class SuggestionWindow : Window
         catch (Exception ex) { Feedback.Text = profiles.SafeMessage(ex.Message); }
     }
 
-    private void ShowIssue(JsonObject value)
+    private void ShowScope(JsonObject value)
     {
-        if (value["issue"] is not JsonObject issue) return;
+        string title = labels.Get(value["chapter"]!.GetValue<int>());
+        if (value["issue"] is not JsonObject issue)
+        {
+            Model.Text = $"{title}　·　{Model.Text}";
+            return;
+        }
         var pin = issue["pin"]!;
-        IssueScope.Text = $"第 {value["chapter"]!.GetValue<int>()+1} 章　·　第 {value["version"]} 版　·　{issue["title"]}\n" +
+        IssueScope.Text = $"{title}　·　第 {value["version"]} 版　·　{issue["title"]}\n" +
             (IssuePosition != null ? IssuePosition + "\n" : "") +
             $"修正要求　{issue["instruction"]}\n原證　{issue["evidence"]}\n" +
             $"疑點　{pin["id"]}\n依據　{pin["basis"]}\n判定版本　{pin["decision_version"]?.ToString() ?? "尚無"}\n" +

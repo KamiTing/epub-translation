@@ -4,6 +4,7 @@ from contextvars import ContextVar
 import json
 import re
 
+import chapter_labels
 import model_routes
 import language_signals
 from store import Conflict, dumps
@@ -107,7 +108,7 @@ def resolve(store,bid,chosen,overrides):
     routes=choices(store,bid,chosen,overrides)
     for chapter in chosen:
         if str(chapter) not in routes:
-            raise ValueError(f'第 {chapter+1} 章語言混合、信心不足或與標示不同，請先查看樣本並指定語言。')
+            raise ValueError(f'{chapter_labels.quoted(store,bid,chapter)}語言混合、信心不足或與標示不同，請先查看樣本並指定語言。')
     return routes
 
 
@@ -191,7 +192,7 @@ def require_model(store,bid,chapters):
         raise Conflict('找不到派送章節，請重新確認範圍。')
     blocked=targets & excluded(store,bid,max(targets)+1)
     if blocked:
-        raise Conflict(f'第 {min(blocked)+1} 章限本機或尚未確認語言。請在翻譯範圍逐章指定語言後再開始。')
+        raise Conflict(f'{chapter_labels.quoted(store,bid,min(blocked))}限本機或尚未確認語言。請在翻譯範圍逐章指定語言後再開始。')
 
 
 def guard_packet(store,bid,snapshot,anchor):

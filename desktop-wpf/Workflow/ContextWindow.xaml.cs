@@ -31,7 +31,7 @@ internal sealed partial class WorkflowPanel
         var profiles = pinned ? work!["config"]!.AsObject() : models.Profiles();
         var language = profiles["chapter_languages"]?[index.ToString(CultureInfo.InvariantCulture)]?.ToString()
             ?? CurrentLanguage;
-        new ContextWindow(host, BookPath, index, unit, block, version, order, profiles, pinned, language)
+        new ContextWindow(host, BookPath, index, unit, block, version, order, profiles, pinned, language, Labels)
             { Owner = owner }.ShowDialog();
     }
 }
@@ -47,7 +47,7 @@ internal sealed partial class ContextWindow : Window
     private string stage = "translate";
 
     internal ContextWindow(CoreHost host, string path, int chapter, string unit, string block,
-        int version, int order, JsonObject profiles, bool pinned, string language)
+        int version, int order, JsonObject profiles, bool pinned, string language, ChapterLabels labels)
     {
         InitializeComponent();
         this.host = host;
@@ -56,7 +56,8 @@ internal sealed partial class ContextWindow : Window
         this.profiles = profiles;
         this.language = language;
         anchor = new() { ["chapter"] = chapter, ["unit"] = unit, ["part"] = block, ["version"] = version };
-        Heading.Text = $"第 {chapter+1} 章　·　第 {order} 段　·　" + (pinned ? "原工作設定" : "目前模型設定");
+        ChapterHeading.Set(Heading, HeadingDetail, labels, chapter,
+            $"第 {order} 段　·　" + (pinned ? "原工作設定" : "目前模型設定"));
         Closed += (_, _) => { lifetime.Cancel(); lifetime.Dispose(); };
     }
 

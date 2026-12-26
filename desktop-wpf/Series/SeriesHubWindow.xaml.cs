@@ -128,10 +128,23 @@ internal sealed partial class SeriesHubWindow : Window
         panel.ShowDialog();
         if (panel.Changed) await Refresh(g.Id);
     }
-    private void Lookup(object sender, RoutedEventArgs e)
+    private async void Lookup(object sender, RoutedEventArgs e)
     {
         if (SeriesBooks.SelectedItem is not Volume v) return;
-        var panel = new SeriesLookupWindow(host, v.Item.Id, v.Title, null, null) { Owner = this };
+        // A result page may contain many hits from just one of two namesakes.
+        // Always resolve duplicates against this work's full directory.
+        NewBatch.IsEnabled = HubBody.IsEnabled = false;
+        ChapterLabels labels;
+        try
+        {
+            var data = new ReadingData(host, v.Item.Id, false, life.Token);
+            var toc = await data.Get<ReaderToc>(new { action = "toc" });
+            if (life.IsCancellationRequested || !ReferenceEquals(SeriesBooks.SelectedItem, v)) return;
+            labels = ChapterLabels.From(toc.Chapters.Select(c => (c.Id, c.Title)));
+        }
+        catch (Exception) { SeriesNote.Text = "無法讀取本卷目錄，請重新開啟系列核對。"; return; }
+        finally { NewBatch.IsEnabled = HubBody.IsEnabled = true; }
+        var panel = new SeriesLookupWindow(host, v.Item.Id, v.Title, null, null, labels) { Owner = this };
         panel.ShowDialog();
         if (panel.Destination is not { } point) return;
         Destination = point;

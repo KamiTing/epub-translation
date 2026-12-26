@@ -42,6 +42,7 @@ internal sealed partial class ReviewWindow : Window
     internal (int Chapter, string? Paragraph, string? Unit)? Destination { get; private set; }
     internal bool Changed { get; private set; }
     internal ModelSettings? Profiles { get; init; }
+    internal ChapterLabels Labels { get; init; } = ChapterLabels.Empty;
     internal bool RepairRequested { get; private set; }
     internal string InitialFilter { get; set; } = "all";
     private readonly CoreHost host;
@@ -65,7 +66,6 @@ internal sealed partial class ReviewWindow : Window
         this.bookId = bookId;
         this.chapter = chapter;
         initialUnit = unitId;
-        Heading.Text = $"待辦與審核　／　第 {chapter + 1} 章";
         MaxHeight = Math.Max(MinHeight, SystemParameters.WorkArea.Height - 12);
         MaxWidth = Math.Max(MinWidth, SystemParameters.WorkArea.Width - 12);
     }
@@ -103,6 +103,7 @@ internal sealed partial class ReviewWindow : Window
 
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
+        ChapterHeading.Set(Heading, HeadingDetail, Labels, chapter, "待辦與審核");
         filter = InitialFilter;
         await LoadPage(filter == "all" ? initialUnit : null);
     }
@@ -113,7 +114,7 @@ internal sealed partial class ReviewWindow : Window
     {
         if (writing || pending != null || !Reload.IsEnabled) return;
         var viewer = new IssueWindow(host, bookId, chapter, Current?.Row.Unit, Profiles,
-            (string)((Button)sender).Tag) { Owner = this };
+            (string)((Button)sender).Tag, Labels) { Owner = this };
         viewer.ShowDialog();
         Changed |= viewer.Changed;
         RepairRequested |= viewer.RepairRequested;
@@ -452,7 +453,7 @@ internal sealed partial class ReviewWindow : Window
             _ => "以目前選稿人工定案。解除保留並保護現稿，不會核准其他區塊或人物關係。"
         };
         pending = new(row, action, note, message, (Button)sender);
-        ConfirmScope.Text = $"第 {chapter+1} 章、區塊 {row.Number}，{VersionLabel(row)}，共 {row.Parts.Length} 段";
+        ConfirmScope.Text = $"{Labels.Get(chapter)}　·　區塊 {row.Number}，{VersionLabel(row)}，共 {row.Parts.Length} 段";
         ConfirmImpact.Text = message;
         ConfirmButton.Content = $"確認{pending.Source.Content}";
         MainPanel.IsEnabled = false;

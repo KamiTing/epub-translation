@@ -52,7 +52,7 @@
                    AutomationProperties.LiveSetting="Polite"/>
         <TextBlock x:Name="Progress" Foreground="{StaticResource Ink}"/>
         <TextBlock x:Name="Details" Foreground="{StaticResource Muted}"/>
-        <Button x:Name="ReviewRecord" Click="OpenRecord" Content="查看本章審核紀錄" Padding="0,6"
+        <Button x:Name="ReviewRecord" Click="OpenRecord" Content="查看編輯中章節的審核紀錄" Padding="0,6"
                 HorizontalAlignment="Left" Foreground="{StaticResource Mint}"/>
         <TextBlock x:Name="Problem" Foreground="{StaticResource Gold}"/>
         <Button x:Name="Pause" Click="PauseClick" Content="暫停工作" Margin="0,8" Visibility="Collapsed"

@@ -88,8 +88,8 @@ internal sealed partial class SeriesEvidenceWindow
         History.Visibility = Show(approved || S(detail, "state") == "withdrawn");
         Flags.Text = string.Join("\n", Strings(detail, "flags").Append(S(detail, "issue")).Append(S(row, "restriction")).Where(t => t != ""));
         var text = new StringBuilder();
-        foreach (var source in A(detail, "meta"))
-            text.AppendLine($"{S(source, "edition")} · 卷{N(source, "volume")} · {S(source, "chapter")}　" +
+        foreach (var (source, title) in SourceChapters(detail))
+            text.AppendLine($"{S(source, "edition")} · 卷{N(source, "volume")} · {title}　" +
                 $"{(Yes(source, "trusted") ? "已信任" : "未信任")}／{(Yes(source, "cite") ? "可引用" : "不可引用")}／{(Yes(source, "send") ? "可外送" : "僅本機")}");
         foreach (var p in A(detail, "proof"))
             text.AppendLine($"\n{SourceLanguage(S(p, "language"))}　第 {N(p, "number")} 段　{S(p, "text")}\n{S(p, "quote")}");
@@ -155,7 +155,8 @@ internal sealed partial class SeriesEvidenceWindow
         var data = await Reference("usage", Pin(row));
         string Entry(J entry)
         {
-            string chapter = Field(entry, "chapter").ValueKind == System.Text.Json.JsonValueKind.Number ? $" 第 {N(entry, "chapter")+1} 章" : "";
+            string chapter = Field(entry, "chapter").ValueKind == System.Text.Json.JsonValueKind.Number
+                ? $" · {chapterLabels.Work(S(entry, "book"), N(entry, "chapter"))}" : "";
             var positions = A(entry, "paragraphs");
             if (positions.Length > 0) chapter += $" 第 {string.Join("、",positions.Select(p => p.GetInt32()))} 段";
             string stage = S(entry, "stage") switch { "translate" => "初譯", "understand" or "understanding" => "長篇理解", "audit" => "審核", var s => s };

@@ -257,12 +257,71 @@
                               Click="StartReading" Margin="10,0,0,0"/>
                     </WrapPanel>
                   </StackPanel>
-                  <TextBlock Text="{Binding Added,StringFormat=加入日期　{0}}" Foreground="{StaticResource Muted}" Margin="0,16,0,0"/>
+                  <WrapPanel Margin="0,12,0,0">
+                    <Button x:Name="ShelfToggle" Content="展開章節目錄" Foreground="{StaticResource Mint}"
+                            Padding="0,6,12,6" Click="ToggleContents" HorizontalAlignment="Left"
+                            Visibility="{Binding HasContents,Converter={StaticResource Visible}}"/>
+                    <TextBlock Text="{Binding Added,StringFormat=加入日期　{0}}" VerticalAlignment="Center" Foreground="{StaticResource Muted}"/>
+                  </WrapPanel>
                 </StackPanel>
               </Grid>
             </Border>
             <TextBlock TextWrapping="Wrap" Margin="0,12,0,0" Visibility="Collapsed" x:Name="LibraryNotice"
                        Foreground="{StaticResource Gold}" AutomationProperties.LiveSetting="Polite"/>
+            <Border x:Name="ShelfPanel" Visibility="Collapsed" Background="{StaticResource Panel}"
+                    CornerRadius="12" Padding="22,16,22,10" Margin="0,12,0,0">
+              <StackPanel>
+                <DockPanel Margin="6,0,6,12">
+                  <TextBlock Text="章節目錄" VerticalAlignment="Center" FontSize="18" FontWeight="SemiBold"/>
+                  <TextBlock x:Name="ShelfCount" Foreground="{StaticResource Muted}" Margin="12,0,12,0"
+                             VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
+                  <Grid MaxWidth="344" HorizontalAlignment="Right" Width="270">
+                    <TextBox x:Name="ShelfQuery" AutomationProperties.Name="搜尋章名、章號或卷名" TextChanged="SearchChapters"/>
+                    <TextBlock Text="搜尋章名、章號或卷名" Foreground="{StaticResource Muted}" Margin="10,0,0,0"
+                               IsHitTestVisible="False" VerticalAlignment="Center">
+                      <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                          <Setter Property="Visibility" Value="Collapsed"/>
+                          <Style.Triggers><DataTrigger Binding="{Binding Text, ElementName=ShelfQuery}" Value="">
+                            <Setter Property="Visibility" Value="Visible"/>
+                          </DataTrigger></Style.Triggers>
+                        </Style>
+                      </TextBlock.Style>
+                    </TextBlock>
+                  </Grid>
+                </DockPanel>
+                <ListBox x:Name="ShelfChapters" MaxHeight="304" AutomationProperties.Name="章節目錄">
+                  <ListBox.ItemTemplate>
+                    <DataTemplate>
+                      <Border BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="6,8,6,1">
+                        <DockPanel>
+                          <Button DockPanel.Dock="Right" Content="{Binding ReadText}" Click="ReadShelfChapter"
+                                  AutomationProperties.Name="{Binding ReadName}" Foreground="{StaticResource Mint}"
+                                  AutomationProperties.AutomationId="ShelfRead" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                          <Button DockPanel.Dock="Right" Content="開啟翻譯" Click="EditShelfChapter"
+                                  AutomationProperties.Name="{Binding EditName}" AutomationProperties.AutomationId="ShelfEdit"
+                                  BorderBrush="{StaticResource Line}" Margin="12,0,0,0" VerticalAlignment="Center"
+                                  Visibility="{Binding CanEdit,Converter={StaticResource Visible}}"/>
+                          <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Title}" Foreground="{StaticResource Ink}" FontSize="16"
+                                       AutomationProperties.AutomationId="ShelfChapterTitle" TextWrapping="Wrap"/>
+                            <TextBlock Text="{Binding Detail}" Foreground="{StaticResource Muted}" FontSize="13" TextWrapping="Wrap">
+                              <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                  <Style.Triggers><DataTrigger Binding="{Binding Detail}" Value="">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                  </DataTrigger></Style.Triggers>
+                                </Style>
+                              </TextBlock.Style>
+                            </TextBlock>
+                          </StackPanel>
+                        </DockPanel>
+                      </Border>
+                    </DataTemplate>
+                  </ListBox.ItemTemplate>
+                </ListBox>
+              </StackPanel>
+            </Border>
             <TextBlock Text="{Binding RelatedTitle}" Visibility="{Binding HasRelated, Converter={StaticResource Visible}}"
                        FontSize="18" FontWeight="SemiBold" Margin="0,24,0,12"/>
             <ListBox x:Name="Related" ItemsSource="{Binding Related}" AutomationProperties.Name="{Binding RelatedTitle}"

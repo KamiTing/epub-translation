@@ -77,7 +77,7 @@ internal sealed partial class ReaderWindow
             ReaderGoWork.Visibility = DiscardChoice.Visibility = Visibility.Collapsed;
         EditFeedback.Text = "";
         SideTitle.Text = title;
-        SideHeading.Text = Chapter.Title;
+        SideHeading.ToolTip = SideHeading.Text = labels.Get(Chapter.Id);
         LeftLabel.Text = first;
         ReferenceText.Text = left;
         RightLabel.Text = second;

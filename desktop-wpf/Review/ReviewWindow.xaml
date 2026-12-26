@@ -50,7 +50,10 @@
       <Button DockPanel.Dock="Right" Content="人物分批與反證" Tag="graphs" AutomationProperties.AutomationId="ReviewGraphs" Click="InspectIssues"/>
       <Button DockPanel.Dock="Right" Content="逐項疑點" Tag="all" Foreground="{StaticResource Mint}"
               AutomationProperties.AutomationId="ReviewIssues" Click="InspectIssues"/>
-      <TextBlock x:Name="Heading" Style="{StaticResource Heading}" FontSize="23" VerticalAlignment="Center"/>
+      <StackPanel VerticalAlignment="Center">
+        <TextBlock x:Name="Heading" Style="{StaticResource Heading}" FontSize="23" TextTrimming="CharacterEllipsis"/>
+        <TextBlock x:Name="HeadingDetail" Foreground="{StaticResource Muted}" TextWrapping="Wrap"/>
+      </StackPanel>
     </DockPanel>
     <StackPanel Grid.Row="1" Margin="0,6,0,12">
       <TextBlock x:Name="Summary" AutomationProperties.AutomationId="ReviewSummary" TextWrapping="Wrap" Foreground="{StaticResource Ink}"/>
@@ -121,8 +124,10 @@
             MaxWidth="480" Margin="24" Padding="24" CornerRadius="12" VerticalAlignment="Center">
       <StackPanel>
         <TextBlock Text="確認整個區塊的處置" FontWeight="Bold" FontSize="21"/>
-        <TextBlock x:Name="ConfirmScope" Margin="0,15,0,8" TextWrapping="Wrap"
-                   AutomationProperties.AutomationId="ReviewConfirmScope" Foreground="{StaticResource Mint}"/>
+        <ScrollViewer Margin="0,15,0,8" MaxHeight="165" VerticalScrollBarVisibility="Auto">
+          <TextBlock x:Name="ConfirmScope" TextWrapping="Wrap"
+                     AutomationProperties.AutomationId="ReviewConfirmScope" Foreground="{StaticResource Mint}"/>
+        </ScrollViewer>
         <TextBlock x:Name="ConfirmImpact" TextWrapping="Wrap" FontSize="16"
                    AutomationProperties.AutomationId="ReviewConfirmImpact" AutomationProperties.LiveSetting="Polite"/>
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,24,0,0">

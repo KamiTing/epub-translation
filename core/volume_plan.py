@@ -262,7 +262,7 @@ def _proposal(store,bid,current,chapters,body):
         not isinstance(s,dict) or set(s)!={'at','title'} or not isinstance(s['at'],str)
         or not isinstance(s['title'],str) or not 1<=len(s['title'].strip())<=160 for s in starts
     ) or not valid(current['anchors'],starts):
-        raise ValueError('請從第一章開始，依序設定各卷起點與卷名')
+        raise ValueError('請從目錄開頭依序設定各卷起點與卷名')
     old={v['at']:v['id'] for v in current['volumes']}
     return _groups(current,chapters,[dict(id=old.get(v['at']),title=v['title'],chapters=v['chapters'])
                                     for v in expand(chapters,starts,bid)])

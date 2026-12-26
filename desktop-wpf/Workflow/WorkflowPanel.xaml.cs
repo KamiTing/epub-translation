@@ -5,6 +5,7 @@ using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Threading;
@@ -21,6 +22,7 @@ internal sealed partial class WorkflowPanel : UserControl, IDisposable
     private Func<bool> mayStart = null!;
     private string book = "";
     private JsonObject? selection;
+    private ChapterLabels selectionLabels = ChapterLabels.Empty;
     private int chapter = -1;
     private string detected = "";
     private bool changing, sending, closing, disposed, failedRead, missingReceipt;
@@ -33,6 +35,7 @@ internal sealed partial class WorkflowPanel : UserControl, IDisposable
 
     internal event Action? StateChanged;
     internal event Action<bool>? BusyChanged;
+    internal ChapterLabels Labels { get; set; } = ChapterLabels.Empty;
     private bool ReceiptPending => awaiting != null && !missingReceipt && awaiting != Text(work, "unknown_command_id");
     internal bool Busy => !disposed && book.Length > 0 && (sending || closing || failedRead || ReceiptPending ||
         !Flag(work, "safe_to_close") || State is "running" or "queued" or "pausing");
@@ -69,10 +72,15 @@ internal sealed partial class WorkflowPanel : UserControl, IDisposable
 
     internal void SetSelection(JsonObject selection, int chapter, string language)
     {
-        if (disposed || (this.chapter == chapter && detected == language && JsonNode.DeepEquals(this.selection, selection))) return;
+        if (disposed || (selectionLabels == Labels && this.chapter == chapter &&
+            detected == language && JsonNode.DeepEquals(this.selection, selection))) return;
+        selectionLabels = Labels;
         this.chapter = chapter;
         detected = language;
         this.selection = selection.DeepClone().AsObject();
+        var recordName = $"{ReviewRecord.Content}　·　{Labels.Get(chapter)}";
+        AutomationProperties.SetName(ReviewRecord, recordName);
+        ReviewRecord.ToolTip = ChapterHeading.Tip(recordName);
         changing = true;
         (Route switch { "ja" => Japanese, "zh-Hans" => Simplified, "zh-Hant" => Traditional, _ => Automatic }).IsChecked = true;
         changing = false;
@@ -131,6 +139,7 @@ internal sealed partial class WorkflowPanel : UserControl, IDisposable
             : $"{(PipelineRun ? "完整流程" : "只翻譯")}　·　{StateLabel(State)}";
         Progress.Text = known ? ProgressText() : "";
         Details.Text = known && Text(work, "id").Length > 0 ? CurrentDetails() : "";
+        if (Details.Text.Length == 0) Details.ToolTip = null;
         Problem.Text = !string.IsNullOrEmpty(Unknown) ? "尚未核對啟動回執，請查詢結果，勿重送。"
             : !known ? ""
             : Number(work, "unresolved") > 0 && !Busy ? $"尚有 {Number(work,"unresolved")} 筆派送待核對，已停止接續。"
@@ -161,9 +170,10 @@ internal sealed partial class WorkflowPanel : UserControl, IDisposable
         PlanBox.IsEnabled = !Locked;
         if (selection == null || previewing) return;
         var count = (selection["paragraphs"] as JsonObject)?.Sum(p => (p.Value as JsonArray)?.Count ?? 0) ?? 0;
-        Scope.Text = (All ? "全書" : $"第 {chapter + 1} 章" + (count == 0 ? "整章" : $"　·　已選 {count} 段")) +
+        var label = Labels.Get(chapter);
+        Scope.Text = (All ? "全書" : label + "　·　" + (count == 0 ? "整章" : $"已選 {count} 段")) +
             "　·　沿用已有稿，保護人工定案";
-        RouteLabel.Text = $"第 {chapter + 1} 章原文　·　{LanguageName(detected)}" +
+        RouteLabel.Text = $"{label}　·　原文　{LanguageName(detected)}" +
             (All ? $"（另指定 {languages.Keys.Count(n => n != chapter)} 章）" : "");
         Show(Review, Pipeline.IsChecked == true);
         Show(HumanScope, Human.IsChecked == true);

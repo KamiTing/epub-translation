@@ -240,6 +240,7 @@ internal partial class ImportWindow : Window
         if (discard) return;
         if (Id(detail) != current) throw new JsonException();
         var chapters = detail.GetProperty("scan").GetProperty("chapters");
+        var labels = ChapterLabels.From(chapters.EnumerateArray().Select((s, i) => (i, Read(s, "title"))));
         var sample = "本章無可預覽文字。";
         if (chapters.GetArrayLength() > 0)
         {
@@ -252,7 +253,8 @@ internal partial class ImportWindow : Window
         string label = SourceLanguage == "ja" ? "日文" : "簡體中文";
         ImportPreviewTitle.Text = $"{Format} 匯入預覽";
         var format = text ? Read(row, "encoding") : "連續上下文分組";
-        ImportSummary.Text = $"{Read(row, "title")}　·　{label}　·　{format}　·　{chapters.GetArrayLength()} 章　·　原檔節錄";
+        ImportSummary.Text = $"{Read(row, "title")}　·　{label}　·　{format}　·　{chapters.GetArrayLength()} 章" +
+            (chapters.GetArrayLength() == 0 ? "" : $"　·　原檔節錄　{labels.Get(0)}");
         ImportExcerpt.Text = sample;
         if (entry != current)
         {

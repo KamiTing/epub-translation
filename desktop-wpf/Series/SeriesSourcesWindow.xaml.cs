@@ -16,7 +16,7 @@ internal sealed partial class SeriesSourcesWindow : Window
         string Last, string FirstTitle, string LastTitle, int Chapters, bool Read, bool Trusted, bool Cite, bool Send)
     {
         internal bool Text => Role is "original" or "reference";
-        internal string Span => First == Last ? FirstTitle : FirstTitle + " ～ " + LastTitle;
+        internal string Span { get; set; } = First == Last ? FirstTitle : FirstTitle + " ～ " + LastTitle;
         internal string Grants => string.Join("、", new[] { Read ? "本機讀取" : "", Trusted ? "信任來源" : "",
             Cite ? "允許引用" : "", Send ? "允許外送" : "" }.Where(x => x != "").DefaultIfEmpty("未授權")) +
             (Send ? "" : "　·　禁止外送");
@@ -51,6 +51,7 @@ internal sealed partial class SeriesSourcesWindow : Window
     private readonly string series;
     private string Route => $"/library/series/{series}/sources";
     private FileEntry[] files = [];
+    private SeriesChapters chapterLabels = new();
     private J[] rules = [];
     private bool busy;
     private FileEntry? Current => SourceFiles.SelectedItem as FileEntry;
@@ -82,7 +83,9 @@ internal sealed partial class SeriesSourcesWindow : Window
 
     private string Side(J side)
     {
-        string span = Key(side, "first_title") + (Key(side, "first") == Key(side, "last") ? "" : " ～ " + Key(side, "last_title"));
+        string first = Key(side, "first"), last = Key(side, "last");
+        string span = chapterLabels.Section(side, first, Key(side, "first_title")) +
+            (first == last ? "" : " ～ " + chapterLabels.Section(side, last, Key(side, "last_title")));
         if (side.TryGetProperty("book", out var book)) return $"工作稿 {book.GetString()![..8]}　{span}";
         var file = files.Single(f => f.Source == Key(side, "source"));
         var area = file.Areas.Single(a => a.Id == Key(side, "area"));
@@ -205,6 +208,10 @@ internal sealed partial class SeriesSourcesWindow : Window
             var catalog = await host.CallAsync("GET", Route, null, timeout.Token);
             if (Key(catalog, "series") != series) throw new JsonException();
             files = catalog.GetProperty("sources").Deserialize<FileEntry[]>(Format) ?? throw new JsonException();
+            chapterLabels = SeriesChapters.From(catalog);
+            foreach (var file in files)
+                foreach (var range in file.Areas)
+                    range.Span = chapterLabels.SourceRange(file.Source, range.First, range.Last);
             rules = catalog.GetProperty("rules").EnumerateArray().Where(r => r.GetProperty("valid").GetBoolean()).ToArray();
             var current = source == null ? files.First() : files.Single(f => f.Source == source);
             if (expected != null && (current.Revision != expected.Revision || current.Enabled != expected.Enabled ||

@@ -6,6 +6,21 @@
 
 **不要直接覆蓋現有安裝。** 候選版請在隔離目錄使用合成書庫。正式版仍為 0.45.1。請保留正式工作稿、已安裝的啟動檔與舊版備援。
 
+### R06　從書庫指定章節
+
+打開一本書，按「展開章節目錄」，輸入章名或卷名。按「開啟翻譯」進工作區，或用「試讀」直接讀該章。成品目錄只提供「閱讀」。同名章節可依卷名與目錄位置分辨。重新分卷會更新工作稿的位置，舊成品保留匯出時的順序。
+
+驗收時使用 Windows、專案的 Python 環境及 .NET 10。以下從本分支根目錄執行，在全新資料夾產生《潮汐信箱》與專用書庫。用隔離桌面確認搜尋、同名定位、翻譯範圍、審核、閱讀及成品。範例不需要模型。
+
+~~~powershell
+$folder = Join-Path $env:TEMP ("chapter-check-" + [guid]::NewGuid())
+$python = (Get-Command python).Source
+$pwsh = (Get-Command pwsh).Source
+& $python -B tests/test_chapter_display.py --prepare-window $folder
+& $pwsh -NoProfile -File desktop-wpf/build.ps1 -Python $python -Core $PWD.Path -Output "$folder\app" -Version 0.46.0-chapters.1
+& $python -I -B -X utf8 desktop-wpf/tests/private_desktop.py -- $pwsh -NoProfile -File "$PWD\desktop-wpf\tests\native_window.ps1" -Folder $folder -Action Chapters
+~~~
+
 ### 在原生視窗檢查與更正
 
 - **保留被排除的文字**　在匯入預覽按「查看清理對照」，選取被排除的群組，按「保留這組」。可另外取消「整理多餘換行與縮排」。按「套用到預覽」後再決定是否建立。單本 EPUB 可選「預覽清理後建立系列…」。既有工作在出版頁按「查看原文清理」唯讀核對。

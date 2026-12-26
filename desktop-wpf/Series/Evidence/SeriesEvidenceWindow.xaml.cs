@@ -21,6 +21,7 @@ internal sealed partial class SeriesEvidenceWindow : Window
     private readonly CancellationTokenSource lifetime = new();
     private bool busy, writing, uncertain;
     private J catalog;
+    private SeriesChapters chapterLabels = new();
     internal bool Changed { get; private set; }
 
     internal SeriesEvidenceWindow(CoreHost host, string seriesId, string title, ModelSettings settings)
@@ -39,7 +40,23 @@ internal sealed partial class SeriesEvidenceWindow : Window
 
     private sealed record Choice(string Id, string Caption, J Data = default)
     {
+        public string MainText { get; init; } = Caption;
+        public string Hint { get; init; } = "";
+        public TextBlock Tip => ChapterHeading.Tip(Caption);
         public override string ToString() => Caption;
+    }
+
+    private Choice ChapterChoice(J owner, J section, string prefix = "", string suffix = "")
+    {
+        string id = S(section, "id");
+        var (labels, index) = chapterLabels.Locate(owner, id);
+        if (labels == ChapterLabels.Empty || labels.Title(index) != ChapterLabels.Normalize(S(section, "title")))
+            throw new InvalidOperationException("章節目錄已變更，請重新整理後再核對。");
+        return new Choice(id, prefix + labels.Get(index) + suffix, section)
+        {
+            MainText = prefix + labels.Title(index) + suffix,
+            Hint = labels.PositionHint(index)
+        };
     }
 
     private static Choice Pick(Selector box) => box.SelectedItem as Choice
@@ -172,6 +189,7 @@ internal sealed partial class SeriesEvidenceWindow : Window
         string? pair = (Pairs.SelectedItem as Choice)?.Id;
         catalog = await Read("", null);
         if (S(catalog, "series") != series) throw new JsonException();
+        chapterLabels = SeriesChapters.From(catalog);
         var pairs = A(catalog, "rules").Where(x => S(x, "kind") == "pair" && Yes(x, "valid"))
             .Select(x => new Choice(S(x, "id"), $"{SourceName(Field(x, "origin"))} ↔ {SourceName(Field(x, "target"))}", x)).ToArray();
         Fill(Pairs, pairs, pair);
@@ -184,9 +202,9 @@ internal sealed partial class SeriesEvidenceWindow : Window
         foreach (var p in pairs)
         foreach (var d in A(p.Data, "alignments").Where(x => N(x, "confirmed") > 0))
         {
-            string Chapter(string key) => A(catalog, "sources").Concat(A(catalog, "works"))
-                .SelectMany(s => A(s, "sections")).Where(s => S(s, "id") == S(d, key)).Select(s => S(s, "title")).FirstOrDefault() ?? "";
-            yield return new(S(d, "id"), $"雙語 · {Chapter("left")} ↔ {Chapter("right")} · {N(d, "confirmed")} 組 · {p}",
+            string left = chapterLabels.Section(Field(p.Data, "origin"), S(d, "left"));
+            string right = chapterLabels.Section(Field(p.Data, "target"), S(d, "right"));
+            yield return new(S(d, "id"), $"雙語 · {left} ↔ {right} · {N(d, "confirmed")} 組 · {p}",
                 JsonSerializer.SerializeToElement(new { alignment = Pin(d) }));
         }
         foreach (var source in A(catalog, "sources").Where(x => Yes(x, "enabled")))
@@ -200,8 +218,16 @@ internal sealed partial class SeriesEvidenceWindow : Window
                       && S(x, "role") is not ("illustration" or "contents" or "publication")))
             {
                 var spec = JsonSerializer.SerializeToElement(new { source = S(source, "source"), revision = N(source, "revision"), area = S(area, "id"), section = S(s, "id") });
-                yield return new(S(area, "id") + S(s, "id"), $"單語 · {S(s, "title")} · {SourceName(spec)}", spec);
+                yield return new(S(area, "id") + S(s, "id"), $"單語 · {chapterLabels.Section(source, S(s, "id"))} · {SourceName(spec)}", spec);
             }
         }
+    }
+
+    private IEnumerable<(J Meta, string Title)> SourceChapters(J packet)
+    {
+        var refs = A(packet, "refs");
+        return A(packet, "meta").Select((meta, i) => (meta, i < refs.Length
+            ? chapterLabels.Section(refs[i], S(refs[i], "section"), S(meta, "chapter"))
+            : S(meta, "chapter")));
     }
 }

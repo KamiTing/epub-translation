@@ -58,7 +58,7 @@ public partial class MainWindow
         navigating = true;
         try
         {
-            var box = new PublishWindow(host,row.Book.Id,row.Title,editor.Anchor.Chapter) {Owner=this};
+            var box = new PublishWindow(host,row.Book.Id,row.Title,editor.Anchor.Chapter,editor.Labels) {Owner=this};
             box.ShowDialog();
             if (box.Destination is {} d)
             {
@@ -100,7 +100,7 @@ public partial class MainWindow
         await OpenReaderAsync(row,from);
     }
 
-    private async Task OpenReaderAsync(BookRow row,ReadingTarget? start)
+    private async Task OpenReaderAsync(BookRow row,ReadingTarget? start,ReaderChapter? startChapter = null)
     {
         if (!connected || navigating || host == null || settings == null || row.Edition && !row.ReadableEdition) return;
         navigating = true;
@@ -108,7 +108,7 @@ public partial class MainWindow
         {
             ReaderMessage("");
             bool studio = editor != null;
-            var reader = new ReaderWindow(host,row,settings,start,studio) { Owner=this };
+            var reader = new ReaderWindow(host,row,settings,start,studio) { Owner=this, StartChapter=startChapter };
             reader.ShowDialog();
             if (!connected || exiting) return;
             if (reader.Changed)

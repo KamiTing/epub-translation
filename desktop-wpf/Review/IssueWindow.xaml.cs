@@ -32,6 +32,7 @@ internal sealed partial class IssueWindow : Window
     private readonly CancellationTokenSource lifetime = new();
     private readonly Dictionary<string,string> notes = new();
     private readonly CoreHost host;
+    private readonly ChapterLabels labels;
     private readonly ModelSettings? profiles;
     private readonly string book;
     private readonly string? initialUnit;
@@ -48,9 +49,11 @@ internal sealed partial class IssueWindow : Window
     internal bool RepairRequested { get; private set; }
     internal (int Chapter,string? Paragraph,string? Unit)? Destination { get; private set; }
 
-    internal IssueWindow(CoreHost host, string book, int chapter, string? unit, ModelSettings? profiles, string filter)
+    internal IssueWindow(CoreHost host, string book, int chapter, string? unit, ModelSettings? profiles,
+        string filter, ChapterLabels labels)
     {
         this.host = host;
+        this.labels = labels;
         this.book = book;
         this.chapter = chapter;
         this.profiles = profiles;
@@ -103,11 +106,15 @@ internal sealed partial class IssueWindow : Window
         Previous.IsEnabled = Next.IsEnabled = false;
         IssueStatus.Text = "正在載入紀錄…";
         bool all = WholeBook.IsChecked == true;
-        Heading.Text = filter switch
+        if (view == "archive" || view == "issues" && all)
         {
-            "archive" => "全書判定歷史", "graphs" => $"第 {chapter+1} 章　／　人物分批與反證",
-            _ => (all ? "全書" : $"第 {chapter+1} 章") + "　／　逐項疑點"
-        };
+            Heading.Text = view == "archive" ? "全書判定歷史" : "全書　／　逐項疑點";
+            Heading.ClearValue(AutomationProperties.NameProperty);
+            Heading.ToolTip = null;
+            HeadingDetail.Text = "";
+        }
+        else ChapterHeading.Set(Heading, HeadingDetail, labels, chapter,
+            view == "graphs" ? "人物分批與反證" : "逐項疑點");
         foreach (Button tab in Tabs.Children)
         {
             bool selected = filter == (string)tab.Tag;
@@ -152,8 +159,8 @@ internal sealed partial class IssueWindow : Window
         if (view == "graphs") return new(item.GetProperty("label").GetString()!,
             State(item.GetProperty("verdict").GetString()) +
             (item.GetProperty("counter").GetArrayLength() > 0 ? "　·　有反證" : ""),item);
-        string place = item.GetProperty("chapter").ValueKind == JsonValueKind.Number
-            ? $"第 {item.GetProperty("chapter").GetInt32()+1} 章　" : "";
+        var location = item.GetProperty("chapter");
+        string place = location.ValueKind == JsonValueKind.Number ? labels.Get(location.GetInt32()) + "　" : "";
         if (view == "archive") return new(place + item.GetProperty("title").GetString(),
             Date(item.GetProperty("created").GetDouble()) + "　" + Decision(item.GetProperty("action").GetString()),item);
         return new(place + State(item.GetProperty("state").GetString()),
@@ -242,7 +249,7 @@ internal sealed partial class IssueWindow : Window
         }
         foreach (var part in d.Parts)
         {
-            Line($"第 {d.Chapter+1} 章　第 {part.Order} 段　·　" +
+            Line($"{labels.Get(d.Chapter)}　第 {part.Order} 段　·　" +
                 (d.Selected == null ? "尚無選稿" : $"第 {d.Version} 版"),"Mint",true);
             Line(part.Source,"Muted");
             if (part.Target != null) Line(part.Target);
@@ -284,7 +291,7 @@ internal sealed partial class IssueWindow : Window
             _ => "保留現稿，其他疑點仍各自待判。"
         };
         deciding = button;
-        Impact.Text = $"第 {d.Chapter+1} 章　{d.Title}\n{d.Subject} {d.Reason}\n\n{button.Content}\n{impact}不會將整段定案。";
+        Impact.Text = $"{labels.Get(d.Chapter)}　{d.Title}\n{d.Subject} {d.Reason}\n\n{button.Content}\n{impact}不會將整段定案。";
         Main.IsEnabled = false;
         Confirmation.Visibility = Visibility.Visible;
         IssueCancel.Focus();
