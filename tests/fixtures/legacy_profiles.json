@@ -1,0 +1,28 @@
+{
+  "translation": {
+    "backend": "chat", "model": "qwen4-mtp:128k", "protocol": "basalt_chat",
+    "service_kind": "basalt", "profile_role": "translation", "local_only": true,
+    "draft_policy": "reuse", "task": "translate", "reasoning_effort": "auto", "prompt_template": "draft"
+  },
+  "review": {
+    "backend": "chat", "model": "custom-long", "protocol": "openai_chat",
+    "base_url": "http://127.0.0.1:11434/v1", "local_only": true, "output_mode": "structured",
+    "output_contract": "schema", "max_source_chars": 80000, "input_presentation": "markdown",
+    "instruction_role": "system", "term_analysis": true, "reasoning_effort": "auto", "prompt_template": "review"
+  },
+  "reference": {
+    "backend": "chat", "model": "qwen4-mtp:128k", "protocol": "basalt_chat",
+    "service_kind": "basalt", "profile_role": "reference", "local_only": true,
+    "base_url": "http://127.0.0.1:11441/v1", "output_mode": "structured", "output_contract": "schema",
+    "reasoning_effort": "auto", "prompt_template": "reference"
+  },
+  "cases": [
+    {"base_url":"http://127.0.0.1:11441/v1","output_mode":"legacy","output_contract":"json","conversion_policy":"glyphs"},
+    {"base_url":"http://127.0.0.1:11441/v1","output_mode":"plain","output_contract":"lines","conversion_policy":"glyphs"},
+    {"base_url":"http://127.0.0.1:11441/v1","output_mode":"structured","output_contract":"schema","conversion_policy":"glyphs"},
+    {"base_url":"http://127.0.0.1:11441/v1","output_mode":"plain","output_contract":"lines","conversion_policy":"taiwan_phrases","context_window_tokens":32768,"output_reserve_tokens":2048},
+    {"base_url":"http://127.0.0.1:11441/v1","output_mode":"structured","output_contract":"schema","conversion_policy":"taiwan_phrases","context_window_tokens":32768,"output_reserve_tokens":2048},
+    {"base_url":"http://127.0.0.1:11441/v1","output_mode":"legacy","output_contract":"json","conversion_policy":"taiwan_phrases","context_window_tokens":32768,"output_reserve_tokens":2048},
+    {"base_url":"http://127.0.0.1:17401/v1","output_mode":"plain","output_contract":"lines","conversion_policy":"taiwan_phrases","context_window_tokens":32768,"output_reserve_tokens":2048}
+  ]
+}

@@ -276,6 +276,8 @@ internal sealed partial class ReviewWindow : Window
         Note.Visibility = row.Actions.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         Help.Text = row.Blocked switch
         {
+            "working_copy" when row.Actions.Contains("reopen") => "填寫原因可重新開啟審查。現稿、暫存與副本都會保留。",
+            "working_copy" when row.Actions.Contains("release") => "解除保留只撤回人工決定，現稿與草稿都會保留。之後可回原段比較草稿。",
             "working_copy" => "有未保存草稿，請先回工作區處理。",
             "pipeline_active" => "工作仍在執行，結束後請重新載入。",
             "unresolved_request" => "有派送結果待查回，暫停人工決定。",

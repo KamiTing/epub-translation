@@ -1,0 +1,2 @@
+# Preserve the tested Windows batch bytes across checkouts.
+/啟動譯本工房.cmd -text whitespace=cr-at-eol

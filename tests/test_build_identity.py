@@ -21,7 +21,10 @@ class Identity(unittest.TestCase):
         self.out = Path(temp.name) / '獨立核心'
         (self.root / 'core').mkdir(parents=True)
         shutil.copyfile(ROOT / 'core/build_identity.py', self.root / 'core/build_identity.py')
-        (self.root / 'core/server.py').write_bytes(b'# server')
+        for name in builds.REQUIRED_CORE:
+            if name != 'build_identity.py':
+                (self.root / 'core' / name).write_bytes(b'# fixture')
+        (self.root / 'core/openai_efforts.json').write_bytes(b'{"fixture":{"chat":["low"]}}')
         (self.root / 'requirements.lock.txt').write_bytes(b'# lock')
 
     def desktop(self):
@@ -69,7 +72,8 @@ class Identity(unittest.TestCase):
             path.write_bytes(b'private')
         exported = self.cli(self.root, '--export-core', self.out)
         self.assertEqual({p.relative_to(self.out).as_posix() for p in self.out.rglob('*')},
-                         {'core', 'core/server.py', 'core/build_identity.py', 'requirements.lock.txt'})
+                         {'core', 'core/openai_efforts.json', 'requirements.lock.txt',
+                          *('core/' + name for name in builds.REQUIRED_CORE)})
         self.assertEqual(exported, self.cli(self.root, '--core-only'))
         self.assertEqual(exported, self.cli(self.out))
         self.assertIsNone(exported['desktop_version'])
@@ -111,3 +115,23 @@ class Identity(unittest.TestCase):
         with self.assertRaises(FileExistsError):
             builds.export_core(self.root, self.out)
         self.assertEqual(list(self.out.iterdir()), [])
+
+    def test_bad_core_is_never_a_valid_native_build(self):
+        for name, bad, error in (('core_startup.py', None, FileNotFoundError),
+                                 ('desktop_drafts.py', None, FileNotFoundError),
+                                 ('server.py', b'   ', ValueError),
+                                 ('store.py', b'if :', SyntaxError),
+                                 ('openai_efforts.json', b'{', ValueError)):
+            with self.subTest(name=name):
+                path = self.root / 'core' / name
+                original = path.read_bytes()
+                if bad is None:
+                    path.unlink()
+                else:
+                    path.write_bytes(bad)
+                with self.assertRaises(error):
+                    builds.build_core(self.root)
+                with self.assertRaises(error):
+                    builds.export_core(self.root, self.out)
+                self.assertFalse(self.out.exists())
+                path.write_bytes(original)

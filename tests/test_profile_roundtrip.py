@@ -1,8 +1,6 @@
-"""Use the renderer's actual saved settings in a real worker with a fake wire."""
+"""Historical worker and receipt checks. Compiled WPF cases run in native_profiles."""
 import json
 import queue
-import shutil
-import subprocess
 import sys
 import tempfile
 import threading
@@ -23,6 +21,15 @@ from store import Conflict,Store,dumps
 from test_local_services import FakeChild
 from test_model_roles import profiles,JA,sample
 from test_reliable_dispatch import message,transport
+
+
+def historical_profiles():
+    """Pre-retirement renderer cases only. WPF settings must come from its dialog."""
+    matrix=json.loads((ROOT/'tests/fixtures/legacy_profiles.json').read_text(encoding='utf8'))
+    return [dict(translation=matrix['translation'] | row,
+                 understanding=dict(matrix['review'],profile_role='understanding'),
+                 audit=dict(matrix['review'],profile_role='audit'),reference=matrix['reference'])
+            for row in matrix['cases']]
 
 
 class ProfileRoundtrip(unittest.TestCase):
@@ -63,9 +70,10 @@ class ProfileRoundtrip(unittest.TestCase):
         self.assertEqual('response_format' in wire,cfg['output_mode']=='structured')
         return bid,row[0]
 
-    @unittest.skipUnless(shutil.which('node'),'Node is required for renderer to worker roundtrip')
-    def test_actual_ui_profiles_through_save_worker_and_receipt(self):
-        configs=json.loads(subprocess.check_output(['node','tests/profile_roundtrip.mjs','--emit'],cwd=ROOT))
+    def test_historical_snapshots_still_route_without_rewriting_them(self):
+        self.exercise_profiles(historical_profiles())
+
+    def exercise_profiles(self, configs):
         self.assertEqual(len(configs),7)
         events=[]
         pool=host.Pool()
@@ -80,6 +88,7 @@ class ProfileRoundtrip(unittest.TestCase):
                     bid=self.s.import_book(sample(JA,JA),'ja')
                     project_state.save(self.s,bid,'setup',{'data':{'profiles':settings},'version':0})
                     restored=project_state.get(self.s,bid,'setup')['data']['profiles']
+                    self.assertEqual(restored,settings)
                     book_pipeline.validate_profiles(restored,'ja')
                     cfg=restored['translation']
                     self.assertTrue(host.target(cfg))
@@ -90,6 +99,7 @@ class ProfileRoundtrip(unittest.TestCase):
                     self.assertEqual(report['owner'],'workshop' if host.preset(cfg) else 'external')
                     self.assertEqual(report['sent'],'off')
                     self.assertEqual(report['effort_state'],'unknown')
+                    self.assertEqual(project_state.get(self.s,bid,'setup')['data']['profiles'],settings)
                 self.assertGreaterEqual(checked.call_count,len(configs))
             finally:
                 pool.close()

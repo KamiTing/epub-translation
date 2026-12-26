@@ -1,4 +1,10 @@
-# 譯本工房 0.45.1
+# 譯本工房 0.46.0-rc.2｜原生候選版
+
+**這是 A、B、C 的整合候選版，供隔離驗收。** 正式版維持 0.45.1。請保留既有安裝與書庫。候選版啟動檔要求本版安裝工具產生的識別檔，直接覆蓋舊版啟動檔會無法啟動。請依[原生操作說明](desktop-wpf/README.md)獨立試用。
+
+[施工與驗收計畫](docs/plans/2026-12-26-native-only/README.md) · [施工追蹤](施工追蹤.md) · [無 Node 的必要驗收](tests/native-checks.md) · [安裝與回退演練](desktop-wpf/tests/native-install.md)
+
+以下兩份 VALIDATION.json 記錄前次正式交付。這次先驗草稿比較、模型設定與安裝回退，整合驗收及舊桌面封存另行追蹤。
 
 [Windows 原生桌面 WPF-4 操作與建置](desktop-wpf/README.md) · [原生驗收](desktop-wpf/VALIDATION.json) · [核心驗收](VALIDATION.json)
 
@@ -12,11 +18,11 @@
 
 **合併段落**　在原生桌面試讀工作稿，切到「譯文」，框選相鄰正文，按「合併段落」預覽並確認。新建的單語 EPUB 沿用排版。在合併處選字可「拆回原段」。
 
-本儲存庫提供原始碼。首次建置、桌面安裝、書庫交接及回退請依[原生桌面說明](desktop-wpf/README.md)。未安裝原生套件的既有環境，啟動檔仍開舊版。「啟動Demo.cmd」保留為備援。兩版共用核心 0.42.8，切換前先完整關閉上一個程式。
+本儲存庫提供原始碼。首次建置、桌面安裝、書庫交接及回退請依[原生桌面說明](desktop-wpf/README.md)。若安裝不完整，候選版會停止並提示修復。回退只切換到已驗的 0.45.1 原生套件，不自動開啟舊桌面。
 
-## 共用核心與備援版操作
+## 歷史對照與共用核心操作
 
-以下沿用 0.42.8 備援版的按鈕名稱。原生桌面操作請以[原生說明](desktop-wpf/README.md)為準。
+以下保留舊桌面 0.42.8 的按鈕名稱及建置說明，供退場驗收對照。原生桌面操作請以[原生說明](desktop-wpf/README.md)為準。
 
 暗色 Electron 桌面程式，支援日文及簡體中文 EPUB、TXT 翻譯成臺灣繁體中文，提供翻譯工作區與沉浸閱讀。初譯、長篇理解／複查、獨立審核、參考譯本提取可分別設定。首頁「關於譯本工房」可查看目前執行的版本與建置識別。
 
@@ -360,7 +366,7 @@ EPUB 匯出保留原資源與格式對應；介面不顯示內部段落標記。
 
 ## 原始碼與執行環境
 
-原始碼套件不含書庫、登入資料、模型、`node_modules` 或 `.runtime`，不是免安裝可攜式執行檔。既有本機安裝可用「啟動譯本工房.cmd」。
+原始碼套件不含書庫、登入資料、模型、`node_modules` 或 `.runtime`，不是免安裝可攜式執行檔。候選版的「啟動譯本工房.cmd」只啟動已驗證的原生桌面。
 
 本次驗證環境：Windows、Python 3.11、Electron 45.6.0；Python 版本鎖定見 `requirements.lock.txt`，Node 相依版本見 `package-lock.json`。自有程式在 `core/`、`desktop/`、`ui/`，自製範例在 `fixtures/`。
 
@@ -373,7 +379,7 @@ npm ci --ignore-scripts
 npm run build
 ```
 
-另將已核對來源的 Electron Windows x64 套件解壓到 `.runtime/electron/`，確認其中有 `electron.exe`，再執行啟動檔。這些是手動準備說明，不會在開啟程式時自動安裝或下載。
+另將已核對來源的 Electron Windows x64 套件解壓到 `.runtime/electron/`，確認其中有 `electron.exe`，供舊版對照。原生版不需要這些元件。這些是手動準備說明，不會在開啟程式時自動安裝或下載。
 
 ## 驗證
 

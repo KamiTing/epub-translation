@@ -16,7 +16,7 @@ def decision(store,unit):
     return dict(row) if row and row['action'] in ('hold','reject') else None
 
 
-def save(store,key,body):
+def save(store,key,body,*,release_over_draft=False):
     import book_pipeline,review_state,finalization
     action=body.get('action')
     title={'hold':'保留待判','reject':'駁回建議並保留現稿','release':'解除保留'}
@@ -34,7 +34,10 @@ def save(store,key,body):
         if (not actual or not unit['selected'] or body.get('basis')!=actual or
                 body.get('previous')!=(prev or {}).get('id') or (not prev and action=='release')):
             raise Conflict('稿件或人工決定已變更，請重新檢視')
-        if store.db.execute('SELECT 1 FROM workspace_drafts WHERE unit=?',(key,)).fetchone():
+        # Only the native whole-unit review can authorize this exception,
+        # after checking the decision, draft versions and outstanding work.
+        if (not (release_over_draft and action=='release') and
+                store.db.execute('SELECT 1 FROM workspace_drafts WHERE unit=?',(key,)).fetchone()):
             raise Conflict('請先保存或捨棄暫存稿')
         item=dict(unit_id=key,title=title[action],chapter=unit['chapter'],selected=unit['selected'],kind='attention')
         store.db.execute('INSERT INTO human_decisions VALUES(?,?,?,?,?,?,?,?)',

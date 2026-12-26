@@ -20,7 +20,12 @@ internal sealed partial class EditorPanel
     private sealed record Check(string State);
     private sealed record Checks(Check Audit, Check Recheck);
     private sealed record Unit(string Id, string? Selected, int Version, int DraftVersion,
-        bool Locked, bool Checked, Actions Actions, Checks Checks);
+        bool Locked, bool Checked, Actions Actions, Checks Checks, string SourceSha256,
+        DraftItem[] DraftItems, string? DraftBlocked)
+    {
+        // For units with no pending items the v1 snapshot omits this field.
+        public DraftItem[] DraftItems { get; init; } = DraftItems ?? [];
+    }
     private sealed record Paragraph(string Id, string Unit, int Order, bool Saved, string Alignment,
         string Source, string? Target, string? PartialText);
     private sealed record Counts(int Paragraphs, int SavedParagraphs, int Units, int SelectedUnits);

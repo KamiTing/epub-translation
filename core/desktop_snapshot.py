@@ -157,7 +157,8 @@ def _action(reason):
     return dict(enabled=not reason, reason=reason)
 
 
-def _unit(store, u, view, parts, ledger, history, busy, pending, language, policy, blocking_edits):
+def _unit(store, u, view, parts, ledger, history, busy, pending, language, policy, blocking_edits,
+          draft_items, job_active):
     key = u['id']
     active = [p for p in parts if p['in_scope']]
     final = view['_unit_states'][key]
@@ -208,6 +209,12 @@ def _unit(store, u, view, parts, ledger, history, busy, pending, language, polic
     # Store.edit locks the new human revision against machines. Its author can
     # still correct it again or explicitly confirm the whole unit.
     edit_lock = 'locked_nonhuman' if u['locked'] and not manual else None
+    # 'working_copy' masks other reasons for the ordinary editor. Resolving
+    # a draft is a whole-unit action and must still honour each of those gates.
+    draft_blocked = ('pipeline_active' if busy or job_active else
+                     'unresolved_request' if key in pending else
+                     'partial_draft' if any(p['partial_request'] for p in parts) else
+                     protection or edit_lock)
     waiting = ledger['reason'] if ledger and ledger['next_action']=='await_human' else None
     edit_reason = reason
     if unavailable == 'unresolved_request' and key not in blocking_edits:
@@ -219,12 +226,16 @@ def _unit(store, u, view, parts, ledger, history, busy, pending, language, polic
         preview_missing=_action(reason or waiting or ('locked' if u['locked'] else
                                 'language_required' if not language else 'no_missing' if not missing else
                                 'plan_unavailable' if not ledger or ledger['next_action']!='translate' else None)))
-    return dict(id=key, version=u['version'], source_sha256=u['source_sha256'],
+    card = dict(id=key, version=u['version'], source_sha256=u['source_sha256'],
                 selected=u['selected'], selected_hash=fingerprint(u['selected_text']) if selected else None,
                 candidate=candidate[0] if candidate else None, locked=bool(u['locked']), manual=manual,
                 draft_version=draft['version'], draft=working, finalization=final,
                 verification_basis=view['_unit_basis'][key], checks=checks, checked=checked,
                 plan=ledger, actions=actions)
+    # Leave v1 snapshots unchanged when there is nothing to recover.
+    if draft_items:
+        card.update(draft_items=draft_items,draft_blocked=draft_blocked)
+    return card
 
 
 def snapshot(store, bid, body):
@@ -288,7 +299,11 @@ def snapshot(store, bid, body):
                 action = 'unresolved_request' if p['in_scope'] else None
             p['draft_action'] = action
         busy = bool(book_pipeline.active(store,bid))
-        cards = [_unit(store,u,view,by_unit[k],plan.get(k),history.get(k,{}),busy,pending,language,policy,blocking_edits)
+        items = drafts.chapter_items(store,bid,chapter)
+        job_active = bool(items and store.db.execute("""SELECT 1 FROM jobs
+            WHERE book=? AND state IN ('running','queued','pausing','paused') LIMIT 1""",(bid,)).fetchone())
+        cards = [_unit(store,u,view,by_unit[k],plan.get(k),history.get(k,{}),busy,pending,language,policy,
+                       blocking_edits,items.get(k,[]),job_active)
                  for k,u in units.items()]
         for card in cards:
             card['candidate_basis'] = candidates.get(card['id'],{}).get('basis')
