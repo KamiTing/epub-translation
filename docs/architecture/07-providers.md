@@ -2,7 +2,7 @@
 
 [總設計](../../總設計.md) · [施工追蹤](../../施工追蹤.md)
 
-**0.46.0 正式版**按角色保存服務、協定、模型及輸出格式。從「模型設定」儲存後，到工作區預覽這一次實際使用的角色、目的地和範圍。原工作續跑沿用已存設定。以下描述專案內的預設及限制，帳戶能否使用特定模型仍要分別核對。
+**0.46.1 正式版**按角色保存服務、協定、模型及輸出格式。從「模型設定」儲存後，到工作區預覽這一次實際使用的角色、目的地和範圍。原工作續跑沿用已存設定。以下描述專案內的預設及限制，帳戶能否使用特定模型仍要分別核對。
 
 ## 哪一關交給誰
 
@@ -51,9 +51,13 @@ GPT-6.3-Astra Medium 與 Gemini 4 Hydrogen Medium 是理解及首查的候選組
 - 書庫可保有原文、候選、請求及必要回執供核對。外送前按目的地重查[系列授權](02-knowledge.md)，連引句、衍生摘要及補讀資料也要檢查。公開診斷只留必要統計與錯誤類別，不收書稿、完整提示、登入資料、私人路徑或金鑰。
 - 自動封存 Codex 對話前，須確認是本程式所屬、單一回合已完成，且提交文字與保存回執相符。無法證明歸屬就保留。
 
-## 開發差異與後續規劃
+## 本版更新與後續規劃
 
-**開發版 `e63360d`，尚未發布。** 調整系列引用的可見性、輸入預覽與實際引用追查。正式預設的角色表與計量方式未因此更換。
+**Codex 訂閱隔離 · 0.46.1**　工房以自己的 App Server 子程序登入 ChatGPT 訂閱、取模型與派送。Windows 在 `%LOCALAPPDATA%\譯本工房\Codex` 保存專用環境，與書庫及安裝目錄分開。只對子程序設定 `CODEX_HOME`、`CODEX_SQLITE_HOME` 和 `sqlite_home`，啟動時核對回報目錄。個人桌面設定、憑證與聊天不需搬移。新環境無法確認時停止派送。首次使用可在模型設定完成官方登入。參見 [Codex 環境變數](https://learn.chatgpt.com/docs/config-file/environment-variables)。
+
+每次工作保留可查回的歷史。工房依各次派送的來源找回原紀錄，只有未帶新環境識別的舊派送會走舊環境。使用 [App Server](https://learn.chatgpt.com/docs/app-server) 的 `thread/turns/list` 分頁查回，僅在方法不支援時退回 `thread/read`。封存仍須逐筆核對回執及單一已完成回合。原環境找不到或帳號不符時，不跨環境重試。見[查回與防止重送](05-reuse.md)及 `core/codex_home.py`、`core/dispatch_state.py` 和 `core/recovery_work.py`。
+
+**0.46.1 更新。** 調整系列引用的可見性、輸入預覽與實際引用追查。正式預設的角色表與計量方式未因此更換。
 
 現行審核視窗依序處理。後續先量測載入、讀入、生成、工具交付和等待。只有確認瓶頸才評估獨立視窗並行、提前一章初譯或縮小重讀範圍。不得越過暫停點、前情權限或未決依賴。Qwen4 譯文疑點預檢已停排。
 
@@ -61,6 +65,6 @@ GPT-6.3-Astra Medium 與 Gemini 4 Hydrogen Medium 是理解及首查的候選組
 
 - 角色與請求查 `desktop-wpf/Models/ModelRole.cs`、`core/model_routes.py`、`core/providers.py`、`core/native_api.py`、`core/openai_efforts.json`。
 - 分頁、用量及回報查 `core/mcp_wire.py`、`core/page_capacity.py`、`core/http_dispatch.py`、`core/usage.py`、`core/model_reports.py`。
-- 引用與封存查 `core/reference_delivery.py`、`core/native_usage.py`、`core/dispatch_recovery.py`。開發版另查 `core/source_visibility.py` 的權限變更。
+- 引用與封存查 `core/reference_delivery.py`、`core/native_usage.py`、`core/dispatch_recovery.py`。另查 `core/source_visibility.py` 的權限變更。
 
 [0.46.0 總設計原案](https://github.com/KamiTing/epub-translation/blob/e53947d8e8deecbcadec3a0db095a468237b319c/docs/plans/README.md) 的第 651–724、846–902、1545–1579、2131–2149 行可查服務契約、交付預算、隱私與排程方案。

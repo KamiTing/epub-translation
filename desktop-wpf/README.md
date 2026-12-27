@@ -1,10 +1,16 @@
 # 譯本工房 Windows 原生桌面
 
-**0.46.0 · 正式版**　使用 Windows x64 原生控制項與本機 Python 核心 0.42.8。可以選一段先試譯，在試讀中直接訂正，再決定如何補譯及匯出。
+**0.46.1 · 正式版**　使用 Windows x64 原生控制項與本機 Python 核心 0.42.8。可以選一段先試譯，在試讀中直接訂正，再決定如何補譯及匯出。
 
 **沿用已完成**　工房會先在本機核對現稿及待套用的歷史候選稿。若候選稿有未核准的日文、缺譯或格式問題，保留現稿。人工模式會列為待確認，全自動模式會保留警告。僅因這項檢查而暫留的段落不會再呼叫模型。
 
-**升級前先備份書庫，確認能還原。** 使用[安裝工具](tests/native-install.md)切換完整套件，保留原工作稿和 0.45.1 原生備援。[正式版驗收](../docs/evaluations/2026-12-26-native-only/0.46.0.md)
+**升級前先備份書庫，確認能還原。** 使用[安裝工具](tests/native-install.md)切換完整套件，保留原工作稿和 0.45.1 原生備援。[正式版驗收](../docs/evaluations/2026-12-27-native/0.46.1.md)
+
+### 匯入後離開與查回工作
+
+匯入視窗關閉後可直接關閉工房。程式會等書目與工作區載入完成，再檢查是否有未存稿或尚在執行的工作。若匯入對話框顯示「正在儲存」，請先等候核心確認。
+
+Codex 使用工房專用登入。若暫停的工作缺少回執，先存好正在編輯的內容，再按「查回原結果」。舊工作沿用原桌面歷史，請在查回前保留它。找不到記錄時不自動重送。
 
 ### R06　從書庫指定章節
 
@@ -17,7 +23,7 @@ $folder = Join-Path $env:TEMP ("chapter-check-" + [guid]::NewGuid())
 $python = (Get-Command python).Source
 $pwsh = (Get-Command pwsh).Source
 & $python -B tests/test_chapter_display.py --prepare-window $folder
-& $pwsh -NoProfile -File desktop-wpf/build.ps1 -Python $python -Core $PWD.Path -Output "$folder\app" -Version 0.46.0
+& $pwsh -NoProfile -File desktop-wpf/build.ps1 -Python $python -Core $PWD.Path -Output "$folder\app" -Version 0.46.1
 & $python -I -B -X utf8 desktop-wpf/tests/private_desktop.py -- $pwsh -NoProfile -File "$PWD\desktop-wpf\tests\native_window.ps1" -Folder $folder -Action Chapters
 ~~~
 

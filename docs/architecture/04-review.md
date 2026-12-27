@@ -2,7 +2,7 @@
 
 [總設計](../../總設計.md) · [施工追蹤](../../施工追蹤.md)
 
-**0.46.0 正式版**把「這份譯稿有何問題」、「能否採用修改」及「能否輸出定稿」分開處理。追查某段為何待確認時，先看目前選稿版本，再查實際受驗稿、各關回執與人工保護。其他候選的退回意見要回到該份候選判讀。
+**0.46.1 正式版**把「這份譯稿有何問題」、「能否採用修改」及「能否輸出定稿」分開處理。追查某段為何待確認時，先看目前選稿版本，再查實際受驗稿、各關回執與人工保護。其他候選的退回意見要回到該份候選判讀。
 
 ## 新工作如何安排確認
 
@@ -53,9 +53,9 @@
 - **用語已解決** `terminology_resolved` 另追蹤暫名。可辨識的片假名人名可先用中文音譯供閱讀，不能憑音譯猜漢字或身分。單次核准只適用該處。暫譯不能自動進核准詞表或事實摘要。各階段應使用同一版本的稱呼規則，明確保留原文需逐處例外。
 - **人工定案** `human_finalized` 依指定版本與必要確認範圍判定。換稿後重新計算。未查且沒有其他阻擋時的確認規則見[匯出條件](01-format.md)。
 
-## 開發版的局部修正，尚未發布
+## 0.46.1 的局部修正
 
-`e63360d` 加強跨句取證、合併修改及重開後的核對。以下條件僅描述開發版。
+修正時核對跨句證據，合併修改後保留各處的判定，重開時再次檢查。
 
 1. 跨段引句可作證據。每處修改仍需在單一原段取得授權。用完整 `evidence_quote` 核對其中的目標原文及位置。重複、跨界或座標互相矛盾時先停。
 2. 沿用舊候選前，須能從目前選稿和舊修改重建該份候選，並取得同版支持回執。相同修改去重。衝突、缺依據或合計超過六處時不自動合併。
@@ -71,6 +71,6 @@
 |---|---|
 | 新工作、採用與抽查 | `desktop-wpf/Workflow/WorkflowCommands.cs`、`core/workflow_policy.py`、`core/check_targets.py`、`core/check_coverage.py` |
 | 分流、修正與定案 | `core/repair_routing.py`、`core/local_repair.py`、`core/machine_resolution.py`、`core/resolution_graph.py`、`core/translation_coverage.py`、`core/finalization.py` |
-| 開發版證據與回放 | `core/repair_scope.py`、`core/repair_merge.py`、`core/repair_decisions.py`、`core/repair_obligations.py`、`core/repair_integrity.py`、`core/selected_links.py` |
+| 證據與回放 | `core/repair_scope.py`、`core/repair_merge.py`、`core/repair_decisions.py`、`core/repair_obligations.py`、`core/repair_integrity.py`、`core/selected_links.py` |
 
 [0.46.0 總設計原案](https://github.com/KamiTing/epub-translation/blob/e53947d8e8deecbcadec3a0db095a468237b319c/docs/plans/README.md) 的第 99–121、1029–1156、1206–1363 行可查判定契約、品質分級提案與原有修正規則。

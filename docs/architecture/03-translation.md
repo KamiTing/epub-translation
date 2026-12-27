@@ -2,7 +2,7 @@
 
 [總設計](../../總設計.md) · [施工追蹤](../../施工追蹤.md)
 
-**0.46.0 正式版**由核心先確定本次還缺哪些稿件和判定，再按語言及階段取資料。模型視窗是一次能讀完的資料範圍。選稿、人工保護與處理進度仍以原段、翻譯區塊及版本為準。
+**0.46.1 正式版**由核心先確定本次還缺哪些稿件和判定，再按語言及階段取資料。模型視窗是一次能讀完的資料範圍。選稿、人工保護與處理進度仍以原段、翻譯區塊及版本為準。
 
 ## 從一段開始
 
@@ -51,11 +51,11 @@
 - 多窗整合保留視窗與主張的關聯，逐項交代承接、延後或缺乏支持的原因。正文候選來自原窗，整合階段不得另寫一稿。正文採用、記憶發布及出版各自判定。
 - 一次理解可同時交付正文、稱呼、主張、摘要與分卷訊號。`text_dependencies` 連結實際依賴的原段及事實。窗內編號不跨窗借用。整合時若失去對應，該項留待確認，相關摘要和分卷線索不得先行發布。
 
-## 預覽、開發差異與待驗事項
+## 預覽與待驗事項
 
 正式版「檢視模型上下文」可試算初譯、長篇理解、審核、複查與局部修補。「長篇分窗試算」看當下計畫，「已保存的長篇輸入」查歷史請求。預覽不派送，必要頁是否交付要查[通道紀錄](07-providers.md)。
 
-**開發版 `e63360d`，尚未發布。** 增加「原文預讀」預覽，隱去初稿、譯名、前章摘要與譯例。依角色區分實際可給的材料與略過原因，包括尚無同版候選或通道不支援譯例。這項預覽不會在正式排程加入預讀推論。
+**0.46.1 更新。** 增加「原文預讀」預覽，隱去初稿、譯名、前章摘要與譯例。依角色區分實際可給的材料與略過原因，包括尚無同版候選或通道不支援譯例。這項預覽不會在正式排程加入預讀推論。
 
 未選入的初稿能否暫供理解、獨立精譯主稿能否減少人工返工，仍屬待驗方案。BM25 僅留作離線比較，尚未採用向量檢索。
 
@@ -66,6 +66,6 @@
 | 語言、部分初稿與排程 | `core/chapter_routes.py`、`core/paragraph_drafts.py`、`core/book_pipeline.py` |
 | 轉繁與用字 | `core/server.py` 的 `convert`、`core/output_adapter.py`、`core/tw_conversion.py`、`desktop-wpf/Models/ModelRole.cs` |
 | 分窗與取證 | `core/analysis_windows.py`、`core/memory_context.py`、`core/memory_pages.py`、`core/knowledge_route.py` |
-| 預覽與實送 | `core/context_preview.py`、`core/inline_draft.py`、`core/sakura_wire.py`。開發版另查 `core/role_preview.py` |
+| 預覽與實送 | `core/context_preview.py`、`core/inline_draft.py`、`core/sakura_wire.py`。另查 `core/role_preview.py` |
 
 [0.46.0 總設計原案](https://github.com/KamiTing/epub-translation/blob/e53947d8e8deecbcadec3a0db095a468237b319c/docs/plans/README.md) 的第 651–778、783–839、846–876、905–1022 行保留階段契約、候選流程與檢索細節。

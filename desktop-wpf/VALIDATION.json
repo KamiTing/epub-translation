@@ -1,29 +1,31 @@
 {
   "status": "delivered",
-  "date": "2026-12-26",
-  "stage": "R06",
-  "desktop": "0.46.0",
+  "date": "2026-12-27",
+  "stage": "ImportClose",
+  "desktop": "0.46.1",
   "core": "0.42.8",
-  "core_build": "788fff16636c",
+  "core_build": "2748cbae18e6",
   "api": 1,
   "schema": 9,
   "sdk": "10.0.405",
   "runtime": "WindowsDesktop 10.0.10 x64 (system)",
   "default_entry": "installed_native_wpf",
   "production_db_opened_in_place": true,
-  "production_launcher_switched": true,
+  "production_launcher_switched": false,
   "installed_wpf_updated": true,
   "translation_defaults_changed": false,
-  "human_usability": "accepted",
+  "human_usability": "prior_R06_acceptance_only",
   "paid_translation_calls": 0,
   "local_draft_calls": 0,
   "full_regression": false,
-  "evidence": "../docs/evaluations/2026-12-26-native-only/0.46.0.md",
+  "evidence": "../docs/evaluations/2026-12-27-native/0.46.1.md",
   "verification_scope": [
-    "正式版備份還原與升級，開啟首頁及正常關閉，核對原有稿件、回執與暫停範圍。"
+    "EPUB 直接匯入和 TXT 確認匯入後立即關閉，重開、重複書目及非預期派送檢查。",
+    "從備份重建舊桌面與書庫，新舊核心離線核對接續預覽。經原始入口開啟正式版首頁並正常退出。"
   ],
   "verification_limits": [
-    "模型呼叫次數僅指正式版切換。先前的候選版測試另列。讀者體驗通過不代表翻譯正確率達標。"
+    "僅複驗受影響的流程。模型實測沿用預覽版紀錄，這次沒有派送翻譯或審核。",
+    "關閉要求發生在匯入成功後的書目與章段載入期間。匯入仍在提交時保留原有的關閉保護。"
   ],
   "prior_0451": {
     "status": "delivered",
@@ -949,6 +951,34 @@
     "verification_limits": [
       "只重驗相關案例，未重跑原有 202 項擴測或全部測試。",
       "以合成資料和模擬模型回覆驗證，未使用金鑰、真實模型或正式書庫。發行包驗收經過桌面指令，未操作視窗。"
+    ]
+  },
+  "prior_0460": {
+    "status": "delivered",
+    "date": "2026-12-26",
+    "stage": "R06",
+    "desktop": "0.46.0",
+    "core": "0.42.8",
+    "core_build": "788fff16636c",
+    "api": 1,
+    "schema": 9,
+    "sdk": "10.0.405",
+    "runtime": "WindowsDesktop 10.0.10 x64 (system)",
+    "default_entry": "installed_native_wpf",
+    "production_db_opened_in_place": true,
+    "production_launcher_switched": true,
+    "installed_wpf_updated": true,
+    "translation_defaults_changed": false,
+    "human_usability": "accepted",
+    "paid_translation_calls": 0,
+    "local_draft_calls": 0,
+    "full_regression": false,
+    "evidence": "../docs/evaluations/2026-12-26-native-only/0.46.0.md",
+    "verification_scope": [
+      "正式版備份還原與升級，開啟首頁及正常關閉，核對原有稿件、回執與暫停範圍。"
+    ],
+    "verification_limits": [
+      "模型呼叫次數僅指正式版切換。先前的候選版測試另列。讀者體驗通過不代表翻譯正確率達標。"
     ]
   }
 }
