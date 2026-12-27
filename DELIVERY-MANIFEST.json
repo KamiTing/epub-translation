@@ -5,7 +5,7 @@
   "HISTORY-0.8.md": "38477011034fd917749ff3e88cf91afe43ebfa2e2581961fc1168a166de50c49",
   "LICENSE": "7fcbd9028e3da87c594722d008ef562eb4c097c686ca011a39bde32ceaf7874e",
   "NATIVE-RELEASE.json": "c77557e2c0d4ddbf1a361d0ef1b9d8506b90712560fe2c0c0dbc5dc441ce38c1",
-  "README.md": "c13baf4bbe8dab10c03498626e09adaa71c84d4d72cefd622cb26470f5988bee",
+  "README.md": "67a828ab6e5a067480cdaddd1d62b140d0dd985e04e02ec4fd9fe7e601c8bf14",
   "RELEASE-CHECKLIST.md": "aade6a368fde1f17a473fa124f58bf21ce35cb43d22c28991160a8f40ae86eb1",
   "REUSE-IMPLEMENTATION.md": "f9f4b6395d71adad133be02acc3999771c337b4f45ae24af02116ecf1f7ade38",
   "THIRD_PARTY.json": "00276a36c380b8fed6170b1997cfd2359edf878bdac092c95d882ff19f231128",
@@ -576,5 +576,6 @@
   "tests/understanding_fixture.py": "c755e3ec0d316dfb6e84b560afcf2759b9e159cad3f3f6871cce78a94266e7d6",
   "tests/volume_observation.py": "739fe4e5b0c49b7dd17df05b29ec0512a2613f1bbe79b71a571b80688ad25605",
   "tests/volume_sample.py": "2aea7f5fc4f3dd0230735cfaa091668ccdc7cb5626baa30bd452ef29fe840844",
-  "啟動譯本工房.cmd": "5156c6a62950e3c138ba21cc2e6ed7c8e3884cfee79923d211372244ad1e946c"
+  "啟動譯本工房.cmd": "5156c6a62950e3c138ba21cc2e6ed7c8e3884cfee79923d211372244ad1e946c",
+  "總設計.md": "80f3130be87584a22a35c2e5808832e86b50042f2426983d3cc87627524c8a2c"
 }

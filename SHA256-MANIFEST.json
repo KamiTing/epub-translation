@@ -31,8 +31,8 @@
   },
   {
     "path": "README.md",
-    "bytes": 3925,
-    "sha256": "c13baf4bbe8dab10c03498626e09adaa71c84d4d72cefd622cb26470f5988bee"
+    "bytes": 4055,
+    "sha256": "67a828ab6e5a067480cdaddd1d62b140d0dd985e04e02ec4fd9fe7e601c8bf14"
   },
   {
     "path": "RELEASE-CHECKLIST.md",
@@ -2888,5 +2888,10 @@
     "path": "啟動譯本工房.cmd",
     "bytes": 1080,
     "sha256": "5156c6a62950e3c138ba21cc2e6ed7c8e3884cfee79923d211372244ad1e946c"
+  },
+  {
+    "path": "總設計.md",
+    "bytes": 22603,
+    "sha256": "80f3130be87584a22a35c2e5808832e86b50042f2426983d3cc87627524c8a2c"
   }
 ]

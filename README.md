@@ -29,6 +29,6 @@
 
 回退只換程式，使用獨立保存的 0.45.1 原生套件和相同書庫。舊桌面另行封存，不會自動啟動。原生版不搬移或清除舊介面的偏好與未儲存內容。
 
-[施工追蹤](施工追蹤.md) · [總設計](docs/plans/README.md) · [版本歷程](CHANGELOG.md) · [原始碼授權](LICENSE) · [第三方相依](THIRD_PARTY.json)
+[總設計](總設計.md) · [施工追蹤](施工追蹤.md) · [決策與取捨](docs/decisions/README.md) · [實驗與驗收](docs/experiments/README.md) · [歷史索引](docs/archive/README.md) · [版本歷程](CHANGELOG.md) · [原始碼授權](LICENSE) · [第三方相依](THIRD_PARTY.json)
 
 歷史資料可查閱[上一版完整說明與舊介面操作對照](https://github.com/KamiTing/epub-translation/blob/b94ee9c1586c97ebfcad5f669c066460efadb6bf/README.md)、[原生正式版及歷次驗收](desktop-wpf/VALIDATION.json)及[舊桌面 0.42.8 紀錄](VALIDATION.json)。歷史建置指令僅適用於該次來源。
