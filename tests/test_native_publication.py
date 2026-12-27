@@ -8,10 +8,51 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'core'))
 import editions
 import hierarchy
 import native_publication
+import publication_gate
+import selection_evidence
+import epub
 import paragraph_drafts
 import volume_plan
 from store import Store, Conflict, dumps
 from test_source_coverage import book
+
+
+class SelectedPublication(unittest.TestCase):
+    def test_local_reading_does_not_hide_another_hold_or_pending_graph(self):
+        known = dict(start_cp=0, end_cp=2, reason='same_person_local')
+        waiting = dict(start_cp=6, end_cp=9)
+        payload = dict(dependencies=[known, waiting], local_dependencies=[known],
+                       selected_dependencies=[waiting])
+        item = dict(kind='translation', state='warning', unit_id='both', payload=payload)
+        view = dict(chapters=[dict(dependent_units=['graph'])], issues=[item])
+        held, local = publication_gate.dependency_positions(view)
+        self.assertEqual(held, {'graph': [], 'both': [waiting]})
+        self.assertEqual(local, {'both': [known]})
+        check = dict(selected='saved', blocked=False, semantic_verified=None,
+                     blocks=[dict(source_cp=[0, 2]), dict(source_cp=[6, 9])])
+        index, explanation = native_publication._guidance(
+            check, 21, held['both'], local['both'], None, 0, '待判')
+        self.assertEqual(index, 1)
+        self.assertIn('第22段', explanation)
+        check['blocked'] = True
+        self.assertEqual(native_publication._guidance(
+            check, 21, held['both'], local['both'], None, 0, '缺稿')[0], 0)
+        del payload['selected_dependencies']
+        self.assertEqual(publication_gate.dependency_positions(view)[0]['both'], [known, waiting])
+
+    def test_candidate_name_message_is_bound_to_a_different_checked_version(self):
+        review = dict(snap={'_sources': {'u': dict(text='原文')}},
+                      data=dict(candidates=[dict(unit_id='u', text='候選')]))
+        check = dict(selected='s', target_digest=epub.digest('現稿'.encode()))
+        outcome = dict(changed=True, reason='name_conflict', coverage_target=epub.digest('候選'.encode()))
+        def pointer():
+            return selection_evidence.other_draft(review, 'u', outcome, check, [])
+        self.assertEqual(pointer(), dict(kind='candidate_name'))
+        outcome['coverage_target'] = 'stale'
+        self.assertIsNone(pointer())
+        outcome['coverage_target'] = check['target_digest']
+        review['data']['candidates'][0]['text'] = '現稿'
+        self.assertIsNone(pointer())
 
 
 class NativePublication(unittest.TestCase):

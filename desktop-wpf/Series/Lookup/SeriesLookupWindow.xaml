@@ -70,7 +70,7 @@
     </Style>
     </ResourceDictionary>
   </Window.Resources>
-  <Grid Margin="24,18">
+  <Grid x:Name="LookupRoot" Margin="24,18">
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto"/>
       <RowDefinition Height="Auto"/>
@@ -141,8 +141,31 @@
           <Button x:Name="LookupRestore" Content="還原來源" Click="ChangeLanguage"/>
           <CheckBox x:Name="LookupRemote" Content="試算外送" Checked="RemoteClick" Unchecked="RemoteClick" Margin="4,0"/>
           <Button x:Name="LookupRefresh" Content="重查引用" Click="RefreshClick"/>
+          <Button x:Name="ShowChinese" Content="查前卷中文" Click="OpenChinese" Visibility="Collapsed" Margin="6,0"/>
         </WrapPanel>
         <TextBox Grid.Row="4" x:Name="LookupReport" AutomationProperties.Name="實際引用預覽" Style="{StaticResource Readout}"/>
+        <ScrollViewer Grid.Row="4" x:Name="ChinesePanel" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+          <StackPanel Margin="0,0,12,0">
+            <TextBlock Text="本段日文原詞" Foreground="{StaticResource Mint}"/>
+            <TextBox x:Name="SourceWord" MaxLength="100" AutomationProperties.Name="本段日文原詞" Margin="0,4,0,9"/>
+            <DockPanel>
+              <Button DockPanel.Dock="Right" Content="查中文" x:Name="FindWitness" Click="FindChinese" Margin="8,0,0,0"/>
+              <TextBlock Text="中文關鍵字" VerticalAlignment="Center" Margin="0,0,10,0"/>
+              <TextBox x:Name="ChineseQuery" AutomationProperties.Name="中文關鍵字，留白列出已授權的詞條"
+                       MaxLength="100" KeyDown="ChineseKeys" TextChanged="ChineseChanged"/>
+            </DockPanel>
+            <TextBlock x:Name="WitnessHint" TextWrapping="Wrap" Margin="0,6" Foreground="{StaticResource Muted}"/>
+            <ComboBox x:Name="Witnesses" AutomationProperties.Name="前卷中文與出處" SelectionChanged="WitnessChanged"/>
+            <WrapPanel Margin="0,6,0,6">
+              <Button Content="指定本段譯法" x:Name="AssignWitness" IsEnabled="False" Click="ChangeWitness"/>
+              <Button Content="先不指定" Click="CloseChinese" Margin="6,0"/>
+            </WrapPanel>
+            <DockPanel x:Name="ExistingPanel" Visibility="Collapsed">
+              <Button DockPanel.Dock="Right" Content="撤回指定" x:Name="WithdrawWitness" Click="ChangeWitness" Margin="6,0,0,0"/>
+              <ComboBox x:Name="CurrentChoices" AutomationProperties.Name="本段已指定譯法"/>
+            </DockPanel>
+          </StackPanel>
+        </ScrollViewer>
       </Grid>
     </Grid>
     <DockPanel Grid.Row="3" Margin="0,14,0,0">

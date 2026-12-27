@@ -185,7 +185,7 @@ def evidence(store,series,ref):
                 paragraph=block.ordinal+1,location=location)
 
 
-def point(store,series,ref):
+def point(store,series,ref,*,until=False):
     check_fields(ref,(*WORK,'section','block','offset'))
     target,section,blocks=_work_blocks(store,series,ref)
     # positions.load already validates the original TXT. EPUB lookup normally
@@ -196,11 +196,16 @@ def point(store,series,ref):
         path=manuscript.original_path(store,target['book'],scan)
         if not path.is_file() or manuscript.checksum(path)!=scan['original_sha256']:
             raise Conflict('目標原書已變更，請重新核對位置')
-    block,location=_locate(blocks,ref,True)
+    # Authorizing the final paragraph needs a boundary *after* its final
+    # grapheme. It is never a valid start, lookup point or piece of evidence.
+    edge=next((b for b in blocks if b.block==ref.get('block')),None) if until else None
+    at_end=bool(edge and edge.text and type(ref.get('offset')) is int and ref['offset']==len(edge.text))
+    probe=dict(ref,offset=list(positions.cluster_edges(edge.text))[-2]) if at_end else ref
+    block,location=_locate(blocks,probe,True)
     ordinal=next(i for i,b in enumerate(blocks) if b.block==block.block)
     return dict(**ref,series=series,edition=target['edition'],volume=target['volume'],kind=target['kind'],
                 volume_id=section['volume_id'],paragraph=ordinal+1,location=location,
-                order=[section['number'],ordinal,ref['offset']])
+                order=[section['number'],ordinal,ref['offset']],**({'after_paragraph':True} if at_end else {}))
 
 
 def _rule(store,series,body):
@@ -272,7 +277,7 @@ def pair(store,series,body):
                   coverage='full' if left['whole'] and right['whole'] else 'partial',aligned=False))
 
 
-def disclose(store,series,body):
+def disclose(store,series,body,*,lookup_only=False):
     """An explicit reader boundary independent of pair coverage or publication order."""
     check_fields(body,('id','revision','origin','target','until','mode','confirmed'))
     mode=body.get('mode')
@@ -283,12 +288,15 @@ def disclose(store,series,body):
     if not area['trusted']:
         raise Conflict('請先核對並信任此來源範圍')
     target=point(store,series,body.get('target'))
-    end=point(store,series,body['until']) if body.get('until') is not None else None
+    end=point(store,series,body['until'],until=True) if body.get('until') is not None else None
     if end and (target['book']!=end['book'] or target['version']!=end['version'] or end['order']<=target['order']):
         raise ValueError('可見終點必須在同一工作內且晚於起點')
     if mode=='window' and not end:
         raise ValueError('人工適用範圍需要指定終點')
-    return _save(store,series,body,'disclosure',dict(origin=origin,target=target,until=end,mode=mode))
+    rule=dict(origin=origin,target=target,until=end,mode=mode)
+    if lookup_only:
+        rule['lookup_only']=True
+    return _save(store,series,body,'disclosure',rule)
 
 
 def withdraw(store,series,body):
@@ -380,8 +388,8 @@ def check(store,series,body):
                 return verdict('超過核准的適用範圍')
             if evidence(store,series,_pick(origin,(*REF,'section','block','cp')))!=origin:
                 return verdict('原書證據已變更')
-            for bound in (target,end):
-                if bound and point(store,series,_pick(bound,(*WORK,'section','block','offset')))!=bound:
+            for bound,is_end in ((target,False),(end,True)):
+                if bound and point(store,series,_pick(bound,(*WORK,'section','block','offset')),until=is_end)!=bound:
                     return verdict('目標位置已變更')
         except (ValueError,OSError) as exc:
             return verdict(str(exc) if isinstance(exc,ValueError) else '無法核對來源檔案')

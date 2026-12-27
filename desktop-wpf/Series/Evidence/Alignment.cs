@@ -20,6 +20,7 @@ internal sealed partial class SeriesEvidenceWindow
         rightChapters = [];
         FirstChapter.ItemsSource = SecondChapter.ItemsSource = null;
         LoadPair.IsEnabled = Pairs.SelectedItem != null;
+        MatchText.IsEnabled = Pairs.SelectedItem is Choice pair && S(pair.Data, "direction") == "ja-zh";
         ResetGroups();
         PairSummary.Text = Pairs.SelectedItem != null
             ? "選擇已登錄的配對，讀取兩側章節。只有兩側各自授權引用的來源可跨卷取用。"
@@ -29,7 +30,9 @@ internal sealed partial class SeriesEvidenceWindow
     {
         PairChangedCore();
         var pair = Pick(Pairs).Data;
-        chapters = await Read("/alignment", new { pair = Pin(pair) });
+        bool compare = sender == MatchText;
+        if (compare) Notice.Text = "正在本機比對兩側已授權的章節，不會呼叫模型。";
+        chapters = await Read("/alignment", new { pair = Pin(pair), compare_text = compare });
         // Validate both sides before exposing either selector. Changing the
         // left selection then only changes the suggestions on the right.
         var origin = Field(pair, "origin");
@@ -37,6 +40,7 @@ internal sealed partial class SeriesEvidenceWindow
         rightChapters = A(chapters, "right").Select(s => ChapterChoice(target, s)).ToArray();
         Fill(FirstChapter, A(chapters, "left").Select(s => ChapterChoice(origin, s)));
         LoadSecond();
+        if (compare) Notice.Text = "正文比對已完成，只有確認的段落可用於雙語提取。";
     });
     private void FirstChanged(object sender, SelectionChangedEventArgs e) => LoadSecond();
     private void LoadSecond()
@@ -44,7 +48,14 @@ internal sealed partial class SeriesEvidenceWindow
         if (FirstChapter.SelectedItem is not Choice first) return;
         var hints = A(A(chapters, "proposals").FirstOrDefault(c => S(c, "section") == first.Id), "options");
         var saved = A(chapters, "saved").Where(d => S(d, "left") == first.Id).ToArray();
-        Fill(SecondChapter, rightChapters.Select(s =>
+        var options = rightChapters.AsEnumerable();
+        if (Yes(chapters, "compared"))
+            options = options.OrderBy(s =>
+            {
+                int rank = Array.FindIndex(hints, h => S(h, "section") == s.Id);
+                return rank < 0 ? int.MaxValue : rank;
+            });
+        Fill(SecondChapter, options.Select(s =>
         {
             var prior = saved.FirstOrDefault(d => S(d, "right") == s.Id);
             string why = S(hints.FirstOrDefault(h => S(h, "section") == s.Id), "reason");
@@ -52,6 +63,9 @@ internal sealed partial class SeriesEvidenceWindow
             return why == "" ? s : s with { Caption = $"{s.Caption} · {why}", MainText = $"{s.MainText} · {why}" };
         }), S(saved.FirstOrDefault(), "right"));
         ResetGroups();
+        if (Yes(chapters, "compared"))
+            PairSummary.Text = hints.Length == 0 ? "正文線索不足，請自行核對右側章節。"
+                : $"右側前 {hints.Length} 項有正文線索。不同版本可能改寫或調序，請核對實際段落。";
     }
     private void ChapterChanged(object sender, SelectionChangedEventArgs e) => ResetGroups();
     private void ResetGroups()

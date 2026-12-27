@@ -86,6 +86,16 @@ def current(store, bid, controls):
             error = '工作中斷，請檢查模型設定與連線。'
         value.update(id=key, mode=work['mode'], state=state, error=error,
                      dispatches=sent, unresolved=pending)
+        if pending and state not in ('cancelled','running','queued','pausing'):
+            owner = "json_extract(j.config,'$._pipeline_id')=?" if pipeline else "j.id=?"
+            unresolved = store.db.execute(f"""SELECT r.id FROM requests r JOIN jobs j ON j.id=r.job
+                JOIN request_dispatches d ON d.request=r.id JOIN dispatch_remote m ON m.attempt=d.id
+                WHERE j.book=? AND {owner} AND j.state IN ('failed','interrupted','paused')
+                AND j.epoch=r.epoch AND d.state='started' AND r.receipt IS NULL
+                AND m.provider='codex' AND json_extract(j.config,'$.backend')='codex'
+                ORDER BY d.created LIMIT 1""",(bid,key)).fetchone()
+            if unresolved:
+                value['codex_lookup'] = unresolved[0]
         if pipeline:
             runtime = book_pipeline.RUNTIME.get(key)
             active = bool(runtime and runtime['thread'].is_alive())

@@ -146,6 +146,8 @@ internal sealed partial class WorkflowPanel : UserControl, IDisposable
             : State == "pausing" ? "請等待目前階段保存結果後再離開。"
             : State == "completed" ? "" : models.SafeMessage(Text(work, "error"));
         Show(Current, !previewing);
+        Show(RecoverCodex, known && !Busy && string.IsNullOrEmpty(Unknown) &&
+            !Flag(work, "worker_active") && Text(work, "codex_lookup").Length > 0);
         Show(Pause, known && Running);
         Show(Resume, ready && resume);
         Show(ChangePolicy, ready && paused && PipelineRun && !IsChinese(work?["config"]?["chapter_languages"]));

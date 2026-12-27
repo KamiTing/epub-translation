@@ -589,7 +589,9 @@ class RepairVersion(unittest.TestCase):
             stage = snap['_verification_stage']
             seen.add(stage)
             ctx = snap['resolution_context']
-            self.assertEqual(('current_translation' in ctx), stage == 'audit')
+            self.assertNotIn('current_translation',ctx)
+            self.assertTrue(ctx['repair_scope'])
+            self.assertTrue(ctx['obligations'])
             self.assertNotIn('prior_checks',ctx)
             self.assertNotIn('decision',ctx)
             self.assertEqual(ctx['proposed_translation'], outcomes[ctx['unit_id']]['text'])

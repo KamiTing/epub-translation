@@ -1,4 +1,4 @@
-"""Single-scene, local-only extraction. Explicit preview, durable gating, no silent retries."""
+"""Local evidence extraction. Every dispatch is pinned to one scene and one receipt."""
 import json
 import threading
 import time
@@ -12,6 +12,7 @@ import model_routes
 import providers
 import reference_scope as witness
 import series_memory as memory
+import source_visibility
 from series_workshop import check_fields, identifier, name
 from store import Conflict, dumps, uid
 import usage
@@ -70,57 +71,97 @@ def _previous(store,series,signature):
 
 def _prepare(store,series,body):
     spec=dict(scope=body.get('scope'),selected=body.get('selected'),profile=profile(body.get('profile')))
-    data=witness.select(store,series,spec['scope'],spec['selected'])
+    scope=witness.scope(store,series,spec['scope'])
+    data=witness.subset(scope,spec['selected'])
     signature=witness.stamp(spec['scope'],data,spec['profile'])
     previous=_previous(store,series,signature)
-    return spec,data,signature,previous
+    return spec,data,signature,previous,scope
 
 
 def preview(store,series,body):
     check_fields(body,('scope','selected','profile'))
     with store.lock:
-        spec,data,signature,previous=_prepare(store,series,body)
+        spec,data,signature,previous,_=_prepare(store,series,body)
         request=payload(data,spec['profile'])
         return dict(signature=signature,chars=data['chars'],direction=data['direction'],warnings=data['warnings'],
+                    local_readings=[n for r in data['rows'] for n in witness.local_readings(r,data['languages'])],
                     languages=data['languages'],model=request['model'],messages=request['messages'],
                     previous=_public(previous) if previous else None,profile=spec['profile'],
                     max_tokens=request['max_tokens'],bytes=len(dumps(request).encode()))
 
 
+@source_visibility.read_scope
 def batches(store,series,body):
     """Plan without dispatching. Rebuild progress from pinned per-batch receipts."""
-    check_fields(body,('scope','profile'))
+    check_fields(body,('scope','profile','whole'))
     spec=body.get('scope')
     config=profile(body.get('profile'))
+    if type(body.get('whole',False)) is not bool:
+        raise ValueError('請指定是否規劃整卷')
     with store.lock:
         data=witness.scope(store,series,spec)
-        rows=data['rows']
-        index={r['id']:r for r in rows}
-        covered={}
-        latest=set()
-        for record in store.rows('SELECT * FROM reference_runs WHERE series=? ORDER BY created DESC',(series,)):
-            if record['signature'] in latest:
-                continue
-            latest.add(record['signature'])
-            prior=json.loads(record['spec'])
-            if prior['scope']!=spec or prior['profile']!=config:
-                continue
-            ids=prior['selected']
-            if not all(k in index for k in ids):
+        history=_history(store,series)
+        if body.get('whole'):
+            import reference_volume
+            return reference_volume.plan(store,series,spec,data,config,history)
+        covered=_coverage(data,spec,config,history)
+        result=partition(data,spec,config,covered)
+        return dict(total=len(data['rows']),direction=data['direction'],meta=data['meta'],groups=result)
+
+
+def _scope_key(spec):
+    if 'alignment' in spec:
+        return ('paired',spec['alignment']['id'])
+    return tuple(spec[k] for k in ('source','revision','area','section'))
+
+
+def _history(store,series):
+    """Index once for the whole volume. A later explicit retry supersedes its own attempt."""
+    latest=set()
+    by_scope={}
+    for record in store.rows('SELECT * FROM reference_runs WHERE series=? ORDER BY created DESC,rowid DESC',(series,)):
+        if record['signature'] in latest:
+            continue
+        latest.add(record['signature'])
+        prior=json.loads(record['spec'])
+        pin=prior['scope'].get('alignment')
+        if pin and record['state'] in (*ACTIVE,'unknown'):
+            old=store.db.execute('SELECT data FROM parallel_chapters WHERE series=? AND id=? AND revision=?',
+                                 (series,pin['id'],pin['revision'])).fetchone()
+            # A split or merge changes group IDs. Keep the old physical positions
+            # quarantined until an operator explicitly resolves the original job.
+            if old:
+                prior['held']={b for g in json.loads(old['data'])['groups'] if g['id'] in prior['selected']
+                               for b in g['left']+g['right']}
+        by_scope.setdefault(_scope_key(prior['scope']),[]).append((record,prior))
+    return by_scope
+
+
+def _coverage(data,spec,config,history):
+    # A different alignment revision alone need not invalidate neighbouring groups.
+    # The stamp includes each group's uninterrupted confirmation and exact material.
+    index={r['id']:r for r in data['rows']}
+    covered={}
+    for record,prior in history.get(_scope_key(spec),()):
+        state=record['state']
+        ids=prior['selected']
+        unresolved=state in (*ACTIVE,'unknown')
+        if unresolved and prior.get('held'):
+            ids=set(ids).union(k for k,r in index.items()
+                               if any(b.block in prior['held'] for b in r['target']+r['other']))
+        if not unresolved:
+            if prior['profile']!=config or not all(k in index for k in ids):
                 continue
             part=dict(data,rows=[index[k] for k in ids])
             if witness.stamp(spec,part,config)!=record['signature']:
                 continue
-            state=record['state']
-            metrics=json.loads(record['metrics'])
-            if state=='completed' and (metrics.get('saturated') or metrics.get('candidates',0)>=8):
-                state='limit'
-            for k in ids:
-                # Never let a smaller completed batch hide an unresolved dispatch.
-                if k not in covered or state in (*ACTIVE,'unknown'):
-                    covered[k]=(state,record['id'],metrics)
-        result=partition(data,spec,config,covered)
-        return dict(total=len(rows),direction=data['direction'],meta=data['meta'],groups=result)
+        metrics=json.loads(record['metrics'])
+        if state=='completed' and (metrics.get('saturated') or metrics.get('candidates',0)>=8):
+            state='limit'
+        for k in ids:
+            if k in index and (k not in covered or unresolved):
+                covered[k]=(state,record['id'],metrics)
+    return covered
 
 
 def partition(data,spec,config,covered):
@@ -255,13 +296,15 @@ def _worker(store,root,series,ident,cancel):
 
 
 def start(store,root,series,body):
-    check_fields(body,('scope','selected','profile','signature','request_key','retry','confirmed'))
+    check_fields(body,('scope','selected','profile','signature','request_key','retry','confirmed','planned'))
+    if type(body.get('planned',False)) is not bool:
+        raise ValueError('派送類型無效')
     key=name(body.get('request_key'),'提交識別碼',100)
     if body.get('confirmed') is not True:
         raise ValueError('請先確認送往本機的段落')
     with store.lock:
         with store.atomic_write():
-            spec,data,signature,previous=_prepare(store,series,body)
+            spec,_,signature,previous,scope=_prepare(store,series,body)
             if body.get('signature')!=signature:
                 raise Conflict('原文、對齊或模型已變更，請重新預覽')
             prior=store.db.execute('SELECT * FROM reference_runs WHERE series=? AND request_key=?',(series,key)).fetchone()
@@ -274,6 +317,18 @@ def start(store,root,series,body):
                     return dict(_public(previous),reused=True)
                 if previous['state']=='unknown' and body.get('retry')!=previous['id']:
                     raise Conflict('上次請求結果不明，須明確確認才能重新派送')
+            # A manual batch can overlap the proposed one and extend past it.
+            # Recheck its complete evidence under this same write lock.
+            covered=_coverage(scope,spec['scope'],spec['profile'],_history(store,series))
+            for key_id in spec['selected']:
+                if key_id not in covered:
+                    continue
+                state,old,_=covered[key_id]
+                if body.get('planned'):
+                    raise Conflict('這批的進度已改變，請重新預覽。未重送已處理的段落。')
+                if state in (*ACTIVE,'unknown') and not (
+                        previous and old==previous['id'] and state=='unknown' and body.get('retry')==old):
+                    raise Conflict('範圍內有未結案的提取，請先查核原批次。不能改選段落重新派送。')
             if store.db.execute("SELECT 1 FROM reference_runs WHERE state IN ('queued','running','sent')").fetchone():
                 raise Conflict('已有參考提取進行中，請先等候或取消')
             ident=uid()

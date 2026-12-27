@@ -6,6 +6,7 @@ automatic adoption is checked against the persisted post-adoption basis.
 import hashlib,json,time
 from store import dumps,uid,Conflict
 import understanding
+import selection_evidence
 
 def setup(db):
     db.executescript('''
@@ -89,12 +90,18 @@ def merge_graph_issues(bid,issues,decisions,chapter_basis):
     return result
 
 
-def projection(store,bid):
+def projection(store,bid,*,recheck_links=False):
     import progress_cache
     with progress_cache.snapshot(store):
         cache=store.__dict__.setdefault('_review_state_cache',{})
         stamp=progress_cache.versions(store,bid)
-        if bid in cache and cache[bid][0]==stamp:return cache[bid][1]
+        if bid in cache and cache[bid][0]==stamp:
+            cached=cache[bid][1]
+            # Delivery pages and check receipts do not advance the normal
+            # progress token. Revalidate those links before freezing an EPUB.
+            if not recheck_links or not (any(c.get('dependent_units') for c in cached['chapters'])
+                    or any((i.get('payload') or {}).get('local_dependencies') for i in cached['issues'])):
+                return cached
         value=build(store,bid,stamp)
         cache[bid]=(stamp,value)
         return value
@@ -274,16 +281,23 @@ def build(store,bid,stamp=None):
                     if sources and not glossary_dependencies.matches(inputs,terms):
                         valid=False
                         failures.extend((k,'glossary') for k in sources if not glossary_dependencies.matches_unit(inputs,terms,k))
+                unresolved=(selection_evidence.unresolved_states(store,bid,cid,result,pipeline_review,units)
+                            if valid and result and p['stage']=='done' else {})
                 if valid and result and p['stage']=='done':
+                    candidate_states=selection_evidence.candidate_states(store,p,result,pipeline_review)
                     for entry in relevant:
                         k=entry['id']
                         outcome=result.get('unit_outcomes',{}).get(k,{})
                         current=c['_tc'].get(k)
                         if not current or k in proofs or k in adopted or final_states.get(k)=='finalized':continue
+                        note=unresolved.get(k)
+                        if note and (not outcome or outcome.get('coverage_target')!=current['target_digest']):
+                            proofs[k]=dict(passed=None,application=note['title'])
+                            continue
                         reuse=result.get('reuse_provenance',{}).get(k)
                         if k in result.get('coverage_holds',{}) or (outcome.get('reason')=='possible_omission' and outcome.get('changed')):
                             machine=result.get('workflow',{}).get('review_mode')=='machine'
-                            proofs[k]=dict(passed=None,application='保留現稿' if machine else '待確認',pending=not machine)
+                            proofs[k]=dict(passed=None,application=note['title'] if note else '保留現稿' if machine else '待確認',pending=not machine)
                             continue
                         if reuse and not outcome:
                             if reuse.get('pending_candidate'):
@@ -294,7 +308,7 @@ def build(store,bid,stamp=None):
                             continue
                         if outcome.get('coverage_target')!=current['target_digest']:
                             if outcome.get('changed') and not outcome.get('can_apply'):
-                                proofs[k]=dict(passed=None,application='等待套用',
+                                proofs[k]=dict(passed=None,application=candidate_states.get(k,'等待套用'),
                                                pending=outcome.get('reason')=='await_human')
                             continue
                         verified=outcome.get('can_apply') and outcome.get('reason') in (
@@ -313,18 +327,28 @@ def build(store,bid,stamp=None):
                                             if gap not in missing:missing.append(gap)
                         proofs[k]=dict(passed=True if verified else False if negative else None,
                             pending=outcome.get('reason')=='await_human',
-                            application='已套用' if k in result.get('applied',[]) else '沿用' if verified else '待確認',
+                            application=note['title'] if note else '已套用' if k in result.get('applied',[]) else '沿用' if verified else
+                                        selection_evidence.partial_status(outcome) or '待確認',
                             omissions=missing)
                 c['stage_complete']=p['stage']=='done' and result is not None and valid
                 if result:
                     dependencies={}
+                    local={}
                     if result.get('products'):
                         import chapter_products
-                        product,dependencies=chapter_products.display(store,result,final_states,valid)
+                        product,dependencies=chapter_products.display(store,result,final_states,valid,local=local)
                         positions_in_scope={b['id'] for b in relevant}
                         dependencies={k:v for k,v in dependencies.items() if k in positions_in_scope}
+                        local={k:v for k,v in local.items() if k in positions_in_scope and v
+                               and final_states.get(k)!='finalized'}
                         for key in set(forwarded)-delegated-covered:
                             dependencies[key]=result['waiting_reasons'][key]['positions']
+                            local.pop(key,None)
+                        for key in local.keys()-dependencies.keys()-adopted:
+                            current=c['_tc'].get(key)
+                            if (current and final_states.get(key)=='none' and valid
+                                    and selection_evidence.checked_unchanged(store,p,result,key,units[key],current)):
+                                proofs[key]=dict(passed=True,application='現稿同版已核對')
                         c['products']=product
                         c['dependent_units']=[k for k in dependencies if final_states.get(k)!='finalized']
                         scopes.append((result['products'],product,positions_in_scope,valid,dependencies,c['dependency_notices']))
@@ -337,9 +361,19 @@ def build(store,bid,stamp=None):
                     for stage in ('audit','recheck'):
                         for d in json.loads(p[stage] or '{}').get('decisions',[]):
                             if d['verdict']!='approved':checks.setdefault(d['id'],[]).append(d)
+                    def review_pointer(key):
+                        if valid and key not in adopted and final_states.get(key)=='none':
+                            return selection_evidence.other_draft(pipeline_review,key,
+                                result.get('unit_outcomes',{}).get(key,{}),c['_tc'].get(key),checks.get('unit:'+key,()))
                     candidates={f['unit']:f['candidate'] for f in store.rows('SELECT unit,candidate FROM review_findings WHERE review=?',(p['review'],))}
                     warnings={w['unit_id']:w['reason'] for w in result.get('machine_warnings',[]) if w.get('reason')}
-                    for id,positions in dependencies.items():
+                    # Keep the candidate's original dependency and its links to
+                    # unresolved claims. Only the selected text may be independent.
+                    display_links=dict(dependencies)
+                    for key in local:
+                        original=result.get('unit_outcomes',{}).get(key,{}).get('dependencies')
+                        display_links[key]=original or [*dependencies.get(key,()),*local[key]]
+                    for id,positions in display_links.items():
                         if id in covered or id not in units or not pipeline_review:continue
                         proof=pipeline_review['snap']['_sources'].get(id,{}).get('text','')
                         e=proof[positions[0]['start_cp']:positions[0]['end_cp']]
@@ -348,15 +382,36 @@ def build(store,bid,stamp=None):
                             c.setdefault('dependency_notices',[]).append(dict(unit_id=id,reason=reason,evidence=e))
                             continue
                         if result['products']['graph_pending']:continue
-                        add(['pipeline',p['run'],cid,'unit',id],cid,'translation','譯法等待身分或關係判定',reason,
-                            id,e,candidates.get(id),payload={'dependencies':positions},stale=not valid)
+                        payload={'dependencies':positions}
+                        if hint:=review_pointer(id):
+                            payload['other_draft']=hint
+                        title='譯法等待身分或關係判定'
+                        detail=reason
+                        if id in local:
+                            payload.update(local_dependencies=local[id], selected_dependencies=dependencies.get(id,[]))
+                            detail=selection_evidence.describe(local[id])
+                            if id not in dependencies:
+                                title='本段譯法與共用知識分開判定'
+                                prior=result.get('unit_outcomes',{}).get(id,{}).get('checks_reason')
+                                if prior=='unresolved_findings':
+                                    detail+='另一份受驗稿仍有疑點，請核對現稿。'
+                                elif prior=='name_conflict':
+                                    detail+='候選稿另有稱呼衝突，未套用。'
+                            detail+='\n待查的共用知識或候選依據　'+reason
+                        if id in unresolved:
+                            note=unresolved[id]
+                            detail=note['reason']+'\n'+title+'　'+detail
+                            title=note['title']
+                            payload['open_issues']=note['open_issues']
+                        add(['pipeline',p['run'],cid,'unit',id],cid,'translation',title,detail,
+                            id,e,candidates.get(id),payload=payload,stale=not valid,key_reason=reason)
                         if id in result.get('personal_review',[]):
                             issues[-1]['requires_unit_approval']=True
                             if issues[-1]['state'] in ('resolved','dismissed'):issues[-1]['state']='open'
                         issues[-1]['claim_targets']=chapter_products.related(pipeline_review['data'],
                             result.get('graph_history',result['pending_relationships']),positions)
                     for id in result['pending_units']:
-                        if id in adopted or id in dependencies or (p['run'] in extras and id not in extras[p['run']]):continue
+                        if id in adopted or id in display_links or (p['run'] in extras and id not in extras[p['run']]):continue
                         if id not in units or id in covered:continue
                         if final_states[id]=='finalized':continue
                         ds=checks.get('unit:'+id,[]);e=ds[-1]['evidence']['quote'] if ds else ''
@@ -381,10 +436,27 @@ def build(store,bid,stamp=None):
                             reason='\n'.join(dict.fromkeys(v for v in [outcome.get('detail'),locations,*reasons] if v))
                         hold=result.get('coverage_holds',{}).get(id)
                         if hold or outcome.get('reason')=='possible_omission':
+                            # One unresolved unit can have two findings. Keep
+                            # the coverage blocker and the original decision key,
+                            # but do not hide the address that needs checking.
+                            address=title if outcome.get('name_review') or outcome.get('reason')=='name_policy_missing' else ''
+                            parts=reason.splitlines() if address else []
                             title='譯文完整性待核對'
                             reason=raw=(hold or outcome).get('detail') or '請核對缺譯並確認現稿。'
+                            if address:
+                                reason='\n'.join(dict.fromkeys([raw,address,*parts]))
+                        hint=review_pointer(id)
+                        payload={'other_draft':hint} if hint else {}
+                        if id in unresolved:
+                            note=unresolved[id]
+                            payload['open_issues']=note['open_issues']
+                            extra='\n'+title+'　'+reason if title!='譯文需要人工驗證' else ''
+                            if not extra and repair_reason:
+                                extra='\n'+repair_reason
+                            title,reason=note['title'],note['reason']+extra
                         add(['pipeline',p['run'],cid,'unit',id],cid,'translation',title,reason,
-                            id,e,hold.get('candidate') if hold else candidates.get(id),stale=not valid,key_reason=raw)
+                            id,e,hold.get('candidate') if hold else candidates.get(id),stale=not valid,key_reason=raw,
+                            payload=payload or None)
                         if result.get('workflow',{}).get('adoption')=='manual' and result.get('workflow',{}).get('manual_scope')=='all_units':
                             issues[-1]['requires_unit_approval']=True
                             if issues[-1]['state'] in ('resolved','dismissed'):issues[-1]['state']='open'
@@ -535,6 +607,10 @@ def build(store,bid,stamp=None):
             by_unit[key]=issues[-1]
         by_unit[key].update(requires_unit_approval=True,state='open')
     open_issues=[i for i in issues if i['state'] in ('open','stale')]
+    # A reading justified for the selected text only does not finish a
+    # withheld candidate. Keep finished model stages separate from approval.
+    local_holds={i['chapter'] for i in issues if i['state'] in ('open','stale','warning')
+                 and (i.get('payload') or {}).get('local_dependencies')}
     for c in chapters:
         if c['units'] and c['human_verified']==c['units']:
             c.update(stage_complete=True,model_passed=False,completion_basis='human_verified',review_status='譯文已人工定案；人物關係另行確認')
@@ -561,7 +637,7 @@ def build(store,bid,stamp=None):
                                                  for k,v in raw.items()},proofs)
         coverage.update(rows)
         c['coverage']=summary
-        if summary['blocked']:
+        if summary['blocked'] or (c['id'] in local_holds and not c['text_complete']):
             c['execution_complete']=c['workflow_complete']
             c.update(text_complete=False,workflow_complete=False,model_passed=False)
             if summary['gaps']:c['review_status']=f"仍有 {summary['gaps']} 段缺譯"
@@ -707,6 +783,8 @@ def decide(store,bid,id,body):
         if body.get('basis')!=item['basis'] or body.get('decision_version')!=item['decision_version']:raise Conflict('問題或稿件已變更，請重新確認')
         if action=='adopt':
             if item['kind']!='translation' or not item['candidate'] or item['source_stale']:raise Conflict('候選基準已變更或無可採用候選')
+            if (item.get('payload') or {}).get('local_dependencies'):
+                raise Conflict('只有現稿的這處用法已確認。採用其他候選前，請先處理候選的身分或關係相依。')
             from drafts import get as get_draft
             if get_draft(store,item['unit_id'])['data']:raise Conflict('此區塊有未保存的人工草稿，請先保存再採用候選')
             candidate=store.db.execute('SELECT * FROM revisions WHERE id=? AND unit=?',(item['candidate'],item['unit_id'])).fetchone()

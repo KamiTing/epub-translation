@@ -2,6 +2,7 @@
 import json
 import re
 import unicodedata
+import coverage_explanations
 import epub
 import segmentation
 import understanding
@@ -11,6 +12,7 @@ from review_context import digest
 VERSION = 'tc.1'
 KANA = re.compile(r'[\u3041-\u3096\u309d-\u309f\u30a1-\u30fa\u30fc-\u30ff\u31f0-\u31ff]+')
 WORDS = re.compile(r'[\w一-鿿]')
+BOUNDARIES = re.compile('[「」『』（）]')
 NOTES = {
     'missing':'尚無選稿', 'format':'段落或行內標記不符', 'empty':'應譯位置沒有正文',
     'kana':'仍有日文，需補譯或逐處核准保留', 'name':'中文暫譯待核准',
@@ -45,7 +47,7 @@ def kana(text):
         yield positions[m.start()],positions[m.end()-1]+1
 
 
-def trace(part, target, offset):
+def trace(part, target, offset, *, aligned=False):
     src = understanding.plain(part)
     plain = segmentation.plain(target)
     if not WORDS.search(src) and not KANA.search(plain):
@@ -68,7 +70,11 @@ def trace(part, target, offset):
     if (re.search('ない|なかった|だけ|のみ|なければ|限り',src) and
             not re.search('不|沒|未|無|別|僅|只|才|限|除非|唯|光是',plain)):
         flags.append('condition')
-    if any(src.count(q)!=plain.count(q) for q in '「『（'):
+    # Sealed review prompts use the original conservative opening counts.
+    # At paragraph alignment we can also check closing marks and nesting.
+    changed=(BOUNDARIES.findall(src)!=BOUNDARIES.findall(plain) if aligned
+             else any(src.count(q)!=plain.count(q) for q in '「『（'))
+    if changed:
         flags.append('dialogue')
     if re.search(r'([^。！？]{2,}[。！？])\1',src) and not re.search(r'([^。！？]{1,}[。！？])\1',plain):
         flags.append('repeat')
@@ -86,9 +92,18 @@ def inspect(u,text,terms=(),choices=(),rules=(),language='ja',decisions=None):
     parts=u.get('parts') or [u]
     records=[]
     findings=[]
-    def add(kind,a,b,block,source_span,**extra):
+    explained=[]
+    def peers(index):
+        for j,other in enumerate(parts):
+            if j!=index:
+                yield understanding.plain(other),segmentation.plain(values[j])
+    def add(kind,a,b,block,source_span,explanation=None,**extra):
         key=digest([block,kind,a,b,source_span])[:24]
         action=actions.get(key,{})
+        if explanation and not action:
+            explained.append(dict(key=key,kind=kind,block=block,source_cp=source_span,
+                                  target_cp=[a,b],reason=explanation))
+            return
         findings.append(dict(key=key,kind=kind,block=block,source_cp=source_span,
             target_cp=[a,b],reason=NOTES[kind],action=action.get('action'),note=action.get('reason'),**extra))
     fail=None
@@ -116,8 +131,10 @@ def inspect(u,text,terms=(),choices=(),rules=(),language='ja',decisions=None):
         if fail:
             add(fail,0,0,block,pos)
         else:
-            for kind,a,b in trace(part,value,start):
-                add(kind,a,b,block,pos,excerpt=text[a:b] if kind=='kana' else '')
+            for kind,a,b in trace(part,value,start,aligned=language=='ja'):
+                reason=(coverage_explanations.explain(kind,source,segmentation.plain(value),peers(i))
+                        if language=='ja' and kind in ('dialogue','condition') else None)
+                add(kind,a,b,block,pos,explanation=reason,excerpt=text[a:b] if kind=='kana' else '')
             if i<len(parts)-1:
                 ti=text.index(u['boundaries'][i],end)+len(u['boundaries'][i])
     if language=='mixed' and text:
@@ -153,7 +170,7 @@ def inspect(u,text,terms=(),choices=(),rules=(),language='ja',decisions=None):
     cues=any(f['kind'] not in hard|labels for f in active) and not checked
     return dict(unit_id=u['id'],language=language,version=u['version'],selected=u['selected'],basis=basis,
                 target_digest=epub.digest((text or '').encode()),
-                blocks=records,findings=findings,missing=len(gaps),advisory=cues,
+                blocks=records,findings=findings,explained=explained,missing=len(gaps),advisory=cues,
                 translation_complete=not gaps,terminology_resolved=False if pending else True if names else None,
                 semantic_verified=False if gaps else True if checked else None,
                 decision=actions.get('meaning'),authority=digest(actions))

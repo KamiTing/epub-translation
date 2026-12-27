@@ -193,6 +193,9 @@ def _series(store, bid, action, body):
 
 def _write(store, bid, body):
     action = body['action']
+    if action in ('assign_reference','withdraw_reference'):
+        import manual_reference
+        return manual_reference.decide(store, bid, body)
     if action == 'apply':
         return _apply(store, bid, body)
     if action == 'undo':
@@ -223,7 +226,7 @@ def _write(store, bid, body):
 
 def execute(store, bid, body):
     action = body.get('action')
-    write = action in ('apply', 'undo', 'edit_claim', 'save')
+    write = action in ('apply', 'undo', 'edit_claim', 'save', 'assign_reference', 'withdraw_reference')
     with store.atomic_write() if write or action == 'preview' else store.lock:
         hierarchy.parent_series(store, bid)
         if write:

@@ -119,6 +119,7 @@ class Handoff(unittest.TestCase):
         with patch.object(server,'Codex') as client,patch.object(server,'archive_saved_chats'), \
              patch.object(dispatch_recovery,'inspect_codex') as lookup:
             provider=client.return_value.__enter__.return_value
+            provider.origin,provider.principal='workshop-v1-test','test-account'
             provider.usage=None
             def lost(model,rid,*args,**kwargs):
                 provider.remote_callback('codex','one','turn')

@@ -450,6 +450,8 @@ class LocalWorkflow(unittest.TestCase):
                 self.assertEqual(phase,'verify')
                 self.assertEqual(ctx['proposed_translation'],self.corrected)
                 value = dict(verdict='approved',reason='已核對問句',evidence=evidence)
+                from test_machine_resolution import answer_issues
+                answer_issues(snap['resolution_context'],value)
             if phase == self.pause_phase:
                 self.pause_phase = None
                 run = self.store.db.execute("SELECT id FROM book_pipelines WHERE state='running'").fetchone()[0]
@@ -512,7 +514,8 @@ class LocalWorkflow(unittest.TestCase):
     def test_warning_can_be_addressed_by_manual_position_without_finalizing_unit(self):
         self.run_queue()
         item = self.pending_item()
-        self.assertEqual(item['reason'],'稱呼有歧義，需要核對說話人')
+        self.assertIn('稱呼有歧義，需要核對說話人', item['reason'])
+        self.assertIn('區塊內第 1 段',item['reason'])
         import review_state
         historical='原文「いいえ」表示否定。候選把回答改成肯定，顛倒了原意。'
         self.assertEqual(item['id'],review_state.digest([self.bid,'translation-evidence-v1',item['unit_id'],

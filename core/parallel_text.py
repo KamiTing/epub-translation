@@ -5,6 +5,7 @@ import time
 
 import manuscript
 import parallel_match
+import parallel_clues
 import source_catalog as catalog
 import source_visibility as visibility
 from series_source import stable
@@ -172,13 +173,26 @@ def _row(b):
     return dict(id=b.block,number=b.ordinal+1,text=b.text,kind=b.kind)
 
 
+@visibility.read_scope
 def preview(store,series,body):
-    check_fields(body,('pair','left','right'))
+    check_fields(body,('pair','left','right','compare_text'))
+    compare=body.get('compare_text',False)
+    if type(compare) is not bool or compare and ('left' in body or 'right' in body):
+        raise ValueError('正文比對請指定一組章節範圍')
     with store.lock:
         if 'left' not in body and 'right' not in body:
             info=pair_info(store,series,body.get('pair'))
+            if compare:
+                if info['direction']!='ja-zh':
+                    raise Conflict('依正文找章節適用於日文與繁中配對。')
+                def read(section,side):
+                    ref=dict(anchor(info[side]),section=section['id'])
+                    return parallel_match.prepare(b for b in blocks(store,series,ref) if b.kind!='heading')
+                proposals=parallel_clues.chapters(info['left'],info['right'],read)
+            else:
+                proposals=parallel_match.sections(info['left'],info['right'])
             return dict(left=info['left'],right=info['right'],direction=info['direction'],
-                        proposals=parallel_match.sections(info['left'],info['right']),
+                        proposals=proposals,compared=compare,
                         saved=summary(store,series,body['pair']))
         info,refs,sides,snapshot=_bundle(store,series,body)
         doc=document_id(body)

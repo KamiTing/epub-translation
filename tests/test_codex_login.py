@@ -3,6 +3,7 @@ from unittest.mock import patch,Mock
 ROOT=pathlib.Path(__file__).resolve().parent.parent;sys.path.insert(0,str(ROOT/'core'))
 import codex_location as locator
 from providers import Codex
+import codex_home
 
 class LocationTests(unittest.TestCase):
  def test_explicit_native_path_with_spaces(self):
@@ -27,13 +28,44 @@ class LocationTests(unittest.TestCase):
  def test_app_server_pins_openai_without_changing_user_config(self):
   with tempfile.TemporaryDirectory() as d:
    proc=Mock();proc.poll.return_value=None
-   with patch('providers.resolve_codex',return_value='codex.exe'),patch('providers.subprocess.Popen',return_value=proc) as launch,patch('providers.threading.Thread'),patch.object(Codex,'call',return_value={}):
-    c=Codex(d)
+   with patch('providers.resolve_codex',return_value='codex.exe'),patch('providers.subprocess.Popen',return_value=proc) as launch,patch('providers.threading.Thread'),patch.object(Codex,'call',return_value={'codexHome':str(pathlib.Path(d)/'private')}):
+    with patch('codex_home._directory',return_value=pathlib.Path(d)/'private'):
+     c=Codex(d)
     args=launch.call_args.args[0]
     self.assertIn('model_provider="openai"',args)
     self.assertIn('model_reasoning_effort="medium"',args)
     self.assertEqual(args[1],'app-server')
     c.close()
+ def test_profile_is_private_persistent_and_missing_identity_cannot_fall_back(self):
+  with tempfile.TemporaryDirectory() as d:
+   home=pathlib.Path(d)/'worker'
+   with patch('codex_home._directory',return_value=home),patch.dict(os.environ,{
+       'CODEX_HOME':d,'CODEX_SQLITE_HOME':d,'CODEX_THREAD_ID':'outer','OPENAI_API_KEY':'unused',
+       'EPUB_ADMIN_TOKEN':'not-inherited'}):
+    env,options,origin=codex_home.environment()
+    self.assertEqual((env['CODEX_HOME'],env['CODEX_SQLITE_HOME'],options['sqlite_home']),(str(home),)*3)
+    self.assertFalse(set(env)&{'OPENAI_API_KEY','CODEX_THREAD_ID','EPUB_ADMIN_TOKEN'})
+    self.assertEqual(os.environ['CODEX_HOME'],d)
+    self.assertEqual(codex_home.environment(origin)[2],origin)
+    self.assertEqual(codex_home.environment(codex_home.LEGACY)[0]['CODEX_HOME'],d)
+    with self.assertRaises(ValueError):codex_home.verify_home(dict(codexHome=d),home)
+    (home/'workshop-id').write_text('a'*32)
+    with self.assertRaises(ValueError):codex_home.environment(origin)
+    (home/'workshop-id').unlink()
+    with self.assertRaises(ValueError):codex_home.environment(origin)
+    self.assertFalse((home/'workshop-id').exists())
+ def test_recovery_rejects_other_account_and_cannot_start_a_turn(self):
+  proc=Mock();proc.poll.return_value=0
+  with tempfile.TemporaryDirectory() as d,patch('codex_home._directory',return_value=pathlib.Path(d)/'worker'):
+   home=pathlib.Path(d)/'worker'
+   origin=codex_home.environment()[2]
+   history=dict(origin=origin,principal='other')
+   with patch('providers.resolve_codex',return_value='codex.exe'),patch('providers.subprocess.Popen',return_value=proc),patch('providers.threading.Thread'),patch.object(Codex,'send'),patch.object(Codex,'call',side_effect=[
+        dict(codexHome=str(home)),dict(account=dict(type='chatgpt'),userId='someone')]):
+    with self.assertRaisesRegex(ValueError,'帳號'):Codex(d,history=history)
+  c=object.__new__(Codex);c.history=dict(origin=codex_home.LEGACY)
+  for method in ('thread/start','turn/start','thread/resume','account/login/start'):
+   with self.assertRaises(ValueError):c.call(method)
  def test_turn_error_preserves_reason_and_redacts_credentials(self):
   from providers import codex_error_text
   self.assertEqual(codex_error_text({'message':'{"error":{"message":"Unsupported reasoning.effort"}}'}),'Unsupported reasoning.effort')

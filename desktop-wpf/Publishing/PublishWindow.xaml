@@ -164,8 +164,9 @@
       </DataGrid>
       <DockPanel Grid.Row="3" Margin="0,4,0,6">
         <Button DockPanel.Dock="Right" x:Name="PublishLocate" Content="回所選段處理" Click="Locate" Foreground="{StaticResource Mint}"/>
-        <TextBlock Text="{Binding SelectedItem.Description,ElementName=PublishRows}" TextTrimming="CharacterEllipsis"
-                   ToolTip="{Binding Text,RelativeSource={RelativeSource Self}}" VerticalAlignment="Center"/>
+        <TextBlock Text="{Binding SelectedItem.Description,ElementName=PublishRows}" TextWrapping="Wrap" MaxHeight="58"
+                   TextTrimming="CharacterEllipsis" ToolTip="{Binding Text,RelativeSource={RelativeSource Self}}"
+                   VerticalAlignment="Center"/>
       </DockPanel>
       <Border Grid.Row="4" Background="{StaticResource Panel}" CornerRadius="8" Padding="13,10">
         <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="92">

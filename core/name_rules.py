@@ -111,11 +111,17 @@ def effective(store,book,units,*,matching_only=False):
                         if partial['source_text']!=unit['source_text']:continue
                         pos=offset=0
                         threshold=rule['revealed_at']['end_cp']
+                        # The normalized view counts both surrounding LFs and
+                        # the boundary marker. Older groups used only two LFs.
+                        gap=2
+                        if current.get('boundaries'):
+                            separator='\n'+current['boundaries'][0]+'\n'
+                            gap=len(understanding.plain(dict(current,source_text=separator)))
                         for part in current['parts']:
                             n=len(understanding.plain(part))
                             if block_id(part) in blocks:
-                                offset+=min(n+2,max(0,threshold-pos))
-                            pos+=n+2
+                                offset+=min(n+gap,max(0,threshold-pos))
+                            pos+=n+gap
                         minimum=raw_boundary(partial,offset)
                     elif unit['source_text']==normalized:minimum=rule['revealed_at']['end_cp']
                     elif unit['source_text']==current['source_text']:minimum=raw_boundary(current,rule['revealed_at']['end_cp'])

@@ -1,8 +1,10 @@
 import sys,pathlib,tempfile,os,unittest,json,threading,time,urllib.request
 from http.server import ThreadingHTTPServer,BaseHTTPRequestHandler
 ROOT=pathlib.Path(__file__).resolve().parent.parent;sys.path.insert(0,str(ROOT/'core'));sys.path.insert(0,str(ROOT/'tests'))
-TMP=tempfile.TemporaryDirectory();os.environ['EPUB_DATA_DIR']=TMP.name
+TMP=tempfile.TemporaryDirectory();_previous_data=os.environ.get('EPUB_DATA_DIR');os.environ['EPUB_DATA_DIR']=TMP.name
 import server
+if _previous_data is None:os.environ.pop('EPUB_DATA_DIR',None)
+else:os.environ['EPUB_DATA_DIR']=_previous_data
 from store import Store,Conflict,uid,dumps
 from test_core import make_epub
 from providers import api_call,translate_api,ProviderError
@@ -210,5 +212,8 @@ class LoginTests(unittest.TestCase):
             self.assertEqual(server.get_catalog_client(),create.return_value);create.assert_called_once_with(server.ROOT)
 
 def tearDownModule():
-    server.store.db.close();TMP.cleanup()
+    if server.DATA.resolve()==pathlib.Path(TMP.name).resolve():
+        server.store.db.close()
+        server._session.close()
+    TMP.cleanup()
 if __name__=='__main__':unittest.main(verbosity=2)

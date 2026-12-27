@@ -111,12 +111,16 @@ def _exceptions(store, series, unit, language, remote, at, text, included):
     """
     reasons = Counter()
     rows = delivery._bindings(store, unit['book'])
+    manual = delivery._bindings(store, unit['book'], lookup=True)
     inactive = store.db.execute('SELECT count(*) FROM current_series_bindings WHERE book=?',
-                                (unit['book'],)).fetchone()[0] - len(rows)
+                                (unit['book'],)).fetchone()[0] - len(rows) - len(manual)
     if inactive:
         reasons['引用已撤回、已改版或核准已失效'] = inactive
-    if not rows and not inactive:
+    if not rows and not inactive and not manual:
         reasons['此工作尚未指定系列引用位置'] = 1
+    excluded = sum((r['claim'], r['claim_revision']) not in included for r in manual)
+    if excluded:
+        reasons['前卷中文僅供本機查閱，須另行指定本段譯法'] = excluded
     if reference_examples.mode(store, unit['book'])['mode'] == 'off':
         return {'本書已停用系列引用': 1}
     cache = {}
@@ -207,8 +211,7 @@ def _preview(store, bid, body):
             view = paragraph_drafts.project(unit, [block.block])
             near = []
             matches = delivery._rules(store, view, language, remote, store.terms(bid), near=near)
-            items = [dict(term=m['term'], claim=m['pin']['claim'], revision=m['pin']['knowledge'])
-                     for m in matches]
+            items = [delivery.preview_mapping(m) for m in matches]
         reasons = _exceptions(store, series, unit, language, remote, at, block.text,
                               {(m['claim'], m['revision']) for m in items})
         _locations(store, series, whole['items'], block.text)
@@ -239,4 +242,7 @@ def handle(store, bid, body):
             return _search(store, bid, body)
         if body.get('action') == 'preview':
             return _preview(store, bid, body)
+        if body.get('action') == 'reference_search':
+            import manual_reference
+            return manual_reference.search(store, bid, body)
     raise ValueError('不支援這項卷內查詢')

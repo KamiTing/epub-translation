@@ -2,6 +2,7 @@
 from collections import Counter
 import json
 
+import finalization
 import hierarchy
 import series_memory
 from source_visibility import read_scope
@@ -19,26 +20,37 @@ def history(store, series, body):
             UNION ALL
             SELECT e.request,e.book,NULL,e.stage,e.pins
               FROM reference_uses e JOIN series_books s ON s.book=e.book AND s.series=?
+        ), hits AS (
+            SELECT l.request,l.book,l.stage,coalesce(l.unit,json_extract(p.value,'$.unit')) AS unit,
+                   json_extract(p.value,'$.remote') AS remote,
+                   CASE WHEN a.value IS NULL THEN c.revision ELSE json_extract(a.value,'$.revision') END AS revision,
+                   a.value IS NOT NULL AS indirect
+              FROM links l JOIN json_each(l.pins) p
+              JOIN series_claims c ON c.series=? AND c.series=json_extract(p.value,'$.series')
+                 AND c.id=json_extract(p.value,'$.claim') AND c.revision=json_extract(p.value,'$.knowledge')
+              LEFT JOIN json_each(c.context,'$._identity_pins') a ON json_extract(a.value,'$.id')=?
+             WHERE c.id=? OR a.value IS NOT NULL
         )
-        SELECT l.request,l.book,b.title,l.stage,l.pins,u.chapter,r.receipt IS NOT NULL,
+        SELECT l.request,l.book,b.title,l.stage,l.remote,l.revision,l.indirect,u.chapter,r.receipt IS NOT NULL,
                EXISTS(SELECT 1 FROM request_dispatches d WHERE d.request=l.request),
                l.unit,json_extract(r.snapshot,'$._paragraph_scope.blocks'),
-               coalesce(json_extract(r.snapshot,'$._paragraph_scope.source'),json_extract(r.snapshot,'$.source_sha256')),
+               coalesce(json_extract(r.snapshot,'$._paragraph_scope.source'),
+                        json_extract(r.snapshot,'$._sources."' || l.unit || '".source_sha256'),
+                        json_extract(r.snapshot,'$.source_sha256')),
                json_extract(u.data,'$.source_sha256')
-          FROM links l JOIN requests r ON r.id=l.request JOIN books b ON b.id=l.book
+          FROM hits l JOIN requests r ON r.id=l.request JOIN books b ON b.id=l.book
           LEFT JOIN units u ON u.id=COALESCE(l.unit,r.unit) AND u.book=l.book
-         WHERE EXISTS (SELECT 1 FROM json_each(l.pins) p
-                         WHERE json_extract(p.value,'$.claim')=?
-                           AND json_extract(p.value,'$.series')=?)
-         ORDER BY l.unit IS NULL,l.request""", (series, series, claim['id'], series))
-    seen, counts, locations = set(), Counter(), {}
-    for request, book, title, stage, raw, chapter, saved, dispatched, unit, parts, old, current in rows:
+         ORDER BY l.indirect,l.unit IS NULL,l.request,l.unit""",
+         (series, series, series, claim['id'], claim['id']))
+    seen, counts, locations, protected = set(), Counter(), {}, {}
+    for request, book, title, stage, remote, revision, indirect, chapter, saved, dispatched, unit, parts, old, current in rows:
         if request in seen:
             continue
-        pin = next(p for p in json.loads(raw) if p.get('series') == series and p.get('claim') == claim['id'])
         seen.add(request)
         status = '已存回執' if saved else ('有派送紀錄，結果未確認' if dispatched else '已備妥，未確認派送')
-        label = '遠端' if pin['remote'] else '本機'
+        label = '遠端' if remote else '本機'
+        if indirect:
+            label += ' · 經關係引用'
         positions = ()
         if unit and chapter is not None and old and old == current:
             if (book,chapter) not in locations:
@@ -49,7 +61,11 @@ def history(store, series, body):
                    if key == unit and (selected is None or block in selected)]
             if not selected or len(pos) == len(selected):
                 positions = tuple(pos)
-        counts[book, title, chapter, positions, stage, f"第 {pin['knowledge']} 版 · {label} · {status}"] += 1
+            if unit not in protected:
+                protected[unit] = finalization.status(store,store.unit(unit))['state']
+            if protected[unit] in ('finalized','stale'):
+                status += ' · 保留人工定案'
+        counts[book, title, chapter, positions, stage, f"第 {revision} 版 · {label} · {status}"] += 1
     items = [dict(book=b, title=t, chapter=c, paragraphs=pos, stage=s, status=status, count=count)
              for (b,t,c,pos,s,status),count in counts.items()]
     return dict(items=items, total=len(seen),

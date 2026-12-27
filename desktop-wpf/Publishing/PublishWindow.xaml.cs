@@ -19,7 +19,8 @@ internal sealed partial class PublishWindow : Window
     }
 
     private sealed record Row(int Chapter, string Title, string Unit, int Number, int Order, string Paragraph,
-        int Total, int Saved, int Version, string? Selected, bool Blocked, string Reason)
+        int Total, int Saved, int Version, string? Selected, bool Blocked, string Reason,
+        bool OtherDraft = false, bool Scoped = false)
     {
         public string Heading { get; set; } = Title;
         public string Target => $"第 {Order} 段";
@@ -134,6 +135,8 @@ internal sealed partial class PublishWindow : Window
             PublishRows.ItemsSource = data.Rows;
             var first = data.Rows.FirstOrDefault(r => r.Saved < r.Total)
                         ?? data.Rows.FirstOrDefault(r => r.Blocked)
+                        ?? data.Rows.FirstOrDefault(r => r.OtherDraft && r.Chapter == chapter)
+                        ?? data.Rows.FirstOrDefault(r => r.OtherDraft)
                         ?? data.Rows.FirstOrDefault(r => r.Chapter == chapter) ?? data.Rows.FirstOrDefault();
             if (first != null)
             {
@@ -172,8 +175,19 @@ internal sealed partial class PublishWindow : Window
         bool draft = PublishDraft.IsChecked == true;
         bool blocked = gate.State == "blocked";
         var notes = new List<string>();
-        if (checks.Blocked > 0) notes.Add($"未達出版條件 {checks.Blocked} 區塊，選取清單中的問題回工作稿處理。");
-        if (gate.Dependent > 0) notes.Add($"身分或關係待判 {gate.Dependent} 區塊。");
+        int held = report.Rows.Count(r => r.Blocked);
+        if (held > 0)
+        {
+            int shared = checks.Blocked + gate.Dependent - held;
+            string overlap = shared > 0 ? $"，其中 {shared} 個同時受兩者影響" : "";
+            notes.Add($"共 {held} 個區塊受阻。完整性或必要核對 {checks.Blocked} 個，譯法仍依賴未決資料 {gate.Dependent} 個{overlap}。");
+        }
+        int limited = report.Rows.Count(r => r.Scoped);
+        int retained = report.Rows.Count(r => r.OtherDraft);
+        if (retained > 0)
+            notes.Add($"{retained} 個區塊的候選有疑點或稱呼衝突。匯出使用現稿，請先對照清單標示的段落。");
+        if (limited > 0)
+            notes.Add($"{limited} 個區塊有可單獨判定的譯法。未核准的別名與關係仍不會提供給後續章節。");
         if (gate.SourceIssues > 0) notes.Add($"來源缺口 {gate.SourceIssues} 處　{string.Join("、", report.SourceReasons)}");
         if (gate.LinkIssues > 0) notes.Add($"無法保留連結 {gate.LinkIssues} 處　{string.Join("、", report.LinkReasons)}");
         if (checks.Unchecked + gate.TextPending > 0)
@@ -186,7 +200,9 @@ internal sealed partial class PublishWindow : Window
         Notes.Text = string.Join("\n", notes);
         PublishCreate.Content = draft ? "建立試閱草稿" : "建立正式成品";
         PublishAcknowledge.Visibility = draft || (!blocked && gate.State == "confirm") ? Visibility.Visible : Visibility.Collapsed;
-        PublishStatus.Text = blocked && !draft ? "正式匯出受阻。請先處理上列問題，或勾選「試閱草稿」。" : "";
+        PublishStatus.Text = blocked && !draft ? "正式匯出受阻。請先處理上列問題，或勾選「試閱草稿」。"
+            : !draft && gate.State == "confirm" && checks.Unchecked > 0
+            ? "仍有選稿未核對語意。確認匯出只會建立成品，保留原有審核狀態。" : "";
         UpdatePermission();
     }
 

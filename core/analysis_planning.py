@@ -15,11 +15,14 @@ def prepare(store,bid,chapters,config,reused=None,lookup_limit=60000):
     import hierarchy_context
     hierarchy_context.attach(store,bid,snap,'understand',config)
     memory_context.attach(store,bid,snap)
+    # Resolve grants before projecting temporary spellings. The window
+    # projection repeats the same check on the text that it actually owns.
+    import reference_examples,analysis_forms
+    analysis_forms.prepare(store,bid,snap,config)
     person_context.attach(store,bid,snap,'understand')
     import volume_plan
     import scene_analysis
     scene_analysis.prepare(store,snap)
-    import reference_examples
     reference_examples.prepare_analysis(store,bid,snap,config)
     volume_plan.enable(store,bid,snap)
     return snap
@@ -27,7 +30,7 @@ def prepare(store,bid,chapters,config,reused=None,lookup_limit=60000):
 def preview(snapshot,config,*,resume=None):
     packets=resume['packets'] if resume else analysis_windows.plan(snapshot,config)
     saved=resume['saved'] if resume else {}
-    import book_pipeline,scene_analysis
+    import book_pipeline,scene_analysis,analysis_forms
     return {'preview_revision':digest([snapshot,book_pipeline.safe_config(config)]),
         'retained_windows':len(saved),'source_windows':len(packets),'needs_synthesis':len(packets)>1 or any(p.get('_analysis_fragment') for p in packets),
         'units':len(chapter_review.units(snapshot)),
@@ -35,7 +38,9 @@ def preview(snapshot,config,*,resume=None):
         'local_retry':bool(snapshot.get('_reused_units')),
         'windows':[{'retained':i in saved,'units':list(chapter_review.units(p)),
                     'scenes':scene_analysis.describe(p),
-                    'examples':len(p.get('_reference_pins',[])),
+                    'examples':len(p.get('prior_examples',{}).get('items',[])),
+                    'series_forms':len(p.get('approved_series_forms',{}).get('items',[])),
+                    'unlinked_addresses':analysis_forms.unlinked_addresses(p),
                     'memory':{k:p.get('machine_context_coverage',{}).get(k,0) for k in
                               ('included_bytes','unshared_bytes','omitted_groups','prior_candidates','included_chapters')},
                     'confirmed':len(p.get('human_checked_context',{}).get('items',[])),

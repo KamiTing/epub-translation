@@ -25,6 +25,7 @@ from store import Conflict
 
 # role, allowed output, target span count, neighbour turns, planning cap (bytes)
 STAGES = {
+    'preread': ('source_only','僅供檢視原文',16,2,4608),
     'translate': ('translation','提出初稿',16,2,4608),
     'understand': ('understanding','提出章節大綱、關係與修正候選',72,5,24000),
     'audit': ('audit','獨立判定候選與證據',8,3,5600),
@@ -131,7 +132,7 @@ def entry(span, stage, *, readonly=False, later=False):
         if hint:
             item['speaker_hint'] = hint
     # Neither unsaved text nor later translations enter an earlier context.
-    if stage!='translate' and not later and span.protect not in ('draft','unknown'):
+    if stage not in ('translate','preread') and not later and span.protect not in ('draft','unknown'):
         if not readonly:
             pairs = dict(b.ruby_pairs)
             for note in notes:
@@ -368,22 +369,44 @@ def _render(store,book,chapter,units,blocks,scope,request,config,stage):
     # Keep the legacy location byte cost and lookup binding. Resolve the
     # user-facing caption only after the packet and plan ID are final.
     display_sources = {}
-    evidence_rows = evidence(store,book,scope,by_id,targets,terms,rules,stage,display_sources=display_sources)
+    import role_preview
+    role = role_preview.classify(stage, config, scope['language'])
+    evidence_rows = [] if role == 'preread' else evidence(
+        store,book,scope,by_id,targets,terms,rules,stage,display_sources=display_sources)
+    if role in ('sakura','convert','plain'):
+        evidence_rows = [row for row in evidence_rows if row['required']]
     import reference_examples
     target_units=[by_id[k] for k in dict.fromkeys(span.block.unit for span in targets)]
-    references=reference_examples.preview(store,book,target_units,scope['language'],config,stage,
+    references=reference_examples.preview(store,book,target_units,scope['language'],config,
+                                          stage if role not in ('sakura','convert','plain') else 'none',
                                           '\n'.join(s.text for s in targets))
     series_pins=[]
-    if stage=='translate':
+    if stage=='understand':
+        import analysis_forms,reference_delivery
+        keys=[u['id'] for u in target_units]
+        # This view only projects the contiguous selection. A full analysis
+        # checks all writable and context units again before any dispatch.
+        matches=analysis_forms.eligible(store,book,keys,scope['language'],
+                reference_delivery.review_destination(store,book,config),scope=keys)
+        for pin,item in matches:
+            match=next((s for s in targets if s.block.unit==pin['unit'] and
+                        analysis_forms._matches(s.text,item)),None)
+            if match:
+                series_pins.append(pin)
+                evidence_rows.append(dict(kind='長篇核對'+item['kind'],source=item['source'],
+                    target=item['target'],location='第 %d 段'%(match.index+1),required=True))
+    if stage=='translate' and (role!='convert' or scope['language']=='zh-Hans'):
         import reference_delivery
         for key in dict.fromkeys(span.block.unit for span in targets):
             for m in reference_delivery.rules(store,by_id[key],scope['language'],
-                                              reference_delivery.is_remote(config),terms):
+                                              reference_delivery.is_remote(config),terms,positioned=role=='sakura'):
                 term=m['term']
-                match=next((s for s in targets if s.block.unit==key and term['source'] in s.text),None)
+                match=next((s for s in targets if s.block.unit==key and
+                            reference_delivery.span_hit(store,by_id[key],m,s)),None)
                 if match:
                     series_pins.append(m['pin'])
-                    evidence_rows.append(dict(kind='系列核准'+term['kind'],source=term['source'],
+                    kind='本段人工指定' if m['pin'].get('manual_id') else '系列核准'+term['kind']
+                    evidence_rows.append(dict(kind=kind,source=term['source'],
                         target=term['target'],location='第 %d 段'%(match.index+1),required=True))
     notices,blocked = [],[]
     selected = [entry(s,stage) for s in targets]
@@ -399,7 +422,7 @@ def _render(store,book,chapter,units,blocks,scope,request,config,stage):
     provider = destination(config)
     if '禁止外送' in provider:
         blocked.append('此服務不符合僅本機限制')
-    if not config.get('model') and config.get('backend')!='convert':
+    if role!='preread' and not config.get('model') and config.get('backend')!='convert':
         notices.append('未選模型，按目前設定試算。')
     if stage=='translate' and config.get('output_mode') in ('sakura','galtransl','plain'):
         notices.append('純文字通道的唯讀內容僅供本機參照，不併入待譯正文。')
@@ -450,7 +473,7 @@ def _render(store,book,chapter,units,blocks,scope,request,config,stage):
         lookups.append((i,dict(paragraph=span.index+1,cp=[span.start,span.end],
                                reason='首包預算不足' if preferred else '較遠的同場景原文',
                                bytes=len(span.text.encode()),id=access.digest(span.ref))))
-    if not first['evidence']:
+    if not first['evidence'] and role!='preread':
         notices.append('沒有符合這段原文及可見範圍的核准對應或參考。')
     if references['channel'] and references['items']:
         first['prior_examples']=dict(instruction=reference_examples.RULES,items=[])
@@ -474,7 +497,9 @@ def _render(store,book,chapter,units,blocks,scope,request,config,stage):
     versions = [(spans[i].block.key,spans[i].block.revision,spans[i].protect,
                  by_id[spans[i].block.unit]['version']) for i in used]
     import hierarchy_context
-    permissions=hierarchy_context.describe(store,book,chapter['id'],stage,config)
+    permissions=hierarchy_context.describe(store,book,chapter['id'],stage,config) if role!='preread' else dict(
+        read='本段及同場景可見原文',write='無，只試算原文範圍',prior_chapters=0,volume_note=None)
+    projection=role_preview.describe(role,permissions,first,selected,references,blocked,skipped,len(series_pins))
     position_hash = access.digest([scope,permissions,where['cursor'],stage,provider,config.get('model'),costs,first,
                                    versions,blocked,[r for _,r in lookups],series_pins,references])
     if request.get('lookup') is not None:
@@ -496,7 +521,7 @@ def _render(store,book,chapter,units,blocks,scope,request,config,stage):
         titles = chapter_labels.for_book(store,book)
         visible_evidence = [dict(e, location=titles.get(display_sources[e['location']], '章名未載入'))
                             if e['location'] in display_sources else e for e in visible_evidence]
-    return dict(hierarchy=permissions,retrieval=knowledge_route.summary(selection),
+    return dict(hierarchy=permissions,retrieval=knowledge_route.summary(selection),projection=projection,
                 references=references if series else None,version='window_preview.v1',plan_id=position_hash,stage=stage,where=where,
                 series=series[0] if series else None,volume=volume,chapter=chapter['id'],
                 language=scope['language'],role=STAGES[stage][0],decision=decision,
@@ -551,6 +576,10 @@ def preview(store,book,request):
         store.db.execute('SAVEPOINT context_preview')
         try:
             scope = access.scope(store,book,[request.get('chapter')])
+            import chapter_routes
+            language = chapter_routes._saved(store,book).get(str(request['chapter']))
+            if language in chapter_routes.LANGUAGES:
+                scope = dict(scope,language=language)
             chapter,units,blocks = positions.load(store,book,request['chapter'])
             if request.get('position') is None and 'source_cp' in request and not any(
                     u['id']==request.get('unit') and type(request['source_cp']) is int and

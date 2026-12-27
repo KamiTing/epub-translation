@@ -204,47 +204,98 @@ def merge_review(snapshot, text):
     return apply(base, spec['issues'], value['replacements'])[0]
 
 
-def verify_saved(store, attempt, context, result, stages, *, generation=0):
-    """Reconstruct the authorized candidate from sealed receipts before adoption."""
+def sealed_decision(raw, receipt, attempt, step, basis):
+    """A historical read and an adoption must agree on the exact saved step."""
     import json
     from reuse_evidence import fingerprint
+    if not raw or not receipt:
+        raise Conflict('局部修正缺少回執，未套用')
+    decision, receipt = json.loads(raw), json.loads(receipt)
+    ref = dict(attempt=attempt, step=step, local_version='span_repair.v1', basis=basis)
+    if (not receipt.get('saved') or receipt.get('resolution') != ref
+            or receipt.get('local_decision') != fingerprint([ref, decision])):
+        raise Conflict('局部修正回執與稿件不一致，未套用')
+    return decision
+
+
+def verify_saved(store, attempt, context, result, stages, *, generation=0):
+    """Reconstruct the authorized candidate from sealed receipts before adoption."""
     n = result.get('round')
     if type(n) is not int or n < 1:
         raise Conflict('缺少局部修正輪次，未套用')
     base = context['current_translation']
-    import repair_routing
+    import repair_routing,repair_policy,repair_scope,repair_decisions,understanding
+    import repair_integrity,repair_merge
     basis = repair_routing.basis(context)
+    prefix = repair_policy.prefix(generation)
+    version = store.db.execute("""SELECT json_extract(plan,'$.scope_version')
+        FROM machine_resolution_attempts WHERE id=?""",(attempt,)).fetchone()
+    scoped = version and version[0] == repair_decisions.VERSION
+    unit = store.unit(context['unit_id']) if scoped else None
 
-    def sealed(phase):
-        import repair_policy
-        step = repair_policy.prefix(generation) + phase + str(n)
+    def sealed(phase, number=n):
+        step = prefix + phase + str(number)
         row = store.db.execute("""SELECT s.result,r.receipt FROM machine_resolution_steps s
             JOIN requests r ON r.job=s.job WHERE s.attempt=? AND s.step=?
             AND r.receipt IS NOT NULL ORDER BY r.rowid DESC LIMIT 1""", (attempt,step)).fetchone()
-        if not row or not row['result']:
+        if not row:
             raise Conflict('局部修正缺少回執，未套用')
-        decision, receipt = json.loads(row['result']), json.loads(row['receipt'])
-        ref = dict(attempt=attempt,step=step,local_version='span_repair.v1',basis=basis)
-        if (not receipt.get('saved') or receipt.get('resolution') != ref
-                or receipt.get('local_decision') != fingerprint([ref,decision])):
-            raise Conflict('局部修正回執與稿件不一致，未套用')
-        return decision
+        return sealed_decision(row['result'],row['receipt'],attempt,step,basis)
 
     direct = context.get('_direct') if n==1 else None
     if direct and direct.get('route') not in ('span','term'):
         raise Conflict('不能採用仍待定位的局部修正')
-    judged = dict(direct,decision='repair') if direct else sealed('judge')
+    retry = None
+    if scoped and n==2 and not store.db.execute(
+            "SELECT 1 FROM machine_resolution_steps WHERE attempt=? AND step=?",
+            (attempt,prefix+'judge2')).fetchone():
+        # Partial retry: no new judging step. Derive the frozen subset again
+        # from round one, never from untrusted round-two replacement fields.
+        import machine_resolution
+        judged = sealed('judge',1)
+        spans, first_edits = repair_integrity.merged(unit,context,judged,sealed('repair',1)['replacements'])
+        first, changes = apply(base,spans,first_edits)
+        scope = repair_scope.project(dict(context,authorized_spans=spans,
+            verified_edits=changes,proposed_translation=first),understanding.plain(unit))
+        checks = {}
+        for stage in stages:
+            vote = sealed('verify' if stage=='audit' else 'verify_recheck',1)
+            machine_resolution.require_version(vote,stage,context['unit_id'],first,unit['source_sha256'])
+            checks[stage] = vote
+        retry = repair_decisions.retry(repair_decisions.group_results(scope,checks,stages),spans)
+        if not retry:
+            raise Conflict('無法對回第一輪的逐處核對，未套用')
+    else:
+        judged = dict(direct,decision='repair') if direct else sealed('judge')
     action = judged['decision']
     if action not in ('keep','candidate','repair') or result['decision'] != action:
         raise Conflict('局部判定已變更，未套用')
+    if action=='keep' and repair_merge.keep_conflicts(context):
+        raise Conflict('保留現稿會遺漏候選補正，未套用')
     candidate = base if action == 'keep' else context.get('candidate')
     edits = []
     if action == 'repair':
         origin = direct if direct and direct['route']=='term' else sealed('repair')
-        candidate, replacements = apply(base, judged['spans'], origin['replacements'])
+        if retry:
+            origin = repair_decisions.combine(base,retry,origin)
+            if context.get('merge_plan') and repair_merge.lost_on_retry(context,spans,origin['replacements']):
+                raise Conflict('第二輪缺少候選補正，未套用')
+            updates=origin['replacements']
+        elif scoped:
+            spans, updates = repair_integrity.merged(unit,context,judged,origin['replacements'])
+        else:
+            spans, updates = judged['spans'], origin['replacements']
+        candidate, replacements = apply(base, spans, updates)
+        if scoped:
+            scope = repair_scope.project(dict(context,authorized_spans=spans,
+                verified_edits=replacements,proposed_translation=candidate),understanding.plain(unit))
         edits = [dict(start_cp=a,end_cp=b,before=base[a:b],after=t) for a,b,t in replacements]
     if result['text'] != candidate or result.get('edits',[]) != edits:
         raise Conflict('局部修正和指定位置不一致，未套用')
     for stage in stages:
-        if sealed('verify' if stage=='audit' else 'verify_recheck') != result.get('checks',{}).get(stage):
+        vote = sealed('verify' if stage=='audit' else 'verify_recheck')
+        if vote != result.get('checks',{}).get(stage):
             raise Conflict('局部修正與已保存的驗證不一致，未套用')
+        if scoped and action=='repair':
+            repair_decisions.checked(scope,vote)
+    repair_integrity.require_complete(unit,context,candidate,result.get('checks',{}),stages)

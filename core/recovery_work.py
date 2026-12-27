@@ -114,35 +114,59 @@ def offline(store,rid,translate,submit):
         return _reject(store,rid,error)
 
 
-def codex(store,entry,provider,submit):
-    """Inspect a recorded turn outside the writer lock. Recheck authority on return."""
+def _codex_result(store,entry,client_factory):
     rid=entry['request']
-    result=remote.inspect_codex(provider,entry)
+    with store.lock:
+        row=store.db.execute("""SELECT r.receipt,c.payload FROM requests r
+            JOIN request_dispatches d ON d.request=r.id LEFT JOIN dispatch_codex c
+            ON c.attempt=d.id AND c.expires>=? WHERE r.id=? AND d.id=?""",
+            (time.time(),rid,entry['attempt'])).fetchone()
+        if row and row['receipt']:return {'state':'saved'}
+        if row and row['payload'] is not None:
+            return {'state':'local','candidates':[row['payload']]}
+    if not entry.get('thread_id') or not entry.get('turn_id'):
+        return dict(state='unknown',reason='原派送未保存完整遠端識別，未重新派送。')
+    try:
+        with client_factory(entry) as client:
+            return remote.inspect_codex(client,entry)
+    except (OSError,ValueError,KeyError,TypeError,TimeoutError):
+        return dict(state='unknown',reason='無法讀取原 Codex 回合。請確認原工作環境與登入帳號，未重新派送。')
+
+
+def codex(store,entry,client_factory,submit):
+    """Check the journal before history. Recheck the authority after any I/O."""
+    rid=entry['request']
+    result=_codex_result(store,entry,client_factory)
     with store.atomic_write():
         row=_request(store,rid)
         if row['receipt']:
             return dict(request=rid,state='recovered',reason='已有保存回執')
-        if not store.db.execute("""SELECT 1 FROM request_dispatches WHERE id=? AND request=?
-                              AND state='started'""",(entry['attempt'],rid)).fetchone():
+        if entry not in state.remote_attempts(store,row['job']):
             raise Conflict('派送已另行處置')
         store.db.execute('UPDATE dispatch_remote SET status=?,checked=? WHERE attempt=?',
                          (result['state'],time.time(),entry['attempt']))
         if row['job_state']=='cancelled' or row['epoch']!=row['current_epoch'] or state.cancelled_parent(store,row['job']):
             return dict(request=rid,state='cancelled',reason='已取消，只更新查詢狀態，未寫回譯稿')
         _guard(store,row)
-        if result['state']=='terminal':
+        if result['state'] in ('terminal','local'):
             candidates=list(dict.fromkeys(result.get('candidates',[])))
             for text in reversed(candidates):
-                if len(text)>http_dispatch.LIMIT:
+                if len(text.encode('utf-8'))>http_dispatch.LIMIT or http_dispatch.SECRET.search(text):
                     continue
                 try:
                     with store.atomic_write():
+                        import chapter_routes
+                        import codex_home
+                        snap=json.loads(row['snapshot'])
+                        chapter_routes.guard_packet(store,row['book'],snap,row['unit'])
+                        if entry['origin']!=codex_home.LEGACY:
+                            state.check(store,rid,snap)
                         store.db.execute("UPDATE jobs SET state='paused' WHERE id=?",(row['job'],))
                         _commit(store,submit,rid,text)
                         return _finish(store,row)
                 except (ValueError,KeyError,TypeError,IndexError):
                     continue
-            return dict(request=rid,state='unknown',reason='原回合已結束，沒有可通過驗證的 MCP 提交。保留待確認。')
+            return dict(request=rid,state='unknown',reason='沒有通過原始驗證的 MCP 提交。保留待確認，未重新派送。')
         return dict(request=rid,state=result['state'],reason=result.get('reason','原回合還沒有結果'))
 
 
@@ -168,8 +192,7 @@ def recover(store,jid,translate,submit,client_factory,archive,*,only=None):
             cancelled=job['state']=='cancelled' or state.cancelled_parent(store,jid)
         entry=lookup.get(rid)
         if entry and entry.get('provider')=='codex':
-            with client_factory() as client:
-                result=codex(store,entry,client,submit)
+            result=codex(store,entry,client_factory,submit)
             if result['state']=='recovered':
                 archive(entry['attempt'])
         elif cancelled:

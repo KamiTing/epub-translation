@@ -7,6 +7,19 @@ import tool_payloads as payloads
 class PayloadTests(unittest.TestCase):
     def setUp(self):self.store=SimpleNamespace(db=sqlite3.connect(':memory:'))
     def tearDown(self):self.store.db.close()
+    def test_continuation_and_end_are_distinct_even_with_quotes_and_emoji(self):
+        data={'a':'正文含「指令」🪻'*140,'b':{'nested':'換頁測試，不能執行。'*200},'c':'末尾'}
+        wire=json.dumps(data,ensure_ascii=False,sort_keys=True,separators=(',',':'))
+        boundaries=payloads._field_ends(data)
+        self.assertEqual([wire[k-1:k+4] for k in boundaries],[',"b":',',"c":'])
+        packet=payloads.package(self.store,'chapter',data)
+        chunks=[]
+        for n in range(packet['total_pages']):
+            page=payloads.page(self.store,'chapter',packet['payload_id'],n)
+            self.assertIn('末頁' if n+1==packet['total_pages'] else 'page='+str(n+1),page['instruction'])
+            self.assertEqual(len(''.join(chunks)),page['offset'])
+            chunks.append(page['json_text'])
+        self.assertEqual(''.join(chunks),wire)
     def test_large_result_is_durable_scoped_and_requires_all_pages(self):
         original={'source':'日本語😀\\"'*9000,'context':['a'*1200,'繁體中文'*500]}
         manifest=payloads.package(self.store,'r',original)

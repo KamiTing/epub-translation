@@ -26,7 +26,7 @@ internal sealed partial class SeriesLookupWindow : Window
     private sealed record Results(Volume[] Volumes, string Volume, Hit[] Items, int Total, int Offset, int PageSize, string? Focus);
     private sealed record Term(string Source, string Target);
     private sealed record Proof(string Edition, int Volume, int Paragraph);
-    private sealed record Mapping(Term Term, int Revision, Proof[] Locations, bool InParagraph);
+    private sealed record Mapping(Term Term, int Revision, Proof[] Locations, bool InParagraph, bool Manual = false);
     private sealed record Near(string Current, string Previous, string Target);
     private sealed record Example(string? SourceQuote, string TargetQuote);
     private sealed record Report(string Source, string? Target, string Protection, bool Partial, string? SourceLanguage,
@@ -36,6 +36,7 @@ internal sealed partial class SeriesLookupWindow : Window
     private static readonly JsonSerializerOptions Reader = new() { PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower };
     private readonly CoreHost host;
     private readonly string path;
+    private readonly string book;
     private readonly ChapterLabels labels;
     private readonly int? startChapter;
     private readonly string? startParagraph;
@@ -51,11 +52,13 @@ internal sealed partial class SeriesLookupWindow : Window
         ChapterLabels labels)
     {
         this.host = host;
+        book = bookId;
         this.labels = labels;
         path = $"/books/{bookId}/native-lookup";
         startChapter = chapter;
         startParagraph = paragraph;
         InitializeComponent();
+        Closing += (_, e) => { if (changingWitness) e.Cancel = true; };
         Work.Text = title;
         Closed += (_, _) => request?.Cancel();
     }
@@ -91,6 +94,7 @@ internal sealed partial class SeriesLookupWindow : Window
 
     private void ClearReport()
     {
+        ResetChinese();
         LookupLanguage.Text = LookupDetails.Text = LookupReport.Text = "";
         LookupJump.IsEnabled = false;
     }
@@ -151,7 +155,8 @@ internal sealed partial class SeriesLookupWindow : Window
             foreach (var m in rows)
             {
                 var where = m.InParagraph ? "" : "（同區塊其他段）";
-                text.AppendLine($"　{m.Term.Source} → {m.Term.Target}　核准第 {m.Revision} 版{where}");
+                string evidence = m.Manual ? "人工指定，限本段本機初譯" : $"核准第 {m.Revision} 版";
+                text.AppendLine($"　{m.Term.Source} → {m.Term.Target}　{evidence}{where}");
                 text.AppendLine("　出處　" + string.Join("、", m.Locations.Select(p => $"{p.Edition} 第 {p.Volume} 卷第 {p.Paragraph} 段")));
             }
         }
@@ -204,6 +209,9 @@ internal sealed partial class SeriesLookupWindow : Window
         var mode = result.Simulated ? $"模擬{ LanguageName(result.Language) }" : "跟隨來源";
         LookupLanguage.Text = $"來源 {LanguageName(result.SourceLanguage)}（{result.Basis}） · {mode} · {(result.Remote ? "模擬外送" : "本機")}";
         LookupReport.Text = Describe(result);
+        sourceText = result.Source;
+        ShowChinese.Visibility = !result.Remote && !result.Simulated && result.SourceLanguage == "ja" &&
+            !result.Message.Contains("單書") ? Visibility.Visible : Visibility.Collapsed;
         LookupReport.ScrollToHome();
         LookupStatus.Text = "引用預覽不改稿、不變更設定，也不派送。實際使用以請求回執為準。";
         LookupJump.IsEnabled = true;

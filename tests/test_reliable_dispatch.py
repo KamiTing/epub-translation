@@ -388,6 +388,69 @@ class Recovery(unittest.TestCase):
         self.assertEqual(len(server.dispatches(self.book)['pending']),3)
         self.assertEqual(self.sent,[])
 
+    def codex_drop(self,after_receipt=False):
+        from types import SimpleNamespace
+        def respond(model,rid,*args,**kwargs):
+            c.remote_callback('codex','test-thread',None)
+            c.remote_callback('codex','test-thread','test-turn')
+            scope=next(s for s in server.scopes.values() if s['request']==rid)
+            req=SimpleNamespace(state=SimpleNamespace(scope=scope))
+            body=dict(name='epub_submit_candidates',arguments=dict(request_id=rid,text='春人從星霧之都出發了。賢者雷是他的師父。'))
+            if after_receipt:
+                self.assertTrue(server.mcp_call(body,req)['saved'])
+                raise providers.ProviderError('lost completion')
+            with patch.object(server,'submit',side_effect=ConnectionError('lost before commit')):
+                server.mcp_call(body,req)
+        with patch.object(server,'Codex') as client,patch.object(server,'archive_saved_chats'):
+            c=client.return_value.__enter__.return_value
+            c.origin,c.principal,c.usage,c.turn_id='workshop-v1-test','me',None,'test-turn'
+            c.translate.side_effect=respond
+            result=self.run_work(self.job(backend='codex'),message())
+            c.translate.assert_called_once()
+        return result
+
+    def test_codex_interruption_before_receipt_uses_original_scoped_mcp_body(self):
+        self.assertEqual(self.codex_drop()['state'],'failed')
+        rid=self.request()['id']
+        self.restart()
+        item=state.remote_attempts(self.store,self.jid)[0]
+        self.assertEqual((item['origin'],item['principal']),('workshop-v1-test','me'))
+        with self.assertRaises(Conflict),self.store.atomic_write():
+            state.bind_remote(self.store,rid,item['attempt'],'codex','test-thread','test-turn',
+                              identity=('workshop-v1-another','other'))
+        with self.assertRaises(state.DeliveryUnknown):state.require_scope_ready(self.store,self.book,{},self.u['id'])
+        with patch.object(server,'Codex',side_effect=AssertionError('no history needed')),patch.object(server,'archive_saved_chats'):
+            self.assertEqual(self.offline()[0]['state'],'recovered')
+            self.assertEqual(self.offline(),[])
+            self.assertEqual(server.dispatch_recover(self.book,rid)['results'][0]['state'],'recovered')
+        self.assertEqual(self.store.db.execute('SELECT count(*) FROM request_dispatches').fetchone()[0],1)
+        self.assertIsNone(self.store.db.execute('SELECT payload FROM dispatch_codex').fetchone()[0])
+        self.assertEqual(len(self.store.revisions(self.u['id'])),1)
+
+    def test_codex_committed_receipt_wins_over_lost_completion(self):
+        job=self.codex_drop(after_receipt=True)
+        self.assertEqual((job['state'],job['done']),('completed',1))
+        self.restart()
+        self.assertEqual(self.offline(),[])
+        self.assertEqual(len(self.store.revisions(self.u['id'])),1)
+
+    def test_codex_journal_cannot_override_edit_or_expiry_and_account_mismatch(self):
+        self.codex_drop()
+        self.restart()
+        key=self.u['id']
+        with self.store.atomic_write():
+            self.store.db.execute('UPDATE units SET version=version+1 WHERE id=?',(key,))
+        with patch.object(server,'Codex',side_effect=AssertionError('local verification only')):
+            self.assertEqual(self.offline()[0]['state'],'unknown')
+        self.assertFalse(self.store.revisions(key))
+        with self.store.atomic_write():state.expire(self.store,time.time()+state.RETENTION+10)
+        self.assertIsNone(self.store.db.execute('SELECT payload FROM dispatch_codex').fetchone()[0])
+        with patch.object(server,'Codex',side_effect=ValueError('wrong account')) as attempt:
+            self.assertEqual(self.offline()[0]['state'],'unknown')
+        self.assertEqual(attempt.call_args.kwargs['history']['origin'],'workshop-v1-test')
+        with self.assertRaises(state.DeliveryUnknown):state.require_scope_ready(self.store,self.book,{},key)
+        self.assertFalse(self.request()['receipt'])
+
     def test_missing_codex_candidate_preserves_hold_after_terminal_turn(self):
         cfg=self.job(backend='codex')
         rid=uid()

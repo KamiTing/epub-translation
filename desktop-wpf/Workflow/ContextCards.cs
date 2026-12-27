@@ -26,10 +26,17 @@ internal sealed partial class ContextWindow
         var permission = packet["hierarchy"];
         var budget = packet["budget"]!;
         bool chinese = language is "zh-Hans" or "zh-Hant";
-        Line($"{packet["destination"]}　{packet["model"]}　·　{packet["decision"]}", "Mint", true);
+        if (stage != "preread")
+            Line($"{packet["destination"]}　{packet["model"]}　·　{packet["decision"]}", "Mint", true);
+        if (packet["projection"] is JsonObject role)
+        {
+            Line($"{role["label"]}　·　{role["policy"]}", "Mint", true);
+            Line($"原文 {role["targets"]} 段　初稿 {role["drafts"]} 段　同版候選 {role["candidates"]} 段　跨卷對應 {role["series_terms"]} 筆　譯例 {role["examples"]} 筆");
+            foreach (var reason in role["omissions"]!.AsArray()) Line(reason!.ToString(), "Muted");
+        }
         if (chinese)
             Line("這一章依中文轉換規則處理。下列視窗供比較，不會啟動日文的例行長篇流程。", "Gold");
-        if (string.IsNullOrEmpty(T(body["profile"],"backend")))
+        if (stage != "preread" && string.IsNullOrEmpty(T(body["profile"],"backend")))
             Line("尚未指定這個角色的模型，試算採用通用容量。", "Gold");
         foreach (var message in packet["blocked"]!.AsArray()) Line(message!.ToString(), "Gold", true);
         Line($"可讀　{permission?["read"]}\n可提出　{permission?["write"]}　·　可用前章 {permission?["prior_chapters"]} 章");
@@ -51,7 +58,14 @@ internal sealed partial class ContextWindow
             Line($"{row["kind"]}　{row["source"]} → {row["target"]}　·　{row["location"]}" +
                 (row["required"]?.GetValue<bool>() == true ? "　·　必要" : ""));
         foreach (var row in Items(packet["references"]?["items"]))
-            Line($"前卷譯例　{(row["in_budget"]?.GetValue<bool>() == true ? "已列入" : "未列入首批")}　{row["location"]}");
+        {
+            var locations = Items(row["citations"]).Select(p => $"{p["edition"]} 第 {p["volume"]} 卷第 {p["paragraph"]} 段");
+            var included = row["in_budget"]?.GetValue<bool>() == true;
+            Line($"前卷譯例　{(included ? "已列入" : "未列入首批")}　{string.Join("、",locations)}");
+            if (included && row["example"] is JsonObject example)
+                Line(string.Join("\n", new[] { T(example,"source_quote"), T(example,"target_quote") }
+                    .Where(s => s.Length != 0)), "Muted");
+        }
         foreach (var message in packet["notices"]!.AsArray()) Line(message!.ToString(), "Muted");
         if (Items(packet["readonly"]).Any())
         {
@@ -117,7 +131,13 @@ internal sealed partial class ContextWindow
         foreach (var window in Items(data["windows"]))
         {
             Section($"視窗 {++i}　·　原文 {window["source_chars"]} 字　·　{Items(window["scenes"]).Count()} 個場景");
-            Line($"處理 {window["units"]!.AsArray().Count} 區塊　·　只讀 {window["readonly"]} 區塊　·　確認稿 {window["confirmed"]} 筆　·　譯例 {window["examples"]} 筆");
+            Line($"處理 {window["units"]!.AsArray().Count} 區塊　·　只讀 {window["readonly"]} 區塊　·　確認稿 {window["confirmed"]} 筆　·　跨卷對應 {window["series_forms"] ?? 0} 筆　·　譯例 {window["examples"]} 筆");
+            if (window["unlinked_addresses"] is JsonObject pending && pending["count"]?.GetValue<int>() > 0)
+            {
+                var forms = string.Join("、", pending["forms"]!.AsArray().Select(n => n!.GetValue<string>()));
+                if (pending["more"]!.GetValue<int>() > 0) forms += " 等";
+                Line($"{forms} 共 {pending["count"]} 處稱呼與核准人名部分相同。尚未確認是否同一人，沒有套用全名規則。", "Gold");
+            }
             Line($"記憶採用 {window["memory"]?["included_bytes"]} B　·　未共用 {window["memory"]?["unshared_bytes"]} B", "Muted");
         }
     }

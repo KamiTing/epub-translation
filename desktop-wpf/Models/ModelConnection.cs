@@ -25,7 +25,9 @@ internal sealed class ModelConnection(CoreHost host)
     internal static CatalogModel[] ParseCatalog(ModelRole role, JsonElement result, string catalogKey = "")
     {
         if (role.Subscription && !Flag(result, "logged_in"))
-            throw new InvalidOperationException("尚未確認登入。請確認已安裝官方 CLI，登入後再取得清單。");
+            throw new InvalidOperationException(role.Key == "codex"
+                ? "請按「登入 Codex」授權工房專用環境。桌面版的登入狀態不會自動帶入。"
+                : "尚未確認登入。請確認已安裝官方 CLI，登入後再取得清單。");
         var models = new Dictionary<string, CatalogModel>();
         foreach (var item in result.GetProperty("models").EnumerateArray())
         {
@@ -136,7 +138,7 @@ internal sealed class ModelConnection(CoreHost host)
         var result = await host.CallAsync("POST", "/codex/login", new { }, token);
         if (Flag(result, "logged_in")) return;
         OpenOfficial(Read(result, "url"), false, token);
-        report("請在瀏覽器登入 Codex。完成後會重新取得模型。");
+        report("請在瀏覽器登入工房專用的 Codex。完成後會重新取得模型。");
         do { await Task.Delay(2000, token); }
         while (!Flag(await host.CallAsync("GET", "/codex/status", null, token), "logged_in"));
     }

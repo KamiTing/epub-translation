@@ -116,8 +116,12 @@ def _record(store,r,claim,data,item,preference,language,remote,stage,work,key,ma
         public.update(relation=[item[k] for k in ('subject','predicate','object')],
                       perspective=ctx.get('perspective',''),status=ctx.get('status','reported'),
                       period=ctx.get('period',''),known_by=ctx.get('known_by',''))
-    if item['kind']=='style' and item['note']:
-        public['usage']=item['note']
+    if item['kind']=='style':
+        use=json.loads(claim['context']).get('style_use')
+        if use in ('dialogue','narration'):
+            public['style_use']=use
+        if item['note']:
+            public['usage']=item['note']
     record=memory.run(store,r['series'],claim['run'])
     citations=[dict(language=p['language'],edition=p['edition'],volume=p['volume'],
                     chapter=m['chapter'],kind=m['kind'],paragraph=p['number'],cp=p['cp'],
@@ -161,6 +165,35 @@ def _similar_spelling(word,text):
             if re.search(re.escape(token[:i])+'(?!'+re.escape(ch)+')'+chars+re.escape(token[i+1:]),text):
                 return True
     return False
+
+
+def style_fits(example,text):
+    """Respect a human's scope at the actual hit, including after windowing.
+
+    Quote position only limits delivery. It never verifies a speaker. A mixed
+    occurrence or an unbalanced fragment is unsafe for an optional example.
+    """
+    use=example.get('style_use')
+    if use is None:
+        return True
+    word=example['match']
+    if not word or use not in ('dialogue','narration'):
+        return False
+    pairs={'「':'」','『':'』','“':'”','‘':'’','"':'"'}
+    stack=[]
+    found=False
+    for n,char in enumerate(text):
+        if stack and stack[-1]==char:
+            stack.pop()
+        elif char in pairs:
+            stack.append(pairs[char])
+        elif char in '」』”’':
+            return False
+        elif text.startswith(word,n):
+            if bool(stack)!=(use=='dialogue'):
+                return False
+            found=True
+    return found and not stack
 
 
 def _risk(example,text):
@@ -214,20 +247,23 @@ def pool(store,book,units,language,remote,stage,*,omissions=None):
             if work is None:
                 work=catalog.work(store,series,book)
             rule=json.loads(r['data'])
-            shareable=not remote or all(m['send'] for m in data['meta'])
+            shareable=not remote or all(m['send'] for m in (*data['meta'],*data.get('identity_meta',())))
             for key,match in hits:
                 unit=by_id[key]
                 if key not in bounds:
                     bounds[key]=_unit_range(store,work,series,unit,chapters)
                 pos=bounds[key]
+                opts=dict(id=r['rule'],revision=r['rule_revision'],remote=remote and shareable,
+                          usage='term' if rule['mode']=='term' else 'plot')
                 if (pos['start']<rule['target']['order'] or
                         rule.get('until') and pos['end']>=rule['until']['order']):
+                    if protected and delivery._partial_hit(store,series,work,unit,chapters[unit['chapter']][key],
+                                                          rule,opts,match,item['kind']):
+                        meanings.setdefault((key,match),set()).add((claim['entity'],item['surface']))
                     continue
                 position=(r['id'],unit['chapter'])
                 if position not in checked:
-                    opts=dict(id=r['rule'],revision=r['rule_revision'],at=pos['point'],
-                              remote=remote and shareable,usage='term' if rule['mode']=='term' else 'plot')
-                    checked[position]=visibility.check(store,series,opts)['eligible']
+                    checked[position]=visibility.check(store,series,dict(opts,at=pos['point']))['eligible']
                 if not checked[position]:
                     continue
                 if protected:
@@ -237,7 +273,13 @@ def pool(store,book,units,language,remote,stage,*,omissions=None):
                 if key not in overrides:
                     overrides[key]=[s for s in fixed if s in text[key]]
                     overrides[key].extend(v['source'] for v in person_search.current_choices(store,unit))
-                    overrides[key].extend(v['source'] for v in name_rules.effective(store,book,[unit]))
+                    overrides[key].extend(v['source'] for v in name_rules.effective(store,book,[dict(unit,unit_id=key)]))
+                    if language=='ja':
+                        # A separate bilingual example must not re-introduce
+                        # another identity over a local, human-only spelling.
+                        from manual_reference import augment
+                        overrides[key].extend(json.loads(v['item'])['original']
+                                              for v in augment(store,unit,language,remote,[]))
                 if any(match in s or s in match for s in overrides[key]):
                     continue
                 if re.search(r'\[\[|\]\]',item['quote']+item['original_quote']):
@@ -264,6 +306,11 @@ def pool(store,book,units,language,remote,stage,*,omissions=None):
     def eligible(row):
         if not unambiguous(row):
             return False
+        if not style_fits(row['example'],text[row['pin']['unit']]):
+            reason='文體用途與原文引號範圍不符或不明，略過這筆引句。'
+            if omissions is not None and reason not in omissions:
+                omissions.append(reason)
+            return False
         if stage=='translate':
             problem=_risk(row['example'],text[row['pin']['unit']])
             if problem:
@@ -282,7 +329,7 @@ def choose(rows,stage,ids,*,text=None):
     for row in rows:
         key=row['pin']['unit']
         value=row['example']
-        if key not in ids or text is not None and value['match'] not in text:
+        if key not in ids or text is not None and (value['match'] not in text or not style_fits(value,text)):
             continue
         identity=(value['direction'],value.get('source_quote'),value['target_quote'])
         if identity in seen:
@@ -324,13 +371,18 @@ def prepare_analysis(store,book,snapshot,config):
 
 def project(snapshot):
     from chapter_review import units
+    import analysis_forms
+    analysis_forms.project(snapshot)
     if not snapshot.get('_reference_pool'):
         # A failed window may be split after the private ranking pool was
         # discarded. Keep only references actually owned by each child.
         if snapshot.get('prior_examples') and snapshot.get('analysis_window'):
             targets=units(snapshot)
-            eligible=[dict(pin=p,example=e) for p,e in zip(snapshot['_reference_pins'],snapshot['prior_examples']['items'])
-                      if p['unit'] in targets and e['match'] in targets[p['unit']]['source_text']]
+            quotes=[p for p in snapshot['_reference_pins'] if not analysis_forms.is_form(p)]
+            visible='\n'.join(r['source_text'] for r in targets.values())
+            eligible=[dict(pin=p,example=e) for p,e in zip(quotes,snapshot['prior_examples']['items'],strict=True)
+                      if p['unit'] in targets and e['match'] in targets[p['unit']]['source_text']
+                      and style_fits(e,visible)]
             _attach(snapshot,eligible)
         return
     targets=units(snapshot)
@@ -344,11 +396,14 @@ def project(snapshot):
 
 
 def _attach(packet,selected):
+    import analysis_forms
+    forms=[p for p in packet.get('_reference_pins',[]) if analysis_forms.is_form(p)]
     if selected:
-        packet['_reference_pins']=[r['pin'] for r in selected]
+        packet['_reference_pins']=forms+[r['pin'] for r in selected]
         packet['prior_examples']=dict(instruction=RULES,items=[r['example'] for r in selected])
     else:
-        packet.pop('_reference_pins',None)
+        if forms:packet['_reference_pins']=forms
+        else:packet.pop('_reference_pins',None)
         packet.pop('prior_examples',None)
 
 
@@ -363,13 +418,16 @@ def shrink(snapshot):
     out=copy.copy(snapshot)
     out['_reference_pins']=out['_reference_pins'][:-1]
     out['prior_examples']=dict(out['prior_examples'],items=out['prior_examples']['items'][:-1])
-    if not out['_reference_pins']:
+    if not out['prior_examples']['items']:
         _attach(out,[])
     return out
 
 
 def guard(store,book,snapshot):
-    pins=snapshot.get('_reference_pins',[])
+    import analysis_forms
+    all_pins=snapshot.get('_reference_pins',[])
+    analysis_forms.validate(store,book,snapshot,[p for p in all_pins if analysis_forms.is_form(p)])
+    pins=[p for p in all_pins if not analysis_forms.is_form(p)]
     values=snapshot.get('prior_examples',{}).get('items',[])
     if not pins and not values:
         return
@@ -408,6 +466,8 @@ def guard_receipt(store,request,snapshot):
     row=store.db.execute('SELECT book,pins FROM reference_uses WHERE request=?',(request,)).fetchone()
     pins=snapshot.get('_reference_pins')
     if not pins and not row:
+        if snapshot.get('approved_series_forms') or snapshot.get('prior_examples'):
+            raise Conflict('引用內容缺少授權紀錄。')
         return
     if not row or json.loads(row['pins'])!=pins:
         raise Conflict('前卷譯例缺少相符的引用紀錄')

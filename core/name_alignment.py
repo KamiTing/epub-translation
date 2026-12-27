@@ -3,7 +3,7 @@ import re,json
 from collections import Counter
 from review_context import digest
 
-REVIEW_INSTRUCTION='''若 resolution_context.name_alignment 存在，驗證輸出另加 name_alignments:{mentions:[{mention_id,kind:"translated|pronominal|omitted|wrong|uncertain",start_cp:譯文起點或null,end_cp:譯文終點或null,quote:"逐字譯文或空字串",reason:"逐次語意理由"}],extras:[{start_cp,end_cp,quote,verdict:"justified|unjustified|uncertain",reason}]}。mentions 完整涵蓋指定每次原文出現，各一次；translated 必須保留適用譯名；pronominal 是語意有依據的代名詞；omitted 須解釋省略為何不失去原意，位置用 null、quote 用空字串。wrong／uncertain 不得整體 approved。extras 涵蓋所有未被 mentions 的非空譯文範圍對應到的核准稱呼字面位置，每處須解釋，不得漏掉額外人名。所有位置是 proposed_translation 的 Unicode 字元位置，不是 bytes；不可把同一段譯文重複指派給兩次原名。人工指定（mention_id 以 confirmed: 開頭）須對回指定譯名才能核准。只要有 unjustified／uncertain，不得整體 approved。'''
+REVIEW_INSTRUCTION='''若 resolution_context.name_alignment 存在，驗證輸出另加 name_alignments:{mentions:[{mention_id,kind:"translated|pronominal|omitted|wrong|uncertain",start_cp:譯文起點或null,end_cp:譯文終點或null,quote:"逐字譯文或空字串",reason:"逐次語意理由"}],extras:[{start_cp,end_cp,quote,verdict:"justified|unjustified|uncertain",reason}]}。mentions 完整涵蓋指定每次原文出現，各一次；translated 必須保留適用譯名；pronominal 是語意有依據的代名詞；omitted 須解釋省略為何不失去原意，位置用 null、quote 用空字串。wrong／uncertain 不得整體 approved。extras 涵蓋所有未被 mentions 的非空譯文範圍對應到的核准稱呼字面位置，每處須解釋，不得漏掉額外人名。所有位置是 proposed_translation 的 Unicode 字元位置，不是 bytes；不可把同一段譯文重複指派給兩次原名。若有 target_range，只能在該段核對。draft_status 的 present 表示現稿已有，added 表示候選新增，ambiguous 表示無法區分。preceding_occurrence 只是前段線索，須分辨各人物的指代與施受角色，不得視為身分證明。人工指定（mention_id 以 confirmed: 開頭）須對回指定譯名才能核准。只要有 unjustified／uncertain，不得整體 approved。'''
 
 def requirement(conflicts,source,text):
     relevant=[c for c in conflicts if c.get('kind')=='name_alignment']
@@ -37,6 +37,11 @@ def validate_review(required,text,value,verdict):
         if kind=='omitted' and position is not None:raise ValueError('省略的稱呼不應指定譯文位置')
         if kind=='translated' and row['quote'] not in expected[mid]['targets']:raise ValueError('逐次稱呼沒有使用適用譯名')
         if position:
+            bounds=expected[mid].get('target_range')
+            if bounds and not bounds[0]<=position[0]<position[1]<=bounds[1]:
+                raise ValueError('稱呼位置不在指定的對應段落')
+            if kind=='pronominal' and any(h['start_cp']<position[1] and position[0]<h['end_cp'] for h in required['target_mentions']):
+                raise ValueError('不可把譯名當作代詞以略過額外稱呼')
             if any(position[0]<b and position[1]>a for a,b in occupied):raise ValueError('同一譯文位置不能重複核對不同原名')
             occupied.append(position)
         unresolved|=kind in ('wrong','uncertain')
@@ -85,7 +90,7 @@ def filter_saved(store,unit,source,text,conflicts,*,approvals=None):
     result=json.loads(data)
     return remaining(conflicts,source,text,result.get('checks',{}),result.get('requirements',[]))
 
-def inspect(projection,unit_id,text,source_text=None):
+def inspect(projection,unit_id,text,source_text=None,*,scope=None):
     forms={f['id']:f for f in projection['name_forms'] if f['approval'] in ('editorial_registered','machine_checked')}
     mentions=[]
     for m in projection['mentions']:
@@ -126,7 +131,9 @@ def inspect(projection,unit_id,text,source_text=None):
         if all(m['targets'][0] in observed for m in mentions):state='partial_surface_coverage'
     # A matching bag or sequence of names cannot certify two different people
     # in one sentence. Keep the lexical result, require a scoped alignment.
-    needs_position=[]
+    ambiguous_people={m['source'] for m in mentions
+                      if len({forms[f]['entity_ref'] for f in m['form_refs'] if f in forms})>1}
+    needs_position=list(ambiguous_people)
     if source_text is not None:
         for c in choices:
             word=c['source']
@@ -141,12 +148,19 @@ def inspect(projection,unit_id,text,source_text=None):
                 if len(same)<(left+word+right).count(word) or any(m['targets']!=[c['target']] for m in same):
                     needs_position.append(word)
     position={'position_review':sorted(set(needs_position))} if needs_position else {}
-    return {**position,'version':'name_alignment.v1','unit_id':unit_id,'target_hash':digest(text),'state':state,
+    if ambiguous_people:position['ambiguous_people']=sorted(ambiguous_people)
+    view={**position,'version':'name_alignment.v1','unit_id':unit_id,'target_hash':digest(text),'state':state,
             'mentions':mentions,'target_mentions':hits,'missing':missing,'extra':extra,
             'order_candidates':[{'mention_id':m['id'],'target_start_cp':h['start_cp'],'target_end_cp':h['end_cp']} for m,h in zip(mentions,hits)] if ordered else [],
             'instruction':'僅為字面覆蓋與順序線索，不證明人物、說話人或語意正確。次數／順序不同可能是省略或重組，須對照原文逐次確認；不可盲目替換。'}
 
+    if scope is not None and not needs_position:
+        from scoped_names import compare
+        return compare(view,source_text,text,scope)
+    return view
+
 def findings(alignment):
+    if 'scoped_findings' in alignment:return alignment['scoped_findings']
     verify=set(alignment.get('position_review',[]))
     if alignment['state']!='needs_alignment' and not verify:return []
     result=[]
@@ -154,7 +168,9 @@ def findings(alignment):
         mentions=[m for m in alignment['mentions'] if m['source']==source]
         targets=sorted({t for m in mentions for t in m['targets']})
         reasons=[]
-        if source in verify:reasons.append('同句有同形稱呼，須核對人工指定的位置與稱呼對象')
+        if alignment.get('invalid_boundaries'):reasons.append('原譯段落標記不符，無法確認稱呼位置')
+        elif source in alignment.get('ambiguous_people',[]):reasons.append('同形稱呼涉及不同人物，須核對稱呼對象')
+        elif source in verify:reasons.append('同句有同形稱呼，須核對人工指定的位置與稱呼對象')
         elif alignment['state']!='needs_alignment':continue
         if any(t in alignment['missing'] for t in targets):reasons.append('核准稱呼的譯文出現次數不足')
         if any(t in alignment['extra'] for t in targets):reasons.append('核准稱呼的譯文出現次數較多')

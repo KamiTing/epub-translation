@@ -8,6 +8,40 @@ LADDER = (6144, 12288, 24576, 32768, 65536)
 PAGE = 'epub_get_review_text'
 RESERVED_ID = 'x' * 128
 VERSION = 'mcp_wire.2'
+JSON_PAGE = 'review_json_text.1'
+REPEAT_NOTICE = 'confirm_before_replay.1'
+
+
+def has_repeat_notice(snapshot):
+    limits = snapshot.get('_transport_limits') or {}
+    return (bool(snapshot.get('_analysis_plan')) and limits.get('review_page') == JSON_PAGE
+            and limits.get('repeat_page') == REPEAT_NOTICE)
+
+
+def confirmed_page_or_content(store, rid, args, page):
+    """One reminder before replaying an already written synthesis page.
+
+    A reminder never contains a page number in the wire accounting field.
+    The next identical read therefore returns the full page. Lost, failed,
+    unconfirmed or blocked deliveries always get the original content.
+    """
+    import input_integrity
+    if (page.get('_presentation_kind') != JSON_PAGE or type(args.get('page')) is not int
+            or args['page'] != page.get('page') or args.get('request_id') != rid):
+        return page
+    setup(store)
+    key = input_integrity.operation(PAGE, args)
+    last = store.db.execute("""SELECT page, state, written, expected FROM mcp_writes
+        WHERE request=? AND operation=? ORDER BY read_id DESC LIMIT 1""", (rid, key)).fetchone()
+    if not last or last[0] != args['page'] or last[1] != 'written' or not last[2] or last[2] != last[3]:
+        return page
+    input_integrity.setup(store)
+    if store.db.execute("SELECT 1 FROM input_blocks WHERE request=? AND operation IN (?,?)",
+                        (rid, key, 'wire:' + key)).fetchone():
+        return page
+    return dict(_presentation_kind=JSON_PAGE, confirmed_page=args['page'],
+                total_pages=page['total_pages'], content_included=False,
+                instruction='本頁已在本次工作完整送達。這是讀取紀錄，不含正文。請繼續未讀頁或核對原文。若需補讀本頁，再取一次相同頁碼即可。')
 
 
 def encode(value):
@@ -19,6 +53,12 @@ def length(value):
 
 
 def tool_result(result):
+    if result.get('_presentation_kind') == JSON_PAGE:
+        # This page already contains a slice of serialized JSON. Codex reads
+        # the normal text field. Sending structuredContent as well charges the
+        # same slice twice and can starve the final source lookups.
+        page = {k: v for k, v in result.items() if k != '_presentation_kind'}
+        return {'content': [{'type': 'text', 'text': encode(page)}], 'isError': False}
     if result.get('_presentation_kind') == 'review_text':
         meta = {k: v for k, v in result.items() if k not in ('_presentation_kind', 'text')}
         head = json.dumps(meta, ensure_ascii=False, sort_keys=True, separators=(',', ':'))

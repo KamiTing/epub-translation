@@ -617,15 +617,17 @@ def get_catalog_client():
     return catalog_client
 @app.post('/codex/login')
 def login():
+    import codex_home
     with catalog_lock:
         client=get_catalog_client()
-        if client.account().get('account'):return {'logged_in':True}
+        if codex_home.subscription(client.account()):return {'logged_in':True}
         r=client.call('account/login/start',{'type':'chatgpt'})
         if not r.get('authUrl'):raise ValueError('Codex 未提供登入網址，請重新連線後再試')
         return {'logged_in':False,'url':r['authUrl']}
 @app.get('/codex/status')
 def codex_status():
-    with catalog_lock:return {'logged_in':bool(get_catalog_client().account().get('account'))}
+    import codex_home
+    with catalog_lock:return {'logged_in':codex_home.subscription(get_catalog_client().account())}
 @app.get('/jobs')
 def jobs():
     with store.lock:return store.rows("SELECT id,book,state,done,total,error,created,json_extract(config,'$.task') AS task,json_extract(config,'$._scope') AS scope,json_extract(config,'$._chapter') AS chapter,json_extract(config,'$._unit') AS unit,json_extract(config,'$._pipeline_id') AS pipeline_id,json_extract(config,'$._pipeline_stage') AS stage,json_extract(config,'$.model') AS model,json_extract(config,'$.backend') AS backend,json_extract(config,'$.manual_windows') AS manual_windows FROM jobs WHERE json_extract(config,'$._manual_parent') IS NULL ORDER BY created DESC LIMIT 30")
@@ -692,19 +694,22 @@ def assignment(jid,epoch,u,config,terms):
     reference_delivery.attach(store,u,config,terms,result)
     return result
 
-def record_remote(request,attempt,provider,thread,turn):
-    import dispatch_state
-    with store.lock,store.db:dispatch_state.bind_remote(store,request,attempt,provider,thread,turn)
-
 def archive_saved_chats(attempt=None,client=None):
     import dispatch_recovery,logging
-    from contextlib import nullcontext
+    from contextlib import ExitStack
     try:
         rows=dispatch_recovery.pending_archives(store,attempt)
         if not rows:return
-        with (nullcontext(client) if client is not None else Codex(ROOT)) as rpc:
+        with ExitStack() as stack:
+            clients={} if client is None else {(client.origin,client.principal):client}
             for row in rows:
                 try:
+                    key=row['origin'],row['principal']
+                    if key not in clients:
+                        clients[key]=None
+                        clients[key]=stack.enter_context(Codex(ROOT,history=row))
+                    rpc=clients[key]
+                    if rpc is None:continue
                     if dispatch_recovery.archive_saved(rpc,row):
                         with store.lock,store.db:
                             store.db.execute("UPDATE dispatch_remote SET status='archived',checked=? WHERE attempt=?",(time.time(),row['attempt']))
@@ -720,7 +725,7 @@ def ensure_idle(jid):
 def recover_dispatches(jid,only=None):
     import recovery_work
     ensure_idle(jid)
-    return recovery_work.recover(store,jid,translate_api,submit,lambda:Codex(ROOT),archive_saved_chats,only=only)
+    return recovery_work.recover(store,jid,translate_api,submit,lambda entry:Codex(ROOT,history=entry),archive_saved_chats,only=only)
 
 @app.get('/books/{bid}/dispatches')
 def dispatches(bid:str):
@@ -904,8 +909,20 @@ def _mcp_call(body:dict,request:Request):
                 chapter_review.charge_lookup(store,rid,snapshot,result['charged_chars'])
                 store.db.execute('INSERT OR REPLACE INTO review_access VALUES(?,?,?,?)',(rid,'search','occurrences:'+dumps([args.get('candidate_id'),args.get('offset',0)]),dumps({'hits':result['occurrences']})))
                 return result
-            if name=='epub_get_assignment':return {'task':chapter_review.TASK,'output_contract':snapshot.get('output_contract',chapter_review.CONTRACT),'draft_pages':len(chapter_review.pages(snapshot)),'read_instruction':'使用 epub_get_review_text 讀完全部 draft_pages，依 offset 串接 JSON；原文回查限定此工作。'}
-            if name=='epub_get_review_text':return chapter_review.page(store,rid,snapshot,args.get('page'))
+            if name=='epub_get_assignment':
+                import mcp_wire
+                guide='使用 epub_get_review_text 讀完全部 draft_pages，依 offset 串接 JSON；原文回查限定此工作。'
+                if mcp_wire.has_repeat_notice(snapshot):
+                    guide=('這是分窗整合。用 epub_get_review_text 依序讀完 0 到 draft_pages-1，各頁一次，依 offset 串接 JSON。'
+                           '請預留原文回查空間，不要從頭再讀整套。若收到 confirmed_page 讀取紀錄，請略過已讀頁。'
+                           '確有缺字時再取一次該頁可補讀。原文回查用 epub_review_source，限定本次工作。')
+                return {'task':chapter_review.TASK,'output_contract':snapshot.get('output_contract',chapter_review.CONTRACT),'draft_pages':len(chapter_review.pages(snapshot)),'read_instruction':guide}
+            if name=='epub_get_review_text':
+                import mcp_wire
+                page=chapter_review.page(store,rid,snapshot,args.get('page'))
+                if body.get('wire') and mcp_wire.has_repeat_notice(snapshot):
+                    return mcp_wire.confirmed_page_or_content(store,rid,args,page)
+                return page
             if name=='epub_review_source':return chapter_review.lookup(store,rid,snapshot,args.get('unit_id'),args.get('offset',0))
             if name=='epub_review_search':return chapter_review.search(store,rid,snapshot,args.get('query'),args.get('offset',0))
     if name=='epub_get_assignment':
@@ -948,6 +965,14 @@ def mcp_call(body:dict,request:Request):
         if not rid or rid!=request.state.scope['request']:raise ValueError('SCOPE_DENIED')
         with store.lock,store.db:return mcp_wire.confirm(store,rid,args)
     key='submit' if name=='epub_submit_candidates' else input_integrity.operation(name,args)
+    attempt=request.state.scope.get('codex_attempt')
+    if attempt and name in ('epub_submit_candidates','epub_propose_catalog_changes'):
+        if not rid or rid!=request.state.scope['request']:raise ValueError('SCOPE_DENIED')
+        import dispatch_state
+        with store.lock:
+            if name=='epub_submit_candidates' or store.db.execute(
+                    "SELECT 1 FROM requests WHERE id=? AND json_extract(snapshot,'$.task')='extract_catalog'",(rid,)).fetchone():
+                dispatch_state.journal_codex(store,rid,attempt,args.get('text'))
     try:
         with store.lock,store.db:
             _mcp_call({'name':'epub_get_job_status','arguments':{'request_id':rid}},request)
@@ -1081,10 +1106,17 @@ def worker(jid,ids,config,terms_snapshot):
                 nonlocal attempt
                 if attempt is None:attempt=dispatch_event('started')
                 dispatch_event('returned',attempt)
-            def remote_started(provider,thread,turn):
+            def remote_started(provider,thread,turn,identity=None):
+                import dispatch_state
                 nonlocal attempt
-                if attempt is None:attempt=dispatch_event('started')
-                record_remote(rid,attempt,provider,thread,turn)
+                with store.atomic_write():
+                    if attempt is None:
+                        dispatch_state.live(store,rid)
+                        if dispatch_state._open_attempts(store,rid):
+                            raise Conflict('原派送尚未確認，停止重複送出')
+                        attempt=dispatch_state.event(store,rid,'started')
+                    dispatch_state.bind_remote(store,rid,attempt,provider,thread,turn,identity=identity)
+                if identity is not None:scopes[scope_token]['codex_attempt']=attempt
             if tw:
                 def produce():
                     if config['backend']=='convert':
@@ -1136,8 +1168,13 @@ def worker(jid,ids,config,terms_snapshot):
                             c.reasoning_effort=config.get('reasoning_effort','medium')
                             active_clients.add(c)
                             try:
-                                c.remote_callback=remote_started
-                                c.translate(config['model'],rid,cancel,lambda s:status(jid,message=s),timeout=1200 if config.get('task') in ('understand_chapters',chapter_review.TASK) else 300)
+                                c.remote_callback=lambda provider,thread,turn: remote_started(
+                                    provider,thread,turn,(c.origin,c.principal))
+                                try:
+                                    c.translate(config['model'],rid,cancel,lambda s:status(jid,message=s),timeout=1200 if config.get('task') in ('understand_chapters',chapter_review.TASK) else 300)
+                                except (ProviderError,OSError):
+                                    if not cancel.is_set() and dispatch_state.settle_received(store,jid,rid):return
+                                    raise
                                 remote_returned()
                             finally:
                                 active_clients.discard(c);record_usage(getattr(c,'usage',None))

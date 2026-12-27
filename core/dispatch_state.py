@@ -22,6 +22,10 @@ def setup(store):
     db.execute('CREATE INDEX IF NOT EXISTS dispatch_by_request ON request_dispatches(request,state)')
     db.execute('CREATE INDEX IF NOT EXISTS dispatch_by_state ON request_dispatches(state,request)')
     db.execute('CREATE TABLE IF NOT EXISTS dispatch_remote(attempt TEXT PRIMARY KEY,provider TEXT,thread_id TEXT,turn_id TEXT,status TEXT,checked REAL)')
+    # Keep the six-column legacy transport table compatible with older installations.
+    db.execute('''CREATE TABLE IF NOT EXISTS dispatch_codex(
+        attempt TEXT PRIMARY KEY REFERENCES dispatch_remote(attempt),origin TEXT NOT NULL,
+        principal TEXT NOT NULL,payload TEXT,expires REAL)''')
     db.execute('''CREATE TABLE IF NOT EXISTS dispatch_context(
          request TEXT PRIMARY KEY,contract TEXT NOT NULL,basis TEXT NOT NULL,scope TEXT NOT NULL,
          created REAL NOT NULL,reason TEXT,key_required INTEGER NOT NULL DEFAULT 0,
@@ -39,6 +43,7 @@ def setup(store):
 def expire(store,now=None):
     now=now or time.time()
     db=store.db
+    db.execute('UPDATE dispatch_codex SET payload=NULL WHERE expires<? AND payload IS NOT NULL',(now,))
     # Never turn an expired result into permission to repeat a paid call.
     rows=db.execute('''SELECT DISTINCT a.request FROM dispatch_answers a
         JOIN request_dispatches d ON d.id=a.attempt JOIN requests r ON r.id=a.request
@@ -49,6 +54,8 @@ def expire(store,now=None):
 
 
 def clear_payload(store,request):
+    store.db.execute('''UPDATE dispatch_codex SET payload=NULL,expires=NULL WHERE attempt IN
+        (SELECT id FROM request_dispatches WHERE request=?)''',(request,))
     store.db.execute('UPDATE dispatch_answers SET answer=NULL WHERE request=? AND answer IS NOT NULL',(request,))
     store.db.execute('DELETE FROM dispatch_access WHERE request=?',(request,))
 
@@ -155,7 +162,7 @@ def check(store,request,snap,*,legacy=False):
     if snap.get('_volume_grant'):
         import hierarchy_context
         hierarchy_context.verify(store,snap)
-    if snap.get('_reference_pins') or snap.get('prior_examples'):
+    if snap.get('_reference_pins') or snap.get('prior_examples') or snap.get('approved_series_forms'):
         import reference_examples
         reference_examples.guard_receipt(store,request,snap)
     if snap.get('_series_references'):
@@ -185,19 +192,64 @@ def cancelled_parent(store,job):
         ON m.id=json_extract(j.config,'$._manual_parent')
         WHERE j.id=? AND (p.state='cancelled' OR m.state='cancelled')""",(job,)).fetchone())
 
-def bind_remote(store,request,attempt,provider,thread_id,turn_id=None):
+def bind_remote(store,request,attempt,provider,thread_id,turn_id=None,*,identity=None):
     setup(store)
     if provider not in ('codex','antigravity') or not isinstance(thread_id,str) or not 1<=len(thread_id)<=200:raise ValueError('遠端工作識別無效')
     if turn_id is not None and (not isinstance(turn_id,str) or not 1<=len(turn_id)<=200):raise ValueError('遠端回合識別無效')
     if not store.db.execute('SELECT 1 FROM request_dispatches WHERE id=? AND request=?',(attempt,request)).fetchone():raise ValueError('派送識別不屬於此請求')
     old=store.db.execute('SELECT provider,thread_id,turn_id FROM dispatch_remote WHERE attempt=?',(attempt,)).fetchone()
     if old and (old[0]!=provider or old[1]!=thread_id or old[2] and old[2]!=turn_id):raise ValueError('不可改綁遠端工作')
+    if identity is not None and (provider!='codex' or not isinstance(identity,tuple) or len(identity)!=2
+            or not all(isinstance(x,str) and x for x in identity) or not identity[0].startswith('workshop-v1-')):
+        raise Conflict('缺少工房 Codex 派送識別')
+    if old and provider=='codex':
+        prior=store.db.execute('SELECT origin,principal FROM dispatch_codex WHERE attempt=?',(attempt,)).fetchone()
+        if (tuple(prior) if prior else None)!=identity:raise Conflict('不可改綁 Codex 環境')
     store.db.execute('INSERT INTO dispatch_remote VALUES(?,?,?,?,NULL,NULL) ON CONFLICT(attempt) DO UPDATE SET turn_id=excluded.turn_id',(attempt,provider,thread_id,turn_id))
+    if identity is not None and not old:
+        store.db.execute('INSERT INTO dispatch_codex(attempt,origin,principal) VALUES(?,?,?)',(attempt,*identity))
+
+
+def journal_codex(store,request,attempt,text):
+    """Commit the scoped MCP body before parsing. It is never a receipt or retry permit."""
+    import http_dispatch
+    with store.atomic_write():
+        row=store.db.execute("""SELECT r.receipt,d.state FROM request_dispatches d
+              JOIN requests r ON r.id=d.request JOIN dispatch_remote m ON m.attempt=d.id
+              JOIN dispatch_codex c ON c.attempt=d.id
+              WHERE d.id=? AND d.request=? AND m.provider='codex'""",(attempt,request)).fetchone()
+        if not row:raise Conflict('MCP 提交與原派送不符')
+        if row['receipt']:return
+        live(store,request)
+        if row['state']!='started':raise Conflict('原派送已結束')
+        if not isinstance(text,str) or len(text.encode('utf-8'))>http_dispatch.LIMIT or http_dispatch.SECRET.search(text):
+            raise ValueError('無法暫存此提交，請檢查大小、機密資訊與格式')
+        store.db.execute('UPDATE dispatch_codex SET payload=?,expires=? WHERE attempt=?',
+                         (text,time.time()+RETENTION,attempt))
+
+
+def settle_received(store,job,request):
+    """A lost completion event cannot invalidate a committed tool receipt."""
+    with store.atomic_write():
+        if cancelled_parent(store,job):return False
+        changed=store.db.execute("""UPDATE jobs SET
+            state=CASE WHEN done=total THEN 'completed' ELSE 'interrupted' END,
+            error=CASE WHEN done=total THEN '已核對保存回執，未重新派送'
+                       ELSE '已保存目前結果，其餘段落可從保存進度接續' END
+            WHERE id=? AND state IN ('running','paused') AND done>0 AND EXISTS(
+                SELECT 1 FROM requests r JOIN request_dispatches d ON d.request=r.id
+                JOIN dispatch_remote m ON m.attempt=d.id
+                WHERE r.job=jobs.id AND r.epoch=jobs.epoch AND r.id=? AND m.provider='codex'
+                AND d.state='receipted' AND json_extract(r.receipt,'$.saved')=1)""",(job,request))
+        return changed.rowcount==1
 
 def remote_attempts(store,job):
     setup(store)
-    return store.rows('''SELECT d.id AS attempt,d.request,m.provider,m.thread_id,m.turn_id FROM request_dispatches d
+    return store.rows('''SELECT d.id AS attempt,d.request,m.provider,m.thread_id,m.turn_id,
+        coalesce(c.origin,'desktop-v0') AS origin,c.principal,json_extract(r.snapshot,'$.task') AS task
+        FROM request_dispatches d
         JOIN requests r ON r.id=d.request LEFT JOIN dispatch_remote m ON m.attempt=d.id
+        LEFT JOIN dispatch_codex c ON c.attempt=d.id
         WHERE r.job=? AND d.state='started' AND r.receipt IS NULL''',(job,))
 
 

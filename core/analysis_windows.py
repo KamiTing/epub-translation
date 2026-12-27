@@ -192,6 +192,7 @@ def create(store,run,chapter,snapshot,config,*,reuse=False):
             if pin not in pins:pins.append(pin)
     if len(packets)>1 or packets[0].get('_analysis_fragment'):
         snapshot.pop('prior_examples',None)
+        snapshot.pop('approved_series_forms',None)
         snapshot.pop('_reference_pins',None)
         if pins:snapshot['_reference_pins']=pins
     store.db.execute('INSERT INTO analysis_plans VALUES(?,?,?,?,NULL)',(pid,run,chapter,dumps(snapshot)))
@@ -247,8 +248,9 @@ def split_failed(store,pid,ordinal):
             return False
         memory_context.reload_pool(store,parent)
         isolated=scope(parent,owned,include_neighbors=False)
-        if snapshot.get('prior_examples'):
-            isolated.update(prior_examples=snapshot['prior_examples'],_reference_pins=snapshot['_reference_pins'])
+        if snapshot.get('prior_examples') or snapshot.get('approved_series_forms'):
+            for field in ('prior_examples','approved_series_forms','_reference_pins'):
+                if field in snapshot:isolated[field]=snapshot[field]
         unit=chapter_review.units(isolated)[unit_id]
         bounds=snapshot.get('_analysis_fragment') or {k:[0,len(unit[f])] for k,f in zip(analysis_fragments.KEYS,analysis_fragments.FIELDS)}
         children=analysis_fragments.packets(isolated,unit_id,{},bisect_range=bounds)
@@ -273,6 +275,7 @@ def split_failed(store,pid,ordinal):
                 for pin in json.loads(r['snapshot']).get('_reference_pins',[]):
                     if pin not in pins:pins.append(pin)
         parent.pop('prior_examples',None)
+        parent.pop('approved_series_forms',None)
         parent.pop('_reference_pins',None)
         if pins:parent['_reference_pins']=pins
         store.db.execute('UPDATE analysis_plans SET parent=? WHERE id=?',(dumps(parent),pid))
@@ -296,6 +299,7 @@ def synthesis_packet(parent,pid,reports,node=None):
     packet=copy.deepcopy(parent)
     packet.pop('_reference_pool',None)
     packet.pop('prior_examples',None)
+    packet.pop('approved_series_forms',None)
     for chapter in packet['draft_chapters']:chapter['units']=[]
     for key in ('_render','transport_version','_person_manifest','_context_plan','readonly_context','person_context','source_name_candidates','_source_name_occurrences','automatic_flags','sample'):
         packet.pop(key,None)

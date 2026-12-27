@@ -308,7 +308,7 @@ def _obsoleted_examples(store, book, review, snap, receipt):
     """
     targets = set(chapter_review.units(snap))
     pins = snap.get('_reference_pins')
-    if not pins or receipt.get('version') != VERSION or snap.get('prior_examples'):
+    if not pins or receipt.get('version') != VERSION or snap.get('prior_examples') or snap.get('approved_series_forms'):
         return targets
     # A stripped host projection is never stored, sent, or used as a prompt.
     rest = {k:v for k,v in snap.items() if k!='_reference_pins'}

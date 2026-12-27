@@ -55,6 +55,9 @@ internal sealed partial class ContextWindow : Window
         this.chapter = chapter;
         this.profiles = profiles;
         this.language = language;
+        var profile = Profile();
+        StageDraft.Content = language is "zh-Hans" or "zh-Hant" ? "中文轉換" :
+            T(profile, "output_mode") == "sakura" ? "Sakura 初譯" : "初譯主稿";
         anchor = new() { ["chapter"] = chapter, ["unit"] = unit, ["part"] = block, ["version"] = version };
         ChapterHeading.Set(Heading, HeadingDetail, labels, chapter,
             $"第 {order} 段　·　" + (pinned ? "原工作設定" : "目前模型設定"));
@@ -64,6 +67,7 @@ internal sealed partial class ContextWindow : Window
     // No keys, credential references, request headers or custom instructions.
     private JsonObject Profile(bool longPlan = false)
     {
+        if (!longPlan && stage == "preread") return new JsonObject();
         var role = longPlan ? "understanding" : stage switch
         {
             "translate" => "translation", "audit" => "audit", _ => "understanding"

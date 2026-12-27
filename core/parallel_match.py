@@ -11,6 +11,7 @@ from functools import lru_cache
 import re
 
 import chapter_labels
+import parallel_clues
 from series_source import _simplify, normalized
 
 
@@ -159,6 +160,20 @@ def restored(left,right,groups):
             group['reason']='單邊缺段'
 
 
+def _nearby(a,b,names):
+    """Align outwards from a known end. Do not stretch one chapter across a whole volume."""
+    if not a or not b:
+        yield from _window(a,b,True,names)
+        return
+    n=min(len(a),len(b))
+    limit=max(8,n+n//3)
+    if len(a)>limit:
+        yield from _window(a[:-limit],[],True,names)
+    if len(b)>limit:
+        yield from _window([],b[:-limit],True,names)
+    yield from _window(a[-limit:],b[-limit:],True,names)
+
+
 def suggest(left,right,direction,names=()):
     a,b=prepare(left),prepare(right)
     names=[(clean(x),clean(y)) for x,y in names if clean(x) and clean(y)]
@@ -172,7 +187,21 @@ def suggest(left,right,direction,names=()):
         i+=l
         j+=r
     for x,y in fixed+[(len(a),len(b))]:
-        for l,r,why in _window(a[i:x],b[j:y],direction=='ja-zh',names):
+        extra=[]
+        if direction=='ja-zh':
+            # A web chapter can cover only the middle of a printed chapter.
+            # Re-centre the narrow DP band using unconfirmed, local landmarks.
+            ia,ib=i,j
+            extra=parallel_clues.landmarks(a[i:x],b[j:y])
+            for va,vb in extra:
+                for l,r,why in _nearby(a[i:ia+va],b[j:ib+vb],names):
+                    add(l,r,why)
+                add(1,1,'少見漢字相符，須核對')
+        if extra and x==len(a):
+            tail=reversed(list(_nearby(a[i:x][::-1],b[j:y][::-1],names)))
+        else:
+            tail=_window(a[i:x],b[j:y],direction=='ja-zh',names)
+        for l,r,why in tail:
             add(l,r,why)
         if x<len(a):
             add(1,1,'雙側唯一原句')

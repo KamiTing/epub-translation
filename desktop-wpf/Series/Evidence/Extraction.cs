@@ -12,6 +12,13 @@ internal sealed partial class SeriesEvidenceWindow
 {
     private J rowsPage, preview;
     private bool canStart;
+    private static string LocalReadings(J row)
+    {
+        var notes = A(row, "local_readings");
+        if (notes.Length == 0) return "";
+        return "\n日文原註（僅供本機核對）\n" + string.Join("\n", notes.Select(n =>
+            $"第 {N(n, "number")} 段第 {N(n, "start_cp") + 1}～{N(n, "end_cp")} 字　{S(n, "base")}〔{S(n, "reading")}〕"));
+    }
     private JsonNode Profile => settings.Profiles()["reference"] ?? throw new InvalidOperationException("請先設定提取服務。");
     private void ScopeChanged(object sender, SelectionChangedEventArgs e) => ScopeChangedCore();
     private void ScopeChangedCore()
@@ -20,6 +27,11 @@ internal sealed partial class SeriesEvidenceWindow
         Rows.ItemsSource = null;
         NextRows.IsEnabled = PrevRows.IsEnabled = PreviewExtraction.IsEnabled = false;
         LoadRows.IsEnabled = Scopes.SelectedItem != null;
+        LoadVolume.IsEnabled = LoadRows.IsEnabled;
+        VolumePanel.Visibility = Visibility.Collapsed;
+        RowsPanel.Visibility = Visibility.Visible;
+        VolumeBatches.ItemsSource = null;
+        volumePlan = default;
         RowCount.Text = "";
         ScopeSummary.Text = Scopes.SelectedItem != null ? "已確認的雙語段落或允許本機讀取的單語來源可用於提取。" : "請先登錄可讀的參考本或確認雙語段落。";
         ResetPreview();
@@ -47,7 +59,7 @@ internal sealed partial class SeriesEvidenceWindow
         string Line(J row, string key) => string.Join("\n", Strings(row, key));
         Rows.ItemsSource = A(rowsPage, "items").Select(r => new Choice(S(r, "id"),
             $"第 {N(r, "number")} 段　{(Yes(r, "break_before") ? "場景分隔" : Yes(r, "possible_shift") ? "可能轉場" : "")}\n" +
-            (A(r, "other").Length > 0 ? Line(r, "other") + "\n" : "") + Line(r, "target"), r)).ToArray();
+            (A(r, "other").Length > 0 ? Line(r, "other") + "\n" : "") + Line(r, "target") + LocalReadings(r), r)).ToArray();
         RowCount.Text = Position(rowsPage);
         PrevRows.IsEnabled = offset > 0;
         NextRows.IsEnabled = offset + 30 < N(rowsPage, "total");
@@ -75,7 +87,7 @@ internal sealed partial class SeriesEvidenceWindow
         string hint = state == "completed" ? "這批已完成，請到提取紀錄查看。" :
             unresolved || state == "unknown" || Active(state) ? "範圍內有未結案請求，已停止重送。請查提取紀錄。" :
             state == "" ? "確認後才送往本機。" : $"上次{Status(state)}，確認後將重新派送。";
-        DispatchNote.Text = string.Join("\n", Strings(preview, "warnings").Append(hint));
+        DispatchNote.Text = string.Join("\n", Strings(preview, "warnings").Append(hint)) + LocalReadings(preview);
         StartExtraction.IsEnabled = canStart = !unresolved && state is not ("completed" or "unknown") && !Active(state) && !uncertain;
     });
     private async void Dispatch(object sender, RoutedEventArgs e) => await Run(async () =>
@@ -122,6 +134,7 @@ internal sealed partial class SeriesEvidenceWindow
     private async void RunClaims(object sender, RoutedEventArgs e) => await Run(async () =>
     {
         runFilter = Pick(Runs).Id;
+        groupFilter = null;
         Query.Clear();
         StateFilter.SelectedIndex = 0;
         Pages.SelectedItem = ClaimTab;

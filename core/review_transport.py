@@ -16,7 +16,16 @@ def prepare(snapshot,config):
     """Apply the selected presentation without replacing the stage contract."""
     if enabled(snapshot):return snapshot
     presentation=config.get('input_presentation')
-    if presentation is None:return snapshot
+    if presentation is None:
+        limits = snapshot.get('_transport_limits') or {}
+        if (config.get('backend') == 'codex' and snapshot.get('_analysis_plan')
+                and limits.get('version') == 'bounded_legacy.1'):
+            # Pin the encoding at dispatch, not at page read time. Historical
+            # requests retain their exact offsets and evidence receipts.
+            from mcp_wire import JSON_PAGE, REPEAT_NOTICE
+            return dict(snapshot, _transport_limits=dict(limits, review_page=JSON_PAGE,
+                        repeat_page=REPEAT_NOTICE))
+        return snapshot
     if presentation not in ('markdown','json'):raise ValueError('不支援的模型閱讀格式')
     if config.get('instruction_role','system') not in ('system','compat'):raise ValueError('不支援的 API 規則模式')
     import page_capacity

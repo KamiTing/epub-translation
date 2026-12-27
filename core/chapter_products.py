@@ -382,12 +382,25 @@ def combine(scopes, units, final_states):
     return dict(products=status, dependent_units=dependent, dependency_notices=list(advisories.values()))
 
 
-def display(store, result, final_states, valid):
+def selected_dependencies(store, result, *, valid=True, _active=None):
+    """Read-only position checks. Never use these to authorize candidate adoption."""
+    import selected_links
+    product = result['products']
+    current = approved_now(store, result) if _active is None else _active
+    held = product_links.blocked(product['text']['dependencies'], current)
+    if not held or not valid or product.get('graph_pending') or result.get('cross_chapter_conflict'):
+        return held, {}
+    return selected_links.project(store, result, held, current)
+
+
+def display(store, result, final_states, valid, *, local=None):
     """Project the live dependency state without mutating the immutable application evidence."""
     product = result['products']
     active = approved_now(store,result)
     text = product['text']
-    blocked = product_links.blocked(text['dependencies'],active)
+    blocked, positions = selected_dependencies(store, result, valid=valid, _active=active)
+    if local is not None:
+        local.update(positions)
     targets = result['obligations']['targets']
     manual = {k for k in targets if final_states.get(k)=='finalized'}
     ready = (set(text['ready_units']) - set(blocked) if valid else set()) | manual

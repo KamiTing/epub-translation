@@ -318,10 +318,21 @@ def repair_view(packet, context, stage):
     # Local replacements have unique ranges; use a single verified
     # enclosing change for a legacy result lacking the individual edits.
     edits = context.get('verified_edits')
+    scoped = 'authorized_spans' in context
+    if scoped:
+        import repair_scope
+        scope_rows = repair_scope.project(context, source['text'])
     view = dict(unit_id=uid, proposed_translation=proposed,
                 target_version=check_targets.version(stage, 'unit:'+uid, proposed, source['source_sha256']),
                 changes=check_targets.changes(before, proposed, edits, stage))
-    if stage == 'audit':
+    if scoped:
+        view['repair_scope'] = scope_rows
+        objections = [dict(unit_id=uid, quote=d['evidence']['quote'])
+                      for votes in context.get('prior_checks', {}).values() for d in votes
+                      if d['verdict'] != 'approved' and d['evidence']['unit_id'] == uid]
+        if objections:
+            view['prior_objections'] = objections
+    elif stage == 'audit':
         view['current_translation'] = before
     else:
         issues = [dict(reason=d['reason'], evidence=d['evidence'])
@@ -335,6 +346,14 @@ def repair_view(packet, context, stage):
     row['proposed_translation'] = proposed
     packet['automatic_flags'] = _flags(row)
     packet['resolution_context'] = view
+    if scoped:
+        packet['output_contract'] += (
+            '\nrepair_scope 是本次指定修正的完整清單。prior_objections 僅是先前疑點的原文引句，不能用來限定可改位置。'
+            '逐項核對 instruction、原文依據與改前後文字，指派本身不保證修正正確。'
+            'part 為區塊內段號，從 1 起算。source_cp 為對齊原文範圍，alignment 的 unit、epub_part 各表示整區塊、段落，帶 _quote 表示另有段內引句。'
+            'current_cp、target_cp 分別對應現稿 before、修正稿 after，皆從零起算，右端不含。'
+            '獨立核對完整 proposed_translation、支持與反證，不要替其他版本背書。')
+        return
     packet['output_contract'] += '\n' + ('比對現稿與修正稿。same_text 為同稿；changes 的 before 是 target_cp 改動前的舊字，無法對齊時附 current_translation 全文。' if stage == 'audit'
         else '只複查本次 proposed_translation 是否保留完整原意與解決疑點。')
     packet['output_contract'] += '核對每處變動及支持、反證，不要替其他版本背書。'

@@ -91,7 +91,8 @@ internal sealed class ModelRole
         "" => QwenWarning,
         "convert" => "本機轉繁，無初譯模型。",
         "external" => "外部 MCP 手動領取，最多等候 20 分鐘。",
-        "codex" or "antigravity" => "訂閱服務，登入會開啟系統瀏覽器。",
+        "codex" => "使用工房專用的 Codex 環境。首次使用請登入 ChatGPT 訂閱，背景工作與桌面聊天分開保存。",
+        "antigravity" => "訂閱服務，登入會開啟系統瀏覽器。",
         _ when Native => "直接連線至 " + Endpoint + "，API 可能按量計費，與訂閱分開。",
         _ => LocalOnly ? "僅本機　" + Endpoint : "允許遠端 HTTPS　" + Endpoint + "，API 可能按量計費。"
     };

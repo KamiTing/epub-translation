@@ -3,6 +3,7 @@ import json
 
 import epub
 import manuscript
+import selection_evidence
 from reuse_evidence import fingerprint
 from store import Conflict
 
@@ -14,6 +15,27 @@ def selected(store, book, scope=None):
         sql += ' AND chapter IN (SELECT value FROM json_each(?))'
         params += (json.dumps(scope.selection['chapters']),)
     return store.rows(sql+' ORDER BY ordinal,id', params)
+
+
+def dependency_positions(view):
+    """One projection for the edition gate and the native paragraph links.
+
+    A chapter can still be waiting for a claim without a visible issue card,
+    for instance during graph resolution. Do not lose it in that case.
+    """
+    held = {u: [] for c in view['chapters'] for u in c.get('dependent_units', ())}
+    local = {}
+    for item in view['issues']:
+        key = item.get('unit_id')
+        if not key or item['kind'] != 'translation' or item['state'] not in ('open','stale','warning'):
+            continue
+        payload = item.get('payload') or {}
+        active = selection_evidence.active_links(payload)
+        if active:
+            held.setdefault(key, []).extend(active)
+        if payload.get('local_dependencies'):
+            local.setdefault(key, []).extend(payload['local_dependencies'])
+    return held, local
 
 
 def plan(store, book, view, coverage, links, drafts, copies, running, scope=None):
@@ -38,10 +60,9 @@ def plan(store, book, view, coverage, links, drafts, copies, running, scope=None
     if joins:
         source['paragraph_joins'] = joins
     rows = selected(store, book, scope)
-    blocked_units = {u for c in view['chapters'] for u in c.get('dependent_units', [])}
+    held, local = dependency_positions(view)
+    blocked_units = set(held)
     unresolved = [i for i in view['issues'] if i['state'] in ('open','stale','warning')]
-    blocked_units.update(i['unit_id'] for i in unresolved if i['kind']=='translation'
-                         and (i.get('payload') or {}).get('dependencies') and i.get('unit_id'))
     blocked = len(blocked_units)
     prose = [i for i in unresolved if i['kind'] in ('translation','basis','workflow','finalization')]
     text_basis = [(i['id'],i['basis'],i['decision_version'],i['state']) for i in prose]
@@ -60,8 +81,13 @@ def plan(store, book, view, coverage, links, drafts, copies, running, scope=None
                     source_issues=coverage['unresolved'], link_issues=len(links['unresolved_links']),
                     basis=source)
     title = store.db.execute('SELECT title,language FROM books WHERE id=?',(book,)).fetchone()
-    revision = fingerprint([book, list(title), decision['selection'], source, coverage, links,
-                            drafts, copies, running, sorted(blocked_units), text_basis,summaries])
+    basis = [book, list(title), decision['selection'], source, coverage, links,
+             drafts, copies, running, sorted(blocked_units), text_basis, summaries]
+    if held or local:
+        # Equal totals can hide a move to another occurrence or withdrawal
+        # of a locally supported reading. Recheck those on confirmation.
+        basis.append([held,local])
+    revision = fingerprint(basis)
     return decision, revision
 
 

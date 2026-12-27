@@ -38,6 +38,7 @@
       </WrapPanel>
       <StackPanel x:Name="StageControls" Margin="0,6,0,0">
         <UniformGrid Rows="1" x:Name="Stages">
+          <Button x:Name="StagePreread" Tag="preread" Content="原文預讀" Click="ChangeStage"/>
           <Button x:Name="StageDraft" Tag="translate" Content="初譯" Click="ChangeStage"/>
           <Button x:Name="StageLong" Tag="understand" Content="長篇理解" Click="ChangeStage"/>
           <Button x:Name="StageAudit" Tag="audit" Content="審核" Click="ChangeStage"/>

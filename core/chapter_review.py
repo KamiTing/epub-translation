@@ -58,10 +58,12 @@ def prepare(store,bid,selected,max_chars,terms,mode='selective',lookup_limit=600
                 for conflict in name_consistency.check(store,u,rev['text'],access=access):
                     flags.append({'unit_id':u['id'],'kind':'稱呼','reason':conflict['source']+' → '+'／'.join(conflict['targets'])+'：'+conflict['reason']})
                 private[u['id']]={'text':row['source_text'],'source_sha256':u['source_sha256']}
-                if for_windows:
+                if for_windows or mode=='combined':
                     from review_alignment import manifest,saved_manifest
                     aligned=saved_manifest(store,u,rev) or manifest(u,rev['text'])
                     if aligned:private[u['id']]['part_alignment']=aligned
+                    if mode=='combined' and u.get('boundaries'):
+                        private[u['id']]['patch_scope']=combined_review.PATCH_SCOPE
                 if mode in ('full','combined') or index in positions:
                     entry['source_text']=row['source_text'];sampled.append(u['id']);total+=len(row['source_text'])
                 if mode=='combined':
@@ -112,7 +114,7 @@ def verify(store,snapshot,*,adopted_by=None):
         receipt_scope.verify_background(store,book,snapshot)
     import scene_analysis
     scene_analysis.verify(store,snapshot)
-    if snapshot.get('_reference_pins') or snapshot.get('prior_examples'):
+    if snapshot.get('_reference_pins') or snapshot.get('prior_examples') or snapshot.get('approved_series_forms'):
         import reference_examples
         reference_examples.guard(store,snapshot['_book'],snapshot)
     for uid,basis in snapshot.get('_window_basis',{}).items():
@@ -148,8 +150,9 @@ def pages(snapshot):
     body=dumps(public(snapshot))
     limits=snapshot.get('_transport_limits',{})
     if limits.get('version')=='bounded_legacy.1':
-        from evidence_paging import review_pages
-        return review_pages(body,limits['max_tool_result_bytes'])
+        from evidence_paging import review_pages, JSON_PAGE
+        return review_pages(body,limits['max_tool_result_bytes'],
+                            single_copy=limits.get('review_page') == JSON_PAGE)
     return [{'offset':i,'json_text':body[i:i+5000]} for i in range(0,len(body),5000)]
 
 def page(store,rid,snapshot,number):
@@ -341,6 +344,7 @@ def save_result(store,request,job,snapshot,text,body_hash):
         import claim_guard, name_policy
         if result.get('fact_graph'):
             result['fact_graph']['pending_forms']=name_policy.pending_forms(snapshot)
+            claim_guard.link_replies(snapshot,result['fact_graph'],result['entity_graph'])
             result['publication_holds']=claim_guard.inspect(result['fact_graph'],result['entity_graph'])
     review_id=uid();analysis_id=None if snapshot.get('_reused_units') or '_limited_scope' in snapshot else uid();chapter_ids=[c['chapter'] for c in snapshot['draft_chapters']]
     hashes={id:s['source_sha256'] for id,s in snapshot['_sources'].items()}

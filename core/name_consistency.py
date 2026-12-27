@@ -121,10 +121,23 @@ def check(store,u,text,hints=(),*,access=None,progress=None,rules=None,choices=N
         elif len(targets)>1 and any(t in text for t in targets):
             result.append({'source':source,'targets':sorted(targets),'reason':'同一原表記出現多個未核准譯名，需確認對應，不能擅選本名'})
     import name_alignment
-    if choices:unit=dict(unit,source_text=plain)
+    if choices:
+        unit=dict(unit,source_text=plain)
+        # Effective rules use the raw EPUB view. Editorial choices use the
+        # normalized view, so move the eligibility boundary along with it.
+        def normalize(entry):
+            if entry['unit_id']!=u['id']:return entry
+            prefix=understanding.plain(dict(u,source_text=raw[:entry['minimum_cp']]))
+            return dict(entry,minimum_cp=len(prefix))
+        machine_rules=[dict(rule,eligible_mentions=[normalize(e) for e in rule['eligible_mentions']])
+                       for rule in machine_rules]
     all_forms=person_context.project(terms,[unit],'verify',machine_rules=machine_rules)
     if choices:all_forms['confirmed_occurrences']=choices
-    alignment=name_alignment.inspect(all_forms,u['id'],text,unit['source_text'])
+    scope=None
+    if u.get('boundaries') and (all_forms['mentions'] or choices):
+        import scoped_names
+        scope=scoped_names.context(store,u,text,machine_rules,bool(choices))
+    alignment=name_alignment.inspect(all_forms,u['id'],text,unit['source_text'],scope=scope)
     if choices:
         # Replace spelling-wide warnings only if every use of that spelling
         # has its own editorial decision. Other homonyms still need review.

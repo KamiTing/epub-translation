@@ -349,7 +349,12 @@ def apply_result(store,run,row,*,before_graph=False):
                     outcome=name_policy.protect(snap,id,target,outcome,resolution.get('checks'),
                                                 retained=coverage.retained(u,target))
                 else:
-                    warnings.append({'unit_id':id,'reason':resolution.get('reason','仍有疑點')})
+                    if resolution.get('partial_repair'):
+                        outcome['partial_repair']=resolution['partial_repair']
+                    if resolution.get('open_issues'):
+                        outcome.update(can_apply=False,reason='unresolved_findings',
+                                       open_issues=resolution['open_issues'])
+                    warnings.append({'unit_id':id,'reason':resolution.get('reason') or '仍有疑點'})
             if id in links:
                 outcome=dict(outcome,can_apply=False,reason='await_claim',checks_reason=outcome['reason'],
                     dependencies=links[id],detail='譯法依賴尚未核准的身分或關係，已保留現稿。')

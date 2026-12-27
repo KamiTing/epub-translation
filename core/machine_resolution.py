@@ -2,7 +2,8 @@
 import copy,json,time
 import chapter_review,epub,finalization,local_repair,name_consistency,workflow_policy
 import name_alignment
-import repair_routing,repair_policy
+import repair_routing,repair_policy,repair_scope,repair_decisions
+import repair_integrity,repair_merge,repair_obligations
 import dispatch_state,resolution_graph,resolution_queue
 from reuse_evidence import fingerprint
 from store import Conflict,dumps,uid
@@ -114,7 +115,7 @@ def record(store,run,row,unit,outcome,warning=''):
     data={'completion_basis':'machine_with_warnings' if warning else 'machine_verified' if stages else 'unchecked_by_policy',
           'requirements':stages,
           'outcome':outcome,'warning':warning,'checked_terms':store.terms(run['book']),
-          'source_context':'receipt_scope.v1' if row.get('review') else source_context(store,run['book'],row['chapter'])}
+          'source_context':'receipt_scope.v1' if dict(row).get('review') else source_context(store,run['book'],row['chapter'])}
     if outcome.get('waiver'):
         data['requirements']=['audit']
         if not warning:data['completion_basis']='audit_only_by_policy'
@@ -135,11 +136,38 @@ def snapshot(store,plan,attempt,step,context):
         snap['_resolution']['local_version']=plan['local_version']
         snap['_resolution']['basis']=repair_routing.basis(context)
         snap['max_lookup_calls']=plan['snapshot']['max_lookup_calls']
-        snap['resolution_context']=local_repair.edit_view({k:v for k,v in context.items() if k!='_direct'},phase)
+        snap['resolution_context']=local_repair.edit_view({k:v for k,v in context.items()
+            if k not in ('_direct','merge_plan','integrity_version')},phase)
         snap['output_contract']+='\n證據不足先用 epub_review_source 補讀 window_scope.lookup_ids 中的必要原文，offset 從 0 起。相容 API 可只回 {"need_source":[{"unit_id":"允許的 id","offset":0}]}。補讀只供查證，不擴張修改範圍。'
     if independent:
         import check_windows
         check_windows.repair_view(snap,context,snap['_verification_stage'])
+        if len(snap['resolution_context'].get('repair_scope',()))>1:
+            snap['output_contract']+=repair_decisions.CONTRACT
+        if context.get('obligations'):
+            view=snap['resolution_context']
+            view['obligations']=repair_integrity.verification(store.unit(context['unit_id']),context,context['proposed_translation'])
+            view.pop('issues',None)
+            view.pop('prior_objections',None)
+            snap['output_contract']+=repair_obligations.CONTRACT
+    if phase=='repair' and context.get('retry_feedback'):
+        snap['resolution_context']['retry_feedback']=context['retry_feedback']
+        snap['output_contract']+='本輪只重修 spans。retry_feedback 列出上次未解決的理由，其他已保留的修正不可重寫。'
+    if phase=='judge' and plan.get('scope_version'):
+        snap['output_contract']+='每個 span 可另附 evidence（含 unit_id 及同一段落逐字原文 quote）與 kind（translation、wording、term 或 omission）。請為不同問題分別列出可獨立核對的位置。'
+        snap['_repair_scope_version']=plan['scope_version']
+        if context.get('obligations'):
+            snap['output_contract']+='逐一檢查 obligations 中的問題，part 是區塊內從 1 起算的段號。先前明指的漏譯若仍存在，必須指定補正位置，不得只修其他錯誤。'
+            if any('evidence_quote' in item for item in context['obligations']):
+                snap['resolution_context']['cross_targets']=repair_integrity.cross_targets(
+                    store.unit(context['unit_id']),context)
+                snap['output_contract']+=(
+                    '跨段疑點以 issue_id 對照 cross_targets。evidence_quote 是理解上下文的完整引句，'
+                    'quote 才是指定原文。只可在對應的 current_text 內選取 before，'
+                    'current_cp 是該段在 current_translation 中從 0 起算、不含結尾的範圍。'
+                    '請逐處附上含 quote 的同段原文證據。無法確定位置請 defer。')
+        if context.get('merge_plan'):
+            snap['output_contract']+='程式會保留有核對依據且不衝突的舊候選補正。只提出尚需修正的位置，不得把已修好的內容改回原稿。有衝突且無法保留時請 defer。'
     if snap.get('fact_context') and '_fact_entities' in snap:
         import fact_projection
         targets=list(chapter_review.units(snap))
@@ -175,17 +203,24 @@ def parse(snapshot,value):
         if value['decision']!='repair' and spans or value['decision']=='repair' and not spans:raise ValueError('修正決策與範圍不符')
         if value['decision']=='candidate' and context.get('candidate') is None:raise ValueError('沒有可採用候選')
         for s in spans:
-            if not isinstance(s,dict) or set(s)-{'occurrence','start_cp','end_cp'}!={'before','instruction'} or not isinstance(s['instruction'],str) or not 1<=len(s['instruction'])<=2000:raise ValueError('局部修正欄位錯誤')
+            optional={'occurrence','start_cp','end_cp'}
+            if snapshot.get('_repair_scope_version')==repair_decisions.VERSION:
+                optional.update(('evidence','kind'))
+            if not isinstance(s,dict) or set(s)-optional!={'before','instruction'} or not isinstance(s['instruction'],str) or not 1<=len(s['instruction'])<=2000:raise ValueError('局部修正欄位錯誤')
+            if 'evidence' in s:ground(dict(evidence=s['evidence'],reason=s['instruction']))
+            if 'kind' in s and s['kind'] not in ('translation','wording','term','omission'):raise ValueError('局修類別無效')
             if not isinstance(s['before'],str) or len(s['before'])>4000 or '\n' in s['before'] or '\r' in s['before']:raise ValueError('局部修正不得跨段落或超過 4000 字')
         if spans:
             text=context['current_translation']
-            if any(text.find(s['before'])!=text.rfind(s['before']) for s in spans):
+            try:bound=local_repair.bind(text,spans)
+            except Conflict as exc:raise ValueError(str(exc)) from exc
+            repeated=[s for s in bound if text.find(s['before'])!=text.rfind(s['before'])]
+            if repeated:
                 source=snapshot['_sources'][context['unit_id']]['text']
                 quote=value['evidence']['quote']
-                if source.find(quote)!=source.rfind(quote):
+                if (source.find(quote)!=source.rfind(quote) and
+                        not all(repair_integrity.matches_cross_target(context,s,quote) for s in repeated)):
                     raise ValueError('原文引句也出現多次，無法確認位置，請手動框選')
-            try:local_repair.ranges(text,spans)
-            except Conflict as exc:raise ValueError(str(exc)) from exc
     elif phase=='repair':
         if set(value)!={'replacements'} or not isinstance(value['replacements'],list):raise ValueError('局部替換格式錯誤')
         try:local_repair.apply(context['current_translation'],context['spans'],value['replacements'])
@@ -193,7 +228,15 @@ def parse(snapshot,value):
     elif phase=='verify':
         required=context.get('name_alignment')
         fields={'verdict','reason','evidence'}|({'name_alignments'} if required else set())
+        scope=context.get('repair_scope',[])
+        if len(scope)>1:
+            fields.add('span_verdicts')
+        if context.get('obligations'):
+            fields.add('issue_verdicts')
+            repair_obligations.validate(context['obligations'],value)
         if set(value)!=fields or value['verdict'] not in ('approved','rejected','uncertain'):raise ValueError('局部驗證格式錯誤')
+        if len(scope)>1:
+            repair_decisions.validate(scope,value)
         ground(value)
         if required:value['name_alignment_basis']=name_alignment.validate_review(required,context['proposed_translation'],value['name_alignments'],value['verdict'])
     else:
@@ -217,6 +260,11 @@ def save(store,request,job,snap,value,body_hash):
         if value.get('verdict')!='approved':name_alignment.invalidate(store,target['unit_id'])
         if 'target_version' in target:
             value=dict(value,target_version=target['target_version'],target_hash=fingerprint(target['proposed_translation']))
+        if target.get('repair_scope'):
+            value=repair_decisions.stamp(target['repair_scope'],value)
+        if target.get('obligations'):
+            repair_obligations.validate(target['obligations'],value)
+            value=dict(value,issue_basis=fingerprint(target['obligations']))
     store.db.execute('UPDATE machine_resolution_steps SET result=? WHERE attempt=? AND step=?',(dumps(value),ref['attempt'],ref['step']))
     receipt={'saved':True,'hash':body_hash,'resolution':ref}
     if resolution_graph.active(snap):receipt['graph_progress']=resolution_queue.receipt(ref,value)
@@ -228,7 +276,7 @@ def save(store,request,job,snap,value,body_hash):
 def compact_snapshot(snap,ids):
     result=copy.deepcopy(snap)
     for key in list(result):
-        if key in ('_render','transport_version','output_contract_version','_pipeline_check','check_stage','check_items','term_candidates','_candidate_occurrences','_derived_from','prior_examples','_reference_pool','scene_context','_scene_recall'):result.pop(key,None)
+        if key in ('_render','transport_version','output_contract_version','_pipeline_check','check_stage','check_items','term_candidates','_candidate_occurrences','_derived_from','prior_examples','approved_series_forms','_reference_pool','scene_context','_scene_recall'):result.pop(key,None)
     originals=chapter_review.units(result)
     nearby=[]
     ordered=list(originals)
@@ -294,11 +342,15 @@ def process(store,run,row,profiles,execute,stopped):
                 if verification_input is None:
                     verification_input=check_windows.build(store,row['review'],snap,data,'audit',None,graph)
                 plan['local_version']='span_repair.v1'
+                plan['scope_version']=repair_decisions.VERSION
                 plan['snapshot']=local_repair.read_window(verification_input,id)
                 draft=chapter_review.units(snap)[id]
                 plan['context']={'unit_id':id,'current_translation':draft['editable_translation'],'candidate':target if target!=draft['editable_translation'] else None,
                                  'problem':outcome,'prior_checks':{s:[d for d in v['decisions'] if d['id']=='unit:'+id] for s,v in checks.items()},'name_context':name_consistency.context(store,u)}
-                direct=repair_routing.select(store,u,plan['context'],plan['verification_stages'],plan['snapshot'])
+                candidate=next((x for x in data.get('candidates',[]) if x['unit_id']==id),None)
+                repair_integrity.prepare(u,plan['context'],candidate)
+                direct=None if plan['context'].get('integrity_error') else repair_routing.select(
+                    store,u,plan['context'],plan['verification_stages'],plan['snapshot'])
                 if direct:
                     plan['context']['_direct']=direct
                 if old:
@@ -320,18 +372,37 @@ def process(store,run,row,profiles,execute,stopped):
             if any(v.get('omissions') for stage in context['prior_checks'].values() for v in stage):
                 active_limit=min(active_limit,1)
             if active_limit==1 and store.db.execute(
-                    'SELECT 1 FROM machine_resolution_steps WHERE attempt=? AND step=?',
-                    (attempt,prefix+'judge2')).fetchone():
+                    'SELECT 1 FROM machine_resolution_steps WHERE attempt=? AND step IN (?,?)',
+                    (attempt,prefix+'judge2',prefix+'repair2')).fetchone():
                 active_limit=2
+            retry=retry_scope=None
             for n in range(1,active_limit+1):
+                if context.get('integrity_error'):
+                    result=repair_integrity.hold(context,context['integrity_error'],
+                        conflicts=[dict(reason=context['integrity_error'])])
+                    break
+                if legacy:=repair_integrity.legacy_hold(context):
+                    result=legacy
+                    break
+                if any(item.get('blocked_cross') for item in context.get('obligations',())):
+                    result=repair_integrity.hold(context,'跨段引句無法唯一定位修正段，保留現稿待確認。')
+                    break
                 direct=context.get('_direct') if n==1 else None
                 if direct and direct['route']=='hold':
-                    result={'status':'warning','reason':direct['reason'],'route':'hold'}
+                    result=dict(repair_integrity.hold(context,direct['reason']),route='hold')
                     break
-                judged=dict(direct,decision='repair') if direct else call('judge'+str(n),context)
-                if judged['decision']=='defer':result={'status':'warning','reason':judged['reason']};break
+                if not retry:
+                    judged=dict(direct,decision='repair') if direct else call('judge'+str(n),context)
+                if judged['decision']=='defer':
+                    result=repair_integrity.hold(context,judged['reason'])
+                    break
+                if judged['decision']=='keep':
+                    lost=repair_merge.keep_conflicts(context)
+                    if lost:
+                        result=repair_integrity.hold(context,'現稿會遺漏候選補正。',conflicts=lost)
+                        break
                 proposed=context['current_translation'] if judged['decision']=='keep' else context['candidate']
-                patches=None
+                patches=authorized=scope=None
                 if judged['decision']=='repair':
                     base=context['current_translation']
                     if any(v.get('omissions') for stage in context['prior_checks'].values() for v in stage):
@@ -340,25 +411,57 @@ def process(store,run,row,profiles,execute,stopped):
                             finalization.guard_model_edit(store,store.unit(id))
                             translation_coverage.reserve(store,u,context,attempt+'/'+prefix+str(n))
                     spans=local_repair.bind(base,judged['spans']) if plan.get('local_version') else judged['spans']
-                    repair=(direct if direct and direct['route']=='term'
-                            else call('repair'+str(n),dict(context,spans=spans)))
+                    if plan.get('scope_version')==repair_decisions.VERSION:
+                        authorized=spans=repair_scope.authorize(u,context,judged,spans)
+                    if retry:
+                        pending,_=retry
+                        feedback=[dict(span_id=g['span_id'],reason=g['reason']) for g in groups if g['state']!='preserve']
+                        update=call('repair'+str(n),dict(context,spans=pending,retry_feedback=feedback))
+                        repair=repair_decisions.combine(base,retry,update)
+                        spans=authorized=retry_scope
+                        if context.get('merge_plan'):
+                            lost=repair_merge.lost_on_retry(context,authorized,repair['replacements'])
+                            if lost:
+                                result=repair_integrity.hold(context,'續修會遺漏候選補正。',conflicts=lost)
+                                break
+                    else:
+                        repair=(direct if direct and direct['route']=='term'
+                                else call('repair'+str(n),dict(context,spans=spans)))
+                        if context.get('merge_plan'):
+                            spans,updates,lost=repair_merge.combine(u,context,judged,repair['replacements'])
+                            if lost:
+                                result=repair_integrity.hold(context,'候選與局修無法安全合併。',conflicts=lost)
+                                break
+                            authorized=spans
+                            repair=dict(replacements=updates)
                     proposed,patches=local_repair.apply(base,spans,repair['replacements'])
                 with store.lock:
                     u=store.unit(id);finalization.guard_model_edit(store,u);epub.validate_text(u,proposed)
                     conflicts=name_consistency.check(store,u,proposed)
                 required=name_alignment.requirement(conflicts,u['source_text'],proposed)
                 verifications={}
-                for check_stage in workflow_policy.requirements(policy):
+                stages=workflow_policy.requirements(policy)
+                obligations=repair_integrity.verification(u,context,proposed)
+                payload=dict(context,proposed_translation=proposed,decision=judged,
+                             verified_edits=sorted(patches) if patches else None,
+                             **({'name_alignment':required} if required else {}))
+                if authorized:
+                    payload['authorized_spans']=authorized
+                    scope=repair_scope.project(payload,plan['snapshot']['_sources'][id]['text'])
+                for check_stage in stages:
                     step=('verify' if check_stage=='audit' else 'verify_recheck')+str(n)
-                    verified=call(step,dict(context,proposed_translation=proposed,decision=judged,
-                                       verified_edits=sorted(patches) if patches else None,
-                                       **({'name_alignment':required} if required else {})))
+                    verified=call(step,payload)
                     if plan.get('verify_input') or plan.get('local_version'):
                         require_version(verified,check_stage,id,proposed,u['source_sha256'])
+                    if scope:repair_decisions.checked(scope,verified)
                     verifications[check_stage]=verified
-                    if verified['verdict']!='approved':break
+                    if verified['verdict']!='approved' and not any(
+                            d['verdict']=='approved' for d in verified.get('span_verdicts',())):break
                 pending_conflicts=name_alignment.remaining(conflicts,u['source_text'],proposed,verifications,workflow_policy.requirements(policy))
-                if verified['verdict']=='approved' and not pending_conflicts:
+                rejected=next((d for d in verifications.values() if d['verdict']!='approved'),None)
+                outstanding=repair_obligations.remaining(obligations,verifications,stages)
+                if not rejected and not pending_conflicts and not outstanding:
+                    repair_integrity.require_complete(u,context,proposed,verifications,stages)
                     result={'status':'approved','text':proposed,'reason':verified['reason'],'decision':judged['decision'],'checks':verifications,'requirements':list(workflow_policy.requirements(policy))}
                     if plan.get('local_version'):result['round']=n
                     result['route']=direct['route'] if direct else 'judge'
@@ -367,8 +470,21 @@ def process(store,run,row,profiles,execute,stopped):
                                          for a,b,t in patches]
                     if required:result['name_alignment_requirement']=required
                     break
+                verified=rejected or verified
+                groups=repair_decisions.group_results(scope or [],verifications,stages)
+                retry=repair_decisions.retry(groups,authorized) if groups and not pending_conflicts else None
+                retry_scope=authorized
                 context['previous_failure']={'verification':verified,'name_conflicts':conflicts}
-                result={'status':'warning','reason':verified['reason']+('；人物稱呼仍有分歧' if conflicts else '')}
+                result=repair_integrity.hold(context,verified['reason']+('；人物稱呼仍有分歧' if pending_conflicts else ''),
+                                             items=outstanding, checks=verifications)
+                if retry:
+                    result['partial_repair']=dict(kept=len(retry[1]),total=len(groups))
+                    result['reason']=f'已保留 {len(retry[1])}/{len(groups)} 處通過的修正，整稿尚未採用。'+result['reason']
+                elif outstanding and scope and len(scope)>1 and all(
+                        d['verdict']=='approved' for v in verifications.values() for d in v['span_verdicts']):
+                    # A separate objection is still open. Do not discard all accepted edits
+                    # by starting another unrestricted round against the original draft.
+                    break
             else:
                 result['exhausted']=True
             with store.lock,store.db:
@@ -376,9 +492,16 @@ def process(store,run,row,profiles,execute,stopped):
                 name_alignment.record(store,id,result.get('name_alignment_requirement'),result)
                 store.db.execute('UPDATE machine_resolution_attempts SET result=? WHERE id=?',(dumps(result),attempt))
         except InterruptedError:return False
+        except repair_scope.CrossEvidenceConflict as exc:
+            # Hold this unit only. Never disguise a concurrent draft change as a bad quote.
+            warning=repair_integrity.hold(plan['context'],str(exc))
+            with store.lock,store.db:
+                chapter_review.verify(store,plan['snapshot'])
+                store.db.execute('UPDATE machine_resolution_attempts SET result=? WHERE id=?',(dumps(warning),attempt))
         except (Conflict,dispatch_state.DeliveryUnknown):raise
         except Exception as e:
-            with store.lock,store.db:store.db.execute('UPDATE machine_resolution_attempts SET result=? WHERE id=?',(dumps({'status':'warning','reason':'自動處理未完成，保留現稿：'+str(e)[:500]}),attempt))
+            warning=repair_integrity.hold(plan['context'],'自動處理未完成，保留現稿：'+str(e)[:500])
+            with store.lock,store.db:store.db.execute('UPDATE machine_resolution_attempts SET result=? WHERE id=?',(dumps(warning),attempt))
     if unresolved:
         # Persist independent prose before the first graph call. An older queue
         # already owns its input basis and must finish with that basis.
@@ -407,7 +530,13 @@ def results(store,run,row):
         if uid=='@graph':resolution_queue.validate(store,run,row,result)
         if (r['independent'] or r['local_version']) and result.get('status')=='approved':
             if r['local_version']:
-                local_repair.verify_saved(store,r['id'],json.loads(r['context']),result,stages,generation=r['generation'])
+                context=json.loads(r['context'])
+                local_repair.verify_saved(store,r['id'],context,result,stages,generation=r['generation'])
+                # A pause after the old final receipt, before adoption, must not bypass
+                # the new checks. Keep archived history and already adopted text intact.
+                if legacy:=repair_integrity.legacy_hold(context):
+                    results[uid]=legacy
+                    continue
             if not stages:raise Conflict('未啟用驗證，不能套用局部修正')
             for stage in stages:
                 decision=result.get('checks',{}).get(stage,{})
@@ -416,13 +545,121 @@ def results(store,run,row):
         results[uid]=result
     return results
 
+def checked_rounds(store, run, chapter, *, applied_only=False):
+    """Read the actual verification targets, including rejected local edits.
+
+    An attempt's warning carries no replacement text. Never substitute the
+    current selection or the original proposal for the saved verification input.
+    This projection grants no permission to apply, reuse or publish a draft.
+    """
+    import re
+    saved = store.db.execute("""SELECT p.review,json_extract(p.result,'$.unit_outcomes') AS outcomes,
+            json_extract(b.config,'$.workflow') AS workflow
+        FROM pipeline_chapters p JOIN book_pipelines b ON b.id=p.run
+        WHERE p.run=? AND p.chapter=?""", (run, chapter)).fetchone()
+    if not saved or not saved['review']:
+        return {}
+    outcomes = json.loads(saved['outcomes'] or '{}')
+    required = workflow_policy.requirements(json.loads(saved['workflow'] or '{}'))
+    rounds = {}
+    for attempt in store.rows("""SELECT a.id,a.unit,a.result,json_extract(a.plan,'$.context') context,
+            coalesce(json_extract(a.plan,'$.generation'),0) generation
+        FROM machine_resolution_attempts a JOIN book_pipelines b ON b.id=a.run
+        JOIN units u ON u.id=a.unit AND u.book=b.book AND u.chapter=a.chapter
+        WHERE a.run=? AND a.chapter=? AND a.review=? AND a.unit!='@graph'
+          AND json_extract(a.plan,'$.local_version')='span_repair.v1'""",
+        (run, chapter, saved['review'])):
+        key = attempt['unit']
+        outcome = outcomes.get(key, {})
+        result = json.loads(attempt['result'] or '{}')
+        applied = (outcome.get('reason') == 'machine_resolved' and outcome.get('can_apply') is True
+                   and result.get('status') == 'approved' and bool(required))
+        if applied_only and not applied:
+            continue
+        context = json.loads(attempt['context'] or '{}')
+        if context.get('unit_id') != key or not isinstance(context.get('current_translation'), str):
+            continue
+        basis = repair_routing.basis(context)
+        prefix = repair_policy.prefix(attempt['generation'])
+        pattern = re.compile(re.escape(prefix) + r'verify(_recheck)?([1-9][0-9]*)')
+        versions = {}
+        for row in store.rows("""SELECT s.step,s.result,r.snapshot,r.receipt,
+                    (SELECT max(updated) FROM request_dispatches WHERE request=r.id
+                       AND state='receipted') checked_at
+                FROM machine_resolution_steps s JOIN requests r ON r.job=s.job
+                WHERE s.attempt=? AND s.step LIKE ? AND s.result IS NOT NULL AND r.receipt IS NOT NULL
+                ORDER BY s.rowid""", (attempt['id'], prefix+'verify%')):
+            match = pattern.fullmatch(row['step'])
+            if not match:
+                continue
+            stage = 'recheck' if match[1] else 'audit'
+            number = int(match[2])
+            try:
+                vote = local_repair.sealed_decision(row['result'], row['receipt'], attempt['id'], row['step'], basis)
+                packet = json.loads(row['snapshot'])
+                target = packet['resolution_context']
+                source = packet['_sources'][key]
+                if (packet.get('_resolution') != json.loads(row['receipt'])['resolution']
+                        or packet.get('_verification_stage') != stage or target.get('unit_id') != key
+                        or packet.get('resolution_phase') != 'verify' or not isinstance(source.get('text'), str)
+                        or vote.get('evidence', {}).get('unit_id') != key
+                        or vote['evidence']['quote'] not in source['text']
+                        or target.get('target_version') != vote.get('target_version')):
+                    continue
+                text = target['proposed_translation']
+                require_version(vote, stage, key, text, source['source_sha256'])
+                if context.get('obligations') or 'issue_basis' in vote:
+                    items = repair_integrity.verification(store.unit(key),context,text)
+                    if not items or target.get('obligations') != items or vote.get('issue_basis') != fingerprint(items):
+                        continue
+                    repair_obligations.validate(items,vote)
+                scope = target.get('repair_scope', [])
+                if scope or 'scope_basis' in vote:
+                    repair_decisions.checked(scope, vote)
+            except (Conflict, KeyError, TypeError, ValueError, AttributeError):
+                continue
+            entry = versions.setdefault((number, vote['target_hash']), dict(
+                attempt=attempt['id'], round=number, before=context['current_translation'], after=text, source=source['text'],
+                source_sha256=source['source_sha256'], checks={}, times={}, applied=False,
+                settled=bool(result and outcome)))
+            if entry['source_sha256'] != source['source_sha256']:
+                continue
+            if scope:
+                if entry.setdefault('scope',scope)!=scope:
+                    continue
+            entry['checks'][stage] = vote
+            entry['times'][stage] = row['checked_at']
+        for entry in versions.values():
+            scope = entry.pop('scope', [])
+            if len(scope)>1 and all(x.get('scope_basis') for x in entry['checks'].values()):
+                entry['groups'] = repair_decisions.group_results(scope,entry['checks'],required)
+            if (applied and entry['round'] == result.get('round') and result.get('text') == entry['after']
+                    and ('coverage_target' not in outcome or outcome['coverage_target'] == epub.digest(entry['after'].encode()))
+                    and entry['checks'] == result.get('checks')
+                    and all(entry['checks'].get(s, {}).get('verdict') == 'approved' for s in required)):
+                try:
+                    local_repair.verify_saved(store, attempt['id'], context, result, required,
+                                              generation=attempt['generation'])
+                except (Conflict, KeyError, TypeError, ValueError, AttributeError):
+                    pass
+                else:
+                    entry['applied'] = True
+            if applied and entry['round'] == result.get('round') and not entry['applied']:
+                entry['settled'] = False
+            if entry['applied'] or not applied_only:
+                rounds.setdefault(key, []).append(entry)
+    return rounds
+
+
 def details(store,run,chapter):
     result=[]
+    verified=checked_rounds(store,run,chapter)
     for r in store.rows('SELECT * FROM machine_resolution_attempts WHERE run=? AND chapter=? ORDER BY created',(run,chapter)):
         plan=json.loads(r['plan']);context=plan['context'];out=json.loads(r['result']) if r['result'] else {}
         result.append({'unit_id':r['unit'],'before':context.get('current_translation',''),'after':out.get('text',context.get('current_translation','')),'result':out,
                        'steps':store.rows('SELECT step,job,result FROM machine_resolution_steps WHERE attempt=? ORDER BY rowid',(r['id'],))})
         if r['unit']!='@graph':
+            result[-1]['checked_rounds']=[v for v in verified.get(r['unit'],[]) if v['attempt']==r['id']]
             result[-1].update(generation=plan.get('generation',0),policy=plan.get('policy','initial'),
                               limit=plan['limit'],history=plan.get('history',[]))
             result[-1]['route']=out.get('route') or context.get('_direct',{}).get('route','judge')

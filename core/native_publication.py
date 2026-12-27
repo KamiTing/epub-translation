@@ -8,7 +8,9 @@ import editions
 import hierarchy
 import paragraph_drafts
 import progress_cache
+import publication_gate
 import review_state
+import selection_evidence
 import volume_plan
 import volume_publication
 import work_obligations
@@ -51,11 +53,44 @@ def _position(store, check, dependent):
     return at, len(blocks), '、'.join(reasons)
 
 
+def _indices(check, positions):
+    """Source coordinates are block-relative. Never use target offsets or fuzzy matches."""
+    return sorted({i for p in positions if type(p.get('start_cp')) is int and type(p.get('end_cp')) is int
+                   for i,part in enumerate(check['blocks'])
+                   if part['source_cp'][0] <= p['start_cp'] < p['end_cp'] <= part['source_cp'][1]})
+
+
+def _guidance(check, start, held, local, hint, at, reason):
+    if not check['selected']:
+        return at, reason
+    waiting = _indices(check,held)
+    other = _indices(check,[hint]) if hint else []
+    supported = _indices(check,local)
+    if not check['blocked']:
+        if waiting:
+            at = waiting[0]
+        elif other:
+            at = other[0]
+        elif supported:
+            at = supported[0]
+    notes = [reason]
+    if waiting:
+        notes.append('相依位置在第' + '、'.join(str(start+i) for i in waiting) + '段')
+    if hint and check['semantic_verified'] is not True:
+        if other:
+            notes.append(f'另一份候選被退回，請對照現稿第 {start+other[0]} 段')
+        elif hint.get('kind') == 'candidate_name':
+            notes.append('候選有稱呼衝突，保留現稿')
+    if local:
+        notes.append(selection_evidence.describe(local).rstrip('。'))
+    return at, '。'.join(notes)
+
+
 def _rows(store, book, chapters, view, sections):
-    dependent = {u for c in view['chapters'] for u in c.get('dependent_units', [])}
-    dependent.update(i['unit_id'] for i in view['issues'] if i['kind']=='translation'
-                     and i['state'] in ('open','stale','warning')
-                     and (i.get('payload') or {}).get('dependencies'))
+    dependent, local = publication_gate.dependency_positions(view)
+    pointers = {i['unit_id']:i['payload']['other_draft'] for i in view['issues']
+                if i['kind']=='translation' and i['state'] in ('open','warning')
+                and not i.get('source_stale') and (i.get('payload') or {}).get('other_draft')}
     titles = {c['id']:c['title'] for c in chapters}
     offsets = defaultdict(int)
     numbers = defaultdict(int)
@@ -66,6 +101,7 @@ def _rows(store, book, chapters, view, sections):
         check = view['_coverage'][key]
         at, saved, reason = _position(store, check, key in dependent)
         start = offsets[chapter] + 1
+        at, reason = _guidance(check, start, dependent.get(key,()), local.get(key,()), pointers.get(key), at, reason)
         total = len(check['blocks'])
         offsets[chapter] += total
         numbers[chapter] += 1
@@ -73,7 +109,9 @@ def _rows(store, book, chapters, view, sections):
         yield dict(chapter=chapter, title=titles[chapter], unit=key, number=numbers[chapter], order=start+at,
                    paragraph=hierarchy.paragraph_id(book, sections[chapter], block),
                    total=total, saved=saved, version=check['version'], selected=check['selected'],
-                   blocked=check['blocked'] or key in dependent, reason=reason)
+                   blocked=check['blocked'] or key in dependent, reason=reason,
+                   other_draft=bool(key in pointers and check['semantic_verified'] is not True),
+                   scoped=key in local)
 
 
 def handle(store, bid, body):

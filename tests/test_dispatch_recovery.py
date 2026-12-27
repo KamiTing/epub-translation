@@ -1,6 +1,7 @@
 import json,tempfile,time,unittest
 from unittest.mock import MagicMock,patch
 import dispatch_recovery,dispatch_state,server,understanding,chapter_review,book_pipeline
+from providers import CodexRpcError
 from store import Store,uid,dumps,Conflict
 from understanding_fixture import fixture
 
@@ -23,16 +24,33 @@ class RecoveryTests(unittest.TestCase):
     def test_read_only_exact_turn_and_tool_request_binding(self):
         client=MagicMock();remote={'thread_id':'t','turn_id':'v','request':'r'}
         good={'type':'mcpToolCall','server':'epub','tool':'epub_submit_candidates','arguments':{'request_id':'r','text':'candidate'}}
-        client.call.return_value={'thread':{'id':'t','turns':[{'id':'v','status':'completed','items':[dict(good,server='other'),dict(good,arguments={'request_id':'wrong','text':'bad'}),good,{'type':'agentMessage','text':'not a receipt'}]}]}}
+        client.call.return_value={'data':[{'id':'v','status':'completed','items':[dict(good,server='other'),dict(good,arguments={'request_id':'wrong','text':'bad'}),good,{'type':'agentMessage','text':'not a receipt'}]}]}
         result=dispatch_recovery.inspect_codex(client,remote)
         self.assertEqual(result['candidates'],['candidate'])
-        client.call.assert_called_once_with('thread/read',{'threadId':'t','includeTurns':True},60)
-        client.call.return_value['thread']['turns'][0]['status']='inProgress'
+        client.call.assert_called_once_with('thread/turns/list',{'threadId':'t','itemsView':'full','limit':8},60)
+        client.call.return_value['data'][0]['status']='inProgress'
         self.assertEqual(dispatch_recovery.inspect_codex(client,remote)['state'],'running')
     def test_missing_remote_id_never_guesses_or_starts_turn(self):
         client=MagicMock()
         self.assertEqual(dispatch_recovery.inspect_codex(client,{'thread_id':'t'})['state'],'unknown')
         client.call.assert_not_called()
+    def test_paginated_history_and_legacy_fallback_never_guess_supplied_text(self):
+        remote=dict(thread_id='t',turn_id='v',request='r')
+        tool=dict(type='mcpToolCall',server='epub',tool='epub_submit_candidates')
+        turn=dict(id='v',status='completed',items=[
+            dict(tool,arguments=None),dict(tool,arguments=json.dumps(dict(request_id='r',text='ok')))])
+        client=MagicMock()
+        client.call.side_effect=[dict(data=[dict(turn,id='other')],nextCursor='next'),dict(data=[turn])]
+        result=dispatch_recovery.inspect_codex(client,remote)
+        self.assertEqual(result['candidates'],['ok'])
+        self.assertFalse(result['sole_turn'])
+        self.assertEqual(client.call.call_args.args[1]['cursor'],'next')
+        client.call.side_effect=[CodexRpcError({'code':-32601}),dict(thread=dict(id='t',turns=[turn]))]
+        self.assertTrue(dispatch_recovery.inspect_codex(client,remote)['sole_turn'])
+        client.call.assert_called_with('thread/read',{'threadId':'t','includeTurns':True},60)
+        client.call.side_effect=[dict(data=[],nextCursor='loop')]*2
+        with self.assertRaises(Conflict):dispatch_recovery.inspect_codex(client,remote)
+        self.assertTrue(all(call.args[0] in ('thread/read','thread/turns/list') for call in client.call.call_args_list))
     def test_recovered_tool_submission_uses_normal_save_contract(self):
         with tempfile.TemporaryDirectory() as folder:
             store=Store(folder);old=server.store;server.store=store

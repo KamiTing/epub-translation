@@ -8,15 +8,16 @@ RULE = ('逐處對照 name_policy。pending 請用 provisional 中文音譯並�
         '照常檢查其餘正文漏譯、敬稱與語意。比對位置是字面線索，不是語意證明。')
 # A katakana word in isolation might be an ordinary noun. Do not whitelist
 # arbitrary katakana, a whole unit, or even the next occurrence of the name.
-ADDRESS = re.compile(r'(?<![ァ-ヺー])[ァ-ヺー]{2,32}?(?:ちゃん|さん|くん|さま|様|殿|君)')
-SUFFIXES = ('ちゃん','さん','くん','さま','様','殿','君')
+SUFFIXES = ('ちゃん','さん','くん','さま','様','殿','君','坊','副駅長','駅長','副船長','船長','副隊長','隊長')
+ADDRESS = re.compile(r'(?<![ァ-ヺー])[ァ-ヺー]{2,32}?(?P<title>' + '|'.join(SUFFIXES) + ')')
 KANA = re.compile(r'[ぁ-ゖァ-ヺー]{2,}')
 
 
 # Working spelling only. Never infer identity, gender or kanji.
 SYLLABLES = dict(zip('アイウエオカキクケコガギグゲゴサシスセソザジズゼゾタチツテトダヂヅデドナニヌネノハヒフヘホバビブベボパピプペポマミムメモヤユヨラリルレロワン',
                      '艾伊烏艾歐卡奇庫凱可加吉古格戈莎希斯瑟索札吉茲澤佐塔奇茲特托達吉茲德多娜妮努涅諾哈希芙赫霍巴比布貝波帕皮普佩波瑪米姆梅莫亞優尤拉莉露蕾羅瓦恩',strict=True))
-TITLES={'ちゃん':'醬','さん':'桑','くん':'君','さま':'大人','様':'大人','殿':'閣下','君':'君'}
+TITLES={'ちゃん':'醬','さん':'桑','くん':'君','さま':'大人','様':'大人','殿':'閣下','君':'君',
+        '坊':'坊','副駅長':'副站長','駅長':'站長','船長':'船長','副船長':'副船長','隊長':'隊長','副隊長':'副隊長'}
 
 
 def guidance(assignment,text):
@@ -27,7 +28,7 @@ def guidance(assignment,text):
         f'{s}→{t}' for s,t in items.items() if t)
 
 
-def rules(source, uid, terms, decisions, machine, offset=0):
+def rules(source, uid, terms, decisions, machine, offset=0, *, series=()):
     forms = {}
     for t in terms:
         if t.get('kind') != '人物':
@@ -35,10 +36,17 @@ def rules(source, uid, terms, decisions, machine, offset=0):
         for f in [t, *t.get('name_forms', [])]:
             if f.get('source') and f.get('target'):
                 forms.setdefault(f['source'], []).append((f['target'], t.get('id'), t.get('version')))
+    # Only compact spellings actually granted to this unit. No entity label,
+    # quotation, alias or cross-chapter claim becomes an editorial registration.
+    bound = {}
+    for match in series:
+        term, pin = match['term'], match['pin']
+        if pin['unit']==uid and term['kind']=='人名':
+            bound.setdefault(term['source'], []).append((term['target'], digest(pin)))
     for m in ADDRESS.finditer(source):
         a, b = offset + m.start(), offset + m.end()
         surface = m.group()
-        base = re.sub(r'(?:ちゃん|さん|くん|さま|様|殿|君)$', '', surface)
+        base = surface[:-len(m['title'])]
         options = []
         mode = 'pending'
         # A registered stem authorizes that stem only, not a guessed title.
@@ -48,14 +56,14 @@ def rules(source, uid, terms, decisions, machine, offset=0):
             scoped = [(r['target'], r['id'], r.get('review_id')) for r in machine
                       if r['source'] == name and any(v['unit_id'] == uid and a >= v['minimum_cp']
                                                      for v in r['eligible_mentions'])]
-            for priority, values in enumerate((single, forms.get(name, []), scoped)):
+            for priority, values in enumerate((single, forms.get(name, []), scoped, bound.get(name, []))):
                 if values:
                     options.append((priority, -len(name), name, values))
         row = dict(unit_id=uid, start_cp=a, end_cp=b, source=surface)
         authority = []
         if options:
             priority, _, name, authority = min(options, key=lambda x: x[:2])
-            mode = ('occurrence', 'registered', 'checked')[priority]
+            mode = ('occurrence', 'registered', 'checked', 'series')[priority]
             if len(authority) != 1:
                 mode = 'conflict'
             else:
@@ -96,13 +104,18 @@ def attach(snapshot, units, terms, stage):
     fragment = snapshot.get('_analysis_fragment') or snapshot.get('window_scope', {})
     offset = fragment.get('source_cp', [0])[0]
     result = {}
+    series = snapshot.get('_series_references', []) if stage=='translate' else ()
+    if stage=='understand' and snapshot.get('approved_series_forms'):
+        import analysis_forms
+        series = analysis_forms.address_rules(snapshot)
     for unit in units:
         uid, source = unit['unit_id'], unit['source_text']
         if stage=='translate' and '[[' in source:
-            tokens=set(snapshot.get('boundary_tokens',[]))
+            tokens=set(snapshot.get('boundary_tokens',snapshot.get('segmentation',{}).get('boundary_tokens',[])))
             source=re.sub(r'\[\[[a-f0-9]{8}:\d+\]\]',lambda m:'\n\n' if m[0] in tokens else '',source)
         rows = list(rules(source, uid, terms, snapshot.get('_occurrence_choices', []),
-                          snapshot.get('_machine_name_rules', []), offset))
+                          snapshot.get('_machine_name_rules', []), offset,
+                          series=series))
         if not rows:
             continue
         ctx = snapshot.get('resolution_context', {})
@@ -127,6 +140,9 @@ def synthesis(parent, reports):
         for ev in report['evidence']:
             uid = ev['unit_id']
             for row in policy(parent).get(uid, {}).get('positions', []):
+                if row['state']=='series':
+                    # The grant belongs to the source window, not to synthesis.
+                    continue
                 if ev['start_cp'] <= row['start_cp'] and row['end_cp'] <= ev['end_cp']:
                     units.setdefault(uid, {})[row['rule_id']] = {
                         k:v for k,v in row.items() if k not in ('target_cp','match')}
@@ -137,7 +153,8 @@ def synthesis(parent, reports):
 def pending_forms(snapshot):
     return [dict(unit_id=k, source=r['source'], start_cp=r['start_cp'], end_cp=r['end_cp'])
             for k,p in policy(snapshot).items() for r in p['positions']
-            if r['state'] in ('pending', 'conflict', 'occurrence')]
+            # A scoped spelling cannot authorize a shared identity.
+            if r['state'] in ('pending', 'conflict', 'occurrence', 'series')]
 
 
 def receipt(snapshot, uid):

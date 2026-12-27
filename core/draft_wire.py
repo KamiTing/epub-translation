@@ -259,8 +259,11 @@ def translate(config,assignment,system,lines,call,token_pattern):
             raise InputBlocked('必要原文與核准規則超過輸入上限，未派送。')
         examples=[]
         if spec and assignment.get('prior_examples'):
+            from reference_examples import style_fits
             for example in assignment['prior_examples']['items']:
                 if not any(example['match'] in text for text in part):
+                    continue
+                if example.get('style_use') and not style_fits(example,'\n'.join(part)):
                     continue
                 trial=build(part,offset,refs,[*examples,example])
                 if fits(trial):

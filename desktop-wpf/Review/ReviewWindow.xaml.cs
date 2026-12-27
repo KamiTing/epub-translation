@@ -19,9 +19,10 @@ internal sealed partial class ReviewWindow : Window
 {
     private sealed record Part(string Id, int Order, bool Saved, string Source, string? Target, string? PartialText);
     private sealed record Issue(string Title, string Reason, string Evidence, string State);
+    private sealed record PatchGroup(int Part, string State, string Reason, string? Before, string? After);
     private sealed record Entry(string Stage, string? Run, double? Created, string? Verdict, string? Reason,
         string? Target, string? Kind, string? Source, string? Before, string? After, string? Quote,
-        bool Carried, string? Origin, string? Adoption);
+        bool Carried, string? Origin, string? Adoption, PatchGroup[]? Groups = null, string? GroupReason = null);
     private sealed record Row(string Unit, int Number, int Version, Part[] Parts, bool Failed, bool Pending,
         string? Selected, string? Before, string? Proposed, string? Candidate, string? Application, string? Receipt,
         string Revision, string[] Actions, string? Blocked, bool Locked, string Finalization, string? Held,
@@ -239,14 +240,17 @@ internal sealed partial class ReviewWindow : Window
         bool displayedProposal = false;
         if (votes.Length > 0)
         {
-            var first = votes.FirstOrDefault(h => h.Run == votes[0].Run && h.Verdict == "rejected") ?? votes[0];
+            var first = votes.FirstOrDefault(h => h.Run == votes[0].Run && h.Kind == "repair" && h.Stage == "recheck")
+                ?? votes.FirstOrDefault(h => h.Run == votes[0].Run && h.Verdict == "rejected") ?? votes[0];
             displayedProposal = row.Proposed != null && row.Before == first.Before && row.Proposed == first.After;
-            ShowVote(first, displayedProposal && row.Actions.Contains("apply"));
+            ShowVote(first, displayedProposal && row.Application == "待套用" && row.Actions.Contains("apply"));
             votes = votes.Where(h => !ReferenceEquals(first, h)).ToArray();
         }
         if (row.Proposed != null && !displayedProposal)
         {
-            Line(row.Actions.Contains("apply") ? "待套用候選" : "候選（目前不可套用）", "Gold", true).ToolTip = row.Candidate;
+            var heading = !row.Actions.Contains("apply") ? "候選（目前不可套用）" :
+                row.Application == "待套用" ? "待套用候選" : "另稿比較（可由人工決定是否採用）";
+            Line(heading, "Gold", true).ToolTip = row.Candidate;
             Compare(row.Before, row.Proposed, "選稿", "候選");
         }
         Line("目前原文與譯稿　·　" + VersionLabel(row), "Mint", true).ToolTip = row.Selected;
@@ -281,7 +285,14 @@ internal sealed partial class ReviewWindow : Window
             foreach (var vote in votes) ShowVote(vote);
             Line("歷次紀錄", "Mint", true);
             foreach (var entry in row.History)
-                Line(TitleOf(entry) + (entry.Stage == "human" ? "　" + entry.Reason : ""), "Muted");
+            {
+                if (entry.Stage == "resolution")
+                {
+                    Line($"流程 {ShortId(entry.Run!)}　·　當時{entry.Adoption}", "Gold", true);
+                    Line(entry.Reason ?? "", "Muted");
+                }
+                else Line(TitleOf(entry) + (entry.Stage == "human" ? "　" + entry.Reason : ""), "Muted");
+            }
         }
         foreach (Button button in Commands.Children)
             button.Visibility = row.Actions.Contains((string)button.Tag) ? Visibility.Visible : Visibility.Collapsed;
@@ -331,7 +342,7 @@ internal sealed partial class ReviewWindow : Window
             "reject" => "駁回", "hold" => "保留待判", "release" => "解除保留", "confirm" => "確認",
             "dismiss" => "略過", "resolve" => "已解決", "reopen" => "重新開啟", _ => h.Reason ?? ""
         };
-        return $"{when}　{stage} · {result}" + (h.Carried ? " · 沿用" : "") +
+        return $"{when}　{(h.Kind == "repair" ? "局部修正 · " : "")}{stage} · {result}" + (h.Carried ? " · 沿用" : "") +
             (h.Origin != null ? $"　來源 {ShortId(h.Origin)}" : "") + (h.Target != null ? $"　版本 {ShortId(h.Target)}" : "");
     }
 
@@ -340,12 +351,25 @@ internal sealed partial class ReviewWindow : Window
         string kind = vote.Kind switch
         {
             "candidate" => "候選稿", "retained" => "保留現稿", "locked" => "鎖定稿",
-            "current" => "當時現稿", _ => "受驗稿"
+            "current" => "當時現稿", "repair" => "局部受驗稿", _ => "受驗稿"
         };
         Line(TitleOf(vote) + "　·　" + kind, vote.Verdict == "rejected" ? "Gold" : "Mint", true);
         if (!string.IsNullOrEmpty(vote.Adoption))
             Line(vote.Adoption, "Muted").ToolTip = $"流程 {vote.Run}　版本 {vote.Target}";
         Line($"理由　{vote.Reason}" + (vote.Quote == null ? "" : $"　原證「{vote.Quote}」"));
+        if (!string.IsNullOrWhiteSpace(vote.GroupReason)) Line(vote.GroupReason, "Gold");
+        if (vote.Groups is { Length: > 0 } groups)
+        {
+            Line(vote.Kind == "repair" ? "逐處核對　·　整份稿件的採用狀態見上方" :
+                "分段核對　·　只比較這份候選，未更改選稿", "Mint", true);
+            foreach (var g in groups)
+            {
+                var label = g.State switch { "keep" => "保留", "review" => "待核對",
+                    "preserve" => "此處通過", "linked" => "連同相依處再查", "revise" => "待修正", _ => "暫不採用" };
+                Line($"區塊內第 {g.Part} 段　{label}　{g.Reason}", g.State == "preserve" ? "Mint" : g.State == "keep" ? "Muted" : "Gold");
+                if (g.After != null && g.Before != g.After) Compare(g.Before, g.After, "原稿", "此段候選");
+            }
+        }
         if (vote.Before == null || vote.After == null) Line("當次快照缺失，無法還原受驗稿。", "Gold");
         else
         {

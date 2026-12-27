@@ -130,4 +130,6 @@ def basis(context):
     identity=[context['unit_id'],context['current_translation'],context.get('candidate')]
     if context.get('_direct'):
         identity.extend([context['_direct'],context.get('prior_checks')])
+    if 'integrity_version' in context:
+        identity.extend([context['integrity_version'],context.get('obligations'),context.get('merge_plan')])
     return fingerprint(identity)

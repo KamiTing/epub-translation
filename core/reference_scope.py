@@ -79,9 +79,37 @@ def _show(row):
                 **{k:[b.text for b in row[k]] for k in ('target','other')})
 
 
-def _page_row(row):
+def local_readings(row,languages):
+    """Author annotations, local only. A gloss is not a confirmed alias or translation."""
+    notes=[]
+    for lang,side in zip(languages,('target','other')):
+        if lang!='ja':
+            continue
+        for b in row[side]:
+            # Reference nodes retain their original DOM coordinates. Work blocks
+            # have already rebased attachments to the formatter's retained text.
+            shift=0 if b.unit else b.origin_start
+            for mark in b.attachments:
+                if mark['kind']!='ruby' or not mark.get('reading','').strip():
+                    continue
+                a,z=(n-shift for n in mark['cp'])
+                if 0<=a<z<=len(b.text) and b.text[a:z].strip():
+                    notes.append(dict(side=side,block=b.block,number=b.ordinal+1,start_cp=a,end_cp=z,
+                                      base=b.text[a:z],reading=mark['reading']))
+    return notes
+
+
+def local_row(row,languages):
+    content=_show(row)
+    notes=local_readings(row,languages)
+    if notes:
+        content['local_readings']=notes
+    return content
+
+
+def _page_row(row,languages):
     # These cues are UI-only. Do not alter stored signatures or model text.
-    return dict(_show(row),break_before=any(row[k] and row[k][0].hard_break for k in ('target','other')),
+    return dict(local_row(row,languages),break_before=any(row[k] and row[k][0].hard_break for k in ('target','other')),
                 possible_shift=any(b.possible_shift for k in ('target','other') for b in row[k]))
 
 
@@ -102,7 +130,7 @@ def page(store,series,body):
                 raise Conflict('上次的範圍或段落順序已改變，請重新選取')
             offset=located[0]['index']//30*30
         return dict(total=len(rows),offset=offset,located=located,direction=data['direction'],languages=data['languages'],
-                    meta=data['meta'],refs=data['refs'],items=[_page_row(row) for row in rows[offset:offset+30]])
+                    meta=data['meta'],refs=data['refs'],items=[_page_row(row,data['languages']) for row in rows[offset:offset+30]])
 
 
 def select(store,series,spec,selected,cache=None,*,prior=False):
@@ -194,6 +222,47 @@ def locate(data,row,side,quote,word):
     return dict(**matches[0],ref=data['refs'][i],language=data['languages'][i],
                 edition=data['meta'][i]['edition'],volume=data['meta'][i]['volume'],
                 group=row['id'],quote=quote,text=word)
+
+
+def _speech_at(text,offset):
+    """Use the containing paragraph, since short quotations often omit delimiters."""
+    ends={'「':'」','『':'』','“':'”','‘':'’','"':'"'}
+    stack=[]
+    inside=None
+    for i,ch in enumerate(text):
+        if i==offset:
+            inside=bool(stack)
+        if stack and stack[-1]==ch:
+            stack.pop()
+        elif ch in ends:
+            stack.append(ends[ch])
+        elif ch in '」』”’':
+            return None
+    return None if stack else inside
+
+
+def mention_warning(data,item):
+    """A change of voice may be deliberate. Flag it for inspection, never infer identity."""
+    if data['direction']!='ja-zh' or item['kind'] not in ('name','address'):
+        return ''
+    row=next((r for i,r in enumerate(data['rows'],1) if str(i)==item['row']),None)
+    if row is None:
+        return ''
+    def speech(side,key,quote):
+        found=locate(data,row,side,item[quote],item[key])
+        block=next(b for b in row[side] if b.block==found['block'])
+        return _speech_at(block.text,found['mention'][0])
+    try:
+        ja=speech('other','original','original_quote')
+        zh=speech('target','surface','quote')
+    except Conflict:
+        # The stronger exact-quotation check covers unresolved evidence.
+        return ''
+    if None in (ja,zh):
+        return '原段引號未成對，請逐筆核對姓名是在對話或旁白中。'
+    if ja!=zh:
+        return ('日文在對話中，譯文在旁白中。' if ja else '日文在旁白中，譯文在對話中。')+'請核對是否為同一次提及。'
+    return ''
 
 
 def speaker_hint(row,item,witness):

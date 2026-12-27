@@ -8,8 +8,11 @@ from test_pre_snapshot import create_example, reviewed_pair, save_parts
 from store import Conflict, Store
 import desktop_contract
 import desktop_snapshot
+import check_targets
 import drafts
 import native_review
+import selection_evidence
+from reuse_evidence import fingerprint
 
 
 class NativeReview(unittest.TestCase):
@@ -181,6 +184,37 @@ class NativeReview(unittest.TestCase):
         self.assertEqual(time_by_run(first), {'r':110, 'later':110})
         self.assertEqual(time_by_run(second), {'r':110, 'later':430})
 
+    def test_candidate_labels_require_matching_votes_and_preserve_selection(self):
+        self.book, key, _ = reviewed_pair(self.store)
+        db = self.store.db
+        saved = db.execute("SELECT * FROM pipeline_chapters WHERE run='r'").fetchone()
+        result = json.loads(saved['result'])
+        outcome = result['unit_outcomes'][key]
+        outcome.update(reason='await_claim', checks_reason='name_conflict')
+        review = db.execute("SELECT snapshot,data FROM chapter_reviews WHERE id='review'").fetchone()
+        packet = dict(snap=json.loads(review['snapshot']),data=json.loads(review['data']))
+        row = {stage:json.loads(saved[stage]) for stage in ('audit','recheck')}
+        votes = [v for s in row.values() for v in s['decisions'] if v['id']=='unit:'+key]
+        proposal, = [c['text'] for c in packet['data']['candidates'] if c['unit_id']==key]
+        for stage,v in zip(('audit','recheck'),votes,strict=True):
+            v['target_hash'] = fingerprint(proposal)
+            v['target_version'] = check_targets.version(stage,v['id'],proposal,
+                                                       packet['snap']['_sources'][key]['source_sha256'])
+            v.update(verdict='approved',reason='退回、局修及範圍不符等文字不作判據')
+        def label():
+            return selection_evidence.candidate_states(self.store,row,result,packet,rounds={}).get(key)
+        self.assertEqual(label(),'候選兩輪通過，稱呼待核對')
+        votes[-1]['target_version'] = 'another version'
+        self.assertEqual(label(),'候選未採用，稱呼待核對')
+        outcome['partial_repair'] = dict(kept=1,total=3)
+        self.assertEqual(label(),'已保留 1/3 處局修結果，整稿未採用')
+        outcome['partial_repair']['kept'] = True
+        self.assertEqual(label(),'候選未採用，稱呼待核對')
+        outcome['coverage_target'] = 'another draft'
+        self.assertIsNone(label())
+        self.assertEqual(db.execute("SELECT result FROM pipeline_chapters WHERE run='r'").fetchone()[0],
+                         saved['result'])
+
     def test_candidate_rechecks_draft_and_protection_before_adoption(self):
         self.book, key, corrected = reviewed_pair(self.store)
         with self.store.db:
@@ -189,7 +223,7 @@ class NativeReview(unittest.TestCase):
                 AND id!=(SELECT selected FROM units WHERE id=?)""", (key, key))
         row = self.read()['rows'][1]
         self.assertIn('apply', row['actions'])
-        self.assertEqual(row['application'], '待套用')
+        self.assertEqual(row['application'], '候選遭退回，現稿待核對')
         self.write(self.command(row, 'hold'))
         with self.assertRaises(Conflict):
             self.write(self.command(row, 'apply'))

@@ -121,7 +121,22 @@ def _history(store, bid, chapter, units, run_id):
             # predicts a future run and must not redefine a saved verdict.
             required = workflow_policy.requirements(json.loads(row['workflow'] or '{}'))
             outcomes = json.loads(row['outcomes'] or '{}')
+            repairs = {}
+            if any(outcomes.get(k, {}).get('reason') == 'machine_resolved' for k in pair):
+                import machine_resolution
+                repairs = machine_resolution.checked_rounds(store, row['run'], chapter, applied_only=True)
             for key, votes in pair.items():
+                # Do not mix the initial objection with a repaired version's votes.
+                # A later edit cannot inherit either stamp, even in the same run.
+                for repair in repairs.get(key, []):
+                    u = units[key]
+                    if (repair['after'] == u['selected_text'] and repair['source_sha256'] == u['source_sha256']
+                            and set(repair['checks']) == set(required)):
+                        votes.clear()
+                        for stage, vote in repair['checks'].items():
+                            votes[stage] = dict(run_id=row['run'], review=row['review'], carried=False,
+                                target_hash=vote['target_hash'], target_version=vote['target_version'],
+                                target_kind='repair', verdict=vote['verdict'], matches_selected=True)
                 votes['required'] = required
                 votes['awaiting'] = outcomes.get(key, {}).get('reason') == 'await_human'
             result.update(pair)

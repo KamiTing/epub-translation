@@ -28,6 +28,60 @@ CONTRACT += '\n保留敘事者的語氣與已知範圍。時間、數量、程�
 
 CONTRACT += '\n' + product_links.INSTRUCTION
 
+PATCH_SCOPE = 'epub_paragraph.v1'
+
+def evidence_range(store, draft, source, quote):
+    """Read-only diagnostic. A saved alignment must still match the selected revision."""
+    import review_alignment
+    uid = draft['unit_id']
+    raw = source['text']
+    start = raw.find(quote)
+    if (store is None or not source.get('part_alignment') or not quote.strip()
+            or start < 0 or start != raw.rfind(quote)):
+        return None
+    with store.lock:
+        unit = store.unit(uid)
+        if (unit['selected'] != draft.get('revision') or type(draft.get('version')) is not int
+                or unit['version'] != draft['version'] or unit['source_sha256'] != source.get('source_sha256')
+                or understanding.plain(unit) != raw or draft.get('source_text') != raw):
+            return None
+        rev = store.db.execute('SELECT * FROM revisions WHERE id=? AND unit=?',
+                               (unit['selected'], uid)).fetchone()
+        if not rev or rev['text'] != draft['editable_translation']:
+            return None
+        # Adapter cuts can split a single paragraph. Check the issued alignment,
+        # then use the complete EPUB paragraph for the uniqueness test.
+        paragraphs = review_alignment.manifest(unit, rev['text'])
+        if not paragraphs or source['part_alignment'] != (
+                review_alignment.saved_manifest(store, unit, rev) or paragraphs):
+            return None
+    for span, part in zip(paragraphs['spans'], unit['parts'], strict=True):
+        a, b = span['source_cp']
+        if a <= start and start + len(quote) <= b:
+            if quote not in understanding.plain(part):
+                return None
+            return tuple(span['editable_cp'])
+    return None
+
+def aligned_position(store, draft, source, patch):
+    """Resolve in the frozen editable text. Never redirect explicit coordinates."""
+    if patch['unit_id'] != draft['unit_id']:
+        return None
+    text, before = draft['editable_translation'], patch['before']
+    explicit = None
+    if {'occurrence','start_cp','end_cp'} & patch.keys():
+        explicit = local_repair.locate(text,before,patch,single_line=False)
+    bounds = evidence_range(store, draft, source, patch['evidence'])
+    if not bounds:
+        return None
+    a,b = bounds
+    if explicit:
+        return explicit if a <= explicit[0] and explicit[1] <= b else None
+    offset = text.find(before,a,b)
+    if offset < 0 or offset != text.rfind(before,a,b):
+        return None
+    return local_repair.locate(text,before,dict(start_cp=offset,end_cp=offset+len(before)))
+
 def parse(store,snapshot,value):
     facts=None
     if isinstance(value,dict) and value.get('contract_version')=='entity-relations-v3':
@@ -62,7 +116,15 @@ def parse(store,snapshot,value):
         duplicate = before in text and text.find(before) != text.rfind(before)
         source = snapshot['_sources'][id]['text']
         positioned = bool({'occurrence','start_cp','end_cp'} & p.keys())
-        if not duplicate or positioned:
+        basis = snapshot['_sources'][id]
+        if duplicate and basis.get('patch_scope') == PATCH_SCOPE and not snapshot.get('_analysis_fragment'):
+            resolved = aligned_position(store,drafts[id],basis,p)
+            if resolved:
+                pos,end = resolved
+                if not positioned:
+                    p = dict(p,start_cp=pos,end_cp=end)
+            positioned = resolved is not None
+        elif not duplicate or positioned:
             pos,end=local_repair.locate(text,before,p,single_line=False)
         if duplicate and (not positioned or source.find(p['evidence'])!=source.rfind(p['evidence'])):
             # Leave an actionable problem, not a write grant or a failed chapter.

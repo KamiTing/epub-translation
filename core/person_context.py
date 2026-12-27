@@ -143,12 +143,15 @@ def attach(store,bid,snapshot,stage):
         snapshot['person_context']['stage_instruction']+=' 人工逐處判定優先於一般稱呼對應。位置以去除格式記號後的原文計算，只套用到指定原句。'
         snapshot['person_context']['semantic_hash']=digest({k:v for k,v in snapshot['person_context'].items() if k!='semantic_hash'})
     if stage in ('audit','recheck','repair','verify'):
-        import name_alignment
+        import name_alignment,scoped_names
+        if store is not None and snapshot.get('_pipeline_check'):
+            snapshot['_sources']=dict(snapshot['_sources'])
         alignments=[]
         for unit in units:
             target=unit.get('proposed_translation',unit.get('current_translation',unit.get('translation')))
             if not isinstance(target,str):continue
-            alignment=name_alignment.inspect(snapshot['person_context'],unit['unit_id'],target,unit['source_text'])
+            scope=scoped_names.frozen(store,snapshot,unit,target)
+            alignment=name_alignment.inspect(snapshot['person_context'],unit['unit_id'],target,unit['source_text'],scope=scope)
             if alignment['state']!='no_applicable_forms':alignments.append(alignment)
         snapshot['person_context']['alignments']=alignments
         snapshot['person_context']['semantic_hash']=digest({k:v for k,v in snapshot['person_context'].items() if k!='semantic_hash'})

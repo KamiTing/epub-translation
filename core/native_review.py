@@ -12,8 +12,10 @@ import desktop_contract
 import desktop_snapshot
 import epub
 import finalization
+import machine_resolution
 import manual_review
 import progress_cache
+import repair_groups
 import review_state
 from store import Conflict, dumps, uid
 
@@ -27,8 +29,29 @@ def _history(store, bid, chapter):
     for row in rows:
         for k in ('audit', 'recheck', 'result'):
             row[k] = json.loads(row[k]) if row[k] else {}
-        audit_history.enrich(store, row, include_times=True)
+        groups = repair_groups.archived(store, row)
+        rounds_by_key = machine_resolution.checked_rounds(store, row['run'], chapter)
+        audit_history.enrich(store, row, include_times=True, rounds=rounds_by_key)
         base = dict(run=row['run'], created=row['created'])
+        # Resolution covers the run as a whole. Never attach its objections
+        # to a particular audit, recheck or intermediate repair vote.
+        for key, note in row.get('resolution_notes', {}).items():
+            records[key].append(dict(run=row['run'], stage='resolution', created=None,
+                                     adoption=note['title'], reason=note['reason'],
+                                     open_issues=note['open_issues']))
+        for key, rounds in rounds_by_key.items():
+            for repair in rounds:
+                adoption = ('已套用局部修正' if repair['applied'] else
+                            '保留現稿，局部修正未採用' if repair['settled'] else '局部修正待核對')
+                for stage, check in repair['checks'].items():
+                    records[key].append(dict(run=row['run'], stage=stage, kind='repair',
+                        created=repair['times'][stage], verdict=check['verdict'], reason=check.get('reason'),
+                        quote=check.get('evidence', {}).get('quote'), target=check['target_version'],
+                        before=audit_history.visible(repair['before']), after=audit_history.visible(repair['after']),
+                        source=audit_history.visible(repair['source']), adoption=adoption))
+                    if repair.get('groups') and stage == ('recheck' if 'recheck' in repair['checks'] else 'audit'):
+                        records[key][-1]['groups'] = [dict(part=g['part'],state=g['state'],
+                            reason=g['reason'],before=g['before'],after=g['after']) for g in repair['groups']]
         for key, prior in row['result'].get('reuse_provenance', {}).items():
             records[key].append(dict(base, stage='reuse', origin=prior.get('from_run'),
                                      reason='待套用' if prior.get('pending_candidate') else '沿用'))
@@ -37,12 +60,22 @@ def _history(store, bid, chapter):
                 if not vote['id'].startswith('unit:'):
                     continue
                 comp = vote['comparison']
-                records[vote['id'][5:]].append(dict(run=row['run'], created=comp.get('checked_at'),
+                key = vote['id'][5:]
+                entry = dict(run=row['run'], created=comp.get('checked_at'),
                     stage=stage, verdict=vote['verdict'],
                     reason=vote.get('reason'), quote=(vote.get('evidence') or {}).get('quote'),
                     target=vote.get('target_version'), carried=comp.get('carried', False),
                     kind=comp.get('target_kind'), adoption=comp.get('adoption'),
-                    source=comp.get('source'), before=comp.get('before'), after=comp.get('after')))
+                    source=comp.get('source'), before=comp.get('before'), after=comp.get('after'))
+                if stage == 'audit' and key in groups and comp.get('available'):
+                    detail = groups[key]
+                    if detail.get('groups'):
+                        entry['groups'] = [dict(part=g['part'], state=g['state'], reason=g['reason'],
+                            before=audit_history.visible(g['before']), after=audit_history.visible(g['after']))
+                            for g in detail['groups']]
+                    else:
+                        entry['group_reason'] = detail['group_reason']
+                records[key].append(entry)
     for row in store.rows("""SELECT h.action,h.created,h.note,json_extract(h.item,'$.unit_id') AS unit,
             json_extract(h.item,'$.selected') AS selected
         FROM human_decisions h JOIN units u ON u.id=json_extract(h.item,'$.unit_id') AND u.book=h.book
@@ -141,7 +174,7 @@ def _row(store, page, card, parts, issues, coverage, number, summary):
         application = None
     elif hold:
         application = '保留現稿'
-    elif candidate:
+    elif candidate and application in (None, '等待套用', '待確認'):
         application = '待套用'
     elif application == '等待套用':
         application = '尚未套用，需先核對受驗稿'

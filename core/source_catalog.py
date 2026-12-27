@@ -71,6 +71,8 @@ def setup(db):
     series_art.setup(db)
     import series_memory
     series_memory.setup(db)
+    import manual_reference
+    manual_reference.setup(db)
 
 
 def number(n, label, minimum=1, maximum=10000):
@@ -484,7 +486,8 @@ def execute(workshop,series,payload):
     store = workshop.store
     # For alignment the receipt lookup, mutable grants, version, both sets
     # of occupied blocks and the receipt must see a single writer transaction.
-    with workshop.operations, store.lock, (store.atomic_write() if action=='align' else nullcontext()):
+    atomic=action in ('align','decide')
+    with workshop.operations, store.lock, (store.atomic_write() if atomic else nullcontext()):
         prev = store.db.execute('SELECT * FROM series_source_actions WHERE id=?',(key,)).fetchone()
         if prev:
             if prev['intent']!=intent:
@@ -506,8 +509,10 @@ def execute(workshop,series,payload):
                         disclosure=source_visibility.disclose,withdraw=source_visibility.withdraw)
         if action not in handlers:
             raise ValueError('未知來源操作')
-        with (nullcontext() if action=='align' else store.db):
+        with (nullcontext() if atomic else store.db):
             result = dict(handlers[action](store,series,body),series=series)
+            if action=='decide' and 'batch' in body:
+                result['id']=key
             remember(store,key,intent,result)
             return result
 

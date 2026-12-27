@@ -10,6 +10,9 @@ from series_workshop import check_fields, identifier, name
 from store import Conflict, dumps, uid
 
 
+STYLE_USES={'dialogue':'對話語氣','narration':'敘述風格','general':'一般文體'}
+
+
 def setup(db):
     db.executescript("""
     CREATE TABLE IF NOT EXISTS reference_runs(
@@ -71,6 +74,11 @@ def setup(db):
       PRIMARY KEY(series,binding,revision),
       FOREIGN KEY(series,binding,revision) REFERENCES series_bindings(series,id,revision)
     );
+    CREATE TABLE IF NOT EXISTS analysis_form_grants(
+      series TEXT NOT NULL, binding TEXT NOT NULL, revision INTEGER NOT NULL,
+      PRIMARY KEY(series,binding,revision),
+      FOREIGN KEY(series,binding,revision) REFERENCES series_bindings(series,id,revision)
+    );
     CREATE TABLE IF NOT EXISTS reference_modes(
       book TEXT PRIMARY KEY REFERENCES books(id), revision INTEGER NOT NULL, mode TEXT NOT NULL
     );
@@ -115,6 +123,96 @@ def proofs(store,row):
         WHERE series=? AND claim=? AND revision=? ORDER BY side''',(row['series'],row['id'],row['revision']))]
 
 
+def _public_context(value):
+    context=json.loads(value)
+    context.pop('_identity_pins',None)
+    return context
+
+
+def _relation_choices(store,series,row,item,cache):
+    """Offer a verified witness per identity. Spelling alone selects nobody."""
+    options={}
+    for side in ('subject','object'):
+        seen=set()
+        rows=store.rows("""SELECT c.*,e.label FROM current_series_claims c JOIN series_identities e
+            ON c.series=e.series AND c.entity=e.id WHERE c.series=? AND e.kind='person'
+            AND c.state='approved' AND json_extract(c.item,'$.kind') IN ('name','address')
+            AND json_extract(c.item,'$.surface')=? ORDER BY (c.run=?) DESC,c.created DESC,c.id""",
+            (series,item[side],row['run']))
+        choices=[]
+        for other in rows:
+            if other['entity'] in seen:
+                continue
+            try:
+                evidence,_=checked(store,series,other,cache)
+                if evidence['languages'][0]!='zh-Hant':
+                    continue
+                where=proofs(store,other)[0]
+            except (ValueError,OSError):
+                continue
+            choices.append(dict(id=other['id'],revision=other['revision'],entity=other['entity'],
+                                label=other['label'],edition=where['edition'],volume=where['volume'],
+                                number=where['number'],chapter=evidence['meta'][0]['chapter']))
+            seen.add(other['entity'])
+        options[side]=choices
+    return options
+
+
+def _relation_support(store,series,row,item,context,cache,*,approving=False,selected=None):
+    """A person ID alone does not license an alias, a direction or a future revision."""
+    pinned=context.get('_identity_pins')
+    result={}
+    meta=[]
+    for side in ('subject','object'):
+        entity=context.get(side+'_entity')
+        if not entity:
+            continue
+        if approving and selected is not None:
+            # The specific edition shown by the UI cannot silently change if
+            # another claim about this same person is approved or withdrawn.
+            choices=[selected[side]]
+        elif approving:
+            # Prefer the independent approval of the same spelling in this
+            # passage. Never substitute a different alias of the same person.
+            choices=store.rows("""SELECT id,revision FROM current_series_claims
+                WHERE series=? AND entity=? AND state='approved' AND json_extract(item,'$.surface')=?
+                ORDER BY (run=?) DESC,created DESC,id""",(series,entity,item[side],row['run']))
+        elif pinned is not None:
+            choices=[pinned[side]] if isinstance(pinned,dict) and side in pinned else []
+        else:
+            # Older decisions have only identity IDs. Recover a *unique*
+            # spelling that was already approved at that exact decision.
+            choices=store.rows("""SELECT c.id,c.revision FROM series_claims c
+                JOIN series_claims d ON d.series=c.series AND d.id=? AND d.revision=?
+                WHERE c.series=? AND c.entity=? AND c.state='approved' AND c.rowid<d.rowid
+                AND json_extract(c.item,'$.surface')=? AND NOT EXISTS(
+                    SELECT 1 FROM series_claims n WHERE n.series=c.series AND n.id=c.id
+                    AND n.revision>c.revision AND n.rowid<d.rowid) LIMIT 2""",
+                (row['id'],row['revision'],series,entity,item[side]))
+            if len(choices)!=1:
+                choices=[]
+        for pin in choices:
+            try:
+                related=get(store,series,pin)
+                form=json.loads(related['item'])
+                if (related['entity']!=entity or form['kind'] not in ('name','address')
+                        or form['surface']!=item[side]):
+                    continue
+                data,_=checked(store,series,related,cache)
+                if data['languages'][0]!='zh-Hant':
+                    continue
+            except (ValueError,OSError):
+                continue
+            result[side]=pin
+            meta.extend(data['meta'])
+            break
+        else:
+            if approving:
+                raise Conflict('關係兩側須對應該人物已核准的中文稱呼。請核對方向，無法確認時留空。')
+            raise Conflict('關係所依據的稱呼已變更或無法確認版本。請編輯此項，核對雙方身分後重新核准並指定引用範圍。')
+    return result,meta
+
+
 def checked(store,series,row,cache=None):
     if row['state']!='approved' or row['issue']:
         raise Conflict('此項未經核准或已撤回')
@@ -122,6 +220,10 @@ def checked(store,series,row,cache=None):
     item=json.loads(row['item'])
     if witness.validate_item(data,item)!=proofs(store,row):
         raise Conflict('證據範圍或引句已改變')
+    if item['kind']=='relation':
+        _,support=_relation_support(store,series,row,item,json.loads(row['context']),cache)
+        if support:
+            data=dict(data,identity_meta=support)
     return data,item
 
 
@@ -188,6 +290,10 @@ def _identity_active(store,series,ident,kind):
 
 def _flags(item,others,data):
     warnings=[]
+    if 'rows' in data:
+        scope_warning=witness.mention_warning(data,item)
+        if scope_warning:
+            warnings.append(scope_warning)
     if data['direction']=='zh-zh' and item['original'] and item['kind'] in ('name','address','term'):
         from series_source import _simplify
         if _simplify.convert(item['surface'])!=_simplify.convert(item['original']):
@@ -200,6 +306,8 @@ def _flags(item,others,data):
         warnings.append('須核對說話視角、語氣或關係方向')
     if item['kind']=='address' and (not item['speaker'] or not item['listener']):
         warnings.append('說話者或對象未明，請保留未知或補證')
+    if item['kind']=='name' and (item['speaker'] or item['listener']):
+        warnings.append('稱呼限特定說話者或對象，請逐筆核對適用位置')
     if item['kind']=='term' or len(item['surface'].strip())<=1 or item['surface'] in (
             '圖書館','国王','國王','公主','殿下','陛下','老師','先生','大人','母親','父親','王宮','學校','魔法'):
         warnings.append('請排除普通名詞及泛稱')
@@ -232,7 +340,7 @@ def _entity(store,series,body,item,others):
 
 
 def _one(store,series,body,cache,batch):
-    check_fields(body,('claim','decision','item','entity','label','context','confirmed'))
+    check_fields(body,('claim','decision','item','entity','label','context','confirmed','relation_links'))
     row=get(store,series,body.get('claim'))
     decision=body.get('decision')
     allowed={'candidate':('approve','reject','edit'),'approved':('withdraw','edit'),
@@ -240,8 +348,21 @@ def _one(store,series,body,cache,batch):
     if decision not in allowed.get(row['state'],()):
         raise Conflict('目前狀態無法執行這個決定')
     entity=row['entity']
-    context=json.loads(row['context'])
+    context=_public_context(row['context'])
     item=json.loads(row['item'])
+    selected=None
+    if 'relation_links' in body:
+        if decision!='approve' or item['kind']!='relation' or 'context' in body or 'item' in body:
+            raise ValueError('只能在核准原關係時選擇人物依據')
+        selected=body['relation_links']
+        check_fields(selected,('subject','object'))
+        for side in ('subject','object'):
+            context.pop(side+'_entity',None)
+            if side in selected:
+                linked=get(store,series,selected[side])
+                if linked['state']!='approved' or not linked['entity']:
+                    raise Conflict('人物依據尚未核准或已失效')
+                context[side+'_entity']=linked['entity']
     proof=proofs(store,row)
     issue=row['issue']
     state={'approve':'approved','reject':'rejected','edit':'candidate','withdraw':'withdrawn'}[decision]
@@ -250,12 +371,21 @@ def _one(store,series,body,cache,batch):
         item=body.get('item',item)
         proof=witness.validate_item(data,item)
         issue=''
+        # A changed quotation needs a fresh human classification. This is not
+        # a field the extractor can set, or a new right to quote the passage.
+        if decision=='edit' and ('style_use' in context or item['kind']!=json.loads(row['item'])['kind']):
+            context={}
         context=body.get('context',context)
-        check_fields(context,('perspective','period','known_by','status','subject_entity','object_entity'))
+        allowed=('perspective','period','known_by','status','subject_entity','object_entity')
+        is_style=item['kind']=='style' and data['direction']=='zh-only'
+        check_fields(context,('style_use',) if is_style else allowed)
         if any(not isinstance(v,str) or len(v)>150 for v in context.values()) or context.get(
                 'status','reported') not in ('reported','fact','uncertain'):
             raise ValueError('適用範圍或主張狀態無效')
-        if item['kind']=='relation':
+        if is_style:
+            if context and context.get('style_use') not in STYLE_USES:
+                raise ValueError('請確認中文文體適用於對話、敘述或一般用字')
+        elif item['kind']=='relation':
             linked=[context[k] for k in ('subject_entity','object_entity') if context.get(k)]
             if len(set(linked))!=len(linked) or not all(
                     _identity_active(store,series,k,'person') for k in linked):
@@ -274,6 +404,9 @@ def _one(store,series,body,cache,batch):
             entity=_entity(store,series,body,item,others)
             if item['kind']=='relation':
                 context=dict(context,status=context.get('status','reported'))
+                refs,_=_relation_support(store,series,row,item,context,cache,approving=True,selected=selected)
+                if refs:
+                    context['_identity_pins']=refs
         elif entity:
             old_kind=json.loads(row['item'])['kind']
             if (item['kind'] not in ('term','address','name') or
@@ -331,13 +464,16 @@ def _binding_labels(store,series):
     works={}
     for b in store.rows('''SELECT b.id,b.revision,b.claim,b.claim_revision,b.rule,b.rule_revision,b.book,d.data,
         EXISTS(SELECT 1 FROM reference_examples q WHERE q.binding=b.id AND q.series=b.series
-               AND q.revision=b.revision) AS include_example
+               AND q.revision=b.revision) AS include_example,
+        EXISTS(SELECT 1 FROM analysis_form_grants a WHERE a.series=b.series AND a.binding=b.id
+               AND a.revision=b.revision) AS include_analysis
         FROM current_series_bindings b JOIN series_source_rules d
         ON b.series=d.series AND b.rule=d.id AND b.rule_revision=d.revision
         WHERE b.series=? AND b.active=1 AND d.active=1 AND NOT EXISTS(
             SELECT 1 FROM series_source_rules n WHERE n.series=d.series AND n.id=d.id AND n.revision>d.revision)
         ''',(series,)):
         info=json.loads(b.pop('data'))
+        b['lookup_only']=bool(info.get('lookup_only'))
         def name(p):
             title=labels.get(p['order'][0], '章名未載入')
             return f"「{title}」第 {p['paragraph']} 段第 {p['offset']+1} 字"
@@ -351,13 +487,23 @@ def _binding_labels(store,series):
                 continue
         except ValueError:
             continue
-        b['description']=name(info['target'])+' 起'+('，至'+name(info['until'])+'前' if info.get('until') else '')
+        end=info.get('until')
+        b['description']=name(info['target'])+' 起'
+        if end:
+            b['description']+=('，至「'+labels.get(end['order'][0],'章名未載入')+'」第 '+str(end['paragraph'])+' 段末'
+                               if end.get('after_paragraph') else '，至'+name(end)+'前')
         result.setdefault((b['claim'],b['claim_revision']),[]).append(b)
     return result
 
 
 def inventory(store,series,body):
-    check_fields(body,('offset','state','query','run','entity'))
+    check_fields(body,('offset','state','query','run','entity','fold','group'))
+    folded=catalog.flag(body.get('fold',False))
+    selected=body.get('group')
+    if selected is not None:
+        check_fields(selected,('id','revision'))
+        if folded or not isinstance(selected.get('id'),str) or type(selected.get('revision'))!=int:
+            raise ValueError('請重新選擇表記。')
     state=body.get('state','all')
     query=body.get('query','')
     if state not in ('all','candidate','approved','rejected','withdrawn','inactive') or not isinstance(
@@ -384,29 +530,52 @@ def inventory(store,series,body):
                 continue
             item=json.loads(r['item']) if visible else {}
             label=labels.get(r['entity'],{}).get('label','') if visible else ''
-            if query and query.casefold() not in (' '.join(item.values())+' '+label).casefold():
+            use=json.loads(r['context']).get('style_use') if item.get('kind')=='style' else None
+            if query and query.casefold() not in (' '.join(item.values())+' '+label+' '+STYLE_USES.get(use,'')).casefold():
                 continue
             result.append(dict(id=r['id'],revision=r['revision'],run=r['run'],state=k,
+                               **({'style_use':use} if use in STYLE_USES else {}),
                                saved_state=r['state'],label=label,item=item,
+                               direction=visible['direction'] if visible else '',
                                issue=r['issue'] if visible else '來源、權限或對齊已變更，僅保留紀錄',
                                entity=r['entity'] if visible else None,
                                bindings=bindings.get((r['id'],r['revision']),[]) if visible else []))
+        matches=len(result)
+        if folded or selected is not None:
+            import reference_groups
+            result=reference_groups.fold(store,series,result,selected)
         offset=catalog.number(body.get('offset',0),'分頁',0,10**7)
         page=result[offset:offset+30]
         import reference_delivery
         for r in page:
             if r['state'] not in ('candidate','approved'):
                 continue
-            data=_access(store,series,run(store,series,r['run']),cache)
+            record=run(store,series,r['run'])
+            data=_access(store,series,record,cache)
             if r['state']=='candidate':
+                if data['direction']=='ja-zh' and r['item']['kind'] in ('name','address') and not r['issue']:
+                    try:
+                        data=material(store,series,record,cache)
+                    except (ValueError,OSError):
+                        r['issue']='請重新核對對照來源及引句範圍。'
                 r['flags']=_flags(r['item'],conflicts(store,series,r,r['item'],cache),data)
+                r['bulk_eligible']=not (r['flags'] or r['issue'] or r['entity'] or r.get('entries')
+                                        or r['item']['kind']!='name')
+                if r['bulk_eligible']:
+                    r['evidence']=[{k:p[k] for k in ('language','edition','volume','number','quote')}
+                                   for p in proofs(store,dict(r,series=series))]
+                    r['bulk_eligible']=bool(r['evidence'])
             else:
                 try:
+                    if r['item']['kind']=='relation':
+                        record=get(store,series,dict(id=r['id'],revision=r['revision']))
+                        data,_=checked(store,series,record,cache)
                     r['language']=reference_delivery._grant(data,r['item'],False)
                     r['citable']=True
-                except Conflict as e:
-                    r.update(citable=False,restriction=str(e))
-        return dict(counts=counts,total=len(result),items=page,offset=offset,
+                    r['remote_allowed']=all(m['send'] for m in (*data['meta'],*data.get('identity_meta',())))
+                except (ValueError,OSError) as e:
+                    r.update(citable=False,restriction=str(e) if isinstance(e,ValueError) else '無法核對來源檔案')
+        return dict(counts=counts,total=len(result),matches=matches,items=page,offset=offset,
                     identities=[v for k,v in labels.items() if k in active_ids])
 
 
@@ -426,10 +595,12 @@ def detail(store,series,pin):
                               WHERE series=? AND id=? ORDER BY revision DESC''',(series,row['id']))
         for old in history:
             old['item']=json.loads(old['item'])
-            old['context']=json.loads(old['context'])
+            old['context']=_public_context(old['context'])
+        links=(_relation_choices(store,series,row,item,cache)
+               if row['state']=='candidate' and item['kind']=='relation' and not row['issue'] else {})
         return dict(claim=pin,item=item,proof=proofs(store,row),state=row['state'],issue=row['issue'],
-                    entity=row['entity'],history=history,context=json.loads(row['context']),
+                    entity=row['entity'],history=history,context=_public_context(row['context']),relation_choices=links,
                     flags=_flags(item,comparison,data),comparison=comparison,
                     source=json.loads(record['spec'])['scope'],meta=data['meta'],refs=data['refs'],
                     direction=data['direction'],languages=data['languages'],
-                    rows=[witness._show(r) for r in data['rows']])
+                    rows=[witness.local_row(r,data['languages']) for r in data['rows']])

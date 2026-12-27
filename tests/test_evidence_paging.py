@@ -13,6 +13,74 @@ import term_analysis
 
 
 class EvidencePagingTests(unittest.TestCase):
+    def test_confirmed_synthesis_page_reminder_and_explicit_reread(self):
+        import context_plan, mcp_wire, input_integrity, review_transport
+        from types import SimpleNamespace
+        db = sqlite3.connect(':memory:')
+        self.addCleanup(db.close)
+        store = SimpleNamespace(db=db)
+        args = {'request_id':'task','page':0}
+        limits = {'version':'bounded_legacy.1','max_tool_result_bytes':6144}
+        original = {'_analysis_plan':'plan','_transport_limits':limits}
+        snap = review_transport.prepare(original, {'backend':'codex'})
+        self.assertTrue(mcp_wire.has_repeat_notice(snap))
+        self.assertFalse(mcp_wire.has_repeat_notice(original))
+        self.assertFalse(mcp_wire.has_repeat_notice(dict(original,_transport_limits=dict(limits,review_page=mcp_wire.JSON_PAGE))))
+        page = dict(chapter_review.pages(snap)[0],page=0,total_pages=1,instruction=INSTRUCTION)
+        def read():
+            return mcp_wire.confirmed_page_or_content(store,'task',args,page)
+        def write(n,body,ack=True):
+            meta = dict(version=mcp_wire.VERSION,id_bytes=2,nonce=f'{n:032x}')
+            context_plan.charge_read(store,'task',mcp_wire.PAGE,args,body,meta=meta)
+            if ack:
+                amount=mcp_wire.envelope_bytes(mcp_wire.reserved(body),meta)
+                self.assertTrue(mcp_wire.confirm(store,'task',dict(meta,bytes=amount,elapsed_ms=1))['ok'])
+        self.assertEqual(read(),page)
+        write(1,page,False)
+        self.assertEqual(read(),page)
+        write(2,page)
+        notice=read()
+        self.assertIs(notice['content_included'],False)
+        self.assertEqual(notice['confirmed_page'],0)
+        self.assertNotIn('json_text',notice)
+        self.assertNotIn('page',notice)
+        self.assertEqual(mcp_wire.confirmed_page_or_content(store,'other',dict(args,request_id='other'),page),page)
+        write(3,notice)
+        self.assertEqual(read(),page)
+        write(4,page)
+        self.assertEqual(read(),notice)
+        input_integrity.record(store,'task',input_integrity.operation(mcp_wire.PAGE,args),
+                               input_integrity.InputBlocked('incomplete'))
+        self.assertEqual(read(),page)
+
+    def test_codex_synthesis_sends_one_exact_copy_and_preserves_old_offsets(self):
+        import review_transport, mcp_wire
+        snap = {'_transport_limits': {'version':'bounded_legacy.1','max_tool_result_bytes':6144},
+                '_analysis_plan':'plan','analysis_reports':[{'quote':'「提燈」😀\\縮排\n"潮水"' * 1800}]}
+        before = chapter_review.pages(snap)
+        prepared = review_transport.prepare(snap, {'backend':'codex'})
+        after = chapter_review.pages(prepared)
+        self.assertLess(len(after), len(before))
+        self.assertEqual(chapter_review.pages(snap), before)
+        self.assertNotIn('review_page', snap['_transport_limits'])
+        self.assertIs(review_transport.prepare(snap, {'backend':'antigravity'}), snap)
+        leaf = dict(snap)
+        leaf.pop('_analysis_plan')
+        self.assertIs(review_transport.prepare(leaf, {'backend':'codex'}), leaf)
+        content = ''
+        for n, page in enumerate(after):
+            result = dict(page, page=n, total_pages=len(after), instruction=INSTRUCTION)
+            self.assertLessEqual(envelope_bytes(result), 6144)
+            wire = mcp_wire.tool_result(result)
+            self.assertNotIn('structuredContent', wire)
+            delivered = json.loads(wire['content'][0]['text'])
+            self.assertEqual(delivered['offset'], len(content))
+            self.assertEqual(delivered['total_pages'], len(after))
+            self.assertNotIn('_presentation_kind', delivered)
+            content += delivered['json_text']
+        self.assertEqual(content, ''.join(p['json_text'] for p in before))
+        self.assertIn('structuredContent', mcp_wire.tool_result(before[0]))
+
     def test_complete_envelope_and_reconstruction(self):
         for text in ('日本語繁體中文😀' * 2000, '\\"\\n\t' * 4000, '', 'a' * 10000):
             body = json.dumps({'source': text}, ensure_ascii=False)

@@ -335,15 +335,27 @@ class Workflow(unittest.TestCase):
         self.assertTrue(current['text_complete'])
         self.assertFalse(current['memory_complete'])
         preview=editions.preview(self.store,self.bid)
-        self.assertEqual(preview['publication']['state'],'ready_for_check')
+        # Graph work does not veto independent prose. While the run is
+        # paused, the selected versions still lack final semantic receipts.
+        gate=preview['publication']
+        self.assertEqual((gate['dependent'],gate['text_pending'],gate['completeness']['blocked']),(0,0,0))
+        self.assertEqual((gate['state'],gate['completeness']['unchecked']),('confirm',len(self.keys)))
         body=dict(request_key='independent-export',preview_revision=preview['revision'])
+        with self.assertRaisesRegex(ValueError,'語意未核對'):
+            editions.create(self.store,self.bid,body)
+        body['acknowledge_saved']=True
         edition=editions.create(self.store,self.bid,body)
         self.assertEqual(edition['publication']['state'],'verified')
         self.assertTrue(edition['publication']['toc'])
         before=editions.file_bytes(self.store,edition['id'])
         last=self.run_queue(first['id'])
         self.assertEqual(last['state'],'completed_with_warnings')
-        self.assertEqual(editions.preview(self.store,self.bid)['revision'],preview['revision'])
+        updated=editions.preview(self.store,self.bid)
+        self.assertEqual(updated['publication']['selection'],gate['selection'])
+        self.assertEqual(updated['publication']['state'],'ready_for_check')
+        self.assertEqual(updated['publication']['completeness']['verified'],len(self.keys))
+        self.assertNotEqual(updated['revision'],preview['revision'])
+        self.assertEqual(edition['publication']['completeness']['unchecked'],len(self.keys))
         self.assertEqual(editions.file_bytes(self.store,edition['id']),before)
         self.assertEqual(editions.create(self.store,self.bid,body)['id'],edition['id'])
         self.assertEqual(edition['publication']['memory_pending'],3)

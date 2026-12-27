@@ -19,6 +19,7 @@ public partial class MainWindow : Window
     private readonly CancellationTokenSource lifetime = new();
     private CoreHost? host;
     private bool exiting, stopped, connected;
+    private bool openingImport, closeAfterLoad;
 
     public MainWindow()
     {
@@ -113,6 +114,15 @@ public partial class MainWindow : Window
 
     private void Dismiss(object sender, RoutedEventArgs e) => Close();
 
+    private void FinishDeferredClose()
+    {
+        // EnterStudioAsync can be nested inside an import or a return from
+        // the reader. Only the outermost navigation may replay the close.
+        if (!closeAfterLoad || openingImport || openingStudio || returningFromReader) return;
+        closeAfterLoad = false;
+        if (!exiting && IsLoaded) _ = Dispatcher.InvokeAsync(Close);
+    }
+
     private async void ClosingWindow(object? sender, CancelEventArgs e)
     {
         if (stopped) return;
@@ -120,9 +130,9 @@ public partial class MainWindow : Window
         if (exiting) return;
         if (navigating)
         {
-            // Finish reloading the edited manuscript, then run the normal
-            // unsaved-work and pause checks once, even for a very fast close.
-            if (returningFromReader) closeOnReturn = true;
+            // Finish binding first. The replay still goes through MayLeaveAsync,
+            // including any draft, IME, or active-work confirmation.
+            if (openingImport || openingStudio || returningFromReader) closeAfterLoad = true;
             return;
         }
         if (connected && editor != null && !await MayLeaveAsync(true)) return;

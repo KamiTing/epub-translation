@@ -4,12 +4,12 @@ import check_projection
 
 FIELDS={'machine_context_coverage','check_stage','check_items','resolution_phase','resolution_context','analysis_reports','machine_reviewed_context','analysis_window','window_scope','readonly_graph','fact_context','source_name_candidates','person_context','readonly_context','human_checked_context','task','mode','source_language','target_language','draft_chapters','terms','book_guidance','automatic_flags','sample','lookup_limit','max_lookup_calls'}
 CONTROL={'_analysis_fragment','_fragment_choices_basis','_occurrence_choices','_memory_catalog','_fact_entities','_analysis_node','_analysis_plan','_window_basis','_context_plan','_machine_name_rules','_person_manifest','_fact_review','_verification_stage','_source_name_occurrences','_transport_limits','_reused_units','output_contract','context_contract','data_contract_version','output_contract_version','input_presentation','transport_version','_glossary','_book','_render','_candidate_occurrences'}
-FIELDS.update({'content_refs','scene_context','prior_examples','proofs'})
+FIELDS.update({'content_refs','scene_context','prior_examples','approved_series_forms','proofs'})
 CONTROL.update({'_check_review','_checked_candidates','_check_zones','_check_anchors','_check_dependencies',
                 '_volume_grant','_limited_scope','_machine_evidence'})
 CONTROL.update({'_reference_pins','_reference_pool','_knowledge_pool','_proof_index'})
 CONTROL.update({'_coverage_contract','_text_projection','_lead_receipt','_analysis_intermediate','_scene_index','_scene_read','_scene_recall','_derived_from','_unit_origins','_graph_origin','_read_memory_chapters'})
-CONTROL.update({'_volume_signal','_pipeline_check','_resolution','_fact_source_basis','_candidate_edits'})
+CONTROL.update({'_volume_signal','_pipeline_check','_resolution','_repair_scope_version','_fact_source_basis','_candidate_edits'})
 
 def canonical(value):return json.dumps(value,ensure_ascii=False,sort_keys=True,separators=(',',':'))
 def digest(value):return hashlib.sha256(canonical(value).encode('utf8')).hexdigest()

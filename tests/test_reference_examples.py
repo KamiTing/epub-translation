@@ -23,7 +23,7 @@ def local():
                 output_reserve_tokens=2048)
 
 
-class Bilingual(Cases):
+class BilingualFixture(Cases):
     insert=test_parallel_memory.FirstUse.insert
 
     def setUp(self):
@@ -47,6 +47,7 @@ class Bilingual(Cases):
         gate.attach(self.s,self.unit,cfg or local(),[],snap)
         return snap
 
+class Bilingual(BilingualFixture):
     def test_grants_and_modes_are_independent_and_versions_do_not_revive(self):
         binding=self.bind(self.approved)
         self.assertNotIn('prior_examples',self.assignment())
@@ -206,6 +207,69 @@ class Bilingual(Cases):
         refs.guard_receipt(self.s,req,snap)
         self.s.db.execute('DELETE FROM reference_uses WHERE request=?',(req,))
         self.assertRaises(Conflict,refs.guard_receipt,self.s,req,snap)
+
+
+class ChineseStyle(Cases):
+    def test_approved_usage_survives_restart_and_only_follows_the_right_occurrence(self):
+        from series_memory import inventory, detail
+        self.work('第二卷 序章\n她看向门口，说：“小光，请留步。”\n第二卷 第一章\n小光默默转身。\n')
+        book=self.chapters[0][1][1]['book']
+        origin=self.make()
+        rows=self.extract(self.packet(self.scope(origin),1,2,3),[
+            item('月島光','月島光走到星砂塔前。'),
+            item('星砂塔','月島光走到星砂塔前。',kind='term'),
+            item('小光','「小光，請過來。」千夏叫道。',2,kind='address',form='nickname'),
+            item('小光','「小光，請過來。」千夏叫道。',2,kind='style',form='other',note='輕聲請求'),
+            item('走到','月島光走到星砂塔前。',kind='style',form='other',note='簡明敘事'),
+            item('姊姊','千夏是月島光的姊姊。',3,kind='relation',subject='千夏',predicate='姊姊',object='月島光')])
+        self.assertEqual(len(rows),6)
+        self.assertTrue(all(not r['issue'] and not r['item']['original'] for r in rows))
+        styles={r['item']['surface']:r for r in rows if r['item']['kind']=='style'}
+        self.assertRaises(ValueError,self.approve,styles['小光'],confirmed=True,context=dict(style_use='invented'))
+        self.assertRaises(ValueError,self.approve,next(r for r in rows if r['item']['kind']=='term'),
+                          confirmed=True,context=dict(style_use='dialogue'))
+        reply=self.approve(styles['小光'],confirmed=True,context=dict(style_use='dialogue'))
+        self.approve(styles['走到'],confirmed=True,context=dict(style_use='narration'))
+        self.assertRaises(Conflict,self.bind,reply)
+        self.bind(reply,include_example=True)
+        self.restart()
+        self.assertEqual(detail(self.s,self.sid,pin(reply))['context'],{'style_use':'dialogue'})
+        for tag in ('對話語氣','敘述風格'):
+            self.assertEqual(inventory(self.s,self.sid,dict(query=tag))['total'],1)
+        dialogue,narration=(c[1][1] for c in self.chapters)
+        def pool(unit,stage='translate',lang='zh-Hans',remote=False):
+            return refs.pool(self.s,book,[unit],lang,remote,stage)
+        for stage in ('translate','understand'):
+            hit,=pool(dialogue,stage)
+            self.assertEqual(hit['example']['style_use'],'dialogue')
+            self.assertFalse(pool(narration,stage))
+            self.assertFalse(pool(dialogue,stage,'ja'))
+            self.assertFalse(pool(dialogue,stage,remote=True))
+            self.assertFalse(refs.choose([hit],stage,{dialogue['id']},text='小光的行李。'))
+        edited=self.save('decide',dict(claim=pin(reply),decision='edit'))
+        self.assertEqual(detail(self.s,self.sid,pin(edited))['context'],{})
+        self.assertFalse(pool(dialogue))
+
+    def test_unbalanced_or_mixed_phrasing_does_not_receive_optional_style(self):
+        example=dict(style_use='dialogue',match='留步')
+        self.assertTrue(refs.style_fits(example,'千夏叫道：「請『留步』。」'))
+        narrative=dict(example,style_use='narration')
+        self.assertTrue(refs.style_fits(narrative,'「好。」他終於留步。'))
+        for text in ('「留步！」他留步。','「請留步。','留步。」','「請留步。』','沒有用到。'):
+            for e in (example,narrative):
+                self.assertFalse(refs.style_fits(e,text),text)
+
+    def test_unregistered_draft_and_uncitable_reference_are_never_shared(self):
+        self.work()
+        _,unit=self.chapters[0][1]
+        self.s.edit(unit['id'],'人工稿不自動加入。'+unit['source_text'],unit['version'])
+        self.assertRaises(ValueError,self.rows,self.scope(self.work_record))
+        self.assertFalse(self.s.rows('SELECT * FROM series_claims'))
+        record=self.make(cite=False)
+        row,=self.extract(self.packet(self.scope(record),1),[item('月島光','月島光走到星砂塔前。')])
+        claim=self.approve(row,confirmed=True,entity='new')
+        self.assertRaises(Conflict,self.bind,claim,include_example=True)
+        self.assertFalse(refs.pool(self.s,unit['book'],[unit],'zh-Hans',False,'understand'))
 
 
 class ChineseAndScope(Cases):

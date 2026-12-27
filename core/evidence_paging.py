@@ -59,23 +59,24 @@ def source_page(unit_id, text, offset, limit=DEFAULT_LIMIT, measure=None):
     return result(chosen)
 
 
-from mcp_wire import reserved as envelope_bytes
+from mcp_wire import JSON_PAGE, reserved as envelope_bytes
 
 
-def review_pages(body, limit=DEFAULT_LIMIT):
+def review_pages(body, limit=DEFAULT_LIMIT, *, single_copy=False):
     if type(limit) is not int or not 1024 <= limit <= DEFAULT_LIMIT:
         raise ValueError('工具頁面預算必須介於 1024 與 6144 bytes')
     rows = []
     offset = 0
     # An upper bound on page count keeps final page-number metadata in budget.
     page_bound = max(1, len(body))
+    presentation = {'_presentation_kind': JSON_PAGE} if single_copy else {}
     while offset < len(body) or not rows:
         low, high, chosen = 0, len(body) - offset, -1
         while low <= high:
             size = (low + high) // 2
             result = dict(offset=offset, json_text=body[offset:offset + size],
                           page=page_bound, total_pages=page_bound,
-                          instruction=INSTRUCTION)
+                          instruction=INSTRUCTION, **presentation)
             if envelope_bytes(result) <= limit:
                 chosen = size
                 low = size + 1
@@ -83,7 +84,7 @@ def review_pages(body, limit=DEFAULT_LIMIT):
                 high = size - 1
         if chosen < 0 or (chosen == 0 and offset < len(body)):
             raise InputBlocked('工具頁面標頭超過預算，未截斷資料')
-        rows.append({'offset': offset, 'json_text': body[offset:offset + chosen]})
+        rows.append({'offset': offset, 'json_text': body[offset:offset + chosen], **presentation})
         offset += chosen
         if offset == len(body):
             break

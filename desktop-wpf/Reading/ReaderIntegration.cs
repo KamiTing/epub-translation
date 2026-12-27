@@ -17,7 +17,7 @@ public partial class MainWindow
         ReadWork.Content = pending ? "試讀工作稿　·　核對修改" : "試讀工作稿";
     }
 
-    private bool openingStudio, returningFromReader, closeOnReturn;
+    private bool openingStudio, returningFromReader;
     private void SetReadingAvailability(bool busy)
     {
         ReadStudio.IsEnabled = PublishBook.IsEnabled = !busy && !openingStudio;
@@ -174,11 +174,7 @@ public partial class MainWindow
         finally
         {
             navigating = returningFromReader = false;
-            if (closeOnReturn)
-            {
-                closeOnReturn = false;
-                if (!exiting && IsLoaded) _ = Dispatcher.InvokeAsync(Close);
-            }
+            FinishDeferredClose();
         }
     }
 }

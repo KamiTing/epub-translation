@@ -1,7 +1,7 @@
 # Use private_desktop.py and a synthetic installation or test_chapter_display fixture.
 param(
     [Parameter(Mandatory)][string]$Folder,
-    [Parameter(Mandatory)][ValidateSet('Home','Write','Read','Resume','Empty','Chapters')][string]$Action
+    [Parameter(Mandatory)][ValidateSet('Home','Write','Read','Resume','Empty','Chapters','ImportClose')][string]$Action
 )
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
@@ -16,6 +16,7 @@ public static class IsolatedWindow {
     [DllImport("user32")] static extern bool EnumDesktopWindows(nint desktop, WindowProc proc, nint ptr);
     [DllImport("user32")] static extern uint GetWindowThreadProcessId(nint hwnd, out int pid);
     [DllImport("user32")] static extern bool IsWindowVisible(nint hwnd);
+    [DllImport("user32")] public static extern bool IsWindowEnabled(nint hwnd);
     [DllImport("user32", CharSet=CharSet.Unicode)] static extern int GetWindowText(nint hwnd, StringBuilder text, int size);
     [DllImport("user32")] public static extern bool PostMessageW(nint hwnd, int message, nint a, nint b);
     public static nint Find(int process) {
@@ -92,6 +93,29 @@ if ($Action -eq 'Chapters') {
 if ($process.Path -ne $exe) { throw 'Unexpected image.' }
 try {
     [void](Wait-Control Home)
+    if ($Action -eq 'ImportClose') {
+        # Empty synthetic installation with a local sample.epub. Send exactly one
+        # WM_CLOSE at modal dismissal, before waiting for the first paragraph.
+        $fixture = (Resolve-Path -LiteralPath (Join-Path $Folder 'sample.epub')).Path
+        Invoke-Control FirstImport
+        Invoke-Control ImportBook
+        (Get-ValueControl ImportPath).SetValue($fixture)
+        if ([IsolatedWindow]::IsWindowEnabled($script:main)) { throw 'Import dialog did not open.' }
+        $handle = $process.Handle
+        Invoke-Control ImportStart
+        $timer = [Diagnostics.Stopwatch]::StartNew()
+        while (![IsolatedWindow]::IsWindowEnabled($script:main)) {
+            if ($timer.Elapsed.TotalSeconds -gt 20) { throw 'Import did not finish.' }
+            [Threading.Thread]::Sleep(1)
+        }
+        if (![IsolatedWindow]::PostMessageW($script:main,16,0,0) -or !$process.WaitForExit(12000) -or
+            $process.ExitCode -ne 0) { throw 'First close after import was not acknowledged.' }
+        if (@(Get-ChildItem -LiteralPath (Join-Path $Folder 'data') -Filter '*.epub').Count -ne 1) {
+            throw 'Expected exactly one imported book.'
+        }
+        Write-Output 'ImportClose passed, one close and one book.'
+        return
+    }
     if ($Action -eq 'Chapters') {
         . (Join-Path $PSScriptRoot 'chapter_window.ps1')
         return

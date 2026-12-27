@@ -123,7 +123,7 @@ def _preview(store,bid,scope):
         raise Conflict('閱讀器還有未確認的修改，請先開啟試讀工作稿核對，再預覽匯出。')
     import review_state
     with store.lock:
-        overview=review_state.projection(store,bid)
+        overview=review_state.projection(store,bid,recheck_links=True)
         draft_rows=store.rows('SELECT d.unit,d.version,u.chapter FROM workspace_drafts d JOIN units u ON u.id=d.unit WHERE u.book=? ORDER BY d.unit',(bid,))
         running=store.rows("SELECT id,state FROM book_pipelines WHERE book=? AND state IN ('running','pausing') ORDER BY id",(bid,))
         jobs=store.rows("SELECT id,state FROM jobs WHERE book=? AND state IN ('queued','running') ORDER BY id",(bid,))

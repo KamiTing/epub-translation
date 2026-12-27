@@ -3,6 +3,8 @@ import json
 import re
 
 import chapter_review
+import epub
+import selection_evidence
 import stage_windows
 
 
@@ -120,7 +122,18 @@ def _comparison(evidence, item, units):
     return result
 
 
-def enrich(store, detail, *, include_times=False):
+def enrich(store, detail, *, include_times=False, rounds=None):
+    states = {}
+    result = detail.get('result') or {}
+    if result.get('pending_units') and detail.get('review'):
+        saved = store.db.execute('SELECT snapshot,data FROM chapter_reviews WHERE id=?',
+                                 (detail['review'],)).fetchone()
+        if saved:
+            review = dict(snap=json.loads(saved['snapshot']), data=json.loads(saved['data']))
+            states = selection_evidence.candidate_states(store,detail,result,review,rounds=rounds)
+            notes = selection_evidence.unresolved_states(store,None,detail['chapter'],result,review)
+            if notes:
+                detail['resolution_notes'] = notes
     for stage in ('audit', 'recheck'):
         if not detail.get(stage):
             continue
@@ -139,7 +152,6 @@ def enrich(store, detail, *, include_times=False):
             comparison = decision['comparison']
             if include_times:
                 comparison['checked_at'] = times.get(decision['id'])
-            result = detail.get('result') or {}
             key = decision['id']
             if key.startswith('unit:'):
                 unit = key[5:]
@@ -150,6 +162,17 @@ def enrich(store, detail, *, include_times=False):
                     comparison['adoption'] = '保留鎖定稿'
                 elif unit in result.get('pending_units', []):
                     comparison['adoption'] = '保留現稿，疑點未解' if outcome.get('reason') != 'await_human' else '待人工確認'
+                    if unit in states and comparison.get('target_kind') == 'candidate':
+                        comparison['adoption'] = states[unit]
+                    note = detail.get('resolution_notes', {}).get(unit)
+                    if note and comparison.get('available'):
+                        import check_targets
+                        target = units[unit].get('proposed_translation')
+                        source = review['snap']['_sources'][unit]['source_sha256']
+                        if (target and decision.get('target_version')
+                                and check_targets.matches(decision,stage,key,target,source)
+                                and epub.digest(target.encode()) == outcome['coverage_target']):
+                            comparison['adoption'] = note['title']
                 elif unit in result.get('applied', []) and comparison.get('changed'):
                     comparison['adoption'] = '已套用'
             elif any(i.get('id') == key for i in result.get('pending_relationships', [])):

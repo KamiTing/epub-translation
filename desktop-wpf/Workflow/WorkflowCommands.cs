@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 using System.Windows;
@@ -239,6 +240,21 @@ internal sealed partial class WorkflowPanel
                 Note("尚無確定回執，請查詢原操作。");
                 break;
         }
+    }
+
+    private async void RecoverCodexClick(object sender, RoutedEventArgs e)
+    {
+        string request = Text(work, "codex_lookup");
+        if (Busy || Locked || !string.IsNullOrEmpty(Unknown) || !Guid.TryParseExact(request, "N", out _)) return;
+        if (!mayStart()) { Note("請先儲存編輯中的內容，再查回原結果。"); return; }
+        await MutateAsync(async () =>
+        {
+            Note("正在核對本機回執與原 Codex 工作，不會重新派送。");
+            var result = await CallAsync($"{BookPath}/dispatches/{request}/recover", new { });
+            var row = Rows(result["results"]).FirstOrDefault(x => Text(x, "request") == request);
+            Note(Text(row, "state") == "recovered" ? "已確認保存原結果，未重新派送。"
+                : Text(row, "reason") is { Length: > 0 } reason ? reason : "尚未確認原結果，請更新進度。");
+        });
     }
 
     private async void PauseClick(object sender, RoutedEventArgs e)

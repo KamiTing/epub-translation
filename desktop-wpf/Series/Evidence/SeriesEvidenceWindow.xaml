@@ -181,6 +181,8 @@
       <Button DockPanel.Dock="Right" x:Name="Refresh" AutomationProperties.AutomationId="EvidenceRefresh" Margin="0,0,10,0" Content="重新整理" Click="Reload"/>
       <TextBlock x:Name="Heading" AutomationProperties.AutomationId="EvidenceHeading" Style="{StaticResource Heading}" FontSize="22" TextTrimming="CharacterEllipsis"/>
     </DockPanel>
+    <Button DockPanel.Dock="Bottom" x:Name="PauseQueue" AutomationProperties.AutomationId="EvidencePauseQueue" Visibility="Collapsed" HorizontalAlignment="Right"
+            Content="本批完成後暫停" Click="PauseVolume" Margin="0,8,0,0"/>
     <TextBlock DockPanel.Dock="Bottom" x:Name="Notice" AutomationProperties.AutomationId="EvidenceNotice" AutomationProperties.LiveSetting="Polite"
         TextWrapping="Wrap" Margin="0,10,0,0" Foreground="{StaticResource Gold}" MaxHeight="65"/>
     <TabControl x:Name="Pages" AutomationProperties.AutomationId="EvidencePages" Background="Transparent" BorderThickness="0" Padding="0,13,0,0"
@@ -189,6 +191,8 @@
         <DockPanel>
           <DockPanel DockPanel.Dock="Top">
             <Button DockPanel.Dock="Right" x:Name="LoadPair" AutomationProperties.AutomationId="EvidenceLoadPair" Content="讀取章節" Margin="8,0,0,0" Click="OpenPair"/>
+            <Button DockPanel.Dock="Right" x:Name="MatchText" AutomationProperties.AutomationId="EvidenceMatchText" Content="依正文找對應章" Margin="8,0,0,0"
+                    ToolTip="在本機比較配對範圍內可讀的日文、繁中章節，不呼叫模型。" Click="OpenPair"/>
             <ComboBox x:Name="Pairs" AutomationProperties.AutomationId="EvidencePairs" AutomationProperties.Name="來源配對" SelectionChanged="PairChanged"/>
           </DockPanel>
           <DockPanel DockPanel.Dock="Top" Margin="0,9,0,8">
@@ -219,10 +223,24 @@
         <DockPanel>
           <DockPanel DockPanel.Dock="Top">
             <Button DockPanel.Dock="Right" x:Name="LoadRows" AutomationProperties.AutomationId="EvidenceLoadRows" Content="讀取段落" Click="ReadRows" Margin="8,0,0,0"/>
+            <Button DockPanel.Dock="Right" x:Name="LoadVolume" AutomationProperties.AutomationId="EvidenceLoadVolume" Content="預覽整卷分批" Click="ReadVolume" Margin="8,0,0,0"/>
             <ComboBox x:Name="Scopes" AutomationProperties.AutomationId="EvidenceScopes" SelectionChanged="ScopeChanged" AutomationProperties.Name="單語章節或雙語對齊"/>
           </DockPanel>
           <TextBlock DockPanel.Dock="Top" x:Name="ScopeSummary" AutomationProperties.AutomationId="EvidenceScopeSummary" Margin="0,8,0,10" Foreground="{StaticResource Muted}" TextWrapping="Wrap"/>
-          <Grid>
+          <DockPanel x:Name="VolumePanel" Visibility="Collapsed">
+            <DockPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
+              <Button DockPanel.Dock="Right" x:Name="StartVolume" AutomationProperties.AutomationId="EvidenceStartVolume" Content="提取未處理批次" Click="DispatchVolume" Style="{StaticResource Commit}"/>
+              <Button DockPanel.Dock="Right" x:Name="PreviewBatch" AutomationProperties.AutomationId="EvidencePreviewBatch" Content="查看本批內容" Click="ReadBatch" Margin="6,0,10,0"/>
+              <TextBlock x:Name="VolumeNote" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{StaticResource Gold}"/>
+            </DockPanel>
+            <Grid>
+              <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+              <ListBox x:Name="VolumeBatches" AutomationProperties.AutomationId="EvidenceVolumeBatches" SelectionChanged="BatchChanged"
+                       AutomationProperties.Name="整卷批次" ItemTemplate="{StaticResource Wrapping}" Margin="0,0,10,0"/>
+              <TextBox Grid.Column="1" x:Name="BatchText" AutomationProperties.AutomationId="EvidenceBatchText" Style="{StaticResource Read}" AutomationProperties.Name="本批提取內容"/>
+            </Grid>
+          </DockPanel>
+          <Grid x:Name="RowsPanel">
             <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
             <DockPanel Margin="0,0,10,0">
               <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
@@ -264,7 +282,13 @@
             <Button DockPanel.Dock="Right" x:Name="ClearRun" AutomationProperties.AutomationId="EvidenceClearRun" Visibility="Collapsed" Content="取消批次限定" Click="ReadClaims"/>
             <TextBox x:Name="Query" AutomationProperties.AutomationId="EvidenceQuery" MaxLength="150" Margin="8,0" AutomationProperties.Name="搜尋稱呼、引句或身分" KeyDown="SearchKey"/>
           </DockPanel>
-          <TextBlock DockPanel.Dock="Top" x:Name="Counts" AutomationProperties.AutomationId="EvidenceCounts" Foreground="{StaticResource Muted}" Margin="0,9,0,8"/>
+          <DockPanel DockPanel.Dock="Top" Margin="0,9,0,8">
+            <Button DockPanel.Dock="Right" x:Name="InspectNames" AutomationProperties.AutomationId="EvidenceInspectNames" Content="集中核對全名" Click="BulkNames"/>
+            <Button DockPanel.Dock="Left" x:Name="LeaveGroup" AutomationProperties.AutomationId="EvidenceLeaveGroup" Content="↶ 返回清單" Click="ReadClaims" Visibility="Collapsed" Margin="0,0,8,0"/>
+            <CheckBox DockPanel.Dock="Left" x:Name="GroupForms" AutomationProperties.AutomationId="EvidenceGroupForms" Content="收合同寫法" VerticalAlignment="Center" IsChecked="True" Click="ReadClaims" Margin="0,0,12,0"
+                      ToolTip="只收合寫法和類型相同的項目。可以展開每處證據，身分與核准仍各自保留。"/>
+            <TextBlock x:Name="Counts" AutomationProperties.AutomationId="EvidenceCounts" Foreground="{StaticResource Muted}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,8,0"/>
+          </DockPanel>
           <Grid>
             <Grid.ColumnDefinitions><ColumnDefinition Width="255"/><ColumnDefinition/></Grid.ColumnDefinitions>
             <DockPanel Margin="0,0,10,0">
@@ -285,6 +309,19 @@
                   <TextBlock x:Name="Flags" AutomationProperties.AutomationId="EvidenceFlags" Foreground="{StaticResource Gold}" Margin="0,8" TextWrapping="Wrap"/>
                   <TextBox x:Name="Proof" AutomationProperties.AutomationId="EvidenceProof" Style="{StaticResource Read}" MaxHeight="240" AutomationProperties.Name="證據與引句"/>
                   <StackPanel x:Name="Approval" AutomationProperties.AutomationId="EvidenceApproval">
+                    <StackPanel x:Name="RelationScope" Visibility="Collapsed" Margin="0,8,0,0">
+                      <TextBlock x:Name="RelationTitle" Style="{StaticResource Label}" TextWrapping="Wrap"/>
+                      <TextBlock x:Name="SubjectName" TextWrapping="Wrap" Margin="0,4,0,3"/>
+                      <ComboBox x:Name="SubjectPerson" AutomationProperties.AutomationId="EvidenceSubjectPerson" AutomationProperties.Name="主體對應人物"/>
+                      <TextBlock x:Name="ObjectName" TextWrapping="Wrap" Margin="0,6,0,3"/>
+                      <ComboBox x:Name="ObjectPerson" AutomationProperties.AutomationId="EvidenceObjectPerson" AutomationProperties.Name="對象對應人物"/>
+                      <TextBlock Text="只列出已核准且寫法相符的人物。保留未連結時，這筆引句不會替該人物建立身分連結。" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                    </StackPanel>
+                    <StackPanel x:Name="StyleScope" Visibility="Collapsed" Margin="0,8,0,0">
+                      <TextBlock Text="這筆文體適用於哪裡？" Style="{StaticResource Label}"/>
+                      <ComboBox x:Name="StyleUse" AutomationProperties.AutomationId="EvidenceStyleUse" AutomationProperties.Name="中文文體的適用範圍"/>
+                      <TextBlock Text="指定對話或敘述後，遇到引號不完整或同一詞在引號內外都出現，就略過這筆譯例。核准後仍須另行允許引用。" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                    </StackPanel>
                     <Grid x:Name="LinkIdentity" AutomationProperties.AutomationId="EvidenceLinkIdentity" Margin="0,9,0,0">
                       <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
                       <ComboBox x:Name="Identity" AutomationProperties.AutomationId="EvidenceIdentity" AutomationProperties.Name="連結身分" SelectionChanged="IdentityChanged"/>
@@ -321,14 +358,19 @@
                       <TextBlock x:Name="Excerpt" AutomationProperties.AutomationId="EvidenceExcerpt" Margin="0,6" TextWrapping="Wrap"/>
                       <WrapPanel>
                         <Button x:Name="SetStart" AutomationProperties.AutomationId="EvidenceSetStart" Content="設為起點" Click="PickPoint"/>
-                        <Button x:Name="SetEnd" AutomationProperties.AutomationId="EvidenceSetEnd" Content="設為終點（不含）" Click="PickPoint" Margin="6,0"/>
+                        <Button x:Name="ThroughEnd" AutomationProperties.AutomationId="EvidenceThroughEnd" Content="到這段為止" Click="PickPoint" Margin="6,0,0,0"/>
+                        <Button x:Name="SetEnd" AutomationProperties.AutomationId="EvidenceSetEnd" Content="在這段前結束" Click="PickPoint" Margin="6,0"/>
                         <Button x:Name="ClearEnd" AutomationProperties.AutomationId="EvidenceClearEnd" Content="清除終點" Click="PickPoint"/>
                       </WrapPanel>
                       <TextBlock x:Name="RangeLabel" AutomationProperties.AutomationId="EvidenceRangeLabel" Margin="0,8" TextWrapping="Wrap" Foreground="{StaticResource Mint}"/>
                       <TextBlock Text="包含起點，不含終點。留空終點會延續至工作末尾。若有例外，分別授權例外前後的範圍。整個翻譯單元都在範圍內才可引用，人工指定優先。"
                          TextWrapping="Wrap" Foreground="{StaticResource Muted}"/>
                       <WrapPanel Margin="0,9,0,0">
-                        <CheckBox x:Name="Examples" AutomationProperties.AutomationId="EvidenceExamples" Content="允許引用引句"/>
+                        <StackPanel>
+                          <CheckBox x:Name="VerifyNames" AutomationProperties.AutomationId="EvidenceVerifyNames" Content="長篇也核對這組譯名"
+                                    ToolTip="只提供本段命中的原詞與核准譯名。整個核對範圍都在授權內才會提供。"/>
+                          <CheckBox x:Name="Examples" AutomationProperties.AutomationId="EvidenceExamples" Content="允許引用引句"/>
+                        </StackPanel>
                         <Button x:Name="Bind" AutomationProperties.AutomationId="EvidenceBind" Content="儲存引用範圍" Style="{StaticResource Commit}" Click="AddBinding"/>
                       </WrapPanel>
                     </StackPanel>

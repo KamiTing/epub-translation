@@ -5,6 +5,12 @@ from test_book_pipeline import server,review_provider,flow,review
 import review_state,workflow_policy,finalization,machine_resolution
 from store import dumps,Conflict
 
+def answer_issues(ctx, value):
+ if ctx.get('obligations'):
+  value['issue_verdicts']=[dict(issue_id=i['issue_id'],verdict=value['verdict'],source_quote=i['quote'],
+     translation_quote=i['translation'][:60],reason='逐項測試') for i in ctx['obligations']]
+ return value
+
 class MachineResolutionTests(unittest.TestCase):
  setUp=fixtures.PipelineTests.setUp
  tearDown=fixtures.PipelineTests.tearDown
@@ -17,14 +23,27 @@ class MachineResolutionTests(unittest.TestCase):
   self.reject_units=True;self.decision=decision;self.verdict=verdict;self.steps=[];self.bad_patch=False;self.pause_on=None
  def model(self,base,route,payload,*args,**kwargs):
   snap=json.loads(payload['messages'][-1]['content'].rsplit('\n',1)[-1]);phase=snap.get('resolution_phase')
-  if not phase:return fixtures.PipelineTests.model(self,base,route,payload,*args,**kwargs)
+  if not phase:
+   response=fixtures.PipelineTests.model(self,base,route,payload,*args,**kwargs)
+   message=response['choices'][0]['message']
+   value=json.loads(message['content'])
+   if 'patches' in value and self.decision in ('keep','repair'):
+    value['patches']=[]  # A competing patch to the same prefix is a separate conflict case.
+   if value.get('patches') and self.decision=='defer':
+    value['patches'][0]['after']='局修：'  # A retry confirms the archived fix.
+   for item in value.get('decisions',[]):
+    if item['id'].startswith('unit:'):
+     quote=item['evidence']['quote'].split('\n')[0]
+     item['evidence'].update(quote=quote,start_cp=0)
+   message['content']=dumps(value)
+   return response
   ctx=snap['resolution_context'];drafts=review.units(snap)
   self.steps.append((phase,ctx.get('unit_id'),payload['model']))
   if phase!='graph':e={'unit_id':ctx['unit_id'],'quote':drafts[ctx['unit_id']]['source_text'][:8]}
   if phase=='judge':
    value={'decision':self.decision,'reason':'測試分歧判斷','evidence':e,'spans':[{'before':'初稿：','instruction':'修正測試前綴'}] if self.decision=='repair' else []}
   elif phase=='repair':value={'replacements':[{'before':'不存在的片段' if self.bad_patch else s['before'],'after':'局修：'} for s in ctx['spans']]}
-  elif phase=='verify':value={'verdict':self.verdict,'reason':'測試局部驗證','evidence':e}
+  elif phase=='verify':value=answer_issues(ctx,{'verdict':self.verdict,'reason':'測試局部驗證','evidence':e})
   else:
    self.assertFalse(drafts)
    value={'decisions':[{'id':i['id'],'target_version':i['target_version'],'verdict':'uncertain','reason':'證據不足',
@@ -46,14 +65,14 @@ class MachineResolutionTests(unittest.TestCase):
   self.chapters=[c['id'] for c in fixtures.understanding.chapter_index(self.store,self.bid) if c['title'] in ('出発','真相')]
   self.store.save_term(self.bid,{'kind':'人物','source':'春人','target':'春人'})
   original_model=self.model;target_id=[]
-  before='春人は星霧の都を出発した。賢者レイは春人の師だった。'
+  before='春人從星霧之都出發了。賢者雷是春人的師父。'
   after='春人離開星霧之都。賢者雷是他的師父。'
   def model(base,route,payload,*args,**kwargs):
    snap=json.loads(payload['messages'][-1]['content'].rsplit('\n',1)[-1])
    response=original_model(base,route,payload,*args,**kwargs);value=json.loads(response['choices'][0]['message']['content'])
    if not snap.get('resolution_phase') and snap.get('check_stage','understand')=='understand':
     unit=next(u for u in review.units(snap).values() if before in u['editable_translation']);target_id.append(unit['unit_id'])
-    value['patches'].append({'unit_id':unit['unit_id'],'before':before,'after':after,'reason':'測試有依據的代名詞','evidence':before})
+    value['patches'].append({'unit_id':unit['unit_id'],'before':before,'after':after,'reason':'測試有依據的代名詞','evidence':unit['source_text']})
    elif snap.get('resolution_phase')=='verify' and snap['resolution_context'].get('name_alignment'):
     ctx=snap['resolution_context'];text=ctx['proposed_translation'];mentions=ctx['name_alignment']['mentions']
     value['name_alignments']={'mentions':[
@@ -81,6 +100,26 @@ class MachineResolutionTests(unittest.TestCase):
   self.assertTrue(all(model==('long' if phase=='repair' else 'judge') for phase,_,model in self.steps if phase!='verify'))
   self.assertEqual({model for phase,_,model in self.steps if phase=='verify'},{'long','judge'})
   self.assertEqual(self.store.db.execute('SELECT COUNT(*) FROM human_decisions').fetchone()[0],0)
+  import native_review
+  def rows():
+   return native_review.handle(self.store,self.bid,dict(chapter=self.chapters[0]))['rows']
+  checked=rows()
+  for row in checked:
+   self.assertEqual((row['audit'],row['recheck']),('approved','approved'))
+   self.assertTrue(row['checked'])
+   verified=[h for h in row['history'] if h.get('kind')=='repair']
+   self.assertEqual({h['stage'] for h in verified},{'audit','recheck'})
+   self.assertTrue(all(h['after']==row['before'] and h['before']!=h['after'] for h in verified))
+   self.assertTrue(any(h.get('verdict')=='rejected' for h in row['history']))
+  original=checked[0]
+  with self.store.db:
+   self.store.db.execute("""UPDATE requests SET receipt=json_set(receipt,'$.local_decision','stale')
+    WHERE job IN (SELECT s.job FROM machine_resolution_steps s JOIN machine_resolution_attempts a ON s.attempt=a.id
+     WHERE a.unit=? AND s.step='verify_recheck1')""",(original['unit'],))
+  stale=rows()[0]
+  self.assertFalse(stale['checked'])
+  self.assertEqual(stale['selected'],original['selected'])
+  self.assertFalse(any(h.get('kind')=='repair' and h['stage']=='recheck' for h in stale['history']))
  def test_defer_is_nonblocking_warning_and_not_called_again(self):
   self.configure('defer');result=self.run_one()
   self.assertEqual(result['state'],'completed_with_warnings',result.get('error'))
@@ -331,7 +370,7 @@ class MachineResolutionTests(unittest.TestCase):
    result=self.model(base,route,payload,*args,**kwargs)
    snap=json.loads(payload['messages'][-1]['content'].rsplit('\n',1)[-1])
    if snap.get('resolution_phase')=='verify' and payload['model']=='long':
-    result['choices'][0]['message']['content']=dumps({'verdict':'rejected','reason':'修後複查仍有錯義','evidence':{'unit_id':snap['resolution_context']['unit_id'],'quote':snap['draft_chapters'][0]['units'][0]['source_text'][:8]}})
+    result['choices'][0]['message']['content']=dumps(answer_issues(snap['resolution_context'],{'verdict':'rejected','reason':'修後複查仍有錯義','evidence':{'unit_id':snap['resolution_context']['unit_id'],'quote':snap['draft_chapters'][0]['units'][0]['source_text'][:8]}}))
    return result
   with patch.object(server,'translate_api',side_effect=self.initial),patch.object(review_provider,'api_call',side_effect=model):result=self.wait(self.launch([self.chapters[0]]))
   self.assertEqual(result['state'],'completed_with_warnings')
@@ -340,6 +379,14 @@ class MachineResolutionTests(unittest.TestCase):
   for unit in self.store.units(self.bid,self.chapters[0])['items']:
    text=self.store.db.execute('SELECT text FROM revisions WHERE id=?',(unit['selected'],)).fetchone()[0]
    self.assertTrue(text.startswith('初稿：'))
+  import native_review
+  for row in native_review.handle(self.store,self.bid,dict(chapter=self.chapters[0]))['rows']:
+   history={h['stage']:h for h in row['history'] if h.get('kind')=='repair'}
+   self.assertEqual(history['audit']['after'],history['recheck']['after'])
+   self.assertEqual([history[s]['verdict'] for s in ('audit','recheck')],['approved','rejected'])
+   self.assertTrue(history['recheck']['after'].startswith('局修：'))
+   self.assertNotEqual(row['before'],history['recheck']['after'])
+   self.assertFalse(row['checked'])
  def test_machine_policy_and_warning_filter_persist(self):
   from session_schema import validate
   validate('setup',{'workflow':workflow_policy.normalize({'review_mode':'machine','max_repair_rounds':2})})

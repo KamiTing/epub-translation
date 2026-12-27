@@ -24,13 +24,24 @@ public partial class MainWindow
         if (navigating || !connected || host == null) return;
         var dialog = new ImportWindow(host) { Owner = this };
         if (dialog.ShowDialog() != true) return;
+        openingImport = true;
+        try { await OpenImportedBookAsync(host, dialog.BookId); }
+        finally
+        {
+            openingImport = false;
+            FinishDeferredClose();
+        }
+    }
+
+    private async Task OpenImportedBookAsync(CoreHost core, string bookId)
+    {
         navigating = true;
         Workspace.IsEnabled = Navigation.IsEnabled = ConfigureModels.IsEnabled = false;
         try
         {
-            model.Load(await LibraryCatalog.LoadAsync(host, lifetime.Token));
+            model.Load(await LibraryCatalog.LoadAsync(core, lifetime.Token));
             model.Navigate(true);
-            model.Open(model.Project(dialog.BookId));
+            model.Open(model.Project(bookId));
             DetailView.ScrollToHome();
         }
         catch (Exception)
@@ -91,6 +102,7 @@ public partial class MainWindow
         {
             navigating = openingStudio = false;
             SetReadingAvailability(workflow?.Busy == true);
+            FinishDeferredClose();
         }
     }
 
