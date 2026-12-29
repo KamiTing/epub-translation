@@ -95,4 +95,4 @@ D04 分開計算正文採用、共享記憶發布與成品預檢。若正文已�
 | 中斷與派送 | `core/dispatch_state.py`、`core/dispatch_recovery.py`、`core/volume_handoff.py` |
 | 變更與採用 | `core/repair_policy.py`、`core/book_pipeline.py`、`core/machine_resolution.py`。另查 `core/selection_evidence.py` |
 
-[0.46.0 總設計原案](https://github.com/KamiTing/epub-translation/blob/e53947d8e8deecbcadec3a0db095a468237b319c/docs/plans/README.md) 的第 283–351、1370–1506、1509–1540 行保留工作邊界、依賴傳遞、設定變更與閱讀修改方案。第 1545–1562、1587–1598 行列出跨卷及重試的判定條件。
+[0.46.0 總設計原案](https://github.com/KamiTing/epub-translation/blob/bedca9a52dd2f7b71d3c4eee1e3b93a190aa0b20/docs/plans/README.md) 的第 283–351、1370–1506、1509–1540 行保留工作邊界、依賴傳遞、設定變更與閱讀修改方案。第 1545–1562、1587–1598 行列出跨卷及重試的判定條件。

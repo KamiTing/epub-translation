@@ -10,3 +10,6 @@ __pycache__/
 .env.*
 *.log
 releases/
+*.bundle
+*.zip
+*.7z

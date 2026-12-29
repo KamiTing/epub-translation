@@ -2,7 +2,7 @@
 
 [JavaScript 退場計畫](README.md) · [施工追蹤](../../../施工追蹤.md) · [WPF 歷史驗收](../../../desktop-wpf/VALIDATION.json)
 
-**D 已完成。** [還原與承接證據](../../evaluations/2026-12-26-native-only/d.md) · [移除前測試來源](https://github.com/KamiTing/epub-translation/tree/b94ee9c1586c97ebfcad5f669c066460efadb6bf/tests) · [現行驗收指令](https://github.com/KamiTing/epub-translation/blob/e11e6d15baa7a1fd4e98fc1883743768dc81a0b1/RELEASE-CHECKLIST.md)。本表 68 個受版本控制的 CJS／MJS 均已封存，另移除兩個只服務舊桌面的 Python 入口。四支本機專用 CJS 保留在 G0。以下記錄各階段的判斷。
+**D 已完成。** [還原與承接證據](../../evaluations/2026-12-26-native-only/d.md) · [移除前測試來源](https://github.com/KamiTing/epub-translation/tree/a96de79276c6d4702ea6575d487c301545e5f2e8/tests) · [現行驗收指令](https://github.com/KamiTing/epub-translation/blob/e64fda4afc07dd15da7b9b7cc35f736a490d5825/RELEASE-CHECKLIST.md)。本表 68 個受版本控制的 CJS／MJS 均已封存，另移除兩個只服務舊桌面的 Python 入口。四支本機專用 CJS 已改為僅在本機壓縮保存。以下記錄各階段的判斷。
 
 G0 盤點 60 個 CJS、12 個 MJS，含測試工具及真人實驗輔助。這是本機的清單。公開版有 68 個，另外四個本機輔助檔只列名稱及驗收用途。每個檔案歸一個主要類別。有的檔案會同時走過幾個功能，移除前仍須逐項核對必要操作。
 
@@ -31,7 +31,7 @@ G0 盤點 60 個 CJS、12 個 MJS，含測試工具及真人實驗輔助。這�
 
 ## G1 補驗結論｜0.46.0-rc.5
 
-**已補齊四類原生操作。** [實測數據與沿用依據](../../evaluations/2026-12-26-native-only/g1.md) · [候選來源](https://github.com/KamiTing/epub-translation/tree/e9c163b28768c3afd3df1cd20a0679235a9880e5)。下表列出覆蓋原缺口的入口。以下 rc.2 清單保留當時判定，供 D 逐項核對。
+**已補齊四類原生操作。** [實測數據與沿用依據](../../evaluations/2026-12-26-native-only/g1.md) · [候選來源](https://github.com/KamiTing/epub-translation/tree/2b93603118546e10bad707ef65952ed5f69aad34)。下表列出覆蓋原缺口的入口。以下 rc.2 清單保留當時判定，供 D 逐項核對。
 
 | 原缺口 | 可用的原生操作及實測 |
 |---|---|
@@ -42,7 +42,7 @@ G0 盤點 60 個 CJS、12 個 MJS，含測試工具及真人實驗輔助。這�
 
 ## G1 當時核對｜0.46.0-rc.2
 
-[同版驗收結果](../../evaluations/2026-12-26-native-only/g1.md) · [受驗來源 9e659e2](https://github.com/KamiTing/epub-translation/tree/9e659e26a0155c67b37e3adb6eb0fcba07da74e3)
+[同版驗收結果](../../evaluations/2026-12-26-native-only/g1.md) · [受驗來源 9e659e2](https://github.com/KamiTing/epub-translation/tree/b4dff09287e9ff1a621aea090f7ada0185aa9b50)
 
 以下依前表的 11 類各列一筆。**四個合成任務通過仍須保留備援**。候選版缺少某項操作時，核心函式能單獨執行，只能證明有可沿用的能力。下列原碼路徑均從上方受驗來源根目錄起算。
 

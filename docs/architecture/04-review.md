@@ -81,4 +81,4 @@
 | 分流、修正與定案 | `core/repair_routing.py`、`core/local_repair.py`、`core/machine_resolution.py`、`core/resolution_graph.py`、`core/translation_coverage.py`、`core/finalization.py` |
 | 證據與回放 | `core/repair_scope.py`、`core/repair_merge.py`、`core/repair_decisions.py`、`core/repair_obligations.py`、`core/repair_integrity.py`、`core/selected_links.py` |
 
-[0.46.0 總設計原案](https://github.com/KamiTing/epub-translation/blob/e53947d8e8deecbcadec3a0db095a468237b319c/docs/plans/README.md) 的第 99–121、1029–1156、1206–1363 行可查判定契約、品質分級提案與原有修正規則。
+[0.46.0 總設計原案](https://github.com/KamiTing/epub-translation/blob/bedca9a52dd2f7b71d3c4eee1e3b93a190aa0b20/docs/plans/README.md) 的第 99–121、1029–1156、1206–1363 行可查判定契約、品質分級提案與原有修正規則。

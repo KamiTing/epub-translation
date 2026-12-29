@@ -61,4 +61,4 @@
 - 狀態與工作查 `core/desktop_contract.py`、`core/desktop_snapshot.py`、`desktop-wpf/Workflow/WorkflowPanel.xaml`、`desktop-wpf/Editor/EditorDrafts.cs`。
 - 閱讀與寫回查 `desktop-wpf/Reading/ReadingDocument.cs`、`desktop-wpf/Reading/ReadingBuffer.cs`、`core/native_document.py`、`core/document_edits.py`。
 
-[0.46.0 總設計原案](https://github.com/KamiTing/epub-translation/blob/e53947d8e8deecbcadec3a0db095a468237b319c/docs/plans/README.md) 的第 1754–1773、1862–1919、1922–2084、2121–2197、2200–2257 行可回看原生介面契約、動線與閱讀器規劃。
+[0.46.0 總設計原案](https://github.com/KamiTing/epub-translation/blob/bedca9a52dd2f7b71d3c4eee1e3b93a190aa0b20/docs/plans/README.md) 的第 1754–1773、1862–1919、1922–2084、2121–2197、2200–2257 行可回看原生介面契約、動線與閱讀器規劃。

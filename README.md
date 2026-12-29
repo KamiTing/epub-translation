@@ -8,6 +8,8 @@
 
 ## 第一次使用
 
+**從舊版原始碼更新時**，請先閱讀[原生版歷史整理與接續方式](docs/evaluations/2026-12-26-native-only/retirement.md)。舊桌面與網頁原型只保留在本機壓縮備份。已安裝的 WPF 程式與書庫可照常使用。
+
 1. 先依[環境與建置說明](desktop-wpf/README.md)在 Windows x64 建立新目錄。需要 .NET 10 SDK、Desktop Runtime、PowerShell 7 和裝好[鎖定套件](requirements.lock.txt)的 Python 3.11。原始碼不含個人書庫、登入資訊及模型。
 2. 在新目錄開啟「譯本工房.exe」。用 `--sample` 進入合成範例，或直接開啟獨立空庫。匯入書籍後進工作區，選章節及範圍，再預覽會處理的段落和資料去向。
 3. 已依[安裝與回退說明](desktop-wpf/tests/native-install.md)完成獨立安裝時，才用「啟動譯本工房.cmd」。若看到書庫占用，先儲存並關閉持有書庫的程式。若提示修復，先核對套件、Python 和原書庫。請勿刪除鎖檔、用空庫代替或以舊庫覆蓋新稿。
@@ -33,4 +35,4 @@ Codex 訂閱現在使用工房專用環境。若提示登入，請在模型設�
 
 [總設計](總設計.md) · [施工追蹤](施工追蹤.md) · [決策與取捨](docs/decisions/README.md) · [實驗與驗收](docs/experiments/README.md) · [歷史索引](docs/archive/README.md) · [版本歷程](CHANGELOG.md) · [原始碼授權](LICENSE) · [第三方相依](THIRD_PARTY.json)
 
-歷史資料可查閱[上一版完整說明與舊介面操作對照](https://github.com/KamiTing/epub-translation/blob/b94ee9c1586c97ebfcad5f669c066460efadb6bf/README.md)、[原生正式版及歷次驗收](desktop-wpf/VALIDATION.json)及[舊桌面 0.42.8 紀錄](VALIDATION.json)。歷史建置指令僅適用於該次來源。
+歷史資料可查閱[上一版完整說明與舊介面操作對照](https://github.com/KamiTing/epub-translation/blob/a96de79276c6d4702ea6575d487c301545e5f2e8/README.md)、[原生正式版及歷次驗收](desktop-wpf/VALIDATION.json)及[舊桌面 0.42.8 紀錄](VALIDATION.json)。歷史建置指令僅適用於該次來源。

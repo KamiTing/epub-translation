@@ -4,7 +4,7 @@
 
 這裡回答「為什麼這樣做」和「什麼證據值得改」。**正式**指桌面 0.46.0、核心 0.42.8、書庫 9。**候選**只供比較，**開發**尚未發布。遇到同名舊方案，先看生效版本，再查當時的受驗範圍。
 
-行號對應整理前的原稿。「設」指 [e53947d 總設計](https://github.com/KamiTing/epub-translation/blob/e53947d8e8deecbcadec3a0db095a468237b319c/docs/plans/README.md)，「追」指 [e53947d 施工追蹤](https://github.com/KamiTing/epub-translation/blob/e53947d8e8deecbcadec3a0db095a468237b319c/施工追蹤.md)，「開」指未發布的 e63360d 施工追蹤，另見[歷史索引](../archive/README.md)。
+行號對應整理前的原稿。「設」指 [e53947d 總設計](https://github.com/KamiTing/epub-translation/blob/bedca9a52dd2f7b71d3c4eee1e3b93a190aa0b20/docs/plans/README.md)，「追」指 [e53947d 施工追蹤](https://github.com/KamiTing/epub-translation/blob/bedca9a52dd2f7b71d3c4eee1e3b93a190aa0b20/施工追蹤.md)，「開」指未發布的 e63360d 施工追蹤，另見[歷史索引](../archive/README.md)。
 
 ## 先判斷讀者能不能用
 
@@ -45,7 +45,7 @@
 | **正式**　Basalt Qwen4 僅供參考譯本提取。撤下 X03 譯文預檢 | 本機預檢曾誤退合理合譯，省下的訂閱用量伴隨漏修。舊設定保留原檔，相關角色須重選 | 重議須先解決交付契約、合譯反例與漏掉的詞義，再驗獨立效益。取證成績不能移用 |
 | **測試規則**　新 OpenAI 實驗優先用官方 API Key。明選訂閱或重現舊試驗時依當次指示 | 查到模型清單不能證明檔位、權限或可用額度。自動切換供應商會改變資料去向及費用 | 端點、角色或服務變更須重核授權。缺權限先回報，不默換模型、計費方式或重送 |
 
-正式入口以[工作選項](https://github.com/KamiTing/epub-translation/blob/e53947d8e8deecbcadec3a0db095a468237b319c/desktop-wpf/Workflow/WorkflowPanel.xaml)、[工作設定](https://github.com/KamiTing/epub-translation/blob/e53947d8e8deecbcadec3a0db095a468237b319c/desktop-wpf/Workflow/WorkflowCommands.cs)及[模型選單](https://github.com/KamiTing/epub-translation/blob/e53947d8e8deecbcadec3a0db095a468237b319c/desktop-wpf/Models/ModelRole.cs)為準。設 56、144 的早期敘述不適用於逐段親閱。兩種轉繁預設見[初譯轉接](https://github.com/KamiTing/epub-translation/blob/e53947d8e8deecbcadec3a0db095a468237b319c/core/output_adapter.py)及[簡中處理](https://github.com/KamiTing/epub-translation/blob/e53947d8e8deecbcadec3a0db095a468237b319c/core/server.py)。
+正式入口以[工作選項](https://github.com/KamiTing/epub-translation/blob/bedca9a52dd2f7b71d3c4eee1e3b93a190aa0b20/desktop-wpf/Workflow/WorkflowPanel.xaml)、[工作設定](https://github.com/KamiTing/epub-translation/blob/bedca9a52dd2f7b71d3c4eee1e3b93a190aa0b20/desktop-wpf/Workflow/WorkflowCommands.cs)及[模型選單](https://github.com/KamiTing/epub-translation/blob/bedca9a52dd2f7b71d3c4eee1e3b93a190aa0b20/desktop-wpf/Models/ModelRole.cs)為準。設 56、144 的早期敘述不適用於逐段親閱。兩種轉繁預設見[初譯轉接](https://github.com/KamiTing/epub-translation/blob/bedca9a52dd2f7b71d3c4eee1e3b93a190aa0b20/core/output_adapter.py)及[簡中處理](https://github.com/KamiTing/epub-translation/blob/bedca9a52dd2f7b71d3c4eee1e3b93a190aa0b20/core/server.py)。
 
 依據見設 651–669、729–778、1648–1667、2140–2146，追 469–506、589–604、916–922。
 
@@ -72,7 +72,7 @@
 | **正式 TC06**　可讀工作稿與正式出版分開 | 已知缺口、必要判定未過或相依身分未決須先處理。只有語意證據不足且無其他阻擋時，依設定列明可確認的未驗範圍 | 重新預檢後才確認。確認使用未驗稿仍標未驗。版本或證據改變須重驗 |
 | **開發 P5e-2、3**　同一現稿座標合併修正，逐處、逐項、整稿各取同版結論 | 曾有整稿雙過仍丟失補正和因果。跨段引文保留全證，只改唯一焦點。衝突、超過六處或缺證就保留現稿 | 既有單案與離線證據先沿用，再查其他自然漏失及 GUI 實際採用。單案修通仍不得改凍結稿或正式預設 |
 
-依據見設 1050–1105、1137–1156、1206–1344、2538–2551，開 305–309、333–346。一般輪數另見[工作設定](https://github.com/KamiTing/epub-translation/blob/e53947d8e8deecbcadec3a0db095a468237b319c/desktop-wpf/Workflow/WorkflowCommands.cs)。
+依據見設 1050–1105、1137–1156、1206–1344、2538–2551，開 305–309、333–346。一般輪數另見[工作設定](https://github.com/KamiTing/epub-translation/blob/bedca9a52dd2f7b71d3c4eee1e3b93a190aa0b20/desktop-wpf/Workflow/WorkflowCommands.cs)。
 
 ## 沿用、成本與失敗復原
 
@@ -93,4 +93,4 @@
 | **正式 R01～R06**　書庫與工作區共用工作稿。只編輯可確定歸屬的工作稿譯文 | 分開修兩份會失去版本依據。純分段保留既有語意核對，改字重核受影響處。原文、對照及成品唯讀 | 歸屬不明保留輸入待處理。未確認輸入先擋該書出版和升降版。獨立試讀器多對多舊稿須另驗移轉 |
 | **正式 R06**　保留作者章標，重名依來源位置區分，末章標示試讀結束 | 初讀曾把一章讀完誤認為全程結束。序號正規化會混淆小數章，舊成品與工作稿重排後也會開錯章 | 新格式或重分卷須重驗目錄、跳轉、書籤和章末。到達末頁不能代填完讀 |
 
-依據見追 153–185、[整合驗收](https://github.com/KamiTing/epub-translation/blob/e53947d8e8deecbcadec3a0db095a468237b319c/docs/evaluations/2026-12-26-native-only/rc7.md)及[正式版驗收](https://github.com/KamiTing/epub-translation/blob/e53947d8e8deecbcadec3a0db095a468237b319c/docs/evaluations/2026-12-26-native-only/0.46.0.md)。原生操作通過與翻譯品質分別驗收。
+依據見追 153–185、[整合驗收](https://github.com/KamiTing/epub-translation/blob/bedca9a52dd2f7b71d3c4eee1e3b93a190aa0b20/docs/evaluations/2026-12-26-native-only/rc7.md)及[正式版驗收](https://github.com/KamiTing/epub-translation/blob/bedca9a52dd2f7b71d3c4eee1e3b93a190aa0b20/docs/evaluations/2026-12-26-native-only/0.46.0.md)。原生操作通過與翻譯品質分別驗收。

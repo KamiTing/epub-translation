@@ -16,7 +16,8 @@ FORBIDDEN = {
     'pnpm-lock.yaml', '.npmrc', 'node.exe', 'npm.cmd', 'npx.cmd', 'electron.exe', 'esbuild.exe',
     'libnode.dll', 'chrome.dll', 'libcef.dll', 'webview2loader.dll', '啟動demo.cmd',
 }
-EXTENSIONS = {'.js', '.cjs', '.mjs', '.jsx', '.ts', '.tsx', '.asar', '.node'}
+EXTENSIONS = {'.js', '.cjs', '.mjs', '.jsx', '.ts', '.tsx', '.asar', '.node',
+              '.html', '.htm', '.css', '.vue', '.svelte', '.bundle', '.zip', '.7z'}
 
 
 def check(condition, detail):

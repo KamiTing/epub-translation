@@ -2,13 +2,13 @@
 
 2026-12-26　[施工追蹤](../../../施工追蹤.md) · [施工與驗收計畫](../../plans/2026-12-26-native-only/README.md) · [舊操作承接](../../plans/2026-12-26-native-only/legacy-tests.md) · [G1 整合證據](g1.md)
 
-**D 通過隔離驗收。** [0.46.0-rc.6 程式來源](https://github.com/KamiTing/epub-translation/tree/e11e6d15baa7a1fd4e98fc1883743768dc81a0b1)只提供 Windows 原生桌面。正式版 0.45.1、原啟動檔、個人書庫與 G0 備援維持原狀。沒有切換 R06、連線模型、送出書稿或安裝套件。
+**D 通過隔離驗收。** [0.46.0-rc.6 程式來源](https://github.com/KamiTing/epub-translation/tree/e64fda4afc07dd15da7b9b7cc35f736a490d5825)只提供 Windows 原生桌面。正式版 0.45.1、原啟動檔、個人書庫與 G0 備援維持原狀。沒有切換 R06、連線模型、送出書稿或安裝套件。
 
 ## 先驗還原
 
 | 保存對象 | 實際核對 |
 |---|---|
-| [G1 移除前的 Git 來源](https://github.com/KamiTing/epub-translation/tree/b94ee9c1586c97ebfcad5f669c066460efadb6bf) | 只讀取已追蹤檔案。另存來源、Git 版本及逐檔清單，從空目錄還原 839 個檔案，逐檔相符。173 個待移除檔案均已還原。 |
+| [G1 移除前的 Git 來源](https://github.com/KamiTing/epub-translation/tree/a96de79276c6d4702ea6575d487c301545e5f2e8) | 只讀取已追蹤檔案。另存來源、Git 版本及逐檔清單，從空目錄還原 839 個檔案，逐檔相符。173 個待移除檔案均已還原。 |
 | 舊桌面 0.42.8 | 在發行目錄外保存程式、原始碼、產物、相依鎖檔、授權、Electron 45.6.0 與 CPython 3.11.0 x64。程式封存共 1,980 檔。離線驗證工具及合成書庫分開保存。 |
 | 舊稿實讀 | 從還原版開啟合成系列《星渡郵便局》的《月光信差》第一章，核對原文、編輯欄、人工選稿及版本紀錄。關閉後再開驗同一筆。4 本書、10 筆修訂、1 份成品均保留。原庫未開啟。 |
 
@@ -19,23 +19,23 @@
 | 舊桌面程式 ZIP | `f3345ffb3b6f17468d1797229730988bd7e4999868ae212a53064d29ddc68df7` |
 | 移除前來源 ZIP | `429d2bd5b4d1e9d088d6a81e1e7bfb2fe3e1ddbcd6c407a522976aa76b7f2b88` |
 
-封存不含個人書庫、憑證或模型。G0 原有五支私人實驗輔助程式含本機路徑，未加入程式包或 Git，仍留在 G0。驗收紀錄不附個人目錄及原始書稿。
+封存不含個人書庫、憑證或模型。G0 原有五支私人實驗輔助程式含本機路徑，未加入程式包或 Git，當時留在 G0，後續改為僅在本機壓縮保存。驗收紀錄不附個人目錄及原始書稿。
 
 ## 移除範圍與建置差異
 
 移除 173 個追蹤檔，包含前端介面及產物 90、舊桌面 8、專用 JavaScript 測試 68、僅供舊端對照的 Python 入口 2、npm 設定及鎖檔 2、退出元件的授權檔 2、舊啟動檔 1。保留核心、舊模型設定相容案例、桌面契約與快照樣本。歷史授權隨封存保留。
 
-- [發行識別](https://github.com/KamiTing/epub-translation/blob/e11e6d15baa7a1fd4e98fc1883743768dc81a0b1/NATIVE-RELEASE.json) · [重建與核對](https://github.com/KamiTing/epub-translation/blob/e11e6d15baa7a1fd4e98fc1883743768dc81a0b1/RELEASE-CHECKLIST.md) · [原生使用說明](https://github.com/KamiTing/epub-translation/blob/e11e6d15baa7a1fd4e98fc1883743768dc81a0b1/desktop-wpf/README.md)
+- [發行識別](https://github.com/KamiTing/epub-translation/blob/e64fda4afc07dd15da7b9b7cc35f736a490d5825/NATIVE-RELEASE.json) · [重建與核對](https://github.com/KamiTing/epub-translation/blob/e64fda4afc07dd15da7b9b7cc35f736a490d5825/RELEASE-CHECKLIST.md) · [原生使用說明](https://github.com/KamiTing/epub-translation/blob/e64fda4afc07dd15da7b9b7cc35f736a490d5825/desktop-wpf/README.md)
 - 使用 .NET 10 SDK 10.0.405、PowerShell 7 與 Python 3.11。只複製必要建置來源到空目錄，PATH 找不到 Node、npm、npx、Electron 或 esbuild。新建置及套件檢查通過。原生組件 `974cc314e63b`，核心 0.42.8 `ee35718a329a`，API 1，書庫 9。
 - 與 rc.5 比對 296 個建置輸入，差異限於 WPF 專案版號、操作說明、核心識別及啟動檢查。核心預設只識別自身，拒絕舊宿主。原生宿主仍走同一核心核對和書庫交接流程。API、儲存格式、翻譯策略、所有 WPF 程式與版面都沒改。
-- [交付清單](https://github.com/KamiTing/epub-translation/blob/e11e6d15baa7a1fd4e98fc1883743768dc81a0b1/SHA256-MANIFEST.json)涵蓋 553 個來源檔，[16 個 Python 套件](https://github.com/KamiTing/epub-translation/blob/e11e6d15baa7a1fd4e98fc1883743768dc81a0b1/THIRD_PARTY.json)與鎖檔和受驗環境相符。套件 `native.json` 驗證 199 個檔案，與 rc.5 相差 5 個。三個為原生執行檔、組件及版本相依資訊，兩個為上述核心檔。來源、套件及必要工具的 JS 執行相依均為 0。
+- [交付清單](https://github.com/KamiTing/epub-translation/blob/e64fda4afc07dd15da7b9b7cc35f736a490d5825/SHA256-MANIFEST.json)涵蓋 553 個來源檔，[16 個 Python 套件](https://github.com/KamiTing/epub-translation/blob/e64fda4afc07dd15da7b9b7cc35f736a490d5825/THIRD_PARTY.json)與鎖檔和受驗環境相符。套件 `native.json` 驗證 199 個檔案，與 rc.5 相差 5 個。三個為原生執行檔、組件及版本相依資訊，兩個為上述核心檔。來源、套件及必要工具的 JS 執行相依均為 0。
 
 ## 只複驗受影響部分
 
 | 路徑 | 觀察結果 |
 |---|---|
-| 核心及必要工具 | [識別 7、啟動 3、設定 5](https://github.com/KamiTing/epub-translation/blob/e11e6d15baa7a1fd4e98fc1883743768dc81a0b1/tests/native-checks.md) 全通過，無略過。故意損壞核心後，預設入口、指定核心、獨立匯出和三支交付工具均拒絕。三工具的業務結果與 G1 一致，升版接續重送 0。 |
-| 一般啟動與回退 | [回退節](https://github.com/KamiTing/epub-translation/blob/e11e6d15baa7a1fd4e98fc1883743768dc81a0b1/desktop-wpf/tests/native-install.md) 5/5。舊標記及錯誤前版均拒絕且沒有修改檔案。從一般啟動檔依序啟動 rc.6、0.45.1、rc.6。10 次抽查控制項、載入模組與子程序，均為原生畫面，未見 JS 或瀏覽器元件。 |
+| 核心及必要工具 | [識別 7、啟動 3、設定 5](https://github.com/KamiTing/epub-translation/blob/e64fda4afc07dd15da7b9b7cc35f736a490d5825/tests/native-checks.md) 全通過，無略過。故意損壞核心後，預設入口、指定核心、獨立匯出和三支交付工具均拒絕。三工具的業務結果與 G1 一致，升版接續重送 0。 |
+| 一般啟動與回退 | [回退節](https://github.com/KamiTing/epub-translation/blob/e64fda4afc07dd15da7b9b7cc35f736a490d5825/desktop-wpf/tests/native-install.md) 5/5。舊標記及錯誤前版均拒絕且沒有修改檔案。從一般啟動檔依序啟動 rc.6、0.45.1、rc.6。10 次抽查控制項、載入模組與子程序，均為原生畫面，未見 JS 或瀏覽器元件。 |
 | 同庫保留最新手改 | 用《白塔的回信》寫入人工稿和書籤，原有 10 筆修訂全部保留，新增 1 筆修訂及 1 筆命令回執。另 14 段不變。前版及新版均能讀回，沒有用備份庫覆寫。 |
 | 暫停工作 | 《月光信差》預覽顯示第一章初譯已存 3／4、待補 1、既有派送 1 次，取消後未派送。原有 4 筆定案、1 筆派送及其回執、1 份成品和工作範圍不變。 |
 

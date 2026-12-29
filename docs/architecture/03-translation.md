@@ -132,4 +132,4 @@
 | 分窗與取證 | `core/analysis_windows.py`、`core/memory_context.py`、`core/memory_pages.py`、`core/knowledge_route.py` |
 | 預覽與實送 | `core/context_preview.py`、`core/inline_draft.py`、`core/sakura_wire.py`。另查 `core/role_preview.py` |
 
-[0.46.0 總設計原案](https://github.com/KamiTing/epub-translation/blob/e53947d8e8deecbcadec3a0db095a468237b319c/docs/plans/README.md) 的第 651–778、783–839、846–876、905–1022 行保留階段契約、候選流程與檢索細節。
+[0.46.0 總設計原案](https://github.com/KamiTing/epub-translation/blob/bedca9a52dd2f7b71d3c4eee1e3b93a190aa0b20/docs/plans/README.md) 的第 651–778、783–839、846–876、905–1022 行保留階段契約、候選流程與檢索細節。

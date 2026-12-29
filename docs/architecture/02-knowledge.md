@@ -137,4 +137,4 @@ EPUB 作者原註按原文版次、段落和字元位置顯示。整卷清單可
 | 整卷與分組 | `core/parallel_clues.py`、`core/reference_volume.py`、`core/reference_groups.py`、`desktop-wpf/Series/Evidence/VolumeExtraction.cs` |
 | 長篇譯名與職務 | `core/analysis_forms.py`、`core/name_policy.py`、`core/claim_guard.py`、`tests/test_analysis_forms.py` |
 
-[0.46.0 總設計原案](https://github.com/KamiTing/epub-translation/blob/e53947d8e8deecbcadec3a0db095a468237b319c/docs/plans/README.md) 的第 440–504、508–622、625–644 行保留各路徑的欄位與整卷增量規劃。第 2571–2608、2776–2849 行列出 K10 的驗收方式。
+[0.46.0 總設計原案](https://github.com/KamiTing/epub-translation/blob/bedca9a52dd2f7b71d3c4eee1e3b93a190aa0b20/docs/plans/README.md) 的第 440–504、508–622、625–644 行保留各路徑的欄位與整卷增量規劃。第 2571–2608、2776–2849 行列出 K10 的驗收方式。

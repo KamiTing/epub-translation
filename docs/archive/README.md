@@ -8,8 +8,8 @@
 
 | 來源 | 用途 |
 |---|---|
-| [設　原總設計](https://github.com/KamiTing/epub-translation/blob/e53947d8e8deecbcadec3a0db095a468237b319c/docs/plans/README.md) | 0.46.0 主線，2,958 行。含早期提案、規則、試作設計、操作與實驗。 |
-| [追　原施工追蹤](https://github.com/KamiTing/epub-translation/blob/e53947d8e8deecbcadec3a0db095a468237b319c/施工追蹤.md) | 同一提交，1,830 行。保留逐版驗收、數據、舊入口及當時的限制。 |
+| [設　原總設計](https://github.com/KamiTing/epub-translation/blob/bedca9a52dd2f7b71d3c4eee1e3b93a190aa0b20/docs/plans/README.md) | 0.46.0 主線，2,958 行。含早期提案、規則、試作設計、操作與實驗。 |
+| [追　原施工追蹤](https://github.com/KamiTing/epub-translation/blob/bedca9a52dd2f7b71d3c4eee1e3b93a190aa0b20/施工追蹤.md) | 同一提交，1,830 行。保留逐版驗收、數據、舊入口及當時的限制。 |
 | 開　未發布開發紀錄 | 本機開發分支 e63360d，施工追蹤 1,869 行。與公開版的差異見下表。開發編號供本機查閱，GitHub 正式版不含這批程式。 |
 | 本機研究紀錄 | 另存整理前的兩份原稿。2,044 行的本機追蹤另有早期研究、驗收畫面與私人工作檔索引。公開頁只保留去識別化結果。 |
 
@@ -50,18 +50,18 @@
 
 | 版本與工作 | 當時確認的範圍 | 查證 |
 |---|---|---|
-| 0.46.0，G0、A／B／C、G1、D、R06 | 原生四條任務、退場封存、接續預覽、閱讀器整合、章末、共用作者章標、審核狀態和升級回退。真人通過入口切換 | 追 1～213 · [正式交付](https://github.com/KamiTing/epub-translation/blob/e53947d8e8deecbcadec3a0db095a468237b319c/docs/evaluations/2026-12-26-native-only/0.46.0.md) · [原生交接](https://github.com/KamiTing/epub-translation/blob/e53947d8e8deecbcadec3a0db095a468237b319c/docs/evaluations/2026-12-26-native-only/README.md) |
-| R01～R05 閱讀器、API-01～04、0.45.1 | 原位輸入、文件、保存、保護、就地工具。Gemini／Claude、Windows 認證、官方 API、分階段檔位。沿用仍驗完整性 | 追 45～199 · [試讀實驗](https://github.com/KamiTing/epub-translation/blob/e53947d8e8deecbcadec3a0db095a468237b319c/experiments/reader/README.md) · [整合界線](https://github.com/KamiTing/epub-translation/blob/e53947d8e8deecbcadec3a0db095a468237b319c/docs/evaluations/2026-12-26-native-only/rc7.md) |
-| PRE-01～06、WPF-0～4、GUI-01～11 | 從舊版操作逐項移交到純核心、原生書庫、翻譯、訂正、試讀與系列工房 | 追 214～261、347～466、840～936 · [原生遷移](https://github.com/KamiTing/epub-translation/blob/e53947d8e8deecbcadec3a0db095a468237b319c/docs/plans/2026-12-26-native-only/README.md) |
+| 0.46.0，G0、A／B／C、G1、D、R06 | 原生四條任務、退場封存、接續預覽、閱讀器整合、章末、共用作者章標、審核狀態和升級回退。真人通過入口切換 | 追 1～213 · [正式交付](https://github.com/KamiTing/epub-translation/blob/bedca9a52dd2f7b71d3c4eee1e3b93a190aa0b20/docs/evaluations/2026-12-26-native-only/0.46.0.md) · [原生交接](https://github.com/KamiTing/epub-translation/blob/bedca9a52dd2f7b71d3c4eee1e3b93a190aa0b20/docs/evaluations/2026-12-26-native-only/README.md) |
+| R01～R05 閱讀器、API-01～04、0.45.1 | 原位輸入、文件、保存、保護、就地工具。Gemini／Claude、Windows 認證、官方 API、分階段檔位。沿用仍驗完整性 | 追 45～199 · [試讀實驗](https://github.com/KamiTing/epub-translation/blob/bedca9a52dd2f7b71d3c4eee1e3b93a190aa0b20/experiments/reader/README.md) · [整合界線](https://github.com/KamiTing/epub-translation/blob/bedca9a52dd2f7b71d3c4eee1e3b93a190aa0b20/docs/evaluations/2026-12-26-native-only/rc7.md) |
+| PRE-01～06、WPF-0～4、GUI-01～11 | 從舊版操作逐項移交到純核心、原生書庫、翻譯、訂正、試讀與系列工房 | 追 214～261、347～466、840～936 · [原生遷移](https://github.com/KamiTing/epub-translation/blob/bedca9a52dd2f7b71d3c4eee1e3b93a190aa0b20/docs/plans/2026-12-26-native-only/README.md) |
 | P5a～P5e | 盲評、預讀、模型效益、檔位、讀者工時和後文採用。透過版本區別程式驗收與真人證據 | 追 262～346、467～606、774～839、1045～1080 · [實驗](../experiments/README.md) |
 | 0.40.0，TC01～TC07 | 覆蓋、缺口、中文暫譯、查核、補譯、沿用、出版 | 追 937～1044 · [完整性](../architecture/04-review.md) |
 | 0.38.0～0.39.2，K10b-1～11、K10a、K06、K09 | 依角色檢索、預算與證據補讀、同名定位、跨章稱呼及事實核對。K01～K10 的較大範圍試驗另計 | 追 607～773、1081～1209 · [系列知識](../architecture/02-knowledge.md) |
 | 0.37.0、0.37.1，TW01～TW05、修正 A／B | 臺灣用語轉換、名稱保護、接續、頁面和預算 | 追 1227～1313 · [上下文](../architecture/03-translation.md) |
-| 0.36.0 的 T01／T02、風險 R01／R02、M01，後續 P4 | 傳輸計量、分頁、疑點與鄰文、兩種定案方式、雙查基準 | 追 1210～1226、1314～1381 · [流程](https://github.com/KamiTing/epub-translation/blob/e53947d8e8deecbcadec3a0db095a468237b319c/docs/evaluations/2026-12-14-workflow/README.md) · [P4](https://github.com/KamiTing/epub-translation/blob/e53947d8e8deecbcadec3a0db095a468237b319c/docs/evaluations/2026-12-14-p4/README.md) |
-| 0.33.0～0.35.0，D04、E02、E03b | 正文、記憶、出版分開。同工作跨卷接續、按卷匯出及不同工作檔逐檔確認 | 追 1382～1431 · [三項判定](https://github.com/KamiTing/epub-translation/blob/e53947d8e8deecbcadec3a0db095a468237b319c/docs/evaluations/2026-12-14-products/README.md) · [跨卷](https://github.com/KamiTing/epub-translation/blob/e53947d8e8deecbcadec3a0db095a468237b319c/docs/evaluations/2026-12-14-cross-volume/README.md) |
-| 0.30.1～0.32.1，E01、P3a～d、A～F | 授權與交易、逐處失效、整輪對照與分流 | 追 1432～1496 · [沿用](https://github.com/KamiTing/epub-translation/blob/e53947d8e8deecbcadec3a0db095a468237b319c/docs/evaluations/2026-12-13-reuse/README.md) · [六項修正](https://github.com/KamiTing/epub-translation/blob/e53947d8e8deecbcadec3a0db095a468237b319c/docs/evaluations/2026-12-14-fix-0321/README.md) |
-| 0.26.0～0.30.0，C02～C05、V03、H01～05、D01～03 | 版本對齊、記憶、場景、階層、獨立查核、局修、圖譜分批及 0.27.1 A～F | 追 1506～1520、1579～1628、1667～1698 · [歷史比對](https://github.com/KamiTing/epub-translation/blob/e53947d8e8deecbcadec3a0db095a468237b319c/docs/plans/IMPLEMENTATION-AUDIT.md) |
-| 0.18.0～0.25.0，A、F、B、V02、E00、C01 | 統一書稿、格式修復與分流、派送復原、整合修補與來源管理 | 追 1497～1505、1521～1581、1629～1666、1699～1753 · [版本歷程](https://github.com/KamiTing/epub-translation/blob/e53947d8e8deecbcadec3a0db095a468237b319c/CHANGELOG.md) |
+| 0.36.0 的 T01／T02、風險 R01／R02、M01，後續 P4 | 傳輸計量、分頁、疑點與鄰文、兩種定案方式、雙查基準 | 追 1210～1226、1314～1381 · [流程](https://github.com/KamiTing/epub-translation/blob/bedca9a52dd2f7b71d3c4eee1e3b93a190aa0b20/docs/evaluations/2026-12-14-workflow/README.md) · [P4](https://github.com/KamiTing/epub-translation/blob/bedca9a52dd2f7b71d3c4eee1e3b93a190aa0b20/docs/evaluations/2026-12-14-p4/README.md) |
+| 0.33.0～0.35.0，D04、E02、E03b | 正文、記憶、出版分開。同工作跨卷接續、按卷匯出及不同工作檔逐檔確認 | 追 1382～1431 · [三項判定](https://github.com/KamiTing/epub-translation/blob/bedca9a52dd2f7b71d3c4eee1e3b93a190aa0b20/docs/evaluations/2026-12-14-products/README.md) · [跨卷](https://github.com/KamiTing/epub-translation/blob/bedca9a52dd2f7b71d3c4eee1e3b93a190aa0b20/docs/evaluations/2026-12-14-cross-volume/README.md) |
+| 0.30.1～0.32.1，E01、P3a～d、A～F | 授權與交易、逐處失效、整輪對照與分流 | 追 1432～1496 · [沿用](https://github.com/KamiTing/epub-translation/blob/bedca9a52dd2f7b71d3c4eee1e3b93a190aa0b20/docs/evaluations/2026-12-13-reuse/README.md) · [六項修正](https://github.com/KamiTing/epub-translation/blob/bedca9a52dd2f7b71d3c4eee1e3b93a190aa0b20/docs/evaluations/2026-12-14-fix-0321/README.md) |
+| 0.26.0～0.30.0，C02～C05、V03、H01～05、D01～03 | 版本對齊、記憶、場景、階層、獨立查核、局修、圖譜分批及 0.27.1 A～F | 追 1506～1520、1579～1628、1667～1698 · [歷史比對](https://github.com/KamiTing/epub-translation/blob/bedca9a52dd2f7b71d3c4eee1e3b93a190aa0b20/docs/plans/IMPLEMENTATION-AUDIT.md) |
+| 0.18.0～0.25.0，A、F、B、V02、E00、C01 | 統一書稿、格式修復與分流、派送復原、整合修補與來源管理 | 追 1497～1505、1521～1581、1629～1666、1699～1753 · [版本歷程](https://github.com/KamiTing/epub-translation/blob/bedca9a52dd2f7b71d3c4eee1e3b93a190aa0b20/CHANGELOG.md) |
 
 ## 從早期規劃找到新位置
 

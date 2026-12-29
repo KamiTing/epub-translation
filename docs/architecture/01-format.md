@@ -69,4 +69,4 @@ TXT 支援自動判讀與指定 UTF-8、含 BOM 的 UTF-16、Big5、GB18030、CP
 | 分卷、合段與產檔 | `core/volume_publication.py`、`core/joined_publication.py`、`core/standard_epub.py` |
 | 預檢、凍結與重開 | `core/native_publication.py`、`core/publication_gate.py`、`core/editions.py`、`tests/test_native_publication.py` |
 
-[0.46.0 總設計原案](https://github.com/KamiTing/epub-translation/blob/e53947d8e8deecbcadec3a0db095a468237b319c/docs/plans/README.md) 的第 255–310、429–435、1229–1252、1321–1344、1719–1731、2241–2253 行保留資料欄位、來源去向與分卷條件。
+[0.46.0 總設計原案](https://github.com/KamiTing/epub-translation/blob/bedca9a52dd2f7b71d3c4eee1e3b93a190aa0b20/docs/plans/README.md) 的第 255–310、429–435、1229–1252、1321–1344、1719–1731、2241–2253 行保留資料欄位、來源去向與分卷條件。

@@ -2,7 +2,7 @@
 
 **[開啟總設計](../../總設計.md)** · [施工追蹤與接續點](../../施工追蹤.md) · [重要決策](../decisions/README.md) · [實驗與驗收](../experiments/README.md)
 
-舊版引用的節號沿用 [0.46.0 原稿](https://github.com/KamiTing/epub-translation/blob/e53947d8e8deecbcadec3a0db095a468237b319c/docs/plans/README.md)。現行規則依主題整理，過去的施工編號與原案出處見 [歷史索引](../archive/README.md)。
+舊版引用的節號沿用 [0.46.0 原稿](https://github.com/KamiTing/epub-translation/blob/bedca9a52dd2f7b71d3c4eee1e3b93a190aa0b20/docs/plans/README.md)。現行規則依主題整理，過去的施工編號與原案出處見 [歷史索引](../archive/README.md)。
 
 <a id="s11"></a>
 

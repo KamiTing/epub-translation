@@ -73,4 +73,4 @@ GPT-6.3-Astra Medium 與 Gemini 4 Hydrogen Medium 是理解及首查的候選組
 - 分頁、用量及回報查 `core/mcp_wire.py`、`core/page_capacity.py`、`core/http_dispatch.py`、`core/usage.py`、`core/model_reports.py`。
 - 引用與封存查 `core/reference_delivery.py`、`core/native_usage.py`、`core/dispatch_recovery.py`。另查 `core/source_visibility.py` 的權限變更。
 
-[0.46.0 總設計原案](https://github.com/KamiTing/epub-translation/blob/e53947d8e8deecbcadec3a0db095a468237b319c/docs/plans/README.md) 的第 651–724、846–902、1545–1579、2131–2149 行可查服務契約、交付預算、隱私與排程方案。
+[0.46.0 總設計原案](https://github.com/KamiTing/epub-translation/blob/bedca9a52dd2f7b71d3c4eee1e3b93a190aa0b20/docs/plans/README.md) 的第 651–724、846–902、1545–1579、2131–2149 行可查服務契約、交付預算、隱私與排程方案。

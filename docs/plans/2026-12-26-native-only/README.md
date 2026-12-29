@@ -43,7 +43,7 @@ flowchart TD
 
 ## G0　固定驗收基準
 
-以 [0.45.1 交付](https://github.com/KamiTing/epub-translation/commit/0a034153df7f5428e97387c39aee95191efa77fb)為正式行為對照，核心 0.42.8、API 1、書庫 9。[7b09bf3](https://github.com/KamiTing/epub-translation/commit/7b09bf35139a47b0241234d32cb409dac54dfd70) 已包含 R05 與部分 R06，仍屬閱讀器試驗。開工時重記實際版本，不把兩者的證據混用。
+以 [0.45.1 交付](https://github.com/KamiTing/epub-translation/commit/39e8c7be14945511f8c93d80c8c6f70ff394f1a4)為正式行為對照，核心 0.42.8、API 1、書庫 9。[7b09bf3](https://github.com/KamiTing/epub-translation/commit/9d8107f07611b200d6fad3908e679c8e6cce62b4) 已包含 R05 與部分 R06，仍屬閱讀器試驗。開工時重記實際版本，不把兩者的證據混用。
 
 **回退基準固定為 0.45.1。** 保全已修正沿用完整性檢查的原生程式、對應核心及啟動所需資料，排除使用者書庫、金鑰和模型。0.45.0 只作歷史對照。C 必須從這份獨立備援讀回新版寫入的新稿，回退只換程式。
 
@@ -131,7 +131,7 @@ flowchart TD
 
 ### 2026-12-26 分路驗收
 
-三路使用自己的原生組件與合成書庫。各路有重疊案例，**不加總為整體覆蓋數**。未使用個人書庫，真實模型呼叫 0 次。此節的程式與測試路徑以[候選分支](https://github.com/KamiTing/epub-translation/tree/codex/native-retirement-abc)根目錄為準。正式版仍由主線保留。
+三路使用自己的原生組件與合成書庫。各路有重疊案例，**不加總為整體覆蓋數**。未使用個人書庫，真實模型呼叫 0 次。此節的程式與測試路徑以[候選分支](https://github.com/KamiTing/epub-translation/tree/a96de79276c6d4702ea6575d487c301545e5f2e8)根目錄為準。正式版仍由主線保留。
 
 **A｜從原段回收草稿。** 編譯版 `0.45.1-drafttest`，桌面 `2cff015f7a21`，核心 `5d8e6e32f2fd`。原生編輯區顯示「比較草稿」或「查看晚到副本」。左邊保留現稿，右邊顯示所選草稿，先交代這次影響整個區塊。採用需要確認，建立人工修訂後仍由使用者另行定案。每次確認都在核心重讀選稿、草稿、來源和保護狀態，與命令回執一起提交。
 
@@ -159,7 +159,7 @@ flowchart TD
 
 ### 整合候選移交 G1
 
-[候選版操作及複驗入口](https://github.com/KamiTing/epub-translation/blob/codex/native-retirement-abc/desktop-wpf/README.md) · `0.46.0-rc.5` · 原生組件 `d49a87915c21` · 核心 0.42.8 `1e4f31eab633` · API 1 · 書庫 9。預設候選版號由專案提供，與 0.45.1、C 分支和後續 D 發行版分開。合併 A 的草稿處理時，將必要的草稿、快照和人工保護模組加入 B 的建置檢查。部署須由 C 的安裝工具產生相符的驗證清單。**不可單獨替換正式啟動檔。**
+[候選版操作及複驗入口](https://github.com/KamiTing/epub-translation/blob/a96de79276c6d4702ea6575d487c301545e5f2e8/desktop-wpf/README.md) · `0.46.0-rc.5` · 原生組件 `d49a87915c21` · 核心 0.42.8 `1e4f31eab633` · API 1 · 書庫 9。預設候選版號由專案提供，與 0.45.1、C 分支和後續 D 發行版分開。合併 A 的草稿處理時，將必要的草稿、快照和人工保護模組加入 B 的建置檢查。部署須由 C 的安裝工具產生相符的驗證清單。**不可單獨替換正式啟動檔。**
 
 1. 從不含舊桌面與 Node 的來源建置。發行包未見 JS 或 Electron。抽驗缺草稿模組即拒絕建置。
 2. 在私有桌面操作編譯版「採用」及重開。原生畫面將人工稿的「已鎖定」改成「不自動覆寫」，保留「可編輯」。只有晚到副本時仍有入口。

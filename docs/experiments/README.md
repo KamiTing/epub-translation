@@ -8,7 +8,7 @@
 
 **[0.46.1](../evaluations/2026-12-27-native/0.46.1.md) 已驗收匯入後關閉、備份還原及原庫接續。** 原生操作與回退的既有驗收見 0.46.0。 自動翻譯仍缺未見者初讀及獨立查錯，人工精譯仍缺逐段定案工時。以下先列影響採用的證據，再依問題回查各組試驗。
 
-行號對應整理前的原稿。「設」指 [e53947d 總設計](https://github.com/KamiTing/epub-translation/blob/e53947d8e8deecbcadec3a0db095a468237b319c/docs/plans/README.md)，「追」指 [e53947d 施工追蹤](https://github.com/KamiTing/epub-translation/blob/e53947d8e8deecbcadec3a0db095a468237b319c/施工追蹤.md)，「開」指未發布的 e63360d 施工追蹤，另見[歷史索引](../archive/README.md)。
+行號對應整理前的原稿。「設」指 [e53947d 總設計](https://github.com/KamiTing/epub-translation/blob/bedca9a52dd2f7b71d3c4eee1e3b93a190aa0b20/docs/plans/README.md)，「追」指 [e53947d 施工追蹤](https://github.com/KamiTing/epub-translation/blob/bedca9a52dd2f7b71d3c4eee1e3b93a190aa0b20/施工追蹤.md)，「開」指未發布的 e63360d 施工追蹤，另見[歷史索引](../archive/README.md)。
 
 ## P5e-3　兩章真的能交付嗎
 
@@ -366,4 +366,4 @@ Codex 260 次，Antigravity 218 次。475 次有回覆或有效提交，當中�
 | 真實首查與介面 | rc.7 Hydrogen Medium 核心單測 24.61 秒、GUI 續跑 23.64 秒，各 1 次，兩類分頁各 2／2。GUI 仍留 1 項人工待確認 | rc.8 用舊回執驗 14 項，修正時間及未啟用標示。正式切換零推論 |
 | R06 真人 | 新短樣以 Sakura 初譯、Astra Medium 跨章校訂，未另雙查。讀者確認初讀及指定練習，觀察到合段、改標點和復原 | 跨三段一次替換僅有隔離測試。章末導覽未單獨計時。未滿一萬字，不能替 P5e-3 補驗 |
 
-依據見追 147–191、375–383、448–453，另查[整合驗收](https://github.com/KamiTing/epub-translation/blob/e53947d8e8deecbcadec3a0db095a468237b319c/docs/evaluations/2026-12-26-native-only/rc7.md)與[正式切換](https://github.com/KamiTing/epub-translation/blob/e53947d8e8deecbcadec3a0db095a468237b319c/docs/evaluations/2026-12-26-native-only/0.46.0.md)。
+依據見追 147–191、375–383、448–453，另查[整合驗收](https://github.com/KamiTing/epub-translation/blob/bedca9a52dd2f7b71d3c4eee1e3b93a190aa0b20/docs/evaluations/2026-12-26-native-only/rc7.md)與[正式切換](https://github.com/KamiTing/epub-translation/blob/bedca9a52dd2f7b71d3c4eee1e3b93a190aa0b20/docs/evaluations/2026-12-26-native-only/0.46.0.md)。

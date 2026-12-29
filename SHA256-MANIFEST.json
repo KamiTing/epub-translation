@@ -6,8 +6,8 @@
   },
   {
     "path": ".gitignore",
-    "bytes": 131,
-    "sha256": "a139cfb610bf51d8e9e65e6d205c7a89a2bea6fd583028580b7c72c9c828a446"
+    "bytes": 151,
+    "sha256": "2774624866d44f6b7b1ca27abd4149ed6518bba4ec37b9c51a0c418d9abda2c7"
   },
   {
     "path": "CHANGELOG.md",
@@ -31,13 +31,13 @@
   },
   {
     "path": "README.md",
-    "bytes": 4259,
-    "sha256": "32f9b97d60679c1a9943308c9162c34c5fad62ad1420a5487b18507b7cb12036"
+    "bytes": 4510,
+    "sha256": "b26289e15e899e6d96509175219dde487dd9e9f81828b1746f19ffaf2e165938"
   },
   {
     "path": "RELEASE-CHECKLIST.md",
     "bytes": 3769,
-    "sha256": "67dd2ed348917eff3964b09c814be271897fbe0bba8b4af88c79977f7ad412e2"
+    "sha256": "ce414b5414982500e9fb5f889feaddb1ae0e0ed3ac2435d782d6b5c2aebdb760"
   },
   {
     "path": "REUSE-IMPLEMENTATION.md",
@@ -2091,8 +2091,8 @@
   },
   {
     "path": "tests/check_native_delivery.py",
-    "bytes": 4739,
-    "sha256": "29625cf4c8fd688b2dda855878782c7302b9daf0a349137eec53fa23e0651f12"
+    "bytes": 4823,
+    "sha256": "3411c584e60d6be5cf7ff4ce98e5854d0cafa0c6b8474b57a8ba0ab1a72d3071"
   },
   {
     "path": "tests/compare_review_usage.py",
@@ -3091,7 +3091,7 @@
   },
   {
     "path": "總設計.md",
-    "bytes": 24415,
-    "sha256": "d573acf2685b9b9ee76c490e33840936d763d935d4dd274340be90fc1937b79d"
+    "bytes": 32741,
+    "sha256": "99ccd53e336892366d5047fba3dd87a0fda6d3cb6ebd0a67b1f79861a70dbce9"
   }
 ]

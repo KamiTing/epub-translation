@@ -1,12 +1,12 @@
 {
   ".gitattributes": "9125ed8ad9925eac1a0a3214e96bf06781b8d113ec452c36cedc70d947e644f7",
-  ".gitignore": "a139cfb610bf51d8e9e65e6d205c7a89a2bea6fd583028580b7c72c9c828a446",
+  ".gitignore": "2774624866d44f6b7b1ca27abd4149ed6518bba4ec37b9c51a0c418d9abda2c7",
   "CHANGELOG.md": "df50e45e0e260479ddee4c90223f2cd10ad0e6cfe6a89f0f271028042ab7b9a1",
   "HISTORY-0.8.md": "38477011034fd917749ff3e88cf91afe43ebfa2e2581961fc1168a166de50c49",
   "LICENSE": "7fcbd9028e3da87c594722d008ef562eb4c097c686ca011a39bde32ceaf7874e",
   "NATIVE-RELEASE.json": "0b7a7e20db20cccb4e7985512748071280d01c3dd10f56c21988c6db18e9cf78",
-  "README.md": "32f9b97d60679c1a9943308c9162c34c5fad62ad1420a5487b18507b7cb12036",
-  "RELEASE-CHECKLIST.md": "67dd2ed348917eff3964b09c814be271897fbe0bba8b4af88c79977f7ad412e2",
+  "README.md": "b26289e15e899e6d96509175219dde487dd9e9f81828b1746f19ffaf2e165938",
+  "RELEASE-CHECKLIST.md": "ce414b5414982500e9fb5f889feaddb1ae0e0ed3ac2435d782d6b5c2aebdb760",
   "REUSE-IMPLEMENTATION.md": "f9f4b6395d71adad133be02acc3999771c337b4f45ae24af02116ecf1f7ade38",
   "THIRD_PARTY.json": "00276a36c380b8fed6170b1997cfd2359edf878bdac092c95d882ff19f231128",
   "VALIDATION.json": "7971a9a9ac42ea7accbf13fcb1b60139f75bf6b3851f875354ffcf40a13cddbb",
@@ -417,7 +417,7 @@
   "tests/benchmark_0271.py": "4fc38128cb4f04eab96fbe9e7b323c1ce023102fbdcfff7ee52082b31c08fb61",
   "tests/calibrate_mcp.py": "19b54d35adb4f77868bb3528f9623c9ba78ab17cc8d165db2c99c6c823d84cb3",
   "tests/check_acceptance.py": "4e5a266feda964baecbc050975855d6fdd8b8d1622db2ad0a3d2d8ace185d855",
-  "tests/check_native_delivery.py": "29625cf4c8fd688b2dda855878782c7302b9daf0a349137eec53fa23e0651f12",
+  "tests/check_native_delivery.py": "3411c584e60d6be5cf7ff4ce98e5854d0cafa0c6b8474b57a8ba0ab1a72d3071",
   "tests/compare_review_usage.py": "2182171f74e49977531aca5bf6992d45b8e8ffdec52b6d7f15b6ed420b0c2483",
   "tests/fixtures/legacy_profiles.json": "56fe3216c80149cd19fb1e78d2bc861e1d8d827367925a3f38fd314b9449dd0a",
   "tests/fixtures/review_scenes.json": "718af5db3866601c8b6e151e5e6508e425a9b0fa433189b0c35371e157149b03",
@@ -617,5 +617,5 @@
   "tests/volume_observation.py": "739fe4e5b0c49b7dd17df05b29ec0512a2613f1bbe79b71a571b80688ad25605",
   "tests/volume_sample.py": "2aea7f5fc4f3dd0230735cfaa091668ccdc7cb5626baa30bd452ef29fe840844",
   "啟動譯本工房.cmd": "5156c6a62950e3c138ba21cc2e6ed7c8e3884cfee79923d211372244ad1e946c",
-  "總設計.md": "d573acf2685b9b9ee76c490e33840936d763d935d4dd274340be90fc1937b79d"
+  "總設計.md": "99ccd53e336892366d5047fba3dd87a0fda6d3cb6ebd0a67b1f79861a70dbce9"
 }
